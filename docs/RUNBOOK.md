@@ -13,7 +13,7 @@ Visitor ─HTTPS─▶ Cloudflare (DNS, CDN, WAF) ─HTTPS, origin certificate�
                                    │   Horizon (queue)  ·  scheduler         │
                                    │   volume: /var/www/html/storage/app     │
                                    └──────────┬───────────────────┬──────────┘
-                                       MariaDB 10.11           Redis 7
+                                       MariaDB 12.3            Redis 7
                                      (Coolify resource)   (Coolify resource)
 ```
 
@@ -37,8 +37,9 @@ the only ports that need to be open are 22, 80 and 443.
 In Coolify, create a project "Sarh Al-Ofuq" with the environments `production` and
 `staging`. In `production`:
 
-1. **+ New › MariaDB**. Image `mariadb:10.11`. Database `sarh_alofuq`, user `sarh`, a long
-   random password. Leave **Make it publicly available** off. Start it.
+1. **+ New › MariaDB**. Image `mariadb:12.3`. This is the same version as `MARIADB_VERSION`
+   in the `Dockerfile`, whose `mariadb-dump` makes the backups; change both together.
+   Database `sarh_alofuq`, user `sarh`, a long random password. Leave **Make it publicly available** off. Start it.
 2. **+ New › Redis**. Image `redis:7-alpine`, a password, not public. Start it.
 3. Note each resource's internal host name (on its page, **Internal URL**): the app
    reaches them by those names on Coolify's network.

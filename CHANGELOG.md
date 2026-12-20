@@ -218,6 +218,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Production and CI run MariaDB 12.3 instead of 10.11. The image installs the matching
+  `mariadb-dump` from MariaDB's signed repository, because backups depend on it. All
+  feature tests, the image on an empty database, and a backup and restore were checked
+  on 12.3. See ADR 0008 §6.
 - The admin draws staff initials itself instead of loading them from ui-avatars.com,
   which received each staff name and is blocked by the content security policy.
 - Deployment follows Coolify instead of Deployer and hand-built nginx, PHP-FPM and

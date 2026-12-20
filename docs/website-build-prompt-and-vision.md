@@ -138,7 +138,8 @@ you start.
 - PDF (phase 2): spatie/laravel-pdf with Browsershot (Chromium) so offers render with our
   HTML brand templates and real fonts.
 - Database: MariaDB 10.11 LTS (utf8mb4, utf8mb4_unicode_ci) with Laravel's `mariadb`
-  driver; the same version ships with Debian 12 and Ubuntu 24.04. Keep queries DB-agnostic
+  driver; the same version ships with Debian 12 and Ubuntu 24.04. *(As built: MariaDB
+  12.3 in production and CI, chosen in step 8; local 10.11 still works. ADR 0008 §6.)* Keep queries DB-agnostic
   (Pest runs on in-memory SQLite; PostgreSQL 16+ should also work). In MariaDB a `json`
   column is LONGTEXT with a JSON_VALID check: use Eloquent JSON casts and
   `whereJsonContains`, not MySQL-only JSON features.
@@ -706,7 +707,7 @@ Format: RAW → edited, slight desaturation, warm daylight, consistent grade (sa
 | --- | --- | --- |
 | 1 | Domain | `sarhalofuq.com` (unconfirmed in the brand kit) |
 | 2 | WhatsApp Business number | One sales number, shown in E.164 |
-| 3 | Database | **Decided 20 December 2026: MariaDB 10.11 LTS** (native Debian/Ubuntu package, Laravel `mariadb` driver) |
+| 3 | Database | **Decided 20 December 2026: MariaDB 10.11 LTS** (native Debian/Ubuntu package, Laravel `mariadb` driver). Production and CI moved to MariaDB 12.3 in step 8 (ADR 0008 §6). |
 | 4 | Cloudflare in front of Contabo | Yes, free plan, DNS + CDN + WAF |
 | 5 | Show prices on the site | No in phase 1–3. Quotes only. Revisit "indicative price board" in phase 5 |
 | 6 | Which grades go live first | Bitumen 60/70 and 80/100, Sulfur granular and lump |

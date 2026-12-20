@@ -23,7 +23,9 @@ section for the delivery step you are on before changing code.
 
 ## Rules
 
-- Database is MariaDB 10.11 (`mariadb` driver). JSON columns are LONGTEXT there.
+- Database is MariaDB 12.3 in production and CI (`mariadb` driver); local 10.11 also works.
+  JSON columns are LONGTEXT there. The Dockerfile's `MARIADB_VERSION` must match the
+  server (backups use its `mariadb-dump`).
 - Never run `route:cache` or `optimize`; use `route:trans:cache` (mcamara localization).
 - Colours: only in `resources/css/tokens.css`. Use Tailwind token utilities
   (`bg-navy-900`, `text-ink-muted`, `bg-product`) or `BrandTokens::get()` in PHP. The
