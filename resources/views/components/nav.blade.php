@@ -22,6 +22,8 @@
     x-data="siteNav({ overlay: @js((bool) $overlay) })"
     x-on:scroll.window.passive="onScroll()"
     x-on:keydown.escape.window="megaOpen ? closeMega() : (menuOpen && closeMenu())"
+    {{-- The quote sheet opening from the menu: step aside, or the menu's inert trap would lock it. --}}
+    x-on:open-dialog.window="menuOpen = false; megaOpen && closeMega(false)"
     data-solid="{{ $overlay ? 'false' : 'true' }}"
     x-bind:data-solid="solid ? 'true' : 'false'"
     class="fixed inset-x-0 top-0 z-(--z-nav) border-b border-transparent text-ink-inverse transition-[background-color,border-color] duration-(--dur-3) ease-out data-[solid=true]:border-navy-700 data-[solid=true]:bg-navy-900"

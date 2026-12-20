@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Settings;
+
+use Spatie\LaravelSettings\Settings;
+
+/**
+ * Sales contact settings, edited in the admin (Settings › Sales). The first values come
+ * from SARH_WHATSAPP_E164 and SARH_SALES_EMAIL when the settings migration runs.
+ */
+class SalesSettings extends Settings
+{
+    /** E.164 with "+"; null while the owner has not given the WhatsApp Business number. */
+    public ?string $whatsapp_number_e164;
+
+    /** The customer's message to sales, per locale; see App\Quotes\QuoteMessage for the placeholders. */
+    public string $whatsapp_template_ar;
+
+    public string $whatsapp_template_en;
+
+    /** Staff's first reply to a customer ("Reply on WhatsApp"), per locale. */
+    public string $reply_template_ar;
+
+    public string $reply_template_en;
+
+    /** Where new quotation requests are emailed; null sends none. */
+    public ?string $sales_email;
+
+    public static function group(): string
+    {
+        return 'sales';
+    }
+
+    public function template(string $locale): string
+    {
+        return $locale === 'en' ? $this->whatsapp_template_en : $this->whatsapp_template_ar;
+    }
+
+    public function replyTemplate(string $locale): string
+    {
+        return $locale === 'en' ? $this->reply_template_en : $this->reply_template_ar;
+    }
+}

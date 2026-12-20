@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\WhatsApp\WaMeChannel;
+use App\WhatsApp\WhatsAppChannel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        // wa.me links today; a WhatsApp Cloud API channel can replace it later (ADR 0005).
+        $this->app->bind(WhatsAppChannel::class, WaMeChannel::class);
     }
 
     public function boot(): void

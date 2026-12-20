@@ -85,6 +85,10 @@ export function openLightbox(root, index, onChange) {
   });
 
   pswp.on('change', () => onChange?.(flip(pswp.currIndex)));
+  // "Request quotation" in the caption opens the quote sheet: the lightbox steps aside.
+  const close = () => pswp.close();
+  window.addEventListener('open-dialog', close);
+  pswp.on('destroy', () => window.removeEventListener('open-dialog', close));
   pswp.init();
 
   return pswp;

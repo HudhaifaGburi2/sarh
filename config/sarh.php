@@ -31,6 +31,13 @@ return [
     'phone_e164' => env('SARH_PHONE_E164'),
     'sales_email' => env('SARH_SALES_EMAIL'),
 
+    // Cloudflare Turnstile on the quote form. PLACEHOLDER: empty keys turn the check off
+    // (local development and tests); set both on staging and production.
+    'turnstile' => [
+        'site_key' => env('SARH_TURNSTILE_SITE_KEY'),
+        'secret' => env('SARH_TURNSTILE_SECRET'),
+    ],
+
     // Commercial registration number; the footer slot stays hidden while empty.
     'cr_number' => env('SARH_CR_NUMBER'),
 

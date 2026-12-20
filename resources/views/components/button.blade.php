@@ -1,7 +1,7 @@
 {{--
     variant: primary (amber) | secondary (navy) | ghost | link | whatsapp
     size: sm 40px | md 48px | lg 56px. Renders <a> when href is set; internal links get
-    wire:navigate unless navigate is false.
+    wire:navigate unless navigate is false (never for /quote links, which open the quote sheet).
 --}}
 @props([
     'variant' => 'primary',
@@ -34,7 +34,9 @@
     $classes = $base.' '.($sizes[$size] ?? $sizes['md']).' '.($variants[$variant] ?? $variants['primary']);
     $startIcon = $variant === 'whatsapp' ? ($icon ?? 'whatsapp') : $icon;
     // Internal links use Livewire SPA navigation (page curtain); external ones load normally.
-    $navigate ??= $href && str_starts_with($href, url('/'));
+    // Links to /{locale}/quote open the quote sheet (resources/js/quote.js) instead of a page:
+    // wire:navigate would take the page over on mouseup, before that click handler runs.
+    $navigate ??= $href && str_starts_with($href, url('/')) && ! preg_match('#^/[a-z]{2}/quote/?$#', (string) parse_url($href, PHP_URL_PATH));
 @endphp
 @if ($href && ! $disabled)
     <a href="{{ $href }}" @if ($navigate) wire:navigate.hover @endif {{ $attributes->class($classes) }} @if($loading) aria-busy="true" @endif>

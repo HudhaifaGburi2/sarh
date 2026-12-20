@@ -9,10 +9,7 @@
 @php
     $name = $product->localized('name');
     $total = $photos->count();
-    $summary = $product->keySpecs()
-        // Values are isolated left to right (U+2066 … U+2069) so the Arabic text around them cannot reorder them.
-        ->map(fn ($spec) => $spec->definition->localized('label')->keepUnits()->text.' '.($spec->hasText() ? $spec->localized('value_text')->text : "\u{2066}".str_replace(' ', "\u{00A0}", $spec->displayWithUnit())."\u{2069}"))
-        ->implode(\App\Support\Locales::listSeparator(app()->getLocale()));
+    $summary = implode(\App\Support\Locales::listSeparator(app()->getLocale()), $product->keySpecLines());
     $labels = [
         'close' => __('catalogue.lightbox.close'),
         'zoom' => __('catalogue.lightbox.zoom'),

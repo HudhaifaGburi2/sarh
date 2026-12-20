@@ -81,7 +81,10 @@ land in `tests/Browser/Screenshots/` (git-ignored); each delivery step copies a 
 
 The WhatsApp Business number, sales email, phone, commercial registration number,
 social links, the real product list and photos, and the inspection partners we can
-name. Set the contact values in `.env` (`SARH_*`). The catalogue that `DemoCatalogueSeeder`
+name. Set the contact values in `.env` (`SARH_*`); the WhatsApp number and the sales
+email then live in the admin under Settings › Sales (the settings migration copies them
+from `.env` once). Cloudflare Turnstile on the quote form stays off until `SARH_TURNSTILE_SITE_KEY`
+and `SARH_TURNSTILE_SECRET` are set. The catalogue that `DemoCatalogueSeeder`
 loads is placeholder data (its grades are published only in local development): enter the
 real grades, specs and photos in the admin under Catalogue (`/admin`). The answers to the
 common questions on category pages (`catalogue.faq` in `lang/ar` and `lang/en`) are

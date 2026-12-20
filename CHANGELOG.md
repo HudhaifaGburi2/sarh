@@ -7,6 +7,47 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 5: quotation requests and the WhatsApp flow.
+  - The quote sheet: a side sheet on desktop (on the right in Arabic) and a bottom sheet
+    on phones that opens at 60% and drags up to 95% or down to close. Every "Request
+    quotation" link opens it with the grade and the photo the visitor was looking at;
+    the form loads the first time it opens.
+  - The form: the grade with its photo and key specs (with "Change"), name, company,
+    country, city or destination port, a country code and phone number, email,
+    quantity in MT, packing tiles, Incoterm, delivery month, payment and notes, and
+    consent. Messages in Arabic and English, Arabic-Indic digits accepted.
+  - Each request is stored with its reference (`QR-20261220-0001`, counted per Baghdad
+    day), a snapshot of the grade as the customer saw it, the campaign that brought the
+    visitor and a hash of the IP address.
+  - WhatsApp opens with the message ready: every detail, a short link to the photo and a
+    link to the grade page. The success screen shows the reference, a summary and "Open
+    WhatsApp". The site records when the customer reached WhatsApp.
+  - The browser remembers name, company, country and phone for the next request, with
+    "Not you? Clear them".
+  - Spam protection: a honeypot (kept as "spam" for staff to check), 5 requests a minute
+    per address and 20 a day per phone, and Cloudflare Turnstile once its keys are set.
+  - `/quote` shows the form in a page, with what happens after sending.
+- `/m/{hash}`: short signed links to catalogue photos. WhatsApp and other link previews
+  get a card with the 1200 × 630 photo, the grade name and its key specs; people go
+  straight to the large photo. Only photos of published grades and categories.
+- New requests email the sales address (in Arabic) and appear in the admin's
+  notification bell for owners, admins and sales.
+- Admin, Sales › Quotation requests:
+  - a table with filters by status, product, country, assignee and date, a badge with
+    the count of new requests, and Excel export of the filtered or selected rows;
+  - the request page: the grade and photo as the customer saw them, the customer, the
+    order, the source and campaign, team notes and the history, with "Reply on
+    WhatsApp" (a greeting quoting the reference, in the customer's language), "Change
+    status" (with a note) and "Assign";
+  - a board with one column per status: drag a card or pick its status from its menu.
+- Dashboard: requests today and in the last 7 days, open requests, won and conversion
+  over 90 days, the latest 10, and charts by status, product and country.
+- Admin, Settings › Sales: the WhatsApp Business number, the sales email and the
+  WhatsApp texts in Arabic and English, each with a live preview of the final message.
+- Permissions: `quotes.view` and `quotes.manage` (owner, admin, sales) and
+  `settings.manage` (owner, admin). Editors do not see quotation requests.
+- `x-quote-success`; `x-drawer` gains snap points.
+- ADR 0005 and step 5 screenshots in `docs/screenshots/step-05/`.
 - Delivery step 4: public catalogue pages in Arabic and English.
   - `/products`: the categories as portrait cards with their photo and grade count.
   - `/products/{category}`: a band in the product colour, the grade grid with a filter
@@ -108,6 +149,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The WhatsApp number and sales email are now edited in the admin (Settings › Sales).
+  `SARH_WHATSAPP_E164` and `SARH_SALES_EMAIL` only give their first values.
+- Links to `/quote` no longer use `wire:navigate`: they open the quote sheet.
 - The header mega-menu, footer and home page list the published categories from the
   database (cached, cleared when the catalogue changes), linking to each category page.
   The divisions list in `config/sarh.php` is removed.
@@ -117,3 +161,9 @@ All notable changes to this project are recorded here. The format follows
 - Tests run on the MariaDB test database instead of SQLite. CI starts a MariaDB 10.11
   service and installs imagick and jpegoptim.
 - Every test uses a fake `media` disk, so uploads never touch development photos.
+
+### Fixed
+
+- Livewire updates from public pages (the category filter chips, the quote form) were
+  refused with a 404 on a real server: the update endpoint now carries the page's
+  locale (`/ar/livewire-…/update`). See ADR 0005.

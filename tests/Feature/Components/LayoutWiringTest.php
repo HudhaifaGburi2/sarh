@@ -1,5 +1,7 @@
 <?php
 
+use App\Settings\SalesSettings;
+
 beforeEach(fn () => $this->refreshApplicationWithLocale('en'));
 
 it('turns motion on only when the visitor allows it', function () {
@@ -20,7 +22,7 @@ it('uses SPA navigation for internal links but reloads for the language switch',
 });
 
 it('shows the WhatsApp button, linking to contact until a number is set', function () {
-    config(['sarh.whatsapp_e164' => null]);
+    SalesSettings::fake(['whatsapp_number_e164' => null]);
 
     $this->get('/en/about')
         ->assertSee('aria-label="Chat with sales on WhatsApp"', false)
@@ -28,7 +30,7 @@ it('shows the WhatsApp button, linking to contact until a number is set', functi
 });
 
 it('prefills WhatsApp with the current page', function () {
-    config(['sarh.whatsapp_e164' => '+964 770 000 0000']);
+    SalesSettings::fake(['whatsapp_number_e164' => '+9647700000000']);
     $text = rawurlencode('Hello, I have a question about this page: '.url('/en/about'));
 
     $this->get('/en/about')->assertSee('href="https://wa.me/9647700000000?text='.$text.'"', false);

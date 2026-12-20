@@ -26,7 +26,7 @@
                     <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.category', $category['slug']) }}">{{ \App\Support\CatalogueMenu::text($category['name']) }}</a></li>
                 @endforeach
                 <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.index') }}">{{ __('site.nav.all_products') }}</a></li>
-                <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
+                <li><a class="hover:text-teal-300" href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
             </ul>
         </nav>
 
