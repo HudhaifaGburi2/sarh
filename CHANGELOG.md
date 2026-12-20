@@ -7,6 +7,35 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 3: catalogue tables for categories, grades, spec definitions, spec
+  values, packing types and markets, with translatable Arabic and English fields and soft
+  deletes. Grade links are unique within a category.
+- Reference data: 19 spec definitions with their ASTM test methods, 6 packing types and
+  16 placeholder markets. A placeholder catalogue of three categories and nine grades,
+  loaded in local and staging only.
+- Spec values render as ranges ("60–70"), minimums ("≥ 100"), maximums ("≤ 0.5"),
+  single values or text, with the unit. Up to three are chosen for the product card.
+- Photo pipeline: uploads are turned upright and stripped of GPS position and other
+  metadata. HEIC is converted to JPEG and the longest edge is limited to 4096 px. Each
+  photo gets AVIF, WebP and JPEG renditions at 400, 800, 1600 and 2400 px (never
+  upscaled), a blurred placeholder and a 1200 × 630 link-preview crop around its focal
+  point. JPEGs get a lossless jpegoptim pass.
+- `ResponsiveImage::fromMedia()`, so `x-image` takes catalogue photos.
+- Admin catalogue:
+  - Categories and grades, edited one language at a time, with translation status
+    badges in the lists.
+  - Grade forms in tabs: general details, spec values, photos, PDF spec sheet and MSDS,
+    and search engines.
+  - Photo gallery: drag to reorder; captions and alt text in both languages; shot type;
+    a focal point set by clicking the photo; a warning for photos under 2000 px wide.
+  - Search-result and WhatsApp link previews that follow the language being edited.
+  - Publish and unpublish several records at once.
+  - Screens for spec definitions, packing types and markets.
+- Admin interface language switch (Arabic by default) in the user menu.
+- `catalogue.view` (all staff) and `catalogue.manage` (owner, admin, editor)
+  permissions. Sales can read the catalogue but not change it.
+- Activity log of catalogue changes (spatie/laravel-activitylog).
+- ADR 0003 and step 3 screenshots of the admin.
 - Delivery step 2: form components (`x-field`, `x-input`, `x-textarea`, `x-select`,
   `x-phone-input`, `x-number-unit`, `x-checkbox`, `x-radio-tiles`) with labels, hints,
   required and optional markers, and errors announced to screen readers.
@@ -46,3 +75,9 @@ All notable changes to this project are recorded here. The format follows
 - Pest feature, architecture and Playwright browser tests; Pint and Larastan level 6.
 - GitHub Actions workflow running lint, static analysis, tests and an asset build on
   every pull request.
+
+### Changed
+
+- Tests run on the MariaDB test database instead of SQLite. CI starts a MariaDB 10.11
+  service and installs imagick and jpegoptim.
+- Every test uses a fake `media` disk, so uploads never touch development photos.

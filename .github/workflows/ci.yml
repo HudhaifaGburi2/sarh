@@ -15,14 +15,31 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: sarh_alofuq_test
+          MARIADB_USER: sarh
+          MARIADB_PASSWORD: ci-only
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # phpunit.xml selects the sarh_alofuq_test database; these reach the service above.
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: sarh
+      DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, pdo_sqlite, redis, zip
+          extensions: bcmath, exif, gd, imagick, intl, mbstring, pdo_mysql, redis, zip
           coverage: none
 
       - uses: actions/setup-node@v4
@@ -38,6 +55,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          sudo apt-get install -y --no-install-recommends jpegoptim
           cp .env.example .env
           composer install --no-interaction --no-progress --prefer-dist
           php artisan key:generate

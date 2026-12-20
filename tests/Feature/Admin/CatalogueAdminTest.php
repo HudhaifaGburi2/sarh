@@ -1,0 +1,183 @@
+<?php
+
+use App\Filament\Resources\Markets\MarketResource;
+use App\Filament\Resources\PackingTypes\PackingTypeResource;
+use App\Filament\Resources\ProductCategories\ProductCategoryResource;
+use App\Filament\Resources\Products\Pages\CreateProduct;
+use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Products\Pages\ListProducts;
+use App\Filament\Resources\Products\ProductResource;
+use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
+use App\Filament\Resources\SpecDefinitions\SpecDefinitionResource;
+use App\Models\Media;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\SpecDefinition;
+use App\Support\Images\ImageSanitizer;
+use Database\Seeders\ReferenceDataSeeder;
+use Filament\Forms\Components\Repeater;
+use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->seed(ReferenceDataSeeder::class);
+});
+
+it('opens every catalogue page for an editor', function (string $resource, array $pages) {
+    $this->actingAs(staff('editor'));
+    $category = ProductCategory::factory()->create();
+    $product = Product::factory()->for($category, 'category')->create();
+
+    foreach ($pages as $page) {
+        $record = match ($resource) {
+            ProductResource::class => $product,
+            ProductCategoryResource::class => $category,
+            default => null,
+        };
+
+        $this->get($resource::getUrl($page, $page === 'edit' ? ['record' => $record] : []))->assertOk();
+    }
+})->with([
+    'categories' => [ProductCategoryResource::class, ['index', 'create', 'edit']],
+    'products' => [ProductResource::class, ['index', 'create', 'edit']],
+    'spec definitions' => [SpecDefinitionResource::class, ['index']],
+    'packing types' => [PackingTypeResource::class, ['index']],
+    'markets' => [MarketResource::class, ['index']],
+]);
+
+it('lets sales look at the catalogue but not change it', function () {
+    $this->actingAs(staff('sales'));
+    $product = Product::factory()->create();
+
+    $this->get(ProductResource::getUrl('index'))->assertOk();
+    $this->get(ProductResource::getUrl('create'))->assertForbidden();
+    $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
+});
+
+it('creates a grade in Arabic with its spec values', function () {
+    $this->actingAs(staff('editor'));
+    $category = ProductCategory::factory()->create();
+    $penetration = SpecDefinition::query()->where('key', 'penetration')->firstOrFail();
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProduct::class)
+        ->fillForm([
+            'category_id' => $category->id,
+            'name' => 'بيتومين 60/70',
+            'slug' => '60-70',
+            'grade_code' => '60/70',
+            'summary' => 'درجة اختراق لرصف الطرق.',
+            'packing_options' => ['drums_180kg', 'flexitank'],
+            'specs' => [
+                ['spec_definition_id' => $penetration->id, 'value_min' => 60, 'value_max' => 70, 'value_text' => null, 'is_typical' => false],
+            ],
+            'key_specs' => [$penetration->id],
+            'is_published' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    $product = Product::query()->where('slug', '60-70')->firstOrFail();
+    expect($product->getTranslation('name', 'ar'))->toBe('بيتومين 60/70')
+        ->and($product->getTranslation('name', 'en', false))->toBe('')
+        ->and($product->translationStatus())->toBe(['ar' => true, 'en' => false])
+        ->and($product->packing_options)->toBe(['drums_180kg', 'flexitank'])
+        ->and($product->specs)->toHaveCount(1)
+        ->and($product->specs->first()->displayWithUnit('en'))->toBe('60–70 0.1 mm');
+});
+
+it('adds the English text from the language switcher without touching the Arabic', function () {
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create([
+        'name' => ['ar' => 'بيتومين 60/70'],
+        'summary' => ['ar' => 'درجة اختراق.'],
+    ]);
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->set('activeLocale', 'en')
+        ->fillForm(['name' => 'Bitumen 60/70', 'summary' => 'A penetration grade.'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $product->refresh();
+    expect($product->getTranslation('name', 'ar'))->toBe('بيتومين 60/70')
+        ->and($product->getTranslation('name', 'en'))->toBe('Bitumen 60/70')
+        ->and($product->isFullyTranslated())->toBeTrue();
+});
+
+it('rejects a grade link already used in the same category', function () {
+    $this->actingAs(staff('editor'));
+    $existing = Product::factory()->create(['slug' => '60-70']);
+
+    Livewire::test(CreateProduct::class)
+        ->fillForm(['category_id' => $existing->category_id, 'name' => 'نسخة', 'slug' => '60-70', 'summary' => 'ملخص'])
+        ->call('create')
+        ->assertHasFormErrors(['slug' => 'unique']);
+});
+
+it('unpublishes several grades at once', function () {
+    $this->actingAs(staff('editor'));
+    $products = Product::factory()->count(3)->create();
+
+    Livewire::test(ListProducts::class)
+        ->callTableBulkAction('unpublish', $products->take(2));
+
+    expect(Product::query()->where('is_published', true)->pluck('id')->all())->toBe([$products[2]->id]);
+});
+
+it('uploads gallery photos and edits caption, alt text and focal point', function () {
+    if (! ImageSanitizer::available()) {
+        $this->markTestSkipped('The imagick extension is required for the photo pipeline.');
+    }
+
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create();
+
+    $component = Livewire::test(GalleryRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class])
+        ->callTableAction('upload', data: [
+            'photos' => [UploadedFile::fake()->image('drums.jpg', 1200, 800)],
+            'shot_type' => 'packing',
+        ])
+        ->assertHasNoTableActionErrors();
+
+    /** @var Media $media */
+    $media = $product->getFirstMedia('gallery');
+    expect($media->shotType()?->value)->toBe('packing')
+        ->and($media->isLowResolution())->toBeTrue()
+        ->and($media->hasGeneratedConversion('card-avif'))->toBeTrue();
+
+    $component->callTableAction('edit', $media, data: [
+        'caption' => ['ar' => 'براميل جاهزة للشحن', 'en' => 'Drums ready to ship'],
+        'alt' => ['ar' => 'براميل بيتومين', 'en' => 'Bitumen drums'],
+        'shot_type' => 'packing',
+        'focal' => ['x' => 30, 'y' => 70],
+    ])->assertHasNoTableActionErrors();
+
+    $media->refresh();
+    expect($media->caption('en'))->toBe('Drums ready to ship')
+        ->and($media->alt('ar'))->toBe('براميل بيتومين')
+        ->and($media->focal())->toBe([30, 70])
+        ->and($media->getCustomProperty('width'))->toBe(1200);
+});
+
+it('switches the admin interface language', function () {
+    $this->actingAs(staff('editor'));
+
+    $this->get(ProductResource::getUrl('index'))->assertSee('lang="ar"', false)->assertSee('المنتجات والدرجات');
+
+    $this->get(route('filament.admin.language', 'en'))->assertRedirect();
+
+    // Filament keeps the built navigation for the life of the app instance, which spans
+    // every request of a test, so only the page language and heading are checked here.
+    $this->get(ProductResource::getUrl('index'))->assertSee('lang="en"', false)->assertSee('Products and grades');
+});
+
+it('shows the translation status in the list', function () {
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create(['name' => ['ar' => 'بيتومين'], 'summary' => ['ar' => 'ملخص']]);
+
+    Livewire::test(ListProducts::class)
+        ->assertTableColumnStateSet('translation_status', ['AR ✓', 'EN ✗'], $product);
+});

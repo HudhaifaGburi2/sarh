@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ProductColor;
+use App\Models\Concerns\HasResponsiveImages;
+use App\Models\Concerns\HasTranslationStatus;
+use App\Models\Concerns\LogsChanges;
+use App\Models\Contracts\HasShareImage;
+use App\Models\Contracts\ReportsTranslationStatus;
+use App\Support\Images\ImageRenditions;
+use Database\Factories\ProductCategoryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
+use Spatie\Translatable\HasTranslations;
+
+/**
+ * A product family (bitumen, sulfur, petroleum products). Sets the colour theme of
+ * its pages through product_color.
+ */
+#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'sort', 'is_published', 'seo_title', 'seo_description'])]
+class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
+{
+    /** @use HasFactory<ProductCategoryFactory> */
+    use HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+
+    /** @var list<string> */
+    public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];
+
+    protected function casts(): array
+    {
+        return [
+            'product_color' => ProductColor::class,
+            'is_published' => 'boolean',
+            'sort' => 'integer',
+        ];
+    }
+
+    public function requiredTranslations(): array
+    {
+        return ['name', 'tagline'];
+    }
+
+    public function shareImage(): ?Media
+    {
+        $media = $this->getFirstMedia('hero');
+
+        return $media instanceof Media ? $media : null;
+    }
+
+    /** @return HasMany<Product, $this> */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'category_id');
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopePublished(Builder $query): void
+    {
+        $query->where('is_published', true);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderBy('sort')->orderBy('id');
+    }
+
+    public function registerMediaConversions(?SpatieMedia $media = null): void
+    {
+        $this->registerImageRenditions($media);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('hero')->singleFile()->acceptsMimeTypes(ImageRenditions::ACCEPTED_TYPES);
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+}

@@ -64,7 +64,8 @@ return [
         'password' => env('SARH_SEED_OWNER_PASSWORD'),
     ],
 
-    // Product divisions until the catalogue moves to the database in step 3.
+    // Product divisions for the home page until the public pages read the catalogue
+    // tables (delivery step 4).
     // Keys match the [data-product] themes in resources/css/tokens.css.
     'divisions' => [
         'bitumen' => [
