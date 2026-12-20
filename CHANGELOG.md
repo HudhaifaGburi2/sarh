@@ -7,6 +7,25 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 2: form components (`x-field`, `x-input`, `x-textarea`, `x-select`,
+  `x-phone-input`, `x-number-unit`, `x-checkbox`, `x-radio-tiles`) with labels, hints,
+  required and optional markers, and errors announced to screen readers.
+- `x-badge`, `x-chip` (filter, pressed state, count, remove), `x-tag`, `x-tooltip`,
+  `x-toast` (Livewire and Alpine events, flashed messages), `x-modal` and `x-drawer`
+  (native dialog; the drawer becomes a bottom sheet on phones), `x-tabs` (arrow keys follow
+  the reading direction), `x-accordion` (one answer open at a time), `x-skeleton`,
+  `x-empty-state`, `x-pagination` and `x-breadcrumbs` (with BreadcrumbList JSON-LD).
+- `x-image`: AVIF, WebP and JPEG sources, width and height, a blurred placeholder that
+  fades out, lazy by default and high priority for the LCP image.
+- `php artisan sarh:images` builds responsive image sets and a manifest from
+  `resources/images/source/`. Two placeholder images until the photo shoot.
+- `resources/js/motion.js`: `data-reveal` (fade-up, fade, clip, words, lines, scale),
+  `data-reveal-delay`, `data-parallax` and `data-count-to`, all off under reduced motion.
+- Smooth scrolling with Lenis on desktop, loaded on demand.
+- Page transitions with `wire:navigate`: links prefetch on hover and a navy curtain with
+  the logo mark covers the change.
+- Floating WhatsApp button on public pages, prefilled with the current page.
+- Library sections for every new component in both themes, and ADR 0002.
 - Delivery step 1: Laravel 13 application with MariaDB, Redis sessions, cache and queue.
 - Arabic (default, RTL) and English (LTR) routes under `/ar` and `/en`, with a language
   switch that keeps the current page, `hreflang` alternates and canonical URLs.
