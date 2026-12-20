@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\ShotType;
 use App\Support\Images\ImageRenditions;
 use App\Support\Images\ResponsiveImage;
+use App\Support\Locales;
+use App\Support\LocalizedText;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 
 /**
@@ -80,9 +82,57 @@ class Media extends BaseMedia
         return "{$x}% {$y}%";
     }
 
+    /**
+     * The largest WebP rendition with its real size, for the full-screen lightbox. Until
+     * the renditions exist (they are queued), the original.
+     *
+     * @return array{src: string, width: int, height: int}
+     */
+    public function lightboxImage(): array
+    {
+        $width = $this->width() ?? 1600;
+        $height = $this->height() ?? 1200;
+
+        foreach (['xl', 'large', 'card'] as $size) {
+            $name = ImageRenditions::name($size, 'webp');
+
+            if ($this->hasGeneratedConversion($name)) {
+                $scaled = min(ImageRenditions::WIDTHS[$size], $width);
+
+                return ['src' => $this->getUrl($name), 'width' => $scaled, 'height' => (int) round($height * $scaled / max(1, $width))];
+            }
+        }
+
+        return ['src' => $this->getUrl(), 'width' => $width, 'height' => $height];
+    }
+
+    public function thumbnailUrl(): string
+    {
+        return $this->getAvailableUrl([ImageRenditions::name('thumb', 'webp'), ImageRenditions::name('thumb', 'jpg')]);
+    }
+
     public function responsiveImage(): ResponsiveImage
     {
         return ResponsiveImage::fromMedia($this);
+    }
+
+    /**
+     * Caption or alt text for the page's locale, falling back to the Arabic source
+     * (marked, so the element gets lang and dir). Alt falls back to the caption.
+     */
+    public function localized(string $property, ?string $locale = null): LocalizedText
+    {
+        $locale ??= app()->getLocale();
+
+        foreach (array_unique([$locale, Locales::SOURCE]) as $candidate) {
+            $text = $property === 'alt' ? $this->alt($candidate) : $this->translatedProperty($property, $candidate);
+
+            if (filled($text)) {
+                return new LocalizedText((string) $text, $candidate, $candidate !== $locale);
+            }
+        }
+
+        return new LocalizedText('', $locale);
     }
 
     private function translatedProperty(string $name, ?string $locale): ?string

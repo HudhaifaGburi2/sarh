@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductColor;
+use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
 use App\Models\Concerns\HasTranslationStatus;
 use App\Models\Concerns\LogsChanges;
@@ -24,12 +25,14 @@ use Spatie\Translatable\HasTranslations;
 /**
  * A product family (bitumen, sulfur, petroleum products). Sets the colour theme of
  * its pages through product_color.
+ *
+ * @property ProductColor $product_color
  */
 #[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'sort', 'is_published', 'seo_title', 'seo_description'])]
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
-    use HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+    use FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];
@@ -53,6 +56,24 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
         $media = $this->getFirstMedia('hero');
 
         return $media instanceof Media ? $media : null;
+    }
+
+    /** The category's page in a given locale, for links made outside the public site (admin). */
+    public function publicUrl(string $locale): string
+    {
+        return url($locale.'/products/'.$this->slug);
+    }
+
+    /** The category's page in the current locale. */
+    public function url(): string
+    {
+        return route('products.category', ['category' => $this->slug]);
+    }
+
+    /** The data-product theme (tokens.css) for this category's colour. */
+    public function theme(): string
+    {
+        return $this->product_color->value;
     }
 
     /** @return HasMany<Product, $this> */

@@ -117,7 +117,8 @@
                     @endforeach
                 </div>
                 <div class="grid gap-s-3 sm:grid-cols-3">
-                    @foreach (array_keys(config('sarh.divisions')) as $product)
+                    @foreach (\App\Enums\ProductColor::cases() as $color)
+                        @php $product = $color->value; @endphp
                         <div data-product="{{ $product }}" class="flex h-24 flex-col justify-end rounded-md bg-product p-s-4 text-product-ink">
                             <span dir="ltr" class="ltr text-xs font-semibold">[data-product="{{ $product }}"]</span>
                         </div>
@@ -301,8 +302,8 @@
                 <x-library.demo title="Badges" note="neutral, product (follows data-product), success, warning, danger, info">
                     <div class="flex flex-wrap items-center gap-s-2">
                         <x-badge>{{ $f['draft'] }}</x-badge>
-                        @foreach (array_keys(config('sarh.divisions')) as $division)
-                            <x-badge variant="product" :product="$division">{{ config('sarh.divisions.'.$division.'.name.'.$locale) }}</x-badge>
+                        @foreach (\App\Enums\ProductColor::cases() as $color)
+                            <x-badge variant="product" :product="$color->value">{{ $color->getLabel() }}</x-badge>
                         @endforeach
                         <x-badge variant="success" icon="circle-check">{{ $f['published'] }}</x-badge>
                         <x-badge variant="warning">{{ $f['pending'] }}</x-badge>
@@ -438,7 +439,7 @@
                     <x-pagination :paginator="$paginator" />
                 </x-library.demo>
                 <x-library.demo title="Breadcrumbs" note="Prints BreadcrumbList JSON-LD." single>
-                    <x-breadcrumbs :items="[['label' => __('site.nav.products'), 'url' => route('products.index')], ['label' => config('sarh.divisions.bitumen.name.'.$locale), 'url' => route('products.index')], ['label' => '60/70']]" />
+                    <x-breadcrumbs :items="[['label' => __('site.nav.products'), 'url' => route('products.index')], ['label' => __('catalogue.product_color.bitumen'), 'url' => route('products.category', 'bitumen')], ['label' => '60/70']]" />
                 </x-library.demo>
             </div>
 

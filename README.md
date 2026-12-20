@@ -82,5 +82,7 @@ land in `tests/Browser/Screenshots/` (git-ignored); each delivery step copies a 
 The WhatsApp Business number, sales email, phone, commercial registration number,
 social links, the real product list and photos, and the inspection partners we can
 name. Set the contact values in `.env` (`SARH_*`). The catalogue that `DemoCatalogueSeeder`
-loads in local and staging is placeholder data: enter the real grades, specs and photos
-in the admin under Catalogue (`/admin`).
+loads is placeholder data (its grades are published only in local development): enter the
+real grades, specs and photos in the admin under Catalogue (`/admin`). The answers to the
+common questions on category pages (`catalogue.faq` in `lang/ar` and `lang/en`) are
+placeholders to confirm with the owner.

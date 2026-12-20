@@ -58,12 +58,28 @@ class ReferenceDataSeeder extends Seeder
             ['solubility', 'الذوبانية في ثلاثي كلورو الإيثيلين', 'Solubility in trichloroethylene', '%', 'ASTM D2042', SpecGroup::Composition],
             ['density', 'الكثافة عند 25 °م', 'Density at 25 °C', 'g/cm³', 'ASTM D70', SpecGroup::Physical],
             ['loss_on_heating', 'الفقد بالتسخين', 'Loss on heating', '%', 'ASTM D6', SpecGroup::Thermal],
+            ['kinematic_viscosity_135', 'اللزوجة الكينماتيكية عند 135 °م', 'Kinematic viscosity at 135 °C', 'mm²/s', 'ASTM D2170', SpecGroup::Physical],
+            // Performance grade (AASHTO M 320)
+            ['rotational_viscosity_135', 'اللزوجة الدورانية عند 135 °م', 'Rotational viscosity at 135 °C', 'Pa·s', 'ASTM D4402', SpecGroup::Physical],
+            ['dsr_original', 'القص الديناميكي G*/sinδ عند 64 °م', 'Dynamic shear G*/sinδ at 64 °C', 'kPa', 'AASHTO T 315', SpecGroup::Physical],
+            // Cutback (ASTM D2027) and emulsion (ASTM D2397)
+            ['kinematic_viscosity_60', 'اللزوجة الكينماتيكية عند 60 °م', 'Kinematic viscosity at 60 °C', 'mm²/s', 'ASTM D2170', SpecGroup::Physical],
+            ['flash_point_toc', 'نقطة الوميض (كأس تاغ مفتوح)', 'Flash point (Tag open cup)', '°C', 'ASTM D3143', SpecGroup::Thermal],
+            ['residue_360', 'المتبقي من التقطير حتى 360 °م', 'Residue from distillation to 360 °C', '% v/v', 'ASTM D402', SpecGroup::Composition],
+            ['saybolt_viscosity_25', 'لزوجة سيبولت فيورول عند 25 °م', 'Saybolt Furol viscosity at 25 °C', 's', 'ASTM D7496', SpecGroup::Physical],
+            ['storage_stability', 'ثبات التخزين، 24 ساعة', 'Storage stability, 24 h', '%', 'ASTM D6930', SpecGroup::Physical],
+            ['sieve_test', 'اختبار المنخل', 'Sieve test', '%', 'ASTM D6933', SpecGroup::Physical],
+            ['particle_charge', 'شحنة الحبيبات', 'Particle charge', null, 'ASTM D7402', SpecGroup::Composition],
+            ['residue_distillation', 'المتبقي بالتقطير', 'Residue by distillation', '%', 'ASTM D6997', SpecGroup::Composition],
             // Sulfur
             ['purity', 'النقاوة', 'Purity', '%', null, SpecGroup::Composition],
             ['moisture', 'الرطوبة', 'Moisture', '%', null, SpecGroup::Composition],
             ['ash', 'الرماد', 'Ash', '%', null, SpecGroup::Composition],
             ['acidity', 'الحموضة (كحمض الكبريتيك)', 'Acidity (as H₂SO₄)', '%', null, SpecGroup::Composition],
             ['particle_size', 'حجم الحبيبات', 'Particle size', 'mm', null, SpecGroup::Physical],
+            ['h2s_content', 'محتوى كبريتيد الهيدروجين', 'Hydrogen sulfide content', 'mg/kg', null, SpecGroup::Composition],
+            ['carbon_content', 'محتوى الكربون', 'Carbon content', '%', null, SpecGroup::Composition],
+            ['delivery_temperature', 'درجة حرارة التسليم', 'Delivery temperature', '°C', null, SpecGroup::Logistics],
             // Petroleum products
             ['viscosity_50', 'اللزوجة الكينماتيكية عند 50 °م', 'Kinematic viscosity at 50 °C', 'cSt', 'ASTM D445', SpecGroup::Physical],
             ['viscosity_40', 'اللزوجة الكينماتيكية عند 40 °م', 'Kinematic viscosity at 40 °C', 'cSt', 'ASTM D445', SpecGroup::Physical],

@@ -48,8 +48,12 @@ class ProductForm
                                 ])->key('gallery'),
                             ]),
                         Tab::make(__('admin.tabs.documents'))->key('documents')->schema([
-                            PhotoUpload::pdf('spec_sheet')->label(__('admin.fields.spec_sheet')),
-                            PhotoUpload::pdf('msds')->label(__('admin.fields.msds')),
+                            Grid::make(['default' => 1, 'md' => 3])->schema([
+                                PhotoUpload::pdf('spec_sheet')->label(__('admin.fields.spec_sheet'))->columnSpan(['md' => 2]),
+                                PhotoUpload::documentLanguage('spec_sheet'),
+                                PhotoUpload::pdf('msds')->label(__('admin.fields.msds'))->columnSpan(['md' => 2]),
+                                PhotoUpload::documentLanguage('msds'),
+                            ]),
                         ]),
                         Tab::make(__('admin.tabs.seo'))->key('seo')->schema(
                             SeoFields::make('name', 'summary', fn (?Product $record, string $locale): string => url(

@@ -8,6 +8,7 @@ use App\Models\Contracts\ReportsTranslationStatus;
 use Database\Factories\PackingTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Translatable\HasTranslations;
@@ -36,5 +37,16 @@ class PackingType extends Model implements ReportsTranslationStatus
     public function scopeOrdered(Builder $query): void
     {
         $query->orderBy('sort')->orderBy('id');
+    }
+
+    /**
+     * Every packing type keyed by key, in order. Loaded once per request: grade cards
+     * look up their packing options here instead of querying each.
+     *
+     * @return Collection<string, self>
+     */
+    public static function byKey(): Collection
+    {
+        return once(fn (): Collection => self::query()->ordered()->get()->keyBy('key'));
     }
 }

@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\User;
+use Database\Seeders\DemoCatalogueSeeder;
+use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +42,30 @@ function staff(string $role = 'owner'): User
     (new RolesSeeder)->run();
 
     return tap(User::factory()->create(), fn ($user) => $user->assignRole($role));
+}
+
+/** The demo catalogue, all published; with photos, the bitumen pages get real ones. */
+function demoCatalogue(bool $photos = false): Product
+{
+    test()->seed([ReferenceDataSeeder::class, DemoCatalogueSeeder::class]);
+    Product::query()->update(['is_published' => true]);
+    $grade = Product::query()->where('slug', '60-70')->firstOrFail();
+
+    if ($photos) {
+        $caption = ['caption' => ['ar' => 'صورة مؤقتة حتى جلسة التصوير', 'en' => 'Placeholder until the photo shoot'], 'alt' => ['ar' => 'صورة مؤقتة', 'en' => 'Placeholder image']];
+
+        foreach (ProductCategory::all() as $category) {
+            $category->addMedia(resource_path('images/source/'.($category->slug === 'sulfur' ? 'placeholder-sulfur' : 'placeholder-horizon').'.jpg'))
+                ->preservingOriginal()->withCustomProperties($caption)->toMediaCollection('hero');
+        }
+
+        foreach (['placeholder-horizon' => 'product', 'placeholder-sulfur' => 'loading'] as $image => $shot) {
+            $grade->addMedia(resource_path("images/source/{$image}.jpg"))
+                ->preservingOriginal()->withCustomProperties([...$caption, 'shot_type' => $shot])->toMediaCollection('gallery');
+        }
+    }
+
+    return $grade;
 }
 
 /**

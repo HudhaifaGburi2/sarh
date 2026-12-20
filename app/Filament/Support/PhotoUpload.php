@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Models\Media;
 use App\Support\Images\ImageRenditions;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\MediaLibrary\HasMedia;
@@ -44,5 +45,36 @@ final class PhotoUpload
             ->downloadable()
             ->openable()
             ->helperText(__('admin.hints.pdf'));
+    }
+
+    /**
+     * The language of a collection's document, kept on the file (custom property
+     * "language") and shown on its download card. Place it after the upload, which saves first.
+     */
+    public static function documentLanguage(string $collection): Select
+    {
+        return Select::make($collection.'_language')
+            ->label(__('admin.fields.document_language'))
+            ->options([
+                'ar' => __('catalogue.grade.document_language.ar'),
+                'en' => __('catalogue.grade.document_language.en'),
+                'ar_en' => __('catalogue.grade.document_language.ar_en'),
+            ])
+            ->placeholder(__('admin.fields.document_language_unset'))
+            ->dehydrated(false)
+            ->afterStateHydrated(function (Select $component, ?Model $record) use ($collection): void {
+                $media = $record instanceof HasMedia ? $record->getFirstMedia($collection) : null;
+                $component->state($media?->getCustomProperty('language'));
+            })
+            ->saveRelationshipsUsing(function (?Model $record, ?string $state) use ($collection): void {
+                $media = $record instanceof HasMedia ? $record->getFirstMedia($collection) : null;
+
+                if ($media === null) {
+                    return;
+                }
+
+                $state === null ? $media->forgetCustomProperty('language') : $media->setCustomProperty('language', $state);
+                $media->save();
+            });
     }
 }

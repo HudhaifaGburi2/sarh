@@ -31,4 +31,5 @@ return [
         'title' => 'No results',
         'text' => 'Try removing a filter, or contact us and we will help you find what you need.',
     ],
+    'edit_in_admin' => 'Edit in the admin',
 ];

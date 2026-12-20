@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\ComponentLibraryController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
@@ -15,8 +16,12 @@ Route::group([
 ], function () {
     Route::get('/', [PageController::class, 'home'])->name('home');
 
-    // Placeholder pages: real content arrives in delivery steps 4 to 6.
-    Route::get('products', [PageController::class, 'show'])->defaults('page', 'products')->name('products.index');
+    // Catalogue (slugs are Latin in both locales).
+    Route::get('products', [CatalogueController::class, 'index'])->name('products.index');
+    Route::get('products/{category}', [CatalogueController::class, 'category'])->name('products.category');
+    Route::get('products/{category}/{grade}', [CatalogueController::class, 'grade'])->name('products.grade');
+
+    // Placeholder pages: real content arrives in delivery steps 5 and 6.
     Route::get('quote', [PageController::class, 'show'])->defaults('page', 'quote')->name('quote.create');
     Route::get('about', [PageController::class, 'show'])->defaults('page', 'about')->name('about');
     Route::get('quality', [PageController::class, 'show'])->defaults('page', 'quality')->name('quality');

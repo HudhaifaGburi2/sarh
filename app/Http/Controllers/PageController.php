@@ -7,7 +7,7 @@ use Illuminate\Contracts\View\View;
 class PageController extends Controller
 {
     /** Pages that exist in the site map; content arrives in later delivery steps. */
-    public const PLACEHOLDERS = ['products', 'quote', 'about', 'quality', 'logistics', 'markets', 'contact', 'privacy', 'terms'];
+    public const PLACEHOLDERS = ['quote', 'about', 'quality', 'logistics', 'markets', 'contact', 'privacy', 'terms'];
 
     public function home(): View
     {

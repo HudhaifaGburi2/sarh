@@ -63,25 +63,4 @@ return [
         'email' => env('SARH_SEED_OWNER_EMAIL', 'owner@sarh.test'),
         'password' => env('SARH_SEED_OWNER_PASSWORD'),
     ],
-
-    // Product divisions for the home page until the public pages read the catalogue
-    // tables (delivery step 4).
-    // Keys match the [data-product] themes in resources/css/tokens.css.
-    'divisions' => [
-        'bitumen' => [
-            'name' => ['ar' => 'البيتومين', 'en' => 'Bitumen'],
-            'line' => ['ar' => 'درجات الاختراق والإسفلت السائل، بالبراميل أو سائباً.', 'en' => 'Penetration grades and cutbacks, in drums or bulk.'],
-            'grades' => ['60/70', '80/100', '40/50'],
-        ],
-        'sulfur' => [
-            'name' => ['ar' => 'الكبريت', 'en' => 'Sulfur'],
-            'line' => ['ar' => 'كبريت حبيبي وكتلي بنقاوة عالية للصناعة والزراعة.', 'en' => 'Granular and lump sulfur of high purity for industry and agriculture.'],
-            'grades' => ['Granular', 'Lump', 'Powder'],
-        ],
-        'energy' => [
-            'name' => ['ar' => 'المنتجات النفطية', 'en' => 'Petroleum products'],
-            'line' => ['ar' => 'زيت الوقود والزيوت الأساسية وشمع البارافين للمصانع ومحطات الطاقة.', 'en' => 'Fuel oil, base oils and paraffin wax for plants and power stations.'],
-            'grades' => ['Fuel oil', 'Base oil', 'Paraffin wax'],
-        ],
-    ],
 ];

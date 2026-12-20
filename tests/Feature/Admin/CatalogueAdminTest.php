@@ -181,3 +181,38 @@ it('shows the translation status in the list', function () {
     Livewire::test(ListProducts::class)
         ->assertTableColumnStateSet('translation_status', ['AR ✓', 'EN ✗'], $product);
 });
+
+it('links a grade to its public page in the language being edited', function () {
+    $this->actingAs(staff('editor'));
+    $category = ProductCategory::factory()->create(['slug' => 'bitumen']);
+    $product = Product::factory()->for($category, 'category')->create(['slug' => '60-70']);
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->assertActionHasUrl('view_on_site', url('ar/products/bitumen/60-70'))
+        ->assertActionShouldOpenUrlInNewTab('view_on_site')
+        ->set('activeLocale', 'en')
+        ->assertActionHasUrl('view_on_site', url('en/products/bitumen/60-70'));
+});
+
+it('keeps the language of a spec sheet on the file', function () {
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create();
+    $product->addMediaFromString("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")
+        ->usingFileName('spec.pdf')
+        ->toMediaCollection('spec_sheet');
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->assertFormSet(['spec_sheet_language' => null])
+        ->fillForm(['spec_sheet_language' => 'ar_en'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($product->fresh()->getFirstMedia('spec_sheet')->getCustomProperty('language'))->toBe('ar_en');
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->assertFormSet(['spec_sheet_language' => 'ar_en'])
+        ->fillForm(['spec_sheet_language' => null])
+        ->call('save');
+
+    expect($product->fresh()->getFirstMedia('spec_sheet')->hasCustomProperty('language'))->toBeFalse();
+});

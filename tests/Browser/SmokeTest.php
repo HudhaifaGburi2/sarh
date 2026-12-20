@@ -8,6 +8,9 @@
 
 dataset('locales', ['ar', 'en']);
 
+// The home page, mega-menu and footer list the categories from the catalogue.
+beforeEach(fn () => demoCatalogue());
+
 it('renders the home page without JavaScript errors', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
 

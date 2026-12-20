@@ -21,6 +21,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "lenis": "^1.3.32"
+        "lenis": "^1.3.32",
+        "photoswipe": "^5.4.4"
     }
 }
