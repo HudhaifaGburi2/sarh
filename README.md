@@ -67,6 +67,20 @@ Browser tests need Chromium once: `npx playwright install chromium`. Their scree
 land in `tests/Browser/Screenshots/` (git-ignored); each delivery step copies a set into
 `docs/screenshots/`.
 
+## Search, analytics and caching
+
+- Search engines may index the site only where `SARH_INDEXABLE` is true. Left empty, it
+  is true in production and false elsewhere; a staging server running as production sets
+  `SARH_INDEXABLE=false`. Sitemaps: `/sitemap.xml`.
+- Analytics stay off until `SARH_ANALYTICS_SCRIPT` and `SARH_ANALYTICS_SITE_ID` are set
+  (Umami's website id, or the Plausible domain; `SARH_ANALYTICS_PROVIDER=umami|plausible`).
+- Visitors get pages from the full-page cache (`config/responsecache.php`), on in
+  production unless `RESPONSE_CACHE_ENABLED` says otherwise. Saving content in the admin
+  empties it; after a deploy run `php artisan responsecache:clear`.
+- `npm run share-image` redraws the default link-preview images; `scripts/subset-fonts.sh`
+  trims a replaced Arabic font (needs `pip install fonttools brotli`).
+- ADR 0007 has the latest Lighthouse scores and how they were measured.
+
 ## Rules that keep the brand intact
 
 - Colours live only in `resources/css/tokens.css`. A test fails if a raw hex colour

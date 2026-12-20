@@ -7,6 +7,24 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 7: search engines, analytics, accessibility and performance. See ADR 0007.
+  - Search: canonical and language alternates on every page, share cards with a branded
+    default image per language, JSON-LD for the company (every page), each grade as a
+    Product with its specs, breadcrumbs, and the office on the contact page; a sitemap
+    per language (`/sitemap.xml`) and `robots.txt` that open the site to search engines
+    in production only (`SARH_INDEXABLE`).
+  - Cookieless analytics, Umami or Plausible, self-hosted (`SARH_ANALYTICS_*`, off while
+    empty): quotation opened and sent, WhatsApp opened, spec sheet downloaded, language
+    switched. Never in the admin; no personal data in any event.
+  - Full-page cache for visitors (spatie/laravel-responsecache), emptied whenever content
+    or settings are saved; staff always see the live page.
+  - Alt text is required, in both languages, when photos are uploaded or edited; photos
+    without it are flagged in the gallery.
+  - Browser tests run axe-core on every kind of page and on the open menu, quote sheet
+    and lightbox, and check the skip link, focus ring, focus return, 44 px touch targets
+    and the analytics events.
+  - `scripts/subset-fonts.sh` and `npm run share-image`.
+
 - Delivery step 6: the home page, the content pages and the markets map.
   - Every page of the site map (home, About, Quality, Logistics, Markets, Contact,
     Privacy, Terms) is built from blocks that staff edit, reorder and hide in the admin
@@ -171,6 +189,22 @@ All notable changes to this project are recorded here. The format follows
   every pull request.
 
 ### Changed
+
+- Lighthouse mobile: 96 to 98 for performance and 100 for accessibility, best practices
+  and SEO on the home, category and grade pages in both languages (from 71 to 89, and 69
+  for SEO). Sections below the first screen are laid out as they come near; the opening
+  animates with CSS; the script bundle loads after the stylesheet, fonts and first image;
+  five font files instead of nine, with the Arabic ones trimmed from 135 KB to 78 KB
+  (medium text now uses the regular weight, Kufi sub-headings the extra-bold one).
+- Contrast and touch targets: small buttons are 44 px; the footer, breadcrumb and other
+  text links have 44 px rows on phones; category cards keep their text readable on bright
+  photos; breadcrumbs on coloured bands and the showcase labels have full contrast.
+- The markets map pins are a mouse-over hint, no longer buttons: the list under the map
+  names the same markets.
+- The quote form's `quote-sent` event no longer carries the visitor's contact details.
+- The language switch drops campaign tags from its link.
+- Tailwind no longer scans compiled views in `storage/`, so every build produces the same
+  stylesheet.
 
 - The footer reads the office details, phone, registration number and social links from
   Settings › Company instead of `.env`. `SARH_PHONE_E164`, `SARH_CR_NUMBER` and
