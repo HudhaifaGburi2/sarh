@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductColor;
+use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
 use App\Models\Concerns\HasTranslationStatus;
@@ -32,7 +33,7 @@ use Spatie\Translatable\HasTranslations;
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
-    use FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+    use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];

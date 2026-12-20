@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BlockType;
+use App\Models\Concerns\ClearsResponseCache;
 use App\Pages\BlockData;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +22,8 @@ use Illuminate\Support\Arr;
 #[Fillable(['type', 'data', 'is_visible', 'sort'])]
 class PageBlock extends Model
 {
+    use ClearsResponseCache;
+
     /** @var list<string> */
     protected $touches = ['page'];
 

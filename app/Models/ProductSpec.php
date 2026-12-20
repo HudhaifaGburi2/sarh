@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\HasTranslationStatus;
 use App\Models\Concerns\LogsChanges;
 use Database\Factories\ProductSpecFactory;
@@ -19,7 +20,7 @@ use Spatie\Translatable\HasTranslations;
 class ProductSpec extends Model
 {
     /** @use HasFactory<ProductSpecFactory> */
-    use HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
+    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
 
     /** @var list<string> */
     public array $translatable = ['value_text'];

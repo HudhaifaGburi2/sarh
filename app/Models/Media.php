@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ShotType;
+use App\Models\Concerns\ClearsResponseCache;
 use App\Support\Images\ImageRenditions;
 use App\Support\Images\ResponsiveImage;
 use App\Support\Locales;
@@ -16,6 +17,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
  */
 class Media extends BaseMedia
 {
+    use ClearsResponseCache;
+
     public function caption(?string $locale = null): ?string
     {
         return $this->translatedProperty('caption', $locale);
@@ -25,6 +28,12 @@ class Media extends BaseMedia
     public function alt(?string $locale = null): string
     {
         return $this->translatedProperty('alt', $locale) ?? $this->caption($locale) ?? '';
+    }
+
+    /** Alt text written in every language (the admin asks for it on upload and edit). */
+    public function hasAlt(): bool
+    {
+        return collect(Locales::codes())->every(fn (string $locale): bool => $this->translatedProperty('alt', $locale) !== null);
     }
 
     public function shotType(): ?ShotType
