@@ -7,6 +7,36 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 4: public catalogue pages in Arabic and English.
+  - `/products`: the categories as portrait cards with their photo and grade count.
+  - `/products/{category}`: a band in the product colour, the grade grid with a filter
+    bar, common questions and a closing call to action.
+  - `/products/{category}/{grade}`: gallery, key specs, origin, loading ports, minimum
+    order, packing, quotation and WhatsApp buttons, downloads, the full spec table,
+    packing and loading photos, and other grades of the category.
+  - Link previews (Open Graph and Twitter cards) from each record's share image.
+- Filter bar (Livewire): chips for standard, packing and origin, with counts, a sort and
+  the result count. The choice is kept in the address; the page does not reload.
+- `x-gallery`: swipe, previous and next, thumbnails, a "1 / 2" counter and arrow keys,
+  all in reading direction.
+- Full-screen photos (PhotoSwipe 5, loaded on first use), in reading direction. The
+  caption bar shows the grade, its key specs and "Request quotation for this", which
+  carries the photo into the quote.
+- `x-spec-table`, set like an inspection certificate: grouped rows, test methods, values
+  left to right, a "typical" tag and the contract note. On phones the method moves under
+  the property, so the table never scrolls sideways.
+- Also new: `x-category-card`, `x-grade-card`, `x-key-specs`, `x-packing-options`,
+  `x-download-card` (PDF size and language), `x-sticky-quote-bar` (phones; hides while
+  scrolling down), `x-cta-band`, `x-preview-banner`, `x-social-meta` and `x-localized`.
+- Missing English text falls back to the Arabic, marked `lang="ar" dir="rtl"`. A grade
+  without its English text gets a notice and `noindex` on its English page.
+- Staff see draft categories and grades on the site, with a banner and `noindex`. The
+  admin edit pages have "View on site" in the language being edited.
+- Spec sheets and safety data sheets have a document language (Arabic, English or both),
+  set in the admin and shown on the download card.
+- 14 more spec definitions (viscosities, DSR, emulsion tests, H₂S, carbon, delivery
+  temperature), 33 in all.
+- ADR 0004 and step 4 screenshots in `docs/screenshots/step-04/`.
 - Delivery step 3: catalogue tables for categories, grades, spec definitions, spec
   values, packing types and markets, with translatable Arabic and English fields and soft
   deletes. Grade links are unique within a category.
@@ -78,6 +108,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The header mega-menu, footer and home page list the published categories from the
+  database (cached, cleared when the catalogue changes), linking to each category page.
+  The divisions list in `config/sarh.php` is removed.
+- The placeholder catalogue now has 14 grades in three categories. Outside local
+  development the grades are seeded as drafts, so they never go live by accident.
+- Numbers and their units (25 °C, 99 %) no longer break across lines in spec labels.
 - Tests run on the MariaDB test database instead of SQLite. CI starts a MariaDB 10.11
   service and installs imagick and jpegoptim.
 - Every test uses a fake `media` disk, so uploads never touch development photos.
