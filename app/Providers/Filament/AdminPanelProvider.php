@@ -39,6 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile(isSimple: false)
+            // New quotation requests arrive in the bell (App\Listeners\NotifyStaff).
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             // Required for owner and admin; EnsureStaffTwoFactor applies it per role.
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureStaffTwoFactor::class)
