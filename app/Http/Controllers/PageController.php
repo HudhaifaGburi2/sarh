@@ -2,22 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Page;
 use Illuminate\Contracts\View\View;
 
+/** The pages of the site map, built from blocks in the admin (Admin › Pages). */
 class PageController extends Controller
 {
-    /** Pages that exist in the site map; content arrives in later delivery steps. */
-    public const PLACEHOLDERS = ['products', 'quote', 'about', 'quality', 'logistics', 'markets', 'contact', 'privacy', 'terms'];
-
     public function home(): View
     {
-        return view('pages.home');
+        return $this->render('home');
     }
 
     public function show(string $page): View
     {
-        abort_unless(in_array($page, self::PLACEHOLDERS, true), 404);
+        abort_unless(array_key_exists($page, Page::ROUTES), 404);
 
-        return view('pages.placeholder', ['page' => $page]);
+        return $this->render($page);
+    }
+
+    private function render(string $slug): View
+    {
+        $page = Page::query()->where('slug', $slug)->with(['blocks', 'media'])->first();
+
+        // A draft is visible to staff who edit pages, with a banner; visitors get 404.
+        abort_if($page === null || (! $page->is_published && ! request()->user()?->can('pages.manage')), 404);
+
+        return view('pages.page', ['page' => $page, 'preview' => ! $page->is_published]);
     }
 }

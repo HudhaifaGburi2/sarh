@@ -15,14 +15,31 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: sarh_alofuq_test
+          MARIADB_USER: sarh
+          MARIADB_PASSWORD: ci-only
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # phpunit.xml selects the sarh_alofuq_test database; these reach the service above.
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: sarh
+      DB_PASSWORD: ci-only
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, pdo_sqlite, redis, zip
+          extensions: bcmath, exif, gd, imagick, intl, mbstring, pdo_mysql, redis, zip
           coverage: none
 
       - uses: actions/setup-node@v4
@@ -38,6 +55,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          sudo apt-get install -y --no-install-recommends jpegoptim
           cp .env.example .env
           composer install --no-interaction --no-progress --prefer-dist
           php artisan key:generate
@@ -72,3 +90,81 @@ jobs:
         run: |
           composer audit
           npm audit --audit-level=high
+
+  # The image Coolify builds (Dockerfile): it must boot, migrate, serve and back up.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: sarh_alofuq
+          MARIADB_USER: sarh
+          MARIADB_PASSWORD: ci-only
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: sarh-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start it as production
+        run: |
+          docker run -d --name sarh --network host \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e APP_ENV=production -e APP_DEBUG=false -e APP_URL=http://127.0.0.1:8080 \
+            -e LOG_CHANNEL=stderr -e LOG_LEVEL=warning \
+            -e DB_CONNECTION=mariadb -e DB_HOST=127.0.0.1 -e DB_DATABASE=sarh_alofuq \
+            -e DB_USERNAME=sarh -e DB_PASSWORD=ci-only \
+            -e REDIS_HOST=127.0.0.1 -e CACHE_STORE=redis -e SESSION_DRIVER=redis -e QUEUE_CONNECTION=redis \
+            -e BACKUP_ARCHIVE_PASSWORD=ci-only \
+            sarh-app:ci
+
+      - name: Wait for the container's health check
+        run: |
+          status=starting
+          for _ in $(seq 1 40); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' sarh)
+            [ "$status" = healthy ] && break
+            [ "$(docker inspect --format '{{.State.Running}}' sarh)" = true ] || break
+            sleep 3
+          done
+          docker logs sarh 2>&1 | tail -40
+          test "$status" = healthy
+
+      - name: Pages, headers and a backup
+        run: |
+          for path in /up /ar /en /en/products /sitemap.xml /robots.txt /admin/login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080$path")
+            echo "$path $code"
+            test "$code" = 200
+          done
+          curl -sI http://127.0.0.1:8080/ar | grep -i '^content-security-policy:'
+          curl -sI http://127.0.0.1:8080/ar | grep -i '^x-frame-options: SAMEORIGIN'
+          docker exec -u www-data sarh php artisan backup:run --only-to-disk=backups
+          docker exec -u www-data sarh php artisan health:check --no-notification | tee health.txt
+          # Every check must have run (OperationsServiceProvider registers them in the console).
+          test "$(grep -c 'Running check' health.txt)" -ge 10
+
+      - name: Container logs
+        if: failure()
+        run: docker logs sarh 2>&1 | tail -200

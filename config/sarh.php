@@ -31,6 +31,29 @@ return [
     'phone_e164' => env('SARH_PHONE_E164'),
     'sales_email' => env('SARH_SALES_EMAIL'),
 
+    // Cloudflare Turnstile on the quote form. PLACEHOLDER: empty keys turn the check off
+    // (local development and tests); set both on staging and production.
+    'turnstile' => [
+        'site_key' => env('SARH_TURNSTILE_SITE_KEY'),
+        'secret' => env('SARH_TURNSTILE_SECRET'),
+    ],
+
+    // Whether search engines may index the site: robots.txt and a site-wide noindex follow it.
+    // Unset or empty: on in production only. Staging that runs as production sets it to false.
+    // (env() returns '' for "SARH_INDEXABLE=", not the default, hence the explicit check.)
+    'indexable' => in_array(env('SARH_INDEXABLE'), [null, ''], true)
+        ? env('APP_ENV') === 'production'
+        : (bool) env('SARH_INDEXABLE'),
+
+    // Cookieless, self-hosted analytics on the public site (never the admin). PLACEHOLDER:
+    // off while the script URL is empty. provider: umami or plausible; site_id: Umami's
+    // website id, or the domain registered in Plausible.
+    'analytics' => [
+        'provider' => env('SARH_ANALYTICS_PROVIDER', 'umami'),
+        'script' => env('SARH_ANALYTICS_SCRIPT'),
+        'site_id' => env('SARH_ANALYTICS_SITE_ID'),
+    ],
+
     // Commercial registration number; the footer slot stays hidden while empty.
     'cr_number' => env('SARH_CR_NUMBER'),
 
@@ -58,29 +81,30 @@ return [
     'staff_roles' => ['owner', 'admin', 'sales', 'editor'],
     'mfa_required_roles' => ['owner', 'admin'],
 
+    // Operations (ADR 0008). Who gets the alerts about backups, health checks and the queue.
+    // PLACEHOLDER until SARH_OPS_EMAIL is set.
+    'ops_email' => env('SARH_OPS_EMAIL') ?: 'ops@'.env('SARH_DOMAIN', 'sarhalofuq.com'),
+
+    // Staging: when set, every page asks for this password (user "sarh"), except /up.
+    'staging_password' => env('SARH_STAGING_PASSWORD'),
+
+    // Content Security Policy: enforce, report (report-only header) or off.
+    'csp' => env('SARH_CSP', 'enforce'),
+
+    // Cloudflare's address ranges (https://www.cloudflare.com/ips/, as of December 2026).
+    // A request from one of them carries the visitor's address in CF-Connecting-IP.
+    'cloudflare_ips' => [
+        '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+        '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+        '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+        '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+        '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
+        '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+    ],
+
     // Local development only: DatabaseSeeder creates this owner when APP_ENV=local and a password is set.
     'seed_owner' => [
         'email' => env('SARH_SEED_OWNER_EMAIL', 'owner@sarh.test'),
         'password' => env('SARH_SEED_OWNER_PASSWORD'),
-    ],
-
-    // Product divisions until the catalogue moves to the database in step 3.
-    // Keys match the [data-product] themes in resources/css/tokens.css.
-    'divisions' => [
-        'bitumen' => [
-            'name' => ['ar' => 'البيتومين', 'en' => 'Bitumen'],
-            'line' => ['ar' => 'درجات الاختراق والإسفلت السائل، بالبراميل أو سائباً.', 'en' => 'Penetration grades and cutbacks, in drums or bulk.'],
-            'grades' => ['60/70', '80/100', '40/50'],
-        ],
-        'sulfur' => [
-            'name' => ['ar' => 'الكبريت', 'en' => 'Sulfur'],
-            'line' => ['ar' => 'كبريت حبيبي وكتلي بنقاوة عالية للصناعة والزراعة.', 'en' => 'Granular and lump sulfur of high purity for industry and agriculture.'],
-            'grades' => ['Granular', 'Lump', 'Powder'],
-        ],
-        'energy' => [
-            'name' => ['ar' => 'المنتجات النفطية', 'en' => 'Petroleum products'],
-            'line' => ['ar' => 'زيت الوقود والزيوت الأساسية وشمع البارافين للمصانع ومحطات الطاقة.', 'en' => 'Fuel oil, base oils and paraffin wax for plants and power stations.'],
-            'grades' => ['Fuel oil', 'Base oil', 'Paraffin wax'],
-        ],
     ],
 ];

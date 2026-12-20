@@ -148,7 +148,8 @@ you start.
 - Forms and spam: propaganistas/laravel-phone (E.164 validation),
   ryangjchandler/laravel-cloudflare-turnstile, spatie/laravel-honeypot, mews/purifier for
   rich text.
-- Deploy: Deployer 8.
+- Deploy: Deployer 8. *(Built: a Docker image deployed by Coolify behind Cloudflare; see
+  ADR 0008 and `docs/RUNBOOK.md`.)*
 
 # BRAND KIT FILES (in the repo at `sarh-alofuq-brand-kit/`)
 - `BRAND-GUIDELINES.md` is the brand book (idea, logo rules, colour, type, graphic language,
@@ -603,6 +604,10 @@ video (or video is purely decorative and aria-hidden), touch targets ≥ 44px, s
 - Dependabot/Renovate + `composer audit` + `npm audit` in CI.
 
 # REPOSITORY, CI/CD AND DEPLOYMENT
+> As built (ADR 0008): the owner's VPS runs Coolify, so the site ships as one Docker image
+> (`Dockerfile`, `docker/`) instead of Deployer and host nginx, PHP-FPM and Supervisor
+> files. Staging on `main` and production on `v*` tags stay; `docs/RUNBOOK.md` covers
+> Coolify, Cloudflare, releases, rollback and restores.
 - Monorepo: Laravel app at root; `docs/` with this spec, ADRs and the runbook.
   `sarh-alofuq-brand-kit/` stays the brand source; the app copies what it needs.
 - GitHub Actions: on PR → Pint, Larastan, Pest, build assets. On push to `main` → deploy to
@@ -652,6 +657,9 @@ and keep going.
 # PART C · REFERENCE
 
 ## C1. Contabo server runbook (summary)
+
+> As built, the server runs Coolify and the steps are in `docs/RUNBOOK.md` (ADR 0008).
+> The plan size, region, backup policy and monitoring below still apply.
 
 Recommended plan: **Cloud VPS 20 or higher** (6 vCPU, 12 GB RAM, NVMe) for app + DB + Redis + Chromium for PDFs on one box. Choose the EU (Germany) or Singapore region nearest your buyers; for Iraq/Gulf, EU Germany is usually the lower-latency choice. Put Cloudflare in front for CDN and DDoS.
 

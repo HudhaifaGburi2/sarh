@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Support;
+
+use Collator;
+use Locale;
+use ResourceBundle;
+
+/**
+ * Every current country by its ISO 3166 alpha-3 code (SAU, never KSA), named in Arabic or
+ * English. Codes and names come from ICU through PHP's intl extension, so no list is kept
+ * in the repository.
+ */
+final class Countries
+{
+    /** @var array<string, array<string, string>> */
+    private static array $names = [];
+
+    /** @return array<string, string> alpha-3 => name, sorted by name for the locale */
+    public static function all(?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+
+        // Keyed by the resolved locale: once() would key on the argument as passed (null).
+        if (! isset(self::$names[$locale])) {
+            $names = [];
+            foreach (self::alpha2ByAlpha3() as $alpha3 => $alpha2) {
+                $names[$alpha3] = Locale::getDisplayRegion("-{$alpha2}", $locale);
+            }
+
+            $collator = new Collator($locale);
+            uasort($names, fn (string $a, string $b): int => (int) $collator->compare($a, $b));
+            self::$names[$locale] = $names;
+        }
+
+        return self::$names[$locale];
+    }
+
+    public static function name(?string $alpha3, ?string $locale = null): string
+    {
+        return $alpha3 === null ? '' : (self::all($locale)[$alpha3] ?? $alpha3);
+    }
+
+    public static function exists(?string $alpha3): bool
+    {
+        return $alpha3 !== null && isset(self::alpha2ByAlpha3()[$alpha3]);
+    }
+
+    public static function alpha2(string $alpha3): ?string
+    {
+        return self::alpha2ByAlpha3()[$alpha3] ?? null;
+    }
+
+    /** The ISO 3166-1 numeric code ("368" for IRQ), as world maps key their countries. */
+    public static function numeric(string $alpha3): ?string
+    {
+        return self::numericByAlpha3()[$alpha3] ?? null;
+    }
+
+    /** @return array<string, string> alpha-3 => numeric. once() keys on the caller's arguments: keep this one argument-free. */
+    private static function numericByAlpha3(): array
+    {
+        return once(function (): array {
+            $map = [];
+            foreach (ResourceBundle::create('supplementalData', 'ICUDATA', false)?->get('codeMappings') ?? [] as $row) {
+                $numeric = (string) $row->get(1);
+                $alpha3 = (string) $row->get(2);
+                if (preg_match('/^\d{3}$/', $numeric) && preg_match('/^[A-Z]{3}$/', $alpha3)) {
+                    $map[$alpha3] = $numeric;
+                }
+            }
+
+            return $map;
+        });
+    }
+
+    /** @return array<string, string> alpha-3 => alpha-2, current countries only */
+    private static function alpha2ByAlpha3(): array
+    {
+        return once(function (): array {
+            $data = ResourceBundle::create('supplementalData', 'ICUDATA', false);
+            $regular = [];
+            foreach ($data?->get('idValidity')?->get('region')?->get('regular') ?? [] as $entry) {
+                foreach (self::expand((string) $entry) as $code) {
+                    $regular[$code] = true;
+                }
+            }
+
+            $map = [];
+            foreach ($data?->get('codeMappings') ?? [] as $row) {
+                [$alpha2, , $alpha3] = [(string) $row->get(0), (string) $row->get(1), (string) $row->get(2)];
+                if (isset($regular[$alpha2]) && preg_match('/^[A-Z]{3}$/', $alpha3)) {
+                    $map[$alpha3] = $alpha2;
+                }
+            }
+
+            return $map;
+        });
+    }
+
+    /** @return list<string> "AD" or a range such as "AE~G" (AE, AF, AG) */
+    private static function expand(string $entry): array
+    {
+        if (! str_contains($entry, '~')) {
+            return [$entry];
+        }
+
+        [$start, $end] = explode('~', $entry);
+        $codes = [];
+        foreach (range(substr($start, -1), $end) as $last) {
+            $codes[] = substr($start, 0, -1).$last;
+        }
+
+        return $codes;
+    }
+}

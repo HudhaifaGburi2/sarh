@@ -1,0 +1,33 @@
+# Weekly update pull requests; CI and the image job check each one (docs/RUNBOOK.md, Updates).
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule: { interval: weekly, day: sunday }
+    open-pull-requests-limit: 5
+    groups:
+      laravel-and-filament:
+        patterns: ['laravel/*', 'filament/*', 'livewire/*']
+      spatie:
+        patterns: ['spatie/*']
+      dev:
+        dependency-type: development
+
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: sunday }
+    open-pull-requests-limit: 5
+    groups:
+      build:
+        patterns: ['vite', '@tailwindcss/*', 'tailwindcss', 'laravel-vite-plugin']
+      dev:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: sunday }
+
+  # The base images in the Dockerfile (PHP, Composer, Node).
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: sunday }

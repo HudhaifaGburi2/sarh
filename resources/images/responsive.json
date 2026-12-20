@@ -1,0 +1,160 @@
+{
+    "placeholder-horizon": {
+        "width": 2400,
+        "height": 1600,
+        "formats": {
+            "avif": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-horizon-480.cb84cc213b.avif"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-horizon-768.e5181ac034.avif"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-horizon-1080.a122c24bf9.avif"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-horizon-1440.07e07c1c53.avif"
+                },
+                {
+                    "width": 1920,
+                    "path": "images/r/placeholder-horizon-1920.ba58a5f573.avif"
+                },
+                {
+                    "width": 2400,
+                    "path": "images/r/placeholder-horizon-2400.e8d7739480.avif"
+                }
+            ],
+            "webp": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-horizon-480.7dcad94e50.webp"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-horizon-768.23546f1f97.webp"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-horizon-1080.204ba915a2.webp"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-horizon-1440.95be1af566.webp"
+                },
+                {
+                    "width": 1920,
+                    "path": "images/r/placeholder-horizon-1920.92aa8c7326.webp"
+                },
+                {
+                    "width": 2400,
+                    "path": "images/r/placeholder-horizon-2400.f0a2bf65c2.webp"
+                }
+            ],
+            "jpeg": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-horizon-480.c19ea957fa.jpg"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-horizon-768.6c8da70a49.jpg"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-horizon-1080.101db9b528.jpg"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-horizon-1440.d5124485e9.jpg"
+                },
+                {
+                    "width": 1920,
+                    "path": "images/r/placeholder-horizon-1920.f6fd7f9c91.jpg"
+                },
+                {
+                    "width": 2400,
+                    "path": "images/r/placeholder-horizon-2400.7c34ff6edc.jpg"
+                }
+            ]
+        },
+        "placeholder": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAABwAwCdASoYABAAPu1iqU2ppaQiMAgBMB2JYgCdAC0H1F77NOAA/u7bPBf5Sq5Gyws/E98BzhxzzEVuyiWQWrc7SNTRPe7R6TEr9EFw4N/4is61kaKcPMiixVHgAA=="
+    },
+    "placeholder-sulfur": {
+        "width": 1600,
+        "height": 2000,
+        "formats": {
+            "avif": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-sulfur-480.c59c9039ad.avif"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-sulfur-768.f1b3549074.avif"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-sulfur-1080.c45f1f49c8.avif"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-sulfur-1440.29c8bddb4b.avif"
+                },
+                {
+                    "width": 1600,
+                    "path": "images/r/placeholder-sulfur-1600.2ead38a7e0.avif"
+                }
+            ],
+            "webp": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-sulfur-480.e865400c97.webp"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-sulfur-768.1e37dbd974.webp"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-sulfur-1080.66afe6c58a.webp"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-sulfur-1440.1eb5b11e78.webp"
+                },
+                {
+                    "width": 1600,
+                    "path": "images/r/placeholder-sulfur-1600.dcc1944370.webp"
+                }
+            ],
+            "jpeg": [
+                {
+                    "width": 480,
+                    "path": "images/r/placeholder-sulfur-480.28e78e3ed0.jpg"
+                },
+                {
+                    "width": 768,
+                    "path": "images/r/placeholder-sulfur-768.a986b14de1.jpg"
+                },
+                {
+                    "width": 1080,
+                    "path": "images/r/placeholder-sulfur-1080.290248324d.jpg"
+                },
+                {
+                    "width": 1440,
+                    "path": "images/r/placeholder-sulfur-1440.3346ddf3ec.jpg"
+                },
+                {
+                    "width": 1600,
+                    "path": "images/r/placeholder-sulfur-1600.aa044c0f1c.jpg"
+                }
+            ]
+        },
+        "placeholder": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAwCdASoYAB4APtleo02oJaMiN/qoAQAbCWIAuzMOhOrBGCY4bbigAP7vQ//PaHwrNN5oZiy7XEV3cMupAvObCaWEw4ThzR24YOMBVF/UgFcUBGn0LvcGLiTg47mzjoDH7BviLACogAAA"
+    }
+}

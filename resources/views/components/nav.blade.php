@@ -12,7 +12,7 @@
         ['route' => 'about', 'label' => __('site.nav.about')],
         ['route' => 'contact', 'label' => __('site.nav.contact')],
     ];
-    $divisions = config('sarh.divisions');
+    $categories = \App\Support\CatalogueMenu::categories();
     $locale = app()->getLocale();
     $productsActive = request()->routeIs('products.*');
     $clientPortal = config('sarh.features.client_portal');
@@ -22,6 +22,8 @@
     x-data="siteNav({ overlay: @js((bool) $overlay) })"
     x-on:scroll.window.passive="onScroll()"
     x-on:keydown.escape.window="megaOpen ? closeMega() : (menuOpen && closeMenu())"
+    {{-- The quote sheet opening from the menu: step aside, or the menu's inert trap would lock it. --}}
+    x-on:open-dialog.window="menuOpen = false; megaOpen && closeMega(false)"
     data-solid="{{ $overlay ? 'false' : 'true' }}"
     x-bind:data-solid="solid ? 'true' : 'false'"
     class="fixed inset-x-0 top-0 z-(--z-nav) border-b border-transparent text-ink-inverse transition-[background-color,border-color] duration-(--dur-3) ease-out data-[solid=true]:border-navy-700 data-[solid=true]:bg-navy-900"
@@ -31,7 +33,7 @@
         x-bind:data-compact="scrolled ? 'true' : 'false'"
         class="flex h-nav items-center gap-s-5 transition-[height] duration-(--dur-3) ease-out data-[compact=true]:h-nav-compact">
 
-        <a href="{{ route('home') }}" class="shrink-0 rounded-sm" aria-label="{{ config('sarh.short_name.'.$locale) }}, {{ __('site.home') }}">
+        <a wire:navigate.hover href="{{ route('home') }}" class="shrink-0 rounded-sm" aria-label="{{ config('sarh.short_name.'.$locale) }}, {{ __('site.home') }}">
             <x-logo variant="reverse" :width="168" alt="" />
         </a>
 
@@ -50,7 +52,7 @@
                 <x-icon name="chevron-down" :size="16" class="transition-transform duration-(--dur-3) ease-out" x-bind:class="megaOpen && 'rotate-180'" />
             </button>
             @foreach ($links as $link)
-                <a href="{{ route($link['route']) }}" class="nav-link" @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
+                <a wire:navigate.hover href="{{ route($link['route']) }}" class="nav-link" @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
             @endforeach
         </nav>
 
@@ -85,18 +87,18 @@
         x-transition:leave="transition duration-(--dur-2) ease-std"
         x-transition:leave-end="opacity-0"
         class="theme-dark absolute inset-x-0 top-full hidden border-b border-navy-700 bg-navy-950 lg:block">
-        <x-container size="wide" class="grid grid-cols-[1fr_1fr_1fr_14rem] gap-s-5 py-s-7">
-            @foreach ($divisions as $key => $division)
-                <a href="{{ route('products.index') }}" data-mega-item data-product="{{ $key }}"
+        <x-container size="wide" class="grid grid-cols-[repeat(var(--tiles),minmax(0,1fr))_14rem]" style="--tiles: {{ max(1, min(4, count($categories))) }} gap-s-5 py-s-7">
+            @foreach ($categories as $category)
+                <a wire:navigate.hover href="{{ route('products.category', $category['slug']) }}" data-mega-item data-product="{{ $category['color'] }}"
                     class="group/tile flex flex-col overflow-hidden rounded-md bg-navy-900 ring-1 ring-navy-700 transition-[box-shadow] duration-(--dur-3) hover:ring-navy-500">
                     <span class="relative block aspect-[16/7] overflow-hidden bg-product">
                         <x-motif.horizon-arcs :count="2" class="absolute inset-0 size-full text-product-ink opacity-25 transition-transform duration-(--dur-4) ease-out group-hover/tile:scale-105" />
                     </span>
                     <span class="flex flex-1 flex-col gap-s-2 border-t-4 border-product p-s-5">
-                        <span class="heading heading-sub text-xl">{{ $division['name'][$locale] }}</span>
-                        <span class="text-xs text-ink-muted">{{ $division['line'][$locale] }}</span>
+                        <span class="heading heading-sub text-xl">{{ \App\Support\CatalogueMenu::text($category['name']) }}</span>
+                        <span class="text-xs text-ink-muted">{{ \App\Support\CatalogueMenu::text($category['tagline']) }}</span>
                         <span class="mt-auto flex flex-wrap gap-s-2 pt-s-3" aria-label="{{ __('site.nav.top_grades') }}">
-                            @foreach ($division['grades'] as $grade)
+                            @foreach ($category['grades'] as $grade)
                                 <span dir="ltr" class="ltr rounded-xs border border-navy-700 px-s-2 text-2xs text-ink-muted">{{ $grade }}</span>
                             @endforeach
                         </span>
@@ -105,7 +107,7 @@
             @endforeach
             <div class="flex flex-col justify-end gap-s-4 border-s border-navy-700 ps-s-5">
                 <x-motif.horizon-rule dot="start" tone="inverse" class="opacity-60" />
-                <a href="{{ route('products.index') }}" data-mega-item class="inline-flex items-center gap-s-2 font-semibold text-link hover:underline">
+                <a wire:navigate.hover href="{{ route('products.index') }}" data-mega-item class="inline-flex items-center gap-s-2 font-semibold text-link hover:underline">
                     {{ __('site.nav.all_products') }}
                     <x-icon name="arrow-right" :size="18" />
                 </a>
@@ -136,7 +138,7 @@
             <x-container as="ul" class="flex flex-col gap-s-1 py-s-6">
                 @foreach (array_merge([['route' => 'products.index', 'label' => __('site.nav.products')]], $links) as $link)
                     <li class="mobile-link" style="--i: {{ $loop->index }}">
-                        <a href="{{ route($link['route']) }}" class="heading block py-s-2 text-h3"
+                        <a wire:navigate.hover href="{{ route($link['route']) }}" class="heading block py-s-2 text-h3"
                             @if (request()->routeIs($link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
                     </li>
                 @endforeach

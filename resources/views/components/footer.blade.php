@@ -1,11 +1,13 @@
 {{-- Footer: base band on top, four columns, legal names in Arabic and English, CR slot, mark watermark at 4%. --}}
 @php
     $locale = app()->getLocale();
-    $divisions = config('sarh.divisions');
-    $phone = config('sarh.phone_e164');
-    $email = config('sarh.sales_email');
-    $cr = config('sarh.cr_number');
-    $social = array_filter(config('sarh.social', []));
+    $categories = \App\Support\CatalogueMenu::categories();
+    // Settings › Company and Settings › Sales (seeded from the SARH_* values).
+    $site = app(\App\Settings\SiteSettings::class);
+    $phone = $site->phone_e164;
+    $email = app(\App\Settings\SalesSettings::class)->sales_email;
+    $cr = $site->cr_number;
+    $social = array_filter($site->social);
     $socialIcons = ['linkedin' => 'external-link', 'x' => 'x-brand', 'instagram' => 'instagram', 'facebook' => 'facebook'];
 @endphp
 <footer class="theme-dark relative overflow-hidden bg-navy-900 text-ink">
@@ -21,19 +23,20 @@
 
         <nav aria-labelledby="footer-products">
             <h2 id="footer-products" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.products') }}</h2>
-            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
-                @foreach ($divisions as $key => $division)
-                    <li><a class="hover:text-teal-300" href="{{ route('products.index') }}">{{ $division['name'][$locale] }}</a></li>
+            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted max-lg:gap-0 pointer-coarse:gap-0">
+                @foreach ($categories as $category)
+                    <li><a class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300" wire:navigate.hover href="{{ route('products.category', $category['slug']) }}">{{ \App\Support\CatalogueMenu::text($category['name']) }}</a></li>
                 @endforeach
-                <li><a class="hover:text-teal-300" href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
+                <li><a class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300" wire:navigate.hover href="{{ route('products.index') }}">{{ __('site.nav.all_products') }}</a></li>
+                <li><a class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300" href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
             </ul>
         </nav>
 
         <nav aria-labelledby="footer-company">
             <h2 id="footer-company" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.company') }}</h2>
-            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
+            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted max-lg:gap-0 pointer-coarse:gap-0">
                 @foreach (['about', 'quality', 'logistics', 'markets'] as $page)
-                    <li><a class="hover:text-teal-300" href="{{ route($page) }}">{{ __('site.nav.'.$page) }}</a></li>
+                    <li><a class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300" wire:navigate.hover href="{{ route($page) }}">{{ __('site.nav.'.$page) }}</a></li>
                 @endforeach
             </ul>
         </nav>
@@ -41,12 +44,12 @@
         <div>
             <h2 class="mb-s-3 text-sm font-semibold">{{ __('site.footer.contact') }}</h2>
             <ul class="flex flex-col gap-s-2 text-sm text-ink-muted">
-                <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.city.'.$locale) }}</li>
+                <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ $site->address($locale) }}</li>
                 <li class="flex items-start gap-s-2">
                     <x-icon name="phone" :size="18" class="mt-1 text-teal-300" />
                     <span class="sr-only">{{ __('site.footer.phone') }}:</span>
                     @if ($phone)
-                        <a href="tel:{{ $phone }}" class="hover:text-teal-300"><x-ltr>{{ $phone }}</x-ltr></a>
+                        <a href="tel:{{ $phone }}" class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a>
                     @else
                         <x-ltr>+964 7XX XXX XXXX</x-ltr>
                     @endif
@@ -55,13 +58,13 @@
                     <x-icon name="mail" :size="18" class="mt-1 text-teal-300" />
                     <span class="sr-only">{{ __('site.footer.email') }}:</span>
                     @if ($email)
-                        <a href="mailto:{{ $email }}" class="hover:text-teal-300"><x-ltr>{{ $email }}</x-ltr></a>
+                        <a href="mailto:{{ $email }}" class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300"><x-ltr>{{ $email }}</x-ltr></a>
                     @else
-                        {{-- PLACEHOLDER until SARH_SALES_EMAIL is set --}}
+                        {{-- PLACEHOLDER until the sales email is set in Settings › Sales --}}
                         <x-ltr>{{ 'sales@'.config('sarh.domain') }}</x-ltr>
                     @endif
                 </li>
-                <li class="flex items-start gap-s-2"><x-icon name="clock" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.hours.'.$locale) }}</li>
+                <li class="flex items-start gap-s-2"><x-icon name="clock" :size="18" class="mt-1 text-teal-300" />{{ $site->hours($locale) }}</li>
             </ul>
             <x-button variant="whatsapp" size="sm" :href="\App\Support\WhatsApp::link()" class="mt-s-5" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
         </div>
@@ -77,8 +80,8 @@
                 @endif
             </div>
             <div class="flex flex-wrap items-center gap-s-5">
-                <a class="hover:text-teal-300" href="{{ route('legal.privacy') }}">{{ __('site.footer.privacy') }}</a>
-                <a class="hover:text-teal-300" href="{{ route('legal.terms') }}">{{ __('site.footer.terms') }}</a>
+                <a class="inline-flex min-h-11 items-center hover:text-teal-300" wire:navigate.hover href="{{ route('legal.privacy') }}">{{ __('site.footer.privacy') }}</a>
+                <a class="inline-flex min-h-11 items-center hover:text-teal-300" wire:navigate.hover href="{{ route('legal.terms') }}">{{ __('site.footer.terms') }}</a>
                 @if ($social)
                     <ul class="flex items-center gap-s-1" aria-label="{{ __('site.footer.social') }}">
                         @foreach ($social as $network => $url)

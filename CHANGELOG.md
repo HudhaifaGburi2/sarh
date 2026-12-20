@@ -7,6 +7,192 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 8: deployment, CI/CD, backups and health checks. See ADR 0008 and
+  `docs/RUNBOOK.md`.
+  - A `Dockerfile` for Coolify on the Contabo VPS: one container with nginx, PHP-FPM 8.4,
+    Horizon and the scheduler. On start it caches configuration, the localized routes,
+    views and Filament, then migrates. A volume keeps `storage/app` between releases.
+  - Cloudflare in front: the visitor's address is taken from `CF-Connecting-IP` only
+    when the request came through Cloudflare, so rate limits count visitors.
+  - Security headers on every answer: content security policy (`SARH_CSP`), HSTS in
+    production, `nosniff`, frame and referrer policies, a permissions policy. A staging
+    password (`SARH_STAGING_PASSWORD`) with `/up` left open.
+  - `/up` answers 500 when the database or Redis is down. Health checks every minute
+    (disk, database, Redis, cache, queue, scheduler, debug mode, environment, cached
+    configuration, the newest backup on each destination), shown on the admin
+    dashboard to owner and admin and mailed when they fail (`SARH_OPS_EMAIL`).
+  - Nightly encrypted backups at 02:00 Baghdad time (database, photos, private files) to
+    every disk in `BACKUP_DISKS`: Contabo Object Storage and a second provider. Kept 7
+    days, 4 weeks, 6 months. Admin › Settings › Backups lists them and runs one on
+    request.
+  - Horizon at `/admin/horizon` and Sentry (`SENTRY_LARAVEL_DSN`, released as the deployed
+    commit). A new permission, `operations.manage`, for owner and admin.
+  - GitHub Actions: CI also builds the image and boots it against MariaDB and Redis.
+    Deploy asks Coolify to deploy staging once CI passes on `main`, and production for a
+    `v*` tag on `main`. Dependabot proposes updates weekly.
+  - Browser tests fail if the content security policy blocks anything on the public
+    pages, the quote sheet, the lightbox or the admin.
+
+- Delivery step 7: search engines, analytics, accessibility and performance. See ADR 0007.
+  - Search: canonical and language alternates on every page, share cards with a branded
+    default image per language, JSON-LD for the company (every page), each grade as a
+    Product with its specs, breadcrumbs, and the office on the contact page; a sitemap
+    per language (`/sitemap.xml`) and `robots.txt` that open the site to search engines
+    in production only (`SARH_INDEXABLE`).
+  - Cookieless analytics, Umami or Plausible, self-hosted (`SARH_ANALYTICS_*`, off while
+    empty): quotation opened and sent, WhatsApp opened, spec sheet downloaded, language
+    switched. Never in the admin; no personal data in any event.
+  - Full-page cache for visitors (spatie/laravel-responsecache), emptied whenever content
+    or settings are saved; staff always see the live page.
+  - Alt text is required, in both languages, when photos are uploaded or edited; photos
+    without it are flagged in the gallery.
+  - Browser tests run axe-core on every kind of page and on the open menu, quote sheet
+    and lightbox, and check the skip link, focus ring, focus return, 44 px touch targets
+    and the analytics events.
+  - `scripts/subset-fonts.sh` and `npm run share-image`.
+
+- Delivery step 6: the home page, the content pages and the markets map.
+  - Every page of the site map (home, About, Quality, Logistics, Markets, Contact,
+    Privacy, Terms) is built from blocks that staff edit, reorder and hide in the admin
+    (Content › Pages): opening, statement, product showcase, featured grades, numbered
+    list, figures, photo and text, markets map, partner logos, gallery, questions, text,
+    contact details and the quotation call to action. Drafts show to staff with a
+    banner and stay hidden from visitors. See ADR 0006.
+  - The home opening: full screen, the photo drifting slowly under a navy scrim, an
+    optional silent film that plays only on fast connections, the headline revealed
+    word by word, and a scroll cue.
+  - The product showcase: on wide screens each category takes the screen in turn, in
+    its own colour, with its photo, its number of grades, standards and loading ports,
+    and a link to its grades; on phones and with reduced motion the panels stack.
+  - A rail of featured grade cards with previous and next buttons.
+  - The markets map: the region from Natural Earth, our markets highlighted, and routes
+    that draw themselves from the loading port in southern Iraq to each market. Each
+    market is a pin with its name, and the markets are listed under the map.
+  - The contact page: office address, hours, email and phone, the WhatsApp and quotation
+    buttons, and a map of Iraq with the office, linking to Google Maps.
+  - Settings › Company: office address, hours and map point, the office phone, the
+    commercial registration number, social profiles, the home page figures and the
+    inspection partners. Figures and partners stay hidden until they are set.
+  - First drafts of every page in Arabic and English, marked as placeholders.
+- Delivery step 5: quotation requests and the WhatsApp flow.
+  - The quote sheet: a side sheet on desktop (on the right in Arabic) and a bottom sheet
+    on phones that opens at 60% and drags up to 95% or down to close. Every "Request
+    quotation" link opens it with the grade and the photo the visitor was looking at;
+    the form loads the first time it opens.
+  - The form: the grade with its photo and key specs (with "Change"), name, company,
+    country, city or destination port, a country code and phone number, email,
+    quantity in MT, packing tiles, Incoterm, delivery month, payment and notes, and
+    consent. Messages in Arabic and English, Arabic-Indic digits accepted.
+  - Each request is stored with its reference (`QR-20261220-0001`, counted per Baghdad
+    day), a snapshot of the grade as the customer saw it, the campaign that brought the
+    visitor and a hash of the IP address.
+  - WhatsApp opens with the message ready: every detail, a short link to the photo and a
+    link to the grade page. The success screen shows the reference, a summary and "Open
+    WhatsApp". The site records when the customer reached WhatsApp.
+  - The browser remembers name, company, country and phone for the next request, with
+    "Not you? Clear them".
+  - Spam protection: a honeypot (kept as "spam" for staff to check), 5 requests a minute
+    per address and 20 a day per phone, and Cloudflare Turnstile once its keys are set.
+  - `/quote` shows the form in a page, with what happens after sending.
+- `/m/{hash}`: short signed links to catalogue photos. WhatsApp and other link previews
+  get a card with the 1200 × 630 photo, the grade name and its key specs; people go
+  straight to the large photo. Only photos of published grades and categories.
+- New requests email the sales address (in Arabic) and appear in the admin's
+  notification bell for owners, admins and sales.
+- Admin, Sales › Quotation requests:
+  - a table with filters by status, product, country, assignee and date, a badge with
+    the count of new requests, and Excel export of the filtered or selected rows;
+  - the request page: the grade and photo as the customer saw them, the customer, the
+    order, the source and campaign, team notes and the history, with "Reply on
+    WhatsApp" (a greeting quoting the reference, in the customer's language), "Change
+    status" (with a note) and "Assign";
+  - a board with one column per status: drag a card or pick its status from its menu.
+- Dashboard: requests today and in the last 7 days, open requests, won and conversion
+  over 90 days, the latest 10, and charts by status, product and country.
+- Admin, Settings › Sales: the WhatsApp Business number, the sales email and the
+  WhatsApp texts in Arabic and English, each with a live preview of the final message.
+- Permissions: `quotes.view` and `quotes.manage` (owner, admin, sales) and
+  `settings.manage` (owner, admin). Editors do not see quotation requests.
+- `x-quote-success`; `x-drawer` gains snap points.
+- ADR 0005 and step 5 screenshots in `docs/screenshots/step-05/`.
+- Delivery step 4: public catalogue pages in Arabic and English.
+  - `/products`: the categories as portrait cards with their photo and grade count.
+  - `/products/{category}`: a band in the product colour, the grade grid with a filter
+    bar, common questions and a closing call to action.
+  - `/products/{category}/{grade}`: gallery, key specs, origin, loading ports, minimum
+    order, packing, quotation and WhatsApp buttons, downloads, the full spec table,
+    packing and loading photos, and other grades of the category.
+  - Link previews (Open Graph and Twitter cards) from each record's share image.
+- Filter bar (Livewire): chips for standard, packing and origin, with counts, a sort and
+  the result count. The choice is kept in the address; the page does not reload.
+- `x-gallery`: swipe, previous and next, thumbnails, a "1 / 2" counter and arrow keys,
+  all in reading direction.
+- Full-screen photos (PhotoSwipe 5, loaded on first use), in reading direction. The
+  caption bar shows the grade, its key specs and "Request quotation for this", which
+  carries the photo into the quote.
+- `x-spec-table`, set like an inspection certificate: grouped rows, test methods, values
+  left to right, a "typical" tag and the contract note. On phones the method moves under
+  the property, so the table never scrolls sideways.
+- Also new: `x-category-card`, `x-grade-card`, `x-key-specs`, `x-packing-options`,
+  `x-download-card` (PDF size and language), `x-sticky-quote-bar` (phones; hides while
+  scrolling down), `x-cta-band`, `x-preview-banner`, `x-social-meta` and `x-localized`.
+- Missing English text falls back to the Arabic, marked `lang="ar" dir="rtl"`. A grade
+  without its English text gets a notice and `noindex` on its English page.
+- Staff see draft categories and grades on the site, with a banner and `noindex`. The
+  admin edit pages have "View on site" in the language being edited.
+- Spec sheets and safety data sheets have a document language (Arabic, English or both),
+  set in the admin and shown on the download card.
+- 14 more spec definitions (viscosities, DSR, emulsion tests, H₂S, carbon, delivery
+  temperature), 33 in all.
+- ADR 0004 and step 4 screenshots in `docs/screenshots/step-04/`.
+- Delivery step 3: catalogue tables for categories, grades, spec definitions, spec
+  values, packing types and markets, with translatable Arabic and English fields and soft
+  deletes. Grade links are unique within a category.
+- Reference data: 19 spec definitions with their ASTM test methods, 6 packing types and
+  16 placeholder markets. A placeholder catalogue of three categories and nine grades,
+  loaded in local and staging only.
+- Spec values render as ranges ("60–70"), minimums ("≥ 100"), maximums ("≤ 0.5"),
+  single values or text, with the unit. Up to three are chosen for the product card.
+- Photo pipeline: uploads are turned upright and stripped of GPS position and other
+  metadata. HEIC is converted to JPEG and the longest edge is limited to 4096 px. Each
+  photo gets AVIF, WebP and JPEG renditions at 400, 800, 1600 and 2400 px (never
+  upscaled), a blurred placeholder and a 1200 × 630 link-preview crop around its focal
+  point. JPEGs get a lossless jpegoptim pass.
+- `ResponsiveImage::fromMedia()`, so `x-image` takes catalogue photos.
+- Admin catalogue:
+  - Categories and grades, edited one language at a time, with translation status
+    badges in the lists.
+  - Grade forms in tabs: general details, spec values, photos, PDF spec sheet and MSDS,
+    and search engines.
+  - Photo gallery: drag to reorder; captions and alt text in both languages; shot type;
+    a focal point set by clicking the photo; a warning for photos under 2000 px wide.
+  - Search-result and WhatsApp link previews that follow the language being edited.
+  - Publish and unpublish several records at once.
+  - Screens for spec definitions, packing types and markets.
+- Admin interface language switch (Arabic by default) in the user menu.
+- `catalogue.view` (all staff) and `catalogue.manage` (owner, admin, editor)
+  permissions. Sales can read the catalogue but not change it.
+- Activity log of catalogue changes (spatie/laravel-activitylog).
+- ADR 0003 and step 3 screenshots of the admin.
+- Delivery step 2: form components (`x-field`, `x-input`, `x-textarea`, `x-select`,
+  `x-phone-input`, `x-number-unit`, `x-checkbox`, `x-radio-tiles`) with labels, hints,
+  required and optional markers, and errors announced to screen readers.
+- `x-badge`, `x-chip` (filter, pressed state, count, remove), `x-tag`, `x-tooltip`,
+  `x-toast` (Livewire and Alpine events, flashed messages), `x-modal` and `x-drawer`
+  (native dialog; the drawer becomes a bottom sheet on phones), `x-tabs` (arrow keys follow
+  the reading direction), `x-accordion` (one answer open at a time), `x-skeleton`,
+  `x-empty-state`, `x-pagination` and `x-breadcrumbs` (with BreadcrumbList JSON-LD).
+- `x-image`: AVIF, WebP and JPEG sources, width and height, a blurred placeholder that
+  fades out, lazy by default and high priority for the LCP image.
+- `php artisan sarh:images` builds responsive image sets and a manifest from
+  `resources/images/source/`. Two placeholder images until the photo shoot.
+- `resources/js/motion.js`: `data-reveal` (fade-up, fade, clip, words, lines, scale),
+  `data-reveal-delay`, `data-parallax` and `data-count-to`, all off under reduced motion.
+- Smooth scrolling with Lenis on desktop, loaded on demand.
+- Page transitions with `wire:navigate`: links prefetch on hover and a navy curtain with
+  the logo mark covers the change.
+- Floating WhatsApp button on public pages, prefilled with the current page.
+- Library sections for every new component in both themes, and ADR 0002.
 - Delivery step 1: Laravel 13 application with MariaDB, Redis sessions, cache and queue.
 - Arabic (default, RTL) and English (LTR) routes under `/ar` and `/en`, with a language
   switch that keeps the current page, `hreflang` alternates and canonical URLs.
@@ -27,3 +213,51 @@ All notable changes to this project are recorded here. The format follows
 - Pest feature, architecture and Playwright browser tests; Pint and Larastan level 6.
 - GitHub Actions workflow running lint, static analysis, tests and an asset build on
   every pull request.
+
+### Changed
+
+- The admin draws staff initials itself instead of loading them from ui-avatars.com,
+  which received each staff name and is blocked by the content security policy.
+- Deployment follows Coolify instead of Deployer and hand-built nginx, PHP-FPM and
+  Supervisor files (ADR 0008); the spec notes where.
+- Lighthouse mobile: 96 to 98 for performance and 100 for accessibility, best practices
+  and SEO on the home, category and grade pages in both languages (from 71 to 89, and 69
+  for SEO). Sections below the first screen are laid out as they come near; the opening
+  animates with CSS; the script bundle loads after the stylesheet, fonts and first image;
+  five font files instead of nine, with the Arabic ones trimmed from 135 KB to 78 KB
+  (medium text now uses the regular weight, Kufi sub-headings the extra-bold one).
+- Contrast and touch targets: small buttons are 44 px; the footer, breadcrumb and other
+  text links have 44 px rows on phones; category cards keep their text readable on bright
+  photos; breadcrumbs on coloured bands and the showcase labels have full contrast.
+- The markets map pins are a mouse-over hint, no longer buttons: the list under the map
+  names the same markets.
+- The quote form's `quote-sent` event no longer carries the visitor's contact details.
+- The language switch drops campaign tags from its link.
+- Tailwind no longer scans compiled views in `storage/`, so every build produces the same
+  stylesheet.
+
+- The footer reads the office details, phone, registration number and social links from
+  Settings › Company instead of `.env`. `SARH_PHONE_E164`, `SARH_CR_NUMBER` and
+  `SARH_SOCIAL_*` only give their first values.
+- The product showcase pins with CSS and an IntersectionObserver instead of GSAP, which
+  is no longer planned (ADR 0002 is updated by ADR 0006).
+- The photo manager of the grade form also manages page photos.
+- Two sections of the same background in a row now share one gap.
+- The WhatsApp number and sales email are now edited in the admin (Settings › Sales).
+  `SARH_WHATSAPP_E164` and `SARH_SALES_EMAIL` only give their first values.
+- Links to `/quote` no longer use `wire:navigate`: they open the quote sheet.
+- The header mega-menu, footer and home page list the published categories from the
+  database (cached, cleared when the catalogue changes), linking to each category page.
+  The divisions list in `config/sarh.php` is removed.
+- The placeholder catalogue now has 14 grades in three categories. Outside local
+  development the grades are seeded as drafts, so they never go live by accident.
+- Numbers and their units (25 °C, 99 %) no longer break across lines in spec labels.
+- Tests run on the MariaDB test database instead of SQLite. CI starts a MariaDB 10.11
+  service and installs imagick and jpegoptim.
+- Every test uses a fake `media` disk, so uploads never touch development photos.
+
+### Fixed
+
+- Livewire updates from public pages (the category filter chips, the quote form) were
+  refused with a 404 on a real server: the update endpoint now carries the page's
+  locale (`/ar/livewire-…/update`). See ADR 0005.

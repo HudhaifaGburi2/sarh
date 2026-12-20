@@ -2,26 +2,34 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Controllers\Admin\SwitchAdminLanguageController;
 use App\Http\Middleware\EnsureStaffTwoFactor;
+use App\Http\Middleware\SetAdminLocale;
 use App\Support\BrandTokens;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -33,6 +41,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile(isSimple: false)
+            // New quotation requests arrive in the bell (App\Listeners\NotifyStaff).
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             // Required for owner and admin; EnsureStaffTwoFactor applies it per role.
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureStaffTwoFactor::class)
@@ -47,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
                 provider: LocalFontProvider::class,
             )
             // Colours come from resources/css/tokens.css, never from hex values here.
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
                 'gray' => Color::hex(BrandTokens::get('navy-500')),
@@ -54,6 +66,18 @@ class AdminPanelProvider extends PanelProvider
                 'success' => Color::hex(BrandTokens::get('success')),
                 'warning' => Color::hex(BrandTokens::get('amber-600')),
                 'danger' => Color::hex(BrandTokens::get('danger')),
+            ])
+            // Content is edited one language at a time, Arabic first; the choice is remembered.
+            ->plugin(SpatieTranslatablePlugin::make()->defaultLocales(['ar', 'en'])->persist())
+            // Interface language (Arabic by default), switched from the user menu.
+            ->authenticatedRoutes(function (): void {
+                Route::get('language/{locale}', SwitchAdminLanguageController::class)->name('language');
+            })
+            ->userMenuItems([
+                'language' => Action::make('language')
+                    ->label(fn (): string => __('admin.language.switch'))
+                    ->icon(Heroicon::OutlinedLanguage)
+                    ->url(fn (): string => route('filament.admin.language', app()->getLocale() === 'ar' ? 'en' : 'ar')),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -63,6 +87,16 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
+            ])
+            // The queue dashboard (config/horizon.php), next to Backups for those who run the server.
+            ->navigationItems([
+                NavigationItem::make('horizon')
+                    ->label(fn (): string => __('admin.health.horizon'))
+                    ->url(fn (): string => url(config('horizon.path')), shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedQueueList)
+                    ->group(fn (): string => __('quote.settings.nav_group'))
+                    ->sort(96)
+                    ->visible(fn (): bool => auth()->user()?->can('operations.manage') ?? false),
             ])
             ->middleware([
                 DisableBladeIconComponents::class,
@@ -75,6 +109,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
             ])
+            ->middleware([SetAdminLocale::class], isPersistent: true)
             ->authMiddleware([
                 Authenticate::class,
             ]);

@@ -3,6 +3,7 @@
 return [
     'skip_to_content' => 'Skip to content',
     'home' => 'Home',
+    'scroll' => 'Scroll',
 
     'nav' => [
         'label' => 'Main navigation',

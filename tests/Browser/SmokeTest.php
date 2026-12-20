@@ -8,18 +8,22 @@
 
 dataset('locales', ['ar', 'en']);
 
+// The home page, mega-menu and footer list the categories from the catalogue.
+beforeEach(fn () => demoCatalogue());
+
 it('renders the home page without JavaScript errors', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
 
-    visit("/{$locale}")->resize(1440, 900)
+    $desktop = visit("/{$locale}")->resize(1440, 900)
         ->assertNoJavaScriptErrors()
         ->assertScript('document.documentElement.dir', $locale === 'ar' ? 'rtl' : 'ltr')
-        ->assertAttribute('#site-header', 'data-solid', 'false')
-        ->screenshot(true, "home-{$locale}-desktop");
+        ->assertAttribute('#site-header', 'data-solid', 'false');
+    $desktop->script(scrollThrough());
+    $desktop->wait(2)->screenshot(true, "home-{$locale}-desktop");
 
-    visit("/{$locale}")->resize(390, 844)
-        ->assertNoJavaScriptErrors()
-        ->screenshot(true, "home-{$locale}-mobile");
+    $mobile = visit("/{$locale}")->resize(390, 844)->assertNoJavaScriptErrors();
+    $mobile->script(scrollThrough());
+    $mobile->wait(2)->screenshot(true, "home-{$locale}-mobile");
 })->with('locales');
 
 it('turns the header solid after scrolling', function (string $locale) {
@@ -66,20 +70,23 @@ it('opens the mobile menu and closes it with Escape', function (string $locale) 
 it('renders an inner page with the footer', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
 
-    visit("/{$locale}/about")->resize(1440, 900)
+    $desktop = visit("/{$locale}/about")->resize(1440, 900)
         ->assertNoJavaScriptErrors()
-        ->assertSee(__('site.footer.rights', [], $locale))
-        ->screenshot(true, "about-{$locale}-desktop");
+        ->assertSee(__('site.footer.rights', [], $locale));
+    $desktop->script(scrollThrough());
+    $desktop->wait(1)->screenshot(true, "about-{$locale}-desktop");
 
-    visit("/{$locale}/about")->resize(390, 844)
-        ->screenshot(true, "about-{$locale}-mobile");
+    $mobile = visit("/{$locale}/about")->resize(390, 844);
+    $mobile->script(scrollThrough());
+    $mobile->wait(1)->screenshot(true, "about-{$locale}-mobile");
 })->with('locales');
 
 it('renders the component library for staff', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
     $this->actingAs(staff('editor'));
 
+    // Full-page screenshots of the library come from ComponentsTest.
     visit("/{$locale}/_components")->resize(1440, 900)
         ->assertNoJavaScriptErrors()
-        ->screenshot(true, "components-{$locale}-desktop");
+        ->assertVisible('#open-demo-modal');
 })->with('locales');

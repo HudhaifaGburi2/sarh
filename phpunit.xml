@@ -23,8 +23,14 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="RESPONSE_CACHE_ENABLED" value="false"/>
+        <env name="RESPONSE_CACHE_DRIVER" value="array"/>
+        <!-- Pages carry their own robots tags as in production; SeoTest covers the switch. -->
+        <env name="SARH_INDEXABLE" value="true"/>
+        <!-- Tests run on MariaDB, like production (ADR 0001). Host, user and password come from .env. -->
+        <env name="DB_CONNECTION" value="mariadb"/>
+        <env name="DB_DATABASE" value="sarh_alofuq_test"/>
+        <env name="MEDIA_DISK" value="media"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -53,6 +53,14 @@ return [
             'lock_path' => storage_path('framework/cache/locks'),
         ],
 
+        // Full public pages (spatie/laravel-responsecache). A store of their own: clearing it
+        // after an edit empties this folder only, never the rate limits or other cache.
+        'responses' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/responses'),
+            'lock_path' => storage_path('framework/cache/locks'),
+        ],
+
         'storage' => [
             'driver' => 'storage',
             'disk' => env('CACHE_STORAGE_DISK'),

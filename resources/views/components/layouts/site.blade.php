@@ -1,8 +1,14 @@
 {{--
     Public site layout. lang/dir come from the URL locale (/ar RTL default, /en LTR).
     overlay: the page starts with a dark full-bleed section, so the nav begins transparent.
+    fab: show the floating WhatsApp button; fabClass: classes for it (max-lg:hidden where a sticky bar takes its place).
+    image: absolute URL of the share picture (the og rendition); without one, the branded default.
+    ogType: website | product. jsonLd: schema.org objects for this page (App\Support\StructuredData);
+    the company's Organization is on every page. locales: the languages this page really exists in
+    (hreflang), when not all of them (a grade not yet translated).
 --}}
-@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null])
+@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true, 'fabClass' => null,
+    'image' => null, 'ogType' => 'website', 'jsonLd' => [], 'locales' => null])
 @php
     $locale = app()->getLocale();
     $dir = LaravelLocalization::getCurrentLocaleDirection();
@@ -22,14 +28,19 @@
     @if ($description)
         <meta name="description" content="{{ $description }}">
     @endif
-    @if ($robots)
+    @if (! config('sarh.indexable'))
+        <meta name="robots" content="noindex, nofollow">
+    @elseif ($robots)
         <meta name="robots" content="{{ $robots }}">
     @endif
     <link rel="canonical" href="{{ url()->current() }}">
-    @foreach (LaravelLocalization::getSupportedLanguagesKeys() as $code)
-        <link rel="alternate" hreflang="{{ $code }}" href="{{ LaravelLocalization::getLocalizedURL($code, request()->url(), [], true) }}">
-    @endforeach
-    <link rel="alternate" hreflang="x-default" href="{{ LaravelLocalization::getLocalizedURL('ar', request()->url(), [], true) }}">
+    @php($alternates = $locales ?? LaravelLocalization::getSupportedLanguagesKeys())
+    @if (count($alternates) > 1)
+        @foreach ($alternates as $code)
+            <link rel="alternate" hreflang="{{ $code }}" href="{{ LaravelLocalization::getLocalizedURL($code, request()->url(), [], true) }}">
+        @endforeach
+        <link rel="alternate" hreflang="x-default" href="{{ LaravelLocalization::getLocalizedURL(\App\Support\Locales::SOURCE, request()->url(), [], true) }}">
+    @endif
     <meta name="theme-color" content="{{ \App\Support\BrandTokens::get('navy-900') }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
@@ -37,8 +48,20 @@
     @foreach ($preload as $font)
         <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset("resources/fonts/{$font}.woff2") }}">
     @endforeach
+    {{-- Motion is opt-in: html.motion hides reveal targets until motion.js shows them. Skipped
+         under prefers-reduced-motion, and removed again if the bundle has not started in 3s. --}}
+    <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('motion');
+            setTimeout(function () { if (!window.__motionReady) document.documentElement.classList.remove('motion'); }, 3000);
+        }
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    <x-analytics />
+    <x-social-meta :title="$title ?? $siteName" :description="$description" :type="$ogType"
+        :image="$image ?: asset('images/og/default-'.$locale.'.png')" />
+    <x-json-ld :data="[\App\Support\StructuredData::organization($locale), ...$jsonLd]" />
     {{ $head ?? '' }}
 </head>
 <body {{ $attributes->class('min-h-svh bg-bg text-ink antialiased') }} @if ($product) data-product="{{ $product }}" @endif>
@@ -52,6 +75,29 @@
     </main>
 
     <x-footer />
+
+    @if ($fab)
+        {{-- In a landmark of its own, so screen-reader users find it by region too. --}}
+        <aside aria-label="{{ __('site.cta.chat_sales') }}">
+            <x-whatsapp-fab :class="$fabClass" />
+        </aside>
+    @endif
+
+    {{-- The quote sheet. "Request quotation" links open it (resources/js/quote.js); the form
+         loads the first time it opens. /quote shows the form in the page instead. --}}
+    @unless (request()->routeIs('quote.create'))
+        <x-drawer name="quote" id="quote-sheet" :title="__('quote.sheet.title')" :snap="true">
+            <livewire:quote-form :sheet="true" lazy />
+        </x-drawer>
+    @endunless
+    <x-toast />
+
+    {{-- Navy curtain with the mark for wire:navigate page changes (resources/js/motion.js). --}}
+    @persist('page-curtain')
+        <div id="page-curtain" class="page-curtain" aria-hidden="true">
+            <x-motif.mark class="w-16 text-sand-50" />
+        </div>
+    @endpersist
 
     @livewireScriptConfig
 </body>
