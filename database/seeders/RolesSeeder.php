@@ -11,6 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
  * Staff roles and their permissions. Safe to run more than once.
  *
  * catalogue.view: every staff role. catalogue.manage: owner, admin and editor.
+ * quotes.view, quotes.manage: owner, admin and sales (editors never see customer details).
+ * settings.manage: owner and admin.
  */
 class RolesSeeder extends Seeder
 {
@@ -21,6 +23,9 @@ class RolesSeeder extends Seeder
         $permissions = [
             'catalogue.view' => ['owner', 'admin', 'sales', 'editor'],
             'catalogue.manage' => ['owner', 'admin', 'editor'],
+            'quotes.view' => ['owner', 'admin', 'sales'],
+            'quotes.manage' => ['owner', 'admin', 'sales'],
+            'settings.manage' => ['owner', 'admin'],
         ];
 
         foreach (config('sarh.staff_roles') as $role) {

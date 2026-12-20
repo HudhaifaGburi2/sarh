@@ -130,6 +130,28 @@ class Product extends Model implements HasMedia, HasShareImage, ReportsTranslati
         return route('quote.create', array_filter(['product' => $this->getKey(), 'photo' => $photo?->getKey()]));
     }
 
+    /**
+     * The key specs as short lines ("Penetration at 25 °C 60–70 0.1 mm"), for WhatsApp
+     * messages, share cards and the request snapshot.
+     *
+     * @return list<string>
+     */
+    public function keySpecLines(?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+
+        // Plain text for captions, WhatsApp, email and link previews, where no markup can keep
+        // a value left to right: it is isolated with U+2066 … U+2069 instead, or Arabic text
+        // around it turns "60–70" into "70–60". Spaces inside a value or before a unit are
+        // non-breaking, and a word joiner (U+2060) after a range dash keeps "49–56" on one line.
+        return $this->keySpecs()
+            ->map(fn (ProductSpec $spec): string => trim($spec->definition->localized('label', $locale)->keepUnits()->text.' '
+                .($spec->hasText()
+                    ? $spec->localized('value_text', $locale)->text
+                    : "\u{2066}".str_replace([' ', '–'], ["\u{00A0}", "–\u{2060}"], $spec->displayWithUnit($locale))."\u{2069}")))
+            ->values()->all();
+    }
+
     /** The photo for cards: the hero, else the first gallery photo. */
     public function cardImage(): ?Media
     {

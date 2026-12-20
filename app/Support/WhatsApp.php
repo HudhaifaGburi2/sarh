@@ -2,15 +2,14 @@
 
 namespace App\Support;
 
-/**
- * wa.me links for the sales number. Step 5 adds the WhatsAppChannel interface and
- * the quote message builder; until then this only builds chat links.
- */
+use App\WhatsApp\WhatsAppChannel;
+
+/** Shorthand for views: the bound WhatsAppChannel's sales chat link. */
 final class WhatsApp
 {
     public static function isConfigured(): bool
     {
-        return filled(config('sarh.whatsapp_e164'));
+        return app(WhatsAppChannel::class)->isConfigured();
     }
 
     /**
@@ -19,13 +18,6 @@ final class WhatsApp
      */
     public static function link(?string $message = null): string
     {
-        if (! self::isConfigured()) {
-            return route('contact');
-        }
-
-        $number = preg_replace('/\D+/', '', (string) config('sarh.whatsapp_e164'));
-        $url = "https://wa.me/{$number}";
-
-        return filled($message) ? $url.'?text='.rawurlencode((string) $message) : $url;
+        return app(WhatsAppChannel::class)->chatLink($message);
     }
 }

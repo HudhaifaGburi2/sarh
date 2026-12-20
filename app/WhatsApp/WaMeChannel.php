@@ -1,0 +1,49 @@
+<?php
+
+namespace App\WhatsApp;
+
+use App\Models\QuoteRequest;
+use App\Quotes\QuoteMessage;
+use App\Settings\SalesSettings;
+
+/** WhatsApp through https://wa.me links: no API, the message is prefilled in the app. */
+final class WaMeChannel implements WhatsAppChannel
+{
+    public function __construct(private readonly SalesSettings $settings) {}
+
+    public function isConfigured(): bool
+    {
+        return filled($this->settings->whatsapp_number_e164);
+    }
+
+    public function chatLink(?string $message = null): string
+    {
+        if (! $this->isConfigured()) {
+            return route('contact');
+        }
+
+        return self::link((string) $this->settings->whatsapp_number_e164, $message);
+    }
+
+    public function quoteLink(QuoteRequest $quote): ?string
+    {
+        if (! $this->isConfigured()) {
+            return null;
+        }
+
+        return self::link((string) $this->settings->whatsapp_number_e164, QuoteMessage::forSales($quote));
+    }
+
+    public function replyLink(QuoteRequest $quote): string
+    {
+        return self::link($quote->phone_e164, QuoteMessage::reply($quote));
+    }
+
+    /** wa.me wants the number as digits only, and the text encoded with rawurlencode. */
+    public static function link(string $e164, ?string $message = null): string
+    {
+        $url = 'https://wa.me/'.preg_replace('/\D+/', '', $e164);
+
+        return filled($message) ? $url.'?text='.rawurlencode((string) $message) : $url;
+    }
+}
