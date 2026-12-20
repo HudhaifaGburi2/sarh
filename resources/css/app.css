@@ -591,6 +591,16 @@
     }
   }
 
+  /* Snap points (quote sheet): the height moves between 60% and 95% (sheetSnap in quote.js). */
+  .ui-drawer[data-snap] {
+    transition:
+      opacity var(--dur-3) var(--ease-out),
+      translate var(--dur-3) var(--ease-out),
+      height var(--dur-3) var(--ease-out),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+
   @media (width < 53.75rem) {
     .ui-drawer,
     .ui-drawer[data-side="end"] {

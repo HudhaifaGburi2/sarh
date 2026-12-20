@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CaptureUtm;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Staff sign in through the Filament panel.
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+
+        // The campaign that brought a visitor is kept for their quotation request.
+        $middleware->web(append: [CaptureUtm::class]);
+
+        // The "WhatsApp opened" beacon is a signed URL sent with navigator.sendBeacon.
+        $middleware->validateCsrfTokens(except: ['quotes/*/opened']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

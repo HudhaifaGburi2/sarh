@@ -65,6 +65,14 @@
     @if ($fab)
         <x-whatsapp-fab :class="$fabClass" />
     @endif
+
+    {{-- The quote sheet. "Request quotation" links open it (resources/js/quote.js); the form
+         loads the first time it opens. /quote shows the form in the page instead. --}}
+    @unless (request()->routeIs('quote.create'))
+        <x-drawer name="quote" id="quote-sheet" :title="__('quote.sheet.title')" :snap="true">
+            <livewire:quote-form :sheet="true" lazy />
+        </x-drawer>
+    @endunless
     <x-toast />
 
     {{-- Navy curtain with the mark for wire:navigate page changes (resources/js/motion.js). --}}

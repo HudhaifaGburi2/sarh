@@ -4,6 +4,7 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import siteNav from './nav';
 import { gallery, stickyBar } from './catalogue';
+import { bootQuoteLinks, quoteForm, sheetSnap, turnstile } from './quote';
 import bootMotion from './motion';
 import { dialog, lazyImage, tabs, toasts, tooltip } from './ui';
 
@@ -19,6 +20,10 @@ Alpine.data('tooltip', tooltip);
 Alpine.data('lazyImage', lazyImage);
 Alpine.data('gallery', gallery);
 Alpine.data('stickyBar', stickyBar);
+Alpine.data('quoteForm', quoteForm);
+Alpine.data('sheetSnap', sheetSnap);
+Alpine.data('turnstile', turnstile);
 
+bootQuoteLinks();
 Livewire.start();
 bootMotion();
