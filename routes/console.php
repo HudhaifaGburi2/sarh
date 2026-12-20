@@ -1,8 +1,35 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Filament\Pages\Backups;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schedule;
+use Spatie\Health\Commands\RunHealthChecksCommand;
+use Spatie\Health\Commands\ScheduleCheckHeartbeatCommand;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| The schedule, run by `php artisan schedule:work` in the app container (docker/
+| supervisord.conf). Times are Baghdad time. onOneServer: during a rolling update the old
+| and the new container both run a scheduler for a few seconds; the Redis lock keeps one.
+*/
+
+$tz = 'Asia/Baghdad';
+
+// Health: results for the admin dashboard, and an e-mail when something fails (ADR 0008).
+Schedule::command(ScheduleCheckHeartbeatCommand::class)->everyMinute();
+Schedule::command(RunHealthChecksCommand::class)->everyMinute()->onOneServer();
+Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
+
+// Backups: the database and the uploaded files, encrypted, off the server (config/backup.php).
+Schedule::command('backup:clean')->dailyAt('01:30')->timezone($tz)->onOneServer();
+Schedule::command('backup:run')->dailyAt('02:00')->timezone($tz)->onOneServer()->withoutOverlapping(120);
+Schedule::command('backup:monitor')->dailyAt('09:00')->timezone($tz)->onOneServer();
+
+// "Back up now" in the admin (App\Filament\Pages\Backups): starts within a minute, in the
+// background, with no time limit. Cache::pull lets only one scheduler take the request.
+Schedule::command('backup:run')->everyMinute()->name('backup:requested')
+    ->when(fn (): bool => Cache::pull(Backups::REQUEST_KEY) !== null)
+    ->runInBackground()->withoutOverlapping(120)->onOneServer();
+
+// Housekeeping.
+Schedule::command('model:prune')->dailyAt('03:30')->timezone($tz)->onOneServer();
+Schedule::command('activitylog:clean')->weeklyOn(5, '04:00')->timezone($tz)->onOneServer();

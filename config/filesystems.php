@@ -72,6 +72,41 @@ return [
             'report' => false,
         ],
 
+        // Backups (config/backup.php, ADR 0008). BACKUP_DISKS picks which ones are used.
+        // On the server itself, inside the storage volume: a fallback, not a real backup.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'throw' => true,
+        ],
+
+        // Contabo Object Storage (S3-compatible). PLACEHOLDER until BACKUP_S3_* are set.
+        'backups-s3' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'eu2'),
+            'bucket' => env('BACKUP_S3_BUCKET', ''),
+            'endpoint' => env('BACKUP_S3_ENDPOINT', 'https://eu2.contabostorage.com'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
+        // A second provider in another company and place (for example Backblaze B2 or
+        // Cloudflare R2, both S3-compatible). PLACEHOLDER until BACKUP_OFFSITE_* are set.
+        'backups-offsite' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_OFFSITE_KEY'),
+            'secret' => env('BACKUP_OFFSITE_SECRET'),
+            'region' => env('BACKUP_OFFSITE_REGION', 'auto'),
+            'bucket' => env('BACKUP_OFFSITE_BUCKET', ''),
+            'endpoint' => env('BACKUP_OFFSITE_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
     ],
 
     /*
