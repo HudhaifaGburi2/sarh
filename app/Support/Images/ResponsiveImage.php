@@ -2,6 +2,7 @@
 
 namespace App\Support\Images;
 
+use App\Models\Media;
 use InvalidArgumentException;
 
 /**
@@ -52,6 +53,53 @@ final class ResponsiveImage
             srcset: $srcset('jpeg'),
             sources: array_filter(['image/avif' => $srcset('avif'), 'image/webp' => $srcset('webp')]),
             placeholder: $entry['placeholder'] ?? null,
+        );
+    }
+
+    /**
+     * From a media library photo. Uses the renditions that have been generated; while
+     * the queue is still working, falls back to the original. Renditions are never
+     * wider than the original, so srcset widths are capped at its width.
+     */
+    public static function fromMedia(Media $media): self
+    {
+        $width = $media->width() ?? 0;
+        $height = $media->height() ?? 0;
+
+        /** @var array<int, string> $sizes actual width => size name, smallest first */
+        $sizes = [];
+        foreach (ImageRenditions::WIDTHS as $size => $nominal) {
+            $actual = $width > 0 ? min($nominal, $width) : $nominal;
+            if (! isset($sizes[$actual]) && $media->hasGeneratedConversion(ImageRenditions::name($size, 'jpg'))) {
+                $sizes[$actual] = $size;
+            }
+        }
+
+        if ($sizes === []) {
+            return new self(
+                src: $media->getUrl(),
+                width: $width ?: 1600,
+                height: $height ?: 1000,
+                placeholder: $media->getCustomProperty('placeholder'),
+            );
+        }
+
+        $srcset = fn (string $format): string => collect($sizes)
+            ->filter(fn (string $size): bool => $media->hasGeneratedConversion(ImageRenditions::name($size, $format)))
+            ->map(fn (string $size, int $actual): string => $media->getUrl(ImageRenditions::name($size, $format)).' '.$actual.'w')
+            ->implode(', ');
+
+        // The <img> fallback: the largest rendition below xl, for browsers without srcset.
+        $belowXl = array_filter($sizes, fn (string $size): bool => $size !== 'xl');
+        $fallback = $belowXl === [] ? reset($sizes) : $belowXl[max(array_keys($belowXl))];
+
+        return new self(
+            src: $media->getUrl(ImageRenditions::name($fallback, 'jpg')),
+            width: $width ?: ImageRenditions::WIDTHS[$fallback],
+            height: $height ?: ImageRenditions::WIDTHS[$fallback],
+            srcset: $srcset('jpg'),
+            sources: array_filter(['image/avif' => $srcset('avif'), 'image/webp' => $srcset('webp')]),
+            placeholder: $media->getCustomProperty('placeholder'),
         );
     }
 

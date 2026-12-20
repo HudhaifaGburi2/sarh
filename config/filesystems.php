@@ -47,6 +47,18 @@ return [
             'report' => false,
         ],
 
+        // Catalogue photos, their renditions and spec sheets (spatie/laravel-medialibrary).
+        // Served through the public/storage link. For object storage (Contabo, S3 API)
+        // later, give this disk the s3 driver: the media library only uses the disk name.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/media'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage/media',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
