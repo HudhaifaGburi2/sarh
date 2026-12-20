@@ -7,7 +7,8 @@ const lucide = [
   'download', 'zoom-in', 'maximize-2', 'ship', 'truck', 'container', 'cylinder', 'package',
   'flask-conical', 'shield-check', 'globe', 'phone', 'mail', 'map-pin', 'clock', 'check',
   'plus', 'minus', 'info', 'circle-alert', 'loader-circle', 'file-text', 'log-in',
-  'sliders-horizontal', 'external-link', 'image', 'linkedin',
+  'sliders-horizontal', 'external-link', 'image', 'linkedin', 'circle-check', 'triangle-alert',
+  'search-x', 'ellipsis', 'house',
 ];
 // Brand glyphs: only to link to that service, never as decoration.
 const brands = ['whatsapp', 'instagram', 'facebook', 'x'];

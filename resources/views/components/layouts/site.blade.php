@@ -1,8 +1,9 @@
 {{--
     Public site layout. lang/dir come from the URL locale (/ar RTL default, /en LTR).
     overlay: the page starts with a dark full-bleed section, so the nav begins transparent.
+    fab: show the floating WhatsApp button.
 --}}
-@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null])
+@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true])
 @php
     $locale = app()->getLocale();
     $dir = LaravelLocalization::getCurrentLocaleDirection();
@@ -37,6 +38,14 @@
     @foreach ($preload as $font)
         <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset("resources/fonts/{$font}.woff2") }}">
     @endforeach
+    {{-- Motion is opt-in: html.motion hides reveal targets until motion.js shows them. Skipped
+         under prefers-reduced-motion, and removed again if the bundle has not started in 3s. --}}
+    <script @if (Vite::cspNonce()) nonce="{{ Vite::cspNonce() }}" @endif>
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('motion');
+            setTimeout(function () { if (!window.__motionReady) document.documentElement.classList.remove('motion'); }, 3000);
+        }
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     {{ $head ?? '' }}
@@ -52,6 +61,18 @@
     </main>
 
     <x-footer />
+
+    @if ($fab)
+        <x-whatsapp-fab />
+    @endif
+    <x-toast />
+
+    {{-- Navy curtain with the mark for wire:navigate page changes (resources/js/motion.js). --}}
+    @persist('page-curtain')
+        <div id="page-curtain" class="page-curtain" aria-hidden="true">
+            <x-motif.mark class="w-16 text-sand-50" />
+        </div>
+    @endpersist
 
     @livewireScriptConfig
 </body>

@@ -3,12 +3,12 @@
 @php $locale = app()->getLocale(); @endphp
 <x-layouts.site :description="__('site.hero.lead')">
     <x-section theme="dark" padding="none" class="flex min-h-svh items-end overflow-hidden">
-        <x-motif.landscape class="absolute bottom-0 end-0 h-auto w-[min(760px,92vw)] opacity-90 max-md:hidden" />
+        <x-motif.landscape data-parallax="0.06" class="absolute bottom-0 end-0 h-auto w-[min(760px,92vw)] opacity-90 max-md:hidden" />
         <x-container size="wide" class="relative flex flex-col gap-s-5 pt-[calc(var(--nav-h)+var(--s-9))] pb-s-10">
-            <x-eyebrow>{{ __('site.hero.eyebrow') }}</x-eyebrow>
-            <x-heading :level="1" display class="max-w-[13ch] leading-heading ltr:leading-tight">{{ __('site.hero.title') }}</x-heading>
-            <p class="max-w-[46ch] text-lg text-ink-muted">{{ __('site.hero.lead') }}</p>
-            <div class="mt-s-3 flex flex-wrap gap-s-3">
+            <x-eyebrow data-reveal="fade-up">{{ __('site.hero.eyebrow') }}</x-eyebrow>
+            <x-heading :level="1" display data-reveal="words" data-reveal-delay="120" class="max-w-[13ch] leading-heading ltr:leading-tight">{{ __('site.hero.title') }}</x-heading>
+            <p data-reveal="fade-up" data-reveal-delay="420" class="max-w-[46ch] text-lg text-ink-muted">{{ __('site.hero.lead') }}</p>
+            <div data-reveal="fade-up" data-reveal-delay="560" class="mt-s-3 flex flex-wrap gap-s-3">
                 <x-button :href="route('products.index')" size="lg" icon-end="arrow-right">{{ __('site.cta.explore_products') }}</x-button>
                 <x-button :href="route('quote.create')" variant="ghost" size="lg" data-track="quote_open">{{ __('site.cta.request_quotation') }}</x-button>
             </div>
@@ -18,12 +18,12 @@
     <x-section>
         <x-container size="wide" class="flex flex-col gap-s-8">
             <div class="flex flex-col justify-between gap-s-4 md:flex-row md:items-end">
-                <x-heading :level="2">{{ __('site.hero.divisions_title') }}</x-heading>
-                <p class="max-w-[42ch] text-ink-muted">{{ __('site.hero.divisions_lead') }}</p>
+                <x-heading :level="2" data-reveal="lines">{{ __('site.hero.divisions_title') }}</x-heading>
+                <p data-reveal="fade-up" data-reveal-delay="120" class="max-w-[42ch] text-ink-muted">{{ __('site.hero.divisions_lead') }}</p>
             </div>
             <x-grid :cols="3">
                 @foreach (config('sarh.divisions') as $key => $division)
-                    <a href="{{ route('products.index') }}" data-product="{{ $key }}"
+                    <a wire:navigate.hover href="{{ route('products.index') }}" data-product="{{ $key }}" data-reveal="fade-up" data-reveal-delay="{{ $loop->index * 120 }}"
                         class="group/card relative flex min-h-[22rem] flex-col overflow-hidden rounded-md border border-border bg-surface">
                         <span class="relative block h-28 overflow-hidden bg-product">
                             <x-motif.horizon-arcs :count="3" class="absolute inset-0 size-full text-product-ink opacity-20 transition-transform duration-(--dur-4) ease-out group-hover/card:scale-105" />
