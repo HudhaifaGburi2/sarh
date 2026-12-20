@@ -3,11 +3,19 @@
 // The layout prints @livewireScriptConfig; Filament pages keep Livewire's own injection.
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import siteNav from './nav';
+import bootMotion from './motion';
+import { dialog, lazyImage, tabs, toasts, tooltip } from './ui';
 
 // Make brand images available to Vite::asset() in Blade. Vite 8 drops an unused glob,
 // so the result is kept on a global (fonts already reach the manifest through the CSS).
-globalThis.__sarhAssets = import.meta.glob('../images/**', { eager: true, query: '?url', import: 'default' });
+globalThis.__sarhAssets = import.meta.glob('../images/logos/*.svg', { eager: true, query: '?url', import: 'default' });
 
 Alpine.data('siteNav', siteNav);
+Alpine.data('dialog', dialog);
+Alpine.data('tabs', tabs);
+Alpine.data('toasts', toasts);
+Alpine.data('tooltip', tooltip);
+Alpine.data('lazyImage', lazyImage);
 
 Livewire.start();
+bootMotion();

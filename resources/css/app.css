@@ -2,6 +2,7 @@
 @import './fonts.css';
 /* Unlayered, so token values beat Tailwind's default theme layer. */
 @import './tokens.css';
+@import 'lenis/dist/lenis.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -209,6 +210,15 @@
   [x-cloak] {
     display: none !important;
   }
+
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  /* An open modal dialog or drawer locks the page behind it. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
 }
 
 @layer components {
@@ -320,5 +330,340 @@
 
   .nav-link[aria-current="page"]::after {
     transform: scale(1);
+  }
+
+  /* ---- Form controls (x-input, x-select, x-textarea, x-phone-input, x-number-unit) ---- */
+  .control {
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+    color: var(--ink);
+    padding-inline: var(--s-4);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    transition: border-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std);
+  }
+
+  .control::placeholder,
+  .control input::placeholder {
+    color: var(--ink-subtle);
+  }
+
+  .control:hover {
+    border-color: var(--navy-300);
+  }
+
+  .control:focus,
+  .control:focus-within {
+    outline: none;
+    border-color: var(--teal-600);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal-600) 18%, transparent);
+  }
+
+  .theme-dark .control:focus,
+  .theme-dark .control:focus-within {
+    border-color: var(--teal-300);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal-300) 24%, transparent);
+  }
+
+  .control[aria-invalid="true"],
+  .control:has([aria-invalid="true"]) {
+    border-color: var(--danger);
+  }
+
+  .control[aria-invalid="true"]:focus,
+  .control:has([aria-invalid="true"]):focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+
+  .control:disabled,
+  .control:has(:disabled) {
+    border-color: var(--border);
+    background-color: var(--surface-alt);
+    color: var(--ink-muted);
+    cursor: not-allowed;
+  }
+
+  textarea.control {
+    min-height: 7.5rem;
+    padding-block: var(--s-3);
+    line-height: var(--lh-body);
+    resize: vertical;
+  }
+
+  select.control {
+    appearance: none;
+    padding-inline-end: var(--s-8);
+    cursor: pointer;
+  }
+
+  /* Inputs inside a .control wrapper (phone, number + unit) carry no box of their own. */
+  /* A percentage width makes the input compressible, so its intrinsic size (about 20ch)
+     does not set the min-content width of the row and push narrow layouts sideways. */
+  .control-bare {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    align-self: stretch;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    outline: none;
+  }
+
+  /* ---- Reveals (resources/js/motion.js). Hidden only while html.motion is set. ---- */
+  [data-reveal] {
+    transition:
+      opacity var(--dur-4) var(--ease-out),
+      transform var(--dur-4) var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .motion [data-reveal]:not(.is-revealed) {
+    opacity: 0;
+  }
+
+  .motion [data-reveal="fade-up"]:not(.is-revealed) {
+    transform: translate3d(0, var(--reveal-distance), 0);
+  }
+
+  .motion [data-reveal="scale"]:not(.is-revealed) {
+    transform: scale(.96);
+  }
+
+  /* Clip the children, not the observed element: a fully clipped target never intersects. */
+  [data-reveal="clip"] > * {
+    transition: clip-path var(--dur-5) var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .motion [data-reveal="clip"]:not(.is-revealed) {
+    opacity: 1;
+  }
+
+  .motion [data-reveal="clip"]:not(.is-revealed) > * {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  [data-reveal="words"],
+  [data-reveal="lines"] {
+    transition: none;
+  }
+
+  .motion [data-reveal="words"]:not(.is-revealed),
+  .motion [data-reveal="lines"]:not(.is-revealed) {
+    opacity: 1;
+  }
+
+  .reveal-word {
+    display: inline-block;
+    transition:
+      opacity var(--dur-5) var(--ease-out),
+      transform var(--dur-5) var(--ease-out);
+    transition-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * var(--stagger));
+  }
+
+  .motion [data-reveal]:not(.is-revealed) .reveal-word {
+    opacity: 0;
+    transform: translate3d(0, var(--reveal-distance), 0);
+  }
+
+  /* ---- Page transition curtain (wire:navigate) ---- */
+  .page-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-toast) + 1);
+    display: grid;
+    place-items: center;
+    background-color: var(--navy-900);
+    color: var(--sand-50);
+    pointer-events: none;
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 300ms var(--ease-in-out);
+  }
+
+  .page-curtain[data-state="in"] {
+    transform: scaleY(1);
+    pointer-events: auto;
+  }
+
+  .page-curtain[data-state="out"] {
+    transform-origin: top;
+  }
+
+  .page-curtain > * {
+    opacity: 0;
+    transition: opacity 200ms var(--ease-out);
+  }
+
+  .page-curtain[data-state="in"] > * {
+    opacity: 1;
+    transition-delay: 150ms;
+  }
+
+  /* ---- Dialogs: x-modal (centred) and x-drawer (side sheet, bottom sheet on mobile) ---- */
+  .ui-dialog {
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    opacity: 0;
+    transition:
+      opacity var(--dur-3) var(--ease-out),
+      translate var(--dur-3) var(--ease-out),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+
+  .ui-dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .ui-dialog::backdrop {
+    background-color: transparent;
+    transition:
+      background-color var(--dur-3) var(--ease-out),
+      overlay var(--dur-3) allow-discrete,
+      display var(--dur-3) allow-discrete;
+  }
+
+  .ui-dialog[open]::backdrop {
+    background-color: var(--scrim);
+  }
+
+  @starting-style {
+    .ui-dialog[open] {
+      opacity: 0;
+    }
+
+    .ui-dialog[open]::backdrop {
+      background-color: transparent;
+    }
+  }
+
+  .ui-modal {
+    margin: auto;
+    width: min(100% - 2 * var(--gutter), 40rem);
+    translate: 0 var(--s-4);
+  }
+
+  @starting-style {
+    .ui-modal[open] {
+      translate: 0 var(--s-4);
+    }
+  }
+
+  /* Drawers enter from the inline start (the quote sheet rule) or end. */
+  .ui-drawer {
+    --from: -100%;
+    margin: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: min(100vw, 30rem);
+    height: 100dvh;
+    translate: var(--from) 0;
+  }
+
+  [dir="rtl"] .ui-drawer {
+    --from: 100%;
+  }
+
+  .ui-drawer[data-side="end"] {
+    --from: 100%;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+
+  [dir="rtl"] .ui-drawer[data-side="end"] {
+    --from: -100%;
+  }
+
+  @starting-style {
+    .ui-drawer[open] {
+      translate: var(--from) 0;
+    }
+  }
+
+  @media (width < 53.75rem) {
+    .ui-drawer,
+    .ui-drawer[data-side="end"] {
+      inset-block: auto 0;
+      inset-inline: 0;
+      width: 100%;
+      height: auto;
+      max-height: 95dvh;
+    }
+
+    .ui-drawer:not([open]) {
+      translate: 0 100%;
+    }
+
+    @starting-style {
+      .ui-drawer[open] {
+        translate: 0 100%;
+      }
+    }
+  }
+
+  /* ---- Skeleton shimmer (off under reduced motion) ---- */
+  .skeleton {
+    background-color: var(--surface-alt);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--surface), transparent 30%) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: skeleton-shimmer 1.4s linear infinite;
+  }
+
+  .theme-dark .skeleton {
+    background-image: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--navy-700), transparent 40%) 50%, transparent 100%);
+  }
+
+  @keyframes skeleton-shimmer {
+    from {
+      background-position: 150% 0;
+    }
+
+    to {
+      background-position: -50% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+
+  /* ---- Accordion (native details; height animates where ::details-content exists) ---- */
+  .accordion-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-3) var(--ease-out),
+      content-visibility var(--dur-3) allow-discrete;
+  }
+
+  .accordion-item[open]::details-content {
+    block-size: auto;
+  }
+
+  .accordion-item > summary {
+    list-style: none;
+  }
+
+  .accordion-item > summary::-webkit-details-marker {
+    display: none;
   }
 }

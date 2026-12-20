@@ -1,6 +1,7 @@
 {{--
     variant: primary (amber) | secondary (navy) | ghost | link | whatsapp
-    size: sm 40px | md 48px | lg 56px. Renders <a> when href is set.
+    size: sm 40px | md 48px | lg 56px. Renders <a> when href is set; internal links get
+    wire:navigate unless navigate is false.
 --}}
 @props([
     'variant' => 'primary',
@@ -11,6 +12,7 @@
     'loading' => false,
     'disabled' => false,
     'type' => 'button',
+    'navigate' => null,
 ])
 @php
     $base = 'group/btn inline-flex items-center justify-center gap-s-2 whitespace-nowrap font-semibold rounded-sm select-none '
@@ -31,9 +33,11 @@
     $iconSize = ['sm' => 16, 'md' => 18, 'lg' => 20][$size] ?? 18;
     $classes = $base.' '.($sizes[$size] ?? $sizes['md']).' '.($variants[$variant] ?? $variants['primary']);
     $startIcon = $variant === 'whatsapp' ? ($icon ?? 'whatsapp') : $icon;
+    // Internal links use Livewire SPA navigation (page curtain); external ones load normally.
+    $navigate ??= $href && str_starts_with($href, url('/'));
 @endphp
 @if ($href && ! $disabled)
-    <a href="{{ $href }}" {{ $attributes->class($classes) }} @if($loading) aria-busy="true" @endif>
+    <a href="{{ $href }}" @if ($navigate) wire:navigate.hover @endif {{ $attributes->class($classes) }} @if($loading) aria-busy="true" @endif>
 @elseif ($href)
     <a {{ $attributes->class($classes) }} aria-disabled="true" role="link">
 @else

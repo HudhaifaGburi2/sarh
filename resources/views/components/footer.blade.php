@@ -23,9 +23,9 @@
             <h2 id="footer-products" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.products') }}</h2>
             <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
                 @foreach ($divisions as $key => $division)
-                    <li><a class="hover:text-teal-300" href="{{ route('products.index') }}">{{ $division['name'][$locale] }}</a></li>
+                    <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.index') }}">{{ $division['name'][$locale] }}</a></li>
                 @endforeach
-                <li><a class="hover:text-teal-300" href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
+                <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
             </ul>
         </nav>
 
@@ -33,7 +33,7 @@
             <h2 id="footer-company" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.company') }}</h2>
             <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
                 @foreach (['about', 'quality', 'logistics', 'markets'] as $page)
-                    <li><a class="hover:text-teal-300" href="{{ route($page) }}">{{ __('site.nav.'.$page) }}</a></li>
+                    <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route($page) }}">{{ __('site.nav.'.$page) }}</a></li>
                 @endforeach
             </ul>
         </nav>
@@ -77,8 +77,8 @@
                 @endif
             </div>
             <div class="flex flex-wrap items-center gap-s-5">
-                <a class="hover:text-teal-300" href="{{ route('legal.privacy') }}">{{ __('site.footer.privacy') }}</a>
-                <a class="hover:text-teal-300" href="{{ route('legal.terms') }}">{{ __('site.footer.terms') }}</a>
+                <a class="hover:text-teal-300" wire:navigate.hover href="{{ route('legal.privacy') }}">{{ __('site.footer.privacy') }}</a>
+                <a class="hover:text-teal-300" wire:navigate.hover href="{{ route('legal.terms') }}">{{ __('site.footer.terms') }}</a>
                 @if ($social)
                     <ul class="flex items-center gap-s-1" aria-label="{{ __('site.footer.social') }}">
                         @foreach ($social as $network => $url)

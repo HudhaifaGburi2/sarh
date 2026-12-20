@@ -36,3 +36,12 @@ function staff(string $role = 'owner'): User
 
     return tap(User::factory()->create(), fn ($user) => $user->assignRole($role));
 }
+
+/**
+ * JavaScript for browser tests: scroll to the bottom and back so lazy images load and
+ * reveals and counters run before a full-page screenshot. Wait about 2 s after it.
+ */
+function scrollThrough(): string
+{
+    return '(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); })()';
+}
