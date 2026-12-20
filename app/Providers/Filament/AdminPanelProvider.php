@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Controllers\Admin\SwitchAdminLanguageController;
 use App\Http\Middleware\EnsureStaffTwoFactor;
 use App\Http\Middleware\SetAdminLocale;
@@ -13,6 +14,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -56,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
                 provider: LocalFontProvider::class,
             )
             // Colours come from resources/css/tokens.css, never from hex values here.
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
                 'gray' => Color::hex(BrandTokens::get('navy-500')),
@@ -84,6 +87,16 @@ class AdminPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
                 AccountWidget::class,
+            ])
+            // The queue dashboard (config/horizon.php), next to Backups for those who run the server.
+            ->navigationItems([
+                NavigationItem::make('horizon')
+                    ->label(fn (): string => __('admin.health.horizon'))
+                    ->url(fn (): string => url(config('horizon.path')), shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedQueueList)
+                    ->group(fn (): string => __('quote.settings.nav_group'))
+                    ->sort(96)
+                    ->visible(fn (): bool => auth()->user()?->can('operations.manage') ?? false),
             ])
             ->middleware([
                 DisableBladeIconComponents::class,

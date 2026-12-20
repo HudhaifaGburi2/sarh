@@ -114,4 +114,58 @@ return [
     ],
 
     'translation' => ['complete' => 'complete', 'missing' => 'missing'],
+
+    // Operations (ADR 0008): server health on the dashboard, Settings › Backups.
+    'health' => [
+        'title' => 'Server health',
+        'datetime' => 'j F Y, H:i',
+        'checked_at' => 'Last checked :time (Baghdad time).',
+        'none' => 'No results yet. In production the scheduler checks the server every minute.',
+        'run' => 'Check now',
+        'done' => 'Checks finished.',
+        'horizon' => 'Job queue',
+        'check' => 'Check',
+        'status' => 'Status',
+        'summary' => 'Details',
+        'statuses' => [
+            'ok' => 'OK',
+            'warning' => 'Warning',
+            'failed' => 'Failed',
+            'crashed' => 'Could not check',
+            'skipped' => 'Skipped',
+        ],
+        'checks' => [
+            'UsedDiskSpace' => 'Disk space',
+            'Database' => 'Database',
+            'Redis' => 'Redis',
+            'Cache' => 'Cache',
+            'Horizon' => 'Job queue',
+            'Schedule' => 'Scheduler',
+            'DebugMode' => 'Debug mode off',
+            'Environment' => 'Production environment',
+            'OptimizedApp' => 'Cached configuration',
+            'Backups' => 'Backups: :disk',
+        ],
+    ],
+
+    'backups' => [
+        'title' => 'Backups',
+        'run' => 'Back up now',
+        'run_confirm' => 'A backup of the database and every uploaded file starts within a minute and takes a few minutes. The site keeps working meanwhile.',
+        'requested' => 'Backup requested. It starts within a minute and appears here when it is done.',
+        'disk' => 'Destination',
+        'newest' => 'Newest backup',
+        'count' => 'Backups kept',
+        'used' => 'Space used',
+        'none' => 'None yet',
+        'states' => ['ok' => 'Reachable', 'unreachable' => 'Cannot be reached'],
+        'disks' => [
+            'backups' => 'On this server',
+            'backups-s3' => 'Contabo storage',
+            'backups-offsite' => 'Second off-site storage',
+        ],
+        'local_only_title' => 'Backups are on this server only',
+        'local_only' => 'If the server fails, the backups go with it. Add Contabo storage and a second off-site storage before launch (BACKUP_DISKS in the runbook).',
+        'schedule' => 'An encrypted backup is made every night at 2:00 Baghdad time. The last 7 nightly backups are kept, then one a week for four weeks, then one a month for six months. Restore steps: docs/RUNBOOK.md.',
+    ],
 ];
