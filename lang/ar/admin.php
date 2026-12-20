@@ -54,6 +54,8 @@ return [
         'longitude' => 'خط الطول',
         'spec_sheet' => 'ورقة المواصفات (PDF)',
         'msds' => 'صحيفة بيانات السلامة (PDF)',
+        'document_language' => 'لغة المستند',
+        'document_language_unset' => 'غير محددة',
         'caption' => 'التعليق',
         'alt' => 'النص البديل',
         'shot_type' => 'نوع اللقطة',
@@ -84,6 +86,7 @@ return [
     ],
 
     'actions' => [
+        'view_on_site' => 'عرض في الموقع',
         'publish' => 'نشر',
         'unpublish' => 'إلغاء النشر',
         'published' => 'تم النشر',

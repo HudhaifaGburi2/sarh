@@ -54,6 +54,8 @@ return [
         'longitude' => 'Longitude',
         'spec_sheet' => 'Spec sheet (PDF)',
         'msds' => 'Safety data sheet (PDF)',
+        'document_language' => 'Document language',
+        'document_language_unset' => 'Not set',
         'caption' => 'Caption',
         'alt' => 'Alt text',
         'shot_type' => 'Shot type',
@@ -84,6 +86,7 @@ return [
     ],
 
     'actions' => [
+        'view_on_site' => 'View on site',
         'publish' => 'Publish',
         'unpublish' => 'Unpublish',
         'published' => 'Published',
