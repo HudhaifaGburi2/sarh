@@ -7,6 +7,29 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 6: the home page, the content pages and the markets map.
+  - Every page of the site map (home, About, Quality, Logistics, Markets, Contact,
+    Privacy, Terms) is built from blocks that staff edit, reorder and hide in the admin
+    (Content › Pages): opening, statement, product showcase, featured grades, numbered
+    list, figures, photo and text, markets map, partner logos, gallery, questions, text,
+    contact details and the quotation call to action. Drafts show to staff with a
+    banner and stay hidden from visitors. See ADR 0006.
+  - The home opening: full screen, the photo drifting slowly under a navy scrim, an
+    optional silent film that plays only on fast connections, the headline revealed
+    word by word, and a scroll cue.
+  - The product showcase: on wide screens each category takes the screen in turn, in
+    its own colour, with its photo, its number of grades, standards and loading ports,
+    and a link to its grades; on phones and with reduced motion the panels stack.
+  - A rail of featured grade cards with previous and next buttons.
+  - The markets map: the region from Natural Earth, our markets highlighted, and routes
+    that draw themselves from the loading port in southern Iraq to each market. Each
+    market is a pin with its name, and the markets are listed under the map.
+  - The contact page: office address, hours, email and phone, the WhatsApp and quotation
+    buttons, and a map of Iraq with the office, linking to Google Maps.
+  - Settings › Company: office address, hours and map point, the office phone, the
+    commercial registration number, social profiles, the home page figures and the
+    inspection partners. Figures and partners stay hidden until they are set.
+  - First drafts of every page in Arabic and English, marked as placeholders.
 - Delivery step 5: quotation requests and the WhatsApp flow.
   - The quote sheet: a side sheet on desktop (on the right in Arabic) and a bottom sheet
     on phones that opens at 60% and drags up to 95% or down to close. Every "Request
@@ -149,6 +172,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The footer reads the office details, phone, registration number and social links from
+  Settings › Company instead of `.env`. `SARH_PHONE_E164`, `SARH_CR_NUMBER` and
+  `SARH_SOCIAL_*` only give their first values.
+- The product showcase pins with CSS and an IntersectionObserver instead of GSAP, which
+  is no longer planned (ADR 0002 is updated by ADR 0006).
+- The photo manager of the grade form also manages page photos.
+- Two sections of the same background in a row now share one gap.
 - The WhatsApp number and sales email are now edited in the admin (Settings › Sales).
   `SARH_WHATSAPP_E164` and `SARH_SALES_EMAIL` only give their first values.
 - Links to `/quote` no longer use `wire:navigate`: they open the quote sheet.
