@@ -32,6 +32,8 @@ All notable changes to this project are recorded here. The format follows
     `v*` tag on `main`. Dependabot proposes updates weekly.
   - Browser tests fail if the content security policy blocks anything on the public
     pages, the quote sheet, the lightbox or the admin.
+  - A restore drill (runbook 4.3) on 20 December 2026: an encrypted backup came back
+    complete, with every table's row count and every photo matching the source.
 
 - Delivery step 7: search engines, analytics, accessibility and performance. See ADR 0007.
   - Search: canonical and language alternates on every page, share cards with a branded
