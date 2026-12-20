@@ -27,11 +27,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Spatie\MediaLibrary\Conversions\FileManipulator;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
- * The product's photo gallery: upload several photos at once, drag to reorder, and set
- * captions and alt text in both languages, the shot type and the focal point.
- * Shown in the Photos tab of the product form.
+ * A photo gallery: upload several photos at once, drag to reorder, and set captions and
+ * alt text in both languages, the focal point and, for grades, the shot type. Shown in the
+ * Photos tab of the grade form and of the page form (where blocks pick from these photos).
  */
 class GalleryRelationManager extends RelationManager
 {
@@ -45,6 +46,12 @@ class GalleryRelationManager extends RelationManager
     public function isReadOnly(): bool
     {
         return false;
+    }
+
+    /** Shot types (product, packing, loading…) describe grade photos only. */
+    private function forGrades(): bool
+    {
+        return $this->getOwnerRecord() instanceof Product;
     }
 
     public function table(Table $table): Table
@@ -64,7 +71,8 @@ class GalleryRelationManager extends RelationManager
                     ->description(fn (Media $record): ?string => $record->alt() ?: null)
                     ->placeholder('—')->wrap(),
                 TextColumn::make('shot_type')->label(__('admin.fields.shot_type'))
-                    ->state(fn (Media $record): ?string => $record->shotType()?->getLabel())->badge(),
+                    ->state(fn (Media $record): ?string => $record->shotType()?->getLabel())->badge()
+                    ->visible(fn (): bool => $this->forGrades()),
                 TextColumn::make('size')->label(__('admin.fields.size'))
                     ->state(fn (Media $record): ?string => $record->width() ? "{$record->width()} × {$record->height()}" : null)
                     ->description(fn (Media $record): ?string => $record->isLowResolution() ? __('admin.gallery.low_resolution') : null)
@@ -105,19 +113,25 @@ class GalleryRelationManager extends RelationManager
                     ->helperText(__('admin.hints.photo'))
                     ->required(),
                 Select::make('shot_type')->label(__('admin.fields.shot_type'))
-                    ->options(ShotType::class)->default(ShotType::Product->value)->required(),
+                    ->options(ShotType::class)->default(ShotType::Product->value)->required()
+                    ->visible(fn (): bool => $this->forGrades()),
             ])
             ->action(function (array $data): void {
-                /** @var Product $product */
-                $product = $this->getOwnerRecord();
+                $owner = $this->getOwnerRecord();
                 $lowResolution = false;
+                $shotType = $data['shot_type'] ?? null;
+                $properties = $shotType ? ['shot_type' => $shotType instanceof ShotType ? $shotType->value : $shotType] : [];
+
+                if (! $owner instanceof HasMedia) {
+                    return;
+                }
 
                 /** @var TemporaryUploadedFile $file */
                 foreach ($data['photos'] as $file) {
-                    $media = $product->addMedia($file->getRealPath())
+                    $media = $owner->addMedia($file->getRealPath())
                         ->usingName(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))
                         ->usingFileName($file->getClientOriginalName())
-                        ->withCustomProperties(['shot_type' => $data['shot_type'] instanceof ShotType ? $data['shot_type']->value : $data['shot_type']])
+                        ->withCustomProperties($properties)
                         ->toMediaCollection('gallery');
 
                     $lowResolution = $lowResolution || ($media instanceof Media && $media->isLowResolution());
@@ -148,7 +162,8 @@ class GalleryRelationManager extends RelationManager
                 Grid::make(2)->schema([
                     ...$perLocale('caption'),
                     ...$perLocale('alt', __('admin.hints.alt')),
-                    Select::make('shot_type')->label(__('admin.fields.shot_type'))->options(ShotType::class),
+                    Select::make('shot_type')->label(__('admin.fields.shot_type'))->options(ShotType::class)
+                        ->visible(fn (): bool => $this->forGrades()),
                 ]),
                 ViewField::make('focal')->label(__('admin.fields.focal'))
                     ->helperText(__('admin.hints.focal'))
@@ -166,7 +181,9 @@ class GalleryRelationManager extends RelationManager
 
                 $record->setCustomProperty('caption', array_filter((array) ($data['caption'] ?? [])));
                 $record->setCustomProperty('alt', array_filter((array) ($data['alt'] ?? [])));
-                $record->setCustomProperty('shot_type', $data['shot_type'] instanceof ShotType ? $data['shot_type']->value : $data['shot_type']);
+                if (array_key_exists('shot_type', $data)) {
+                    $record->setCustomProperty('shot_type', $data['shot_type'] instanceof ShotType ? $data['shot_type']->value : $data['shot_type']);
+                }
                 $record->setCustomProperty('focal', $focal);
                 $record->save();
 
