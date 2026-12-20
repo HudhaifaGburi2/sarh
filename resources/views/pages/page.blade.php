@@ -14,12 +14,14 @@
     $title = $page->localized('seo_title')->isEmpty() ? ($isHome ? null : $name->text) : $page->localized('seo_title')->text;
     $description = $page->localized('seo_description')->text
         ?: ($summary->text ?: ($heroBlock?->content()->string('lead') ?? __('site.hero.lead')));
+    // Home > this page, and the office on the page that shows it.
+    $jsonLd = array_values(array_filter([
+        $isHome ? null : \App\Support\StructuredData::breadcrumbs([['label' => __('site.home'), 'url' => route('home')], ['label' => $name->text]]),
+        $blocks->contains(fn ($block) => $block->type === BlockType::Contact) ? \App\Support\StructuredData::localBusiness() : null,
+    ]));
 @endphp
-<x-layouts.site :title="$title" :description="$description" :robots="$preview ? 'noindex, nofollow' : null">
-    <x-slot:head>
-        <x-social-meta :title="$title ?? config('sarh.short_name.'.app()->getLocale())" :description="$description"
-            :image="$page->shareImage()?->getAvailableUrl(['og'])" />
-    </x-slot:head>
+<x-layouts.site :title="$title" :description="$description" :robots="$preview ? 'noindex, nofollow' : null"
+    :image="$page->shareImage()?->getAvailableUrl(['og'])" :json-ld="$jsonLd">
 
     @if ($preview)
         <x-preview-banner :text="__('pages.draft')" :edit-url="\App\Filament\Resources\Pages\PageResource::getUrl('edit', ['record' => $page])" />

@@ -54,7 +54,7 @@
             <div class="relative z-10 ms-auto flex items-center gap-s-2">
                 <x-button :href="$url" variant="ghost" size="sm">{{ __('catalogue.card.details') }}</x-button>
                 <a href="{{ $product->quoteUrl($image) }}" data-track="quote_open"
-                    class="inline-flex size-10 items-center justify-center rounded-sm bg-accent text-navy-900 transition-colors duration-(--dur-2) hover:bg-accent-hover"
+                    class="inline-flex size-11 items-center justify-center rounded-sm bg-accent text-navy-900 transition-colors duration-(--dur-2) hover:bg-accent-hover"
                     aria-label="{{ __('catalogue.card.request_quote_for', ['name' => $name->text]) }}"
                     title="{{ __('catalogue.card.request_quote') }}">
                     <x-icon name="whatsapp" :size="20" />

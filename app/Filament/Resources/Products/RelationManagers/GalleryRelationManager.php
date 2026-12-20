@@ -83,6 +83,9 @@ class GalleryRelationManager extends RelationManager
                 TextColumn::make('status')->label('')
                     ->state(fn (Media $record): ?string => $record->hasGeneratedConversion('card-jpg') ? null : __('admin.gallery.processing'))
                     ->badge()->color('info'),
+                TextColumn::make('alt_missing')->label('')
+                    ->state(fn (Media $record): ?string => $record->hasAlt() ? null : __('admin.gallery.missing_alt'))
+                    ->badge()->color('warning')->icon(Heroicon::OutlinedExclamationTriangle),
             ])
             ->headerActions([$this->uploadAction()])
             ->recordActions([
@@ -115,12 +118,17 @@ class GalleryRelationManager extends RelationManager
                 Select::make('shot_type')->label(__('admin.fields.shot_type'))
                     ->options(ShotType::class)->default(ShotType::Product->value)->required()
                     ->visible(fn (): bool => $this->forGrades()),
+                // No photo goes up without alt text (WCAG 1.1.1).
+                Grid::make(2)->schema($this->perLocale('alt', __('admin.hints.alt_batch'), required: true)),
             ])
             ->action(function (array $data): void {
                 $owner = $this->getOwnerRecord();
                 $lowResolution = false;
                 $shotType = $data['shot_type'] ?? null;
-                $properties = $shotType ? ['shot_type' => $shotType instanceof ShotType ? $shotType->value : $shotType] : [];
+                $properties = array_filter([
+                    'shot_type' => $shotType instanceof ShotType ? $shotType->value : $shotType,
+                    'alt' => array_filter((array) ($data['alt'] ?? [])),
+                ]);
 
                 if (! $owner instanceof HasMedia) {
                     return;
@@ -146,22 +154,31 @@ class GalleryRelationManager extends RelationManager
             });
     }
 
-    private function editAction(): EditAction
+    /**
+     * One text field per language for a custom property (caption, alt).
+     *
+     * @return list<TextInput>
+     */
+    private function perLocale(string $field, string $hint = '', bool $required = false): array
     {
-        $perLocale = fn (string $field, string $hint = ''): array => collect(Locales::all())
-            ->map(fn (array $locale, string $code) => TextInput::make("{$field}.{$code}")
+        return collect(Locales::all())
+            ->map(fn (array $locale, string $code): TextInput => TextInput::make("{$field}.{$code}")
                 ->label(__("admin.fields.{$field}")." ({$locale['native']})")
                 ->helperText($hint ?: null)
+                ->required($required)
                 ->maxLength(200)
                 ->extraInputAttributes(['dir' => $locale['dir']]))
             ->values()->all();
+    }
 
+    private function editAction(): EditAction
+    {
         return EditAction::make()
             ->modalWidth('3xl')
             ->schema([
                 Grid::make(2)->schema([
-                    ...$perLocale('caption'),
-                    ...$perLocale('alt', __('admin.hints.alt')),
+                    ...$this->perLocale('caption'),
+                    ...$this->perLocale('alt', __('admin.hints.alt'), required: true),
                     Select::make('shot_type')->label(__('admin.fields.shot_type'))->options(ShotType::class)
                         ->visible(fn (): bool => $this->forGrades()),
                 ]),

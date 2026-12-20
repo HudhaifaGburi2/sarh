@@ -6,6 +6,7 @@ use App\Http\Controllers\MediaShareController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteOpenedController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -23,10 +24,11 @@ Livewire::setUpdateRoute(fn ($handle, $path) => Route::post($path, $handle)
 /*
 | Public site. Every page lives under /ar (default) or /en. "/" is redirected to
 | /ar by the localeSessionRedirect middleware. Slugs are Latin in both locales.
+| Guests get pages from the full-page cache (config/responsecache.php); staff never do.
 */
 Route::group([
     'prefix' => LaravelLocalization::setLocale(),
-    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath'],
+    'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath', 'cacheResponse'],
 ], function () {
     Route::get('/', [PageController::class, 'home'])->name('home');
 
@@ -58,6 +60,11 @@ Route::group([
 | Outside the locale prefix: links that travel in WhatsApp messages, and the browser's
 | "WhatsApp opened" beacon (signed, so it needs no CSRF token).
 */
+// For search engines: one sitemap per language, and robots.txt (no static file in public/).
+Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('sitemap-{locale}.xml', [SitemapController::class, 'locale'])->where('locale', '[a-z]{2}')->name('sitemap.locale');
+Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
+
 Route::get('m/{hash}', MediaShareController::class)->where('hash', '[0-9A-Za-z]{5,24}')->name('media.share');
 Route::post('quotes/{quote}/opened', QuoteOpenedController::class)
     ->middleware(['signed', 'throttle:30,1'])

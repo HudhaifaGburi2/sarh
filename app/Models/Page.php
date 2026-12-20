@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BlockType;
+use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\HasResponsiveImages;
 use App\Models\Concerns\HasTranslationStatus;
 use App\Models\Concerns\LogsChanges;
@@ -36,7 +37,7 @@ use Spatie\Translatable\HasTranslations;
 class Page extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<PageFactory> */
-    use HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+    use ClearsResponseCache, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
 
     /** Every page and its route name: the site map (docs/website-build-prompt-and-vision.md, A4). */
     public const ROUTES = [

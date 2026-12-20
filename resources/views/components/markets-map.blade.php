@@ -65,10 +65,12 @@
                 </svg>
                 @foreach ($points as $point)
                     @php [$start, $top] = $place($point['xy']); @endphp
-                    {{-- Centred on the point: 24px pin, pulled back half its size. --}}
-                    <span class="absolute -ms-3 -mt-3 flex" style="inset-inline-start: {{ $start }}%; top: {{ $top }}%" data-map-pin>
+                    {{-- Centred on the point: 24px pin, pulled back half its size. A mouse-over hint
+                         only: the same names are in the list below, so the pins are no extra
+                         tab stops or small touch targets (WCAG 2.5.8). --}}
+                    <span class="absolute -ms-3 -mt-3 flex" style="inset-inline-start: {{ $start }}%; top: {{ $top }}%" aria-hidden="true" data-map-pin>
                         <x-tooltip :text="$point['name']->text">
-                            <button type="button" class="map-pin size-6 rounded-pill" aria-label="{{ $point['name']->text }}"></button>
+                            <span class="map-pin size-6 rounded-pill" data-name="{{ $point['name']->text }}"></span>
                         </x-tooltip>
                     </span>
                 @endforeach

@@ -9,6 +9,7 @@
 @endif
 <meta property="og:url" content="{{ url()->current() }}">
 <meta property="og:locale" content="{{ app()->getLocale() === 'ar' ? 'ar_IQ' : 'en_US' }}">
+<meta property="og:locale:alternate" content="{{ app()->getLocale() === 'ar' ? 'en_US' : 'ar_IQ' }}">
 @if ($image)
     <meta property="og:image" content="{{ $image }}">
     <meta property="og:image:width" content="1200">

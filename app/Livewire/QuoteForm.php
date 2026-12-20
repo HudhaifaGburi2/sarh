@@ -185,11 +185,12 @@ class QuoteForm extends Component
         $this->whatsappUrl = $whatsapp->quoteLink($quote);
         $this->openedUrl = $this->whatsappUrl ? URL::temporarySignedRoute('quotes.opened', now()->addDay(), ['quote' => $quote]) : null;
 
+        // For analytics (quote_submit): what was asked for, never who asked. Window events are
+        // readable by any script on the page, so no name, phone or email goes in them.
         $this->dispatch('quote-sent',
-            reference: $quote->reference,
-            whatsapp: $this->whatsappUrl,
-            opened: $this->openedUrl,
-            remember: ['name' => $this->name, 'company' => $this->company, 'country' => $this->country, 'phoneCountry' => $this->phoneCountry, 'phone' => $this->phone, 'email' => $this->email],
+            grade: $this->product?->slug,
+            form: $this->sheet ? 'sheet' : 'page',
+            whatsapp: $this->whatsappUrl !== null,
         );
     }
 

@@ -1,9 +1,6 @@
 {{-- /products: the categories as large portrait cards under a short introduction. --}}
-<x-layouts.site :title="__('catalogue.index.title')" :description="__('catalogue.index.lead')">
-    <x-slot:head>
-        <x-social-meta :title="__('catalogue.index.title')" :description="__('catalogue.index.lead')"
-            :image="$categories->first()?->shareImage()?->getAvailableUrl(['og'])" />
-    </x-slot:head>
+<x-layouts.site :title="__('catalogue.index.title')" :description="__('catalogue.index.lead')"
+    :image="$categories->first()?->shareImage()?->getAvailableUrl(['og'])">
 
     <x-page-header :eyebrow="__('catalogue.index.eyebrow')" :title="__('catalogue.index.title')" :lead="__('catalogue.index.lead')" />
 

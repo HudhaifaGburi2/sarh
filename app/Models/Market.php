@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\HasTranslationStatus;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Contracts\ReportsTranslationStatus;
@@ -20,7 +21,7 @@ use Spatie\Translatable\HasTranslations;
 class Market extends Model implements ReportsTranslationStatus
 {
     /** @use HasFactory<MarketFactory> */
-    use HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
+    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
 
     /** @var list<string> */
     public array $translatable = ['name'];

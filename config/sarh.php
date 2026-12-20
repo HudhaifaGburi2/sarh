@@ -38,6 +38,22 @@ return [
         'secret' => env('SARH_TURNSTILE_SECRET'),
     ],
 
+    // Whether search engines may index the site: robots.txt and a site-wide noindex follow it.
+    // Unset or empty: on in production only. Staging that runs as production sets it to false.
+    // (env() returns '' for "SARH_INDEXABLE=", not the default, hence the explicit check.)
+    'indexable' => in_array(env('SARH_INDEXABLE'), [null, ''], true)
+        ? env('APP_ENV') === 'production'
+        : (bool) env('SARH_INDEXABLE'),
+
+    // Cookieless, self-hosted analytics on the public site (never the admin). PLACEHOLDER:
+    // off while the script URL is empty. provider: umami or plausible; site_id: Umami's
+    // website id, or the domain registered in Plausible.
+    'analytics' => [
+        'provider' => env('SARH_ANALYTICS_PROVIDER', 'umami'),
+        'script' => env('SARH_ANALYTICS_SCRIPT'),
+        'site_id' => env('SARH_ANALYTICS_SITE_ID'),
+    ],
+
     // Commercial registration number; the footer slot stays hidden while empty.
     'cr_number' => env('SARH_CR_NUMBER'),
 

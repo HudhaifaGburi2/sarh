@@ -39,12 +39,12 @@
                         <dl class="grid gap-s-5 sm:grid-cols-3">
                             @foreach ($panel['facts'] as $fact)
                                 <div class="flex flex-col gap-s-1 border-t border-current/25 pt-s-3">
-                                    <dt class="text-xs opacity-70">{{ $fact['label'] }}</dt>
+                                    <dt class="text-xs">{{ $fact['label'] }}</dt>
                                     <dd dir="auto" class="text-start font-semibold">{{ $fact['value'] }}</dd>
                                 </div>
                             @endforeach
                         </dl>
-                        <a wire:navigate.hover href="{{ $category->url() }}" class="group/link inline-flex items-center gap-s-2 self-start border-b-2 border-current pb-0.5 font-semibold">
+                        <a wire:navigate.hover href="{{ $category->url() }}" class="group/link inline-flex min-h-11 items-center gap-s-2 self-start border-b-2 border-current pb-0.5 font-semibold">
                             {{ __('site.nav.view_grades') }}
                             <x-icon name="arrow-right" :size="18" class="transition-transform duration-(--dur-3) ease-out group-hover/link:translate-x-1 rtl:group-hover/link:-translate-x-1" />
                         </a>

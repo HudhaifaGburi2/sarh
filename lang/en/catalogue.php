@@ -86,6 +86,7 @@ return [
         'next' => 'Next photo',
         'error' => 'The photo could not be loaded.',
         'quote' => 'Request quotation for this',
+        'dialog' => 'Photos of :name',
     ],
     // PLACEHOLDER: answers to confirm with the owner before launch.
     'faq' => [

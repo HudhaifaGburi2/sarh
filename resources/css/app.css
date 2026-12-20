@@ -5,7 +5,6 @@
 @import 'lenis/dist/lenis.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
 
 /*
  * Token → Tailwind mapping.
@@ -183,6 +182,8 @@
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    /* Weights without a face of their own use the nearest one (fonts.css), never a fake bold. */
+    font-synthesis-weight: none;
     scroll-padding-top: var(--nav-h);
   }
 
@@ -468,6 +469,29 @@
   .motion [data-reveal]:not(.is-revealed) .reveal-word {
     opacity: 0;
     transform: translate3d(0, var(--reveal-distance), 0);
+  }
+
+  /* ---- Intro: the first screen (hero), animated by CSS from the first paint. Unlike
+     data-reveal it does not wait for motion.js, so the largest text is painted early. ---- */
+  @keyframes intro-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, var(--reveal-distance), 0);
+    }
+  }
+
+  .intro-word {
+    display: inline-block;
+  }
+
+  .motion [data-intro]:not([data-intro="words"]),
+  .motion [data-intro="words"] .intro-word {
+    animation: intro-rise var(--dur-5) var(--ease-out) both;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+
+  .motion [data-intro="words"] .intro-word {
+    animation-delay: calc(var(--intro-delay, 0ms) + var(--i, 0) * var(--stagger));
   }
 
   /* ---- Page transition curtain (wire:navigate) ---- */
@@ -1062,11 +1086,18 @@
     transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
   }
 
-  .map-pin:hover,
-  .map-pin:focus-visible {
+  .map-pin:hover {
     border-color: var(--teal-300);
     background-color: color-mix(in srgb, var(--teal-300) 20%, transparent);
   }
+}
+
+/* Sections from the third on are laid out and painted only as they near the screen: a
+   long page costs no more to show than its first screen. 800px stands in for an unseen
+   section's height, then the browser remembers the real one. */
+main > [data-section] ~ [data-section] ~ [data-section] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 800px;
 }
 
 /* Two sections of the same background in a row share one gap, not two. Unlayered, so it wins
