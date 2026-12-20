@@ -8,7 +8,9 @@ it('turns motion on only when the visitor allows it', function () {
     $this->get('/en')
         ->assertOk()
         ->assertSee("matchMedia('(prefers-reduced-motion: reduce)')", false)
-        ->assertSee('data-reveal="words"', false)
+        // The opening's headline rises word by word in CSS, without waiting for the script.
+        ->assertSee('data-intro', false)
+        ->assertSee('class="intro-word" style="--i: 0"', false)
         ->assertSee('data-parallax="0.06"', false)
         ->assertSee('id="page-curtain"', false);
 });

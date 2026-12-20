@@ -135,16 +135,27 @@ it('uploads gallery photos and edits caption, alt text and focal point', functio
     $this->actingAs(staff('editor'));
     $product = Product::factory()->create();
 
-    $component = Livewire::test(GalleryRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class])
+    // Alt text is required in both languages before anything is uploaded.
+    Livewire::test(GalleryRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class])
         ->callTableAction('upload', data: [
             'photos' => [UploadedFile::fake()->image('drums.jpg', 1200, 800)],
             'shot_type' => 'packing',
-        ])
-        ->assertHasNoTableActionErrors();
+            'alt' => ['ar' => '', 'en' => 'Drums'],
+        ])->assertHasTableActionErrors(['alt.ar' => 'required']);
+    expect($product->media()->count())->toBe(0);
+
+    $component = Livewire::test(GalleryRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class]);
+    $component->callTableAction('upload', data: [
+        'photos' => [UploadedFile::fake()->image('drums.jpg', 1200, 800)],
+        'shot_type' => 'packing',
+        'alt' => ['ar' => 'براميل', 'en' => 'Drums'],
+    ])->assertHasNoTableActionErrors();
 
     /** @var Media $media */
     $media = $product->getFirstMedia('gallery');
-    expect($media->shotType()?->value)->toBe('packing')
+    expect($media->hasAlt())->toBeTrue()
+        ->and($media->alt('en'))->toBe('Drums')
+        ->and($media->shotType()?->value)->toBe('packing')
         ->and($media->isLowResolution())->toBeTrue()
         ->and($media->hasGeneratedConversion('card-avif'))->toBeTrue();
 

@@ -71,10 +71,12 @@ function demoCatalogue(bool $photos = false): Product
 /**
  * JavaScript for browser tests: scroll to the bottom and back so lazy images load and
  * reveals and counters run before a full-page screenshot. Wait about 2 s after it.
+ * Sections far from the screen are not rendered (content-visibility: auto, ADR 0007), so
+ * the screenshot would show them empty: they are all rendered first.
  */
 function scrollThrough(): string
 {
-    return '(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); })()';
+    return '(async () => { document.head.insertAdjacentHTML("beforeend", "<style>main > [data-section] { content-visibility: visible !important; }</style>"); for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); })()';
 }
 
 /**

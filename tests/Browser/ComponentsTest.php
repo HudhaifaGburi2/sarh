@@ -92,8 +92,9 @@ it('reveals the hero, then navigates without a full page load', function (string
     $page = visit("/{$locale}")->resize(1440, 900);
     $page->wait(1.5)
         ->assertScript('document.documentElement.classList.contains("motion")', true)
-        ->assertScript('document.querySelector("h1[data-reveal]").classList.contains("is-revealed")', true)
-        ->assertScript('document.querySelectorAll("h1 .reveal-word").length > 2', true);
+        // The headline rises word by word in CSS (data-intro, ADR 0007) and has settled by now.
+        ->assertScript('document.querySelectorAll("h1[data-intro] .intro-word").length > 2', true)
+        ->assertScript('getComputedStyle(document.querySelector("h1 .intro-word:last-child")).opacity', '1');
 
     $page->script('window.__sameDocument = true');
     $page->click("#site-header .nav-link[href$=\"/{$locale}/about\"]")

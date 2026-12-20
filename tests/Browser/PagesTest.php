@@ -97,10 +97,11 @@ it('draws the routes on the markets map and names each market', function (string
         // The last route has finished drawing.
         ->assertScript('getComputedStyle(document.querySelector(".map-routes path:last-child")).strokeDashoffset', '0px');
 
-    // Each pin sits on its dot: the button's centre is within a pixel of the circle's.
+    // Each pin sits on its dot: its centre is within a pixel of the circle's.
     $page->assertScript('(() => { const pins = [...document.querySelectorAll(".map-pin")]; const dots = [...document.querySelectorAll("[data-markets-map] svg .fill-teal-300 circle")]; return pins.every((pin, i) => { const a = pin.getBoundingClientRect(), b = dots[i].getBoundingClientRect(); return Math.abs(a.x + a.width / 2 - (b.x + b.width / 2)) < 1.5 && Math.abs(a.y + a.height / 2 - (b.y + b.height / 2)) < 1.5; }); })()', true);
 
-    $page->script("document.querySelector('.map-pin[aria-label=\"{$jordan}\"]').focus()");
+    // The pins are a mouse-over hint (the names are listed under the map).
+    $page->hover(".map-pin[data-name=\"{$jordan}\"]");
     $page->wait(0.4)
         ->assertSeeIn('[data-map-pin] [role="tooltip"]:not([style*="display: none"])', $jordan)
         ->screenshot(false, "markets-map-{$locale}");

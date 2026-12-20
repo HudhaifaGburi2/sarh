@@ -86,6 +86,12 @@ it('checks the phone number against its country code', function () {
     filledQuote($this->grade, ['phoneCountry' => '', 'phone' => '+962 79 123 4567'])->call('submit')->assertHasNoErrors();
 });
 
+it('tells analytics what was asked for, never who asked', function () {
+    filledQuote($this->grade)->call('submit')
+        ->assertHasNoErrors()
+        ->assertDispatched('quote-sent', fn (string $name, array $params): bool => $params === ['grade' => '60-70', 'form' => 'page', 'whatsapp' => false]);
+});
+
 it('stores the request with a snapshot, an E.164 phone and a daily reference', function () {
     Event::fake([QuoteRequested::class]);
 
