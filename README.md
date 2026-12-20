@@ -10,13 +10,14 @@ Platform decisions are recorded in [`docs/adr/`](docs/adr/).
 
 ## Stack
 
-Laravel 13 · PHP 8.4 · MariaDB 10.11 · Redis 7 · Livewire 4 · Alpine · Tailwind CSS 4 ·
+Laravel 13 · PHP 8.4 · MariaDB 12.3 · Redis 7 · Livewire 4 · Alpine · Tailwind CSS 4 ·
 Vite 8 · Filament 5 (admin at `/admin`) · Pest 5 with Playwright browser tests.
 
 ## Local setup
 
 Requirements: PHP 8.4 with `bcmath intl gd/imagick mbstring pdo_mysql redis zip`,
-Composer 2, Node 24, MariaDB 10.11, Redis.
+Composer 2, Node 24, MariaDB (production and CI run 12.3; Debian's 10.11 works for
+local development), Redis.
 
 ```bash
 composer install

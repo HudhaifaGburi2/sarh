@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 25
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:12.3
         env:
           MARIADB_DATABASE: sarh_alofuq_test
           MARIADB_USER: sarh
@@ -97,7 +97,7 @@ jobs:
     timeout-minutes: 30
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:12.3
         env:
           MARIADB_DATABASE: sarh_alofuq
           MARIADB_USER: sarh

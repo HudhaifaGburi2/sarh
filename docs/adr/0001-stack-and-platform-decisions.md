@@ -18,6 +18,9 @@ Tests run on in-memory SQLite during step 1, where there is no JSON or full-text
 yet. Step 3 (data model) moves the test suite to the `sarh_alofuq_test` MariaDB
 database so JSON behaviour is tested on the real engine.
 
+*Update, step 8:* production and CI run MariaDB 12.3, and the local 10.11 still works.
+See ADR 0008 §6.
+
 ## 2. Current majors: Laravel 13, Livewire 4, Filament 5, Pest 5, Vite 8, Tailwind 4
 
 All were checked against Packagist and npm on 20 December 2026. Filament 5.12 requires

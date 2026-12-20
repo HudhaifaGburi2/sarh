@@ -136,6 +136,27 @@ repository. This record covers that change and the choices around it. The steps 
 - **Sentry** reports errors when `SENTRY_LARAVEL_DSN` is set, tagged with the commit
   Coolify deployed (`SOURCE_COMMIT`). Personal data stays off.
 
+## 6. MariaDB 12.3
+
+- **Production and CI run MariaDB 12.3**, chosen by the owner on 20 December 2026
+  instead of the spec's 10.11. Community support for 10.11 ends in February 2028, about
+  a year after launch; starting on 12.3, before there is any data, spares a major
+  upgrade of a live database.
+- **The image installs `mariadb-client` 12.3 from MariaDB's signed repository**, because
+  Debian 12 ships 10.11. Backups are made with `mariadb-dump`, which should match the
+  server it dumps. `MARIADB_VERSION` in the `Dockerfile` and the image of the Coolify
+  database resource change together.
+- **Both CI jobs test against `mariadb:12.3`.**
+- **Tables keep `utf8mb4_unicode_ci`.** `config/database.php` sets it, so 12.3's new
+  server default (`utf8mb4_uca1400_ai_ci`) does not change how text sorts or compares.
+- **Checked before switching:**
+  - all 230 feature tests passed on a 12.3 server;
+  - the image ran every migration on an empty 12.3 database and served the site;
+  - a backup made by the 12.3 client was restored into an empty database, with all 29
+    tables matching.
+- **Local development may stay on Debian's 10.11.** The app uses nothing that 12.3 adds,
+  and CI on 12.3 catches any difference.
+
 ## Consequences
 
 - The spec's `deploy.php`, nginx site, FPM pool and Supervisor files are replaced by the

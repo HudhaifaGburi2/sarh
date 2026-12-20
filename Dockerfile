@@ -3,17 +3,25 @@
 # The production image for Coolify (Dockerfile build pack): Nginx, PHP-FPM, Horizon and
 # the scheduler in one container under supervisord, listening on port 8080, so Coolify can
 # replace it with a rolling update gated by the health check below. Reasons and the setup
-# in Coolify: docs/adr/0008-deployment-with-coolify.md and docs/RUNBOOK.md.
+# in Coolify: docs/adr/0008-deployment-coolify-cloudflare.md and docs/RUNBOOK.md.
 
 ARG PHP_VERSION=8.4
 ARG NODE_VERSION=24
+# The MariaDB server's version: backups use this client's mariadb-dump (ADR 0008).
+ARG MARIADB_VERSION=12.3
 
 # --- PHP runtime with the extensions and image tools the app needs --------------------
 FROM php:${PHP_VERSION}-fpm-bookworm AS base
 
+ARG MARIADB_VERSION
+
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
+# mariadb-client comes from MariaDB's own signed repository: Debian 12 ships 10.11.
 RUN install-php-extensions bcmath exif gd imagick intl opcache pcntl pdo_mysql redis zip \
+    && curl -fsSL https://supplychain.mariadb.com/mariadb-keyring-2019.gpg -o /usr/share/keyrings/mariadb-keyring.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/mariadb-keyring.gpg] https://dlm.mariadb.com/repo/mariadb-server/${MARIADB_VERSION}/repo/debian bookworm main" \
+        > /etc/apt/sources.list.d/mariadb.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
         nginx supervisor curl ca-certificates mariadb-client \
