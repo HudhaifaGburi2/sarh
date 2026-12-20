@@ -85,6 +85,8 @@ export function openLightbox(root, index, onChange) {
   });
 
   pswp.on('change', () => onChange?.(flip(pswp.currIndex)));
+  // PhotoSwipe's role="dialog" has no name of its own.
+  pswp.on('afterInit', () => pswp.element?.setAttribute('aria-label', labels.dialog ?? labels.title ?? ''));
   // "Request quotation" in the caption opens the quote sheet: the lightbox steps aside.
   const close = () => pswp.close();
   window.addEventListener('open-dialog', close);

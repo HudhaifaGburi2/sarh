@@ -5,6 +5,8 @@
 @php
     $product = $this->product;
     $photo = $this->photo;
+    // In the sheet the sections sit under its h2 title; on /quote under the page's h1.
+    $sectionHeading = $sheet ? 'h3' : 'h2';
 @endphp
 <div x-data="quoteForm({ sheet: @js($sheet), whatsapp: @js($whatsappConfigured) })"
     data-popup-title="{{ __('quote.preparing_whatsapp') }}" data-quote-form class="@container">
@@ -15,7 +17,7 @@
         <form x-on:submit.prevent="send()" novalidate class="flex flex-col gap-s-6">
             {{-- The grade and the photo the visitor was looking at. --}}
             <section aria-labelledby="quote-product-heading" class="flex flex-col gap-s-3">
-                <h3 id="quote-product-heading" class="sr-only">{{ __('quote.sections.product') }}</h3>
+                <{{ $sectionHeading }} id="quote-product-heading" class="sr-only">{{ __('quote.sections.product') }}</{{ $sectionHeading }}>
                 @if ($product && ! $choosingProduct)
                     <div class="flex flex-col gap-s-3 rounded-md border border-border bg-surface-alt p-s-4" data-quote-product="{{ $product->id }}">
                         <div class="flex items-start gap-s-4">
@@ -57,7 +59,7 @@
             {{-- Contact details. --}}
             <section aria-labelledby="quote-contact-heading" class="flex flex-col gap-s-4">
                 <div class="flex flex-wrap items-baseline justify-between gap-s-2">
-                    <h3 id="quote-contact-heading" class="heading heading-sub text-h5">{{ __('quote.sections.contact') }}</h3>
+                    <{{ $sectionHeading }} id="quote-contact-heading" class="heading heading-sub text-h5">{{ __('quote.sections.contact') }}</{{ $sectionHeading }}>
                     <p x-cloak x-show="remembered" class="text-xs text-ink-muted" data-quote-remembered>
                         {{ __('quote.remember.note') }}
                         <button type="button" x-on:click="forget()" class="link font-semibold">{{ __('quote.remember.clear') }}</button>
@@ -96,7 +98,7 @@
 
             {{-- Quantity and delivery. --}}
             <section aria-labelledby="quote-order-heading" class="flex flex-col gap-s-4">
-                <h3 id="quote-order-heading" class="heading heading-sub text-h5">{{ __('quote.sections.order') }}</h3>
+                <{{ $sectionHeading }} id="quote-order-heading" class="heading heading-sub text-h5">{{ __('quote.sections.order') }}</{{ $sectionHeading }}>
                 <x-number-unit name="quantity" wire:model="quantity" :label="__('quote.fields.quantity')" required field-class="@lg:max-w-1/2" />
                 @if ($this->packingOptions)
                     <x-radio-tiles name="packing" wire:model="packing" :options="$this->packingOptions" :legend="__('quote.fields.packing')" :columns="2" required />

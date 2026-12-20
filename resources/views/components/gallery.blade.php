@@ -17,6 +17,7 @@
         'next' => __('catalogue.lightbox.next'),
         'error' => __('catalogue.lightbox.error'),
         'quote' => __('catalogue.lightbox.quote'),
+        'dialog' => __('catalogue.lightbox.dialog', ['name' => $name->text]),
         'title' => $name->text,
         'summary' => $summary,
     ];

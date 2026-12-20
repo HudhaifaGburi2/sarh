@@ -86,6 +86,7 @@ return [
         'next' => 'الصورة التالية',
         'error' => 'تعذّر تحميل الصورة.',
         'quote' => 'اطلب عرض سعر لهذه',
+        'dialog' => 'صور :name',
     ],
     // PLACEHOLDER: answers to confirm with the owner before launch.
     'faq' => [

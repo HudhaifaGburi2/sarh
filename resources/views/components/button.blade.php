@@ -1,6 +1,6 @@
 {{--
     variant: primary (amber) | secondary (navy) | ghost | link | whatsapp
-    size: sm 40px | md 48px | lg 56px. Renders <a> when href is set; internal links get
+    size: sm 44px | md 48px | lg 56px (44px is the smallest touch target). Renders <a> when href is set; internal links get
     wire:navigate unless navigate is false (never for /quote links, which open the quote sheet).
 --}}
 @props([
@@ -19,7 +19,7 @@
         .'transition-[background-color,color,border-color,transform] duration-(--dur-2) ease-std active:scale-[.98] '
         .'aria-disabled:pointer-events-none aria-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50';
     $sizes = [
-        'sm' => 'h-10 px-s-4 text-xs',
+        'sm' => 'h-11 px-s-4 text-xs',
         'md' => 'h-12 px-s-5 text-sm',
         'lg' => 'h-14 px-s-6 text-md',
     ];
@@ -27,7 +27,7 @@
         'primary' => 'bg-accent text-navy-900 hover:bg-accent-hover',
         'secondary' => 'bg-navy-900 text-sand-50 hover:bg-navy-800 in-[.theme-dark]:bg-sand-50 in-[.theme-dark]:text-navy-900 in-[.theme-dark]:hover:bg-white',
         'ghost' => 'border-[1.5px] border-current text-inherit hover:bg-ink/5 in-[.theme-dark]:hover:bg-sand-50/10',
-        'link' => 'h-auto! px-0! rounded-none text-link underline decoration-1 underline-offset-[6px] hover:decoration-2',
+        'link' => 'h-auto! min-h-11 px-0! rounded-none text-link underline decoration-1 underline-offset-[6px] hover:decoration-2',
         'whatsapp' => 'bg-navy-900 text-sand-50 hover:bg-navy-800 in-[.theme-dark]:bg-navy-800 in-[.theme-dark]:ring-1 in-[.theme-dark]:ring-navy-700 in-[.theme-dark]:hover:bg-navy-700',
     ];
     $iconSize = ['sm' => 16, 'md' => 18, 'lg' => 20][$size] ?? 18;
