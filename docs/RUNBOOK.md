@@ -240,6 +240,14 @@ appears on the same page when done. From the terminal:
 Do this on staging first, every three months, and note the date in the changelog of the
 release after.
 
+Drills so far:
+
+- **20 December 2026**, on a development machine, before the first deploy. An encrypted
+  backup of the development database and its 22 photos (26 MB) was used:
+  - `unzip` refused it, as expected, and `7z x` opened it with the password;
+  - the dump loaded with the `mariadb` client into an empty database;
+  - all 29 tables came back with the same row counts, and the photos byte for byte.
+
 1. Get the zip. Admin › Backups shows the newest. Fetch it with any S3 client, e.g.
    `aws s3 cp s3://<bucket>/sarh-alofuq/<date>.zip . --endpoint-url https://eu2.contabostorage.com`.
 2. Open it with 7-Zip (`7z x <date>.zip`); `unzip` cannot open AES-256. It asks for
