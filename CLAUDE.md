@@ -1,0 +1,38 @@
+# Sarh Al-Ofuq website: working notes
+
+Spec: `docs/website-build-prompt-and-vision.md`. Decisions: `docs/adr/`. Read the spec's
+section for the delivery step you are on before changing code.
+
+## Delivery
+
+- One branch and one pull request per delivery step (`phase1/0N-<name>`), stacked on the
+  previous step. Every PR has tests and screenshots: AR and EN, mobile and desktop,
+  copied to `docs/screenshots/step-0N/`.
+- Update `CHANGELOG.md` (Keep a Changelog) in the same PR.
+- Ask the owner only for: the WhatsApp Business number, the domain, the real product
+  list and photos, and the inspection partners we can name. Everything else gets a
+  clearly marked placeholder (`PLACEHOLDER` comment or `SARH_*` env value).
+- The repository is public. Never commit `.env`, credentials or files from
+  `sarh-alofuq-brand-kit/` other than the web assets already copied into `resources/`.
+
+## Commands
+
+- `composer check` runs Pint, Larastan (level 6) and Pest without browser tests.
+- `composer test:browser` runs the Playwright smoke tests (`npm run build` first).
+- `npm run icons` regenerates the icon sprite after adding a name to `scripts/build-icons.mjs`.
+
+## Rules
+
+- Database is MariaDB 10.11 (`mariadb` driver). JSON columns are LONGTEXT there.
+- Never run `route:cache` or `optimize`; use `route:trans:cache` (mcamara localization).
+- Colours: only in `resources/css/tokens.css`. Use Tailwind token utilities
+  (`bg-navy-900`, `text-ink-muted`, `bg-product`) or `BrandTokens::get()` in PHP. The
+  architecture test rejects raw hex anywhere else.
+- Strings: every user-facing string goes in `lang/ar/*.php` and `lang/en/*.php`. Write
+  the Arabic first. Wrap Latin codes inside Arabic text in `<x-ltr>`.
+- Direction: use logical utilities (`ms-`, `pe-`, `start-`, `end-`, `text-start`), never
+  `left`/`right`, and `rtl:` only for icons that must mirror.
+- Laravel 13 style: `#[Fillable]`/`#[Hidden]` on models, `#[Signature]`/`#[Description]`
+  on commands.
+- Feature tests on localized routes call `$this->refreshApplicationWithLocale('ar'|'en')`
+  first; browser tests use explicit CSS selectors (`#id`, `[attr]`).
