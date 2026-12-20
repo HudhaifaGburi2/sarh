@@ -51,6 +51,29 @@ final class Countries
         return self::alpha2ByAlpha3()[$alpha3] ?? null;
     }
 
+    /** The ISO 3166-1 numeric code ("368" for IRQ), as world maps key their countries. */
+    public static function numeric(string $alpha3): ?string
+    {
+        return self::numericByAlpha3()[$alpha3] ?? null;
+    }
+
+    /** @return array<string, string> alpha-3 => numeric. once() keys on the caller's arguments: keep this one argument-free. */
+    private static function numericByAlpha3(): array
+    {
+        return once(function (): array {
+            $map = [];
+            foreach (ResourceBundle::create('supplementalData', 'ICUDATA', false)?->get('codeMappings') ?? [] as $row) {
+                $numeric = (string) $row->get(1);
+                $alpha3 = (string) $row->get(2);
+                if (preg_match('/^\d{3}$/', $numeric) && preg_match('/^[A-Z]{3}$/', $alpha3)) {
+                    $map[$alpha3] = $numeric;
+                }
+            }
+
+            return $map;
+        });
+    }
+
     /** @return array<string, string> alpha-3 => alpha-2, current countries only */
     private static function alpha2ByAlpha3(): array
     {
