@@ -9,7 +9,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RolesSeeder::class);
+        $this->call([RolesSeeder::class, ReferenceDataSeeder::class]);
+
+        // PLACEHOLDER catalogue for development and staging, until the real product list arrives.
+        if (app()->environment(['local', 'staging'])) {
+            $this->call(DemoCatalogueSeeder::class);
+        }
 
         // A local owner account for development only. Production staff are
         // created with `php artisan sarh:staff`.
