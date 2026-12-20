@@ -67,7 +67,11 @@ it('converts HEIC photos to JPEG', function () {
     try {
         $blob = $heic->getImageBlob();
     } catch (ImagickException) {
-        $this->markTestSkipped('This ImageMagick cannot write HEIC.');
+        $blob = '';
+    }
+    // Some builds (Ubuntu's, for one) read HEIC but return an empty blob when writing it.
+    if ($blob === '') {
+        $this->markTestSkipped('This ImageMagick cannot write HEIC, so no test photo can be made.');
     }
     $path = tempnam(sys_get_temp_dir(), 'phone').'.heic';
     file_put_contents($path, $blob);
