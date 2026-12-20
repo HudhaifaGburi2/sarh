@@ -801,3 +801,279 @@
     font-weight: 600;
   }
 }
+
+/* ---- Step 6: home and content pages (resources/views/components, resources/js/story.js) ---- */
+@layer components {
+  /* Hero: the photo drifts from 1.0 to 1.06 over 12 s; the film fades in over it once playing. */
+  .motion .hero-media img {
+    animation: hero-drift 12s var(--ease-out) both;
+  }
+
+  @keyframes hero-drift {
+    from { scale: 1; }
+    to { scale: 1.06; }
+  }
+
+  .hero-film {
+    opacity: 0;
+    transition: opacity var(--dur-5) var(--ease-out);
+  }
+
+  .hero-film[data-playing] {
+    opacity: 1;
+  }
+
+  .scroll-cue-line {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 3.5rem;
+    overflow: hidden;
+    background-color: color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  .scroll-cue-line::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 40%;
+    background-color: currentColor;
+  }
+
+  .motion .scroll-cue-line::after {
+    animation: scroll-cue 2.2s var(--ease-in-out) infinite;
+  }
+
+  @keyframes scroll-cue {
+    from { translate: 0 -100%; }
+    to { translate: 0 250%; }
+  }
+
+  /* Product showcase. Stacked by default (phones, reduced motion, no JavaScript)… */
+  .showcase-panel {
+    position: relative;
+    display: grid;
+  }
+
+  .showcase-media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .showcase-body {
+    padding: var(--s-8) var(--gutter) var(--s-9);
+  }
+
+  .showcase-nav,
+  .showcase-step {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .showcase-panel {
+      min-height: 100svh;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .showcase-media {
+      aspect-ratio: auto;
+      order: 2;
+    }
+
+    .showcase-body {
+      padding-block: calc(var(--nav-h) + var(--s-8)) var(--s-10);
+      padding-inline: max(var(--gutter), calc((100vw - var(--container-wide)) / 2 + var(--gutter))) var(--s-9);
+    }
+
+    /* …and pinned for one screen per category when motion is allowed. */
+    .motion .showcase-track {
+      position: relative;
+      height: calc(var(--panels) * 100svh);
+    }
+
+    .motion .showcase-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+    }
+
+    /* Room under the text for the category list, which sits at the bottom of the stage. */
+    .motion .showcase-body {
+      padding-block-end: calc(var(--s-8) + var(--panels) * 2.25rem + var(--s-6));
+    }
+
+    .motion .showcase-panel {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--dur-5) var(--ease-out), visibility 0s linear var(--dur-5);
+    }
+
+    .motion .showcase-panel[data-active="true"] {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity var(--dur-5) var(--ease-out);
+    }
+
+    .motion .showcase-panel .showcase-body > * {
+      translate: 0 var(--reveal-distance);
+      opacity: 0;
+      transition: translate var(--dur-5) var(--ease-out), opacity var(--dur-5) var(--ease-out);
+    }
+
+    .motion .showcase-panel[data-active="true"] .showcase-body > * {
+      translate: 0 0;
+      opacity: 1;
+    }
+
+    .motion .showcase-panel[data-active="true"] .showcase-body > :nth-child(2) { transition-delay: 80ms; }
+    .motion .showcase-panel[data-active="true"] .showcase-body > :nth-child(3) { transition-delay: 160ms; }
+    .motion .showcase-panel[data-active="true"] .showcase-body > :nth-child(n + 4) { transition-delay: 240ms; }
+
+    .motion .showcase-panel .showcase-media img {
+      scale: 1.06;
+      transition: scale 1.4s var(--ease-out);
+    }
+
+    .motion .showcase-panel[data-active="true"] .showcase-media img {
+      scale: 1;
+    }
+
+    .motion .showcase-step {
+      display: block;
+      position: absolute;
+      inset-inline: 0;
+      top: calc(var(--i) * 100svh);
+      height: 100svh;
+    }
+
+    .motion .showcase-nav {
+      display: block;
+      position: absolute;
+      inset-inline-start: max(var(--gutter), calc((100vw - var(--container-wide)) / 2 + var(--gutter)));
+      bottom: var(--s-8);
+      z-index: 1;
+    }
+  }
+
+  .showcase-nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: inherit;
+    opacity: .6;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+
+  .showcase-nav-link:hover,
+  .showcase-nav-link[aria-current] {
+    opacity: 1;
+  }
+
+  .showcase-nav-bar {
+    width: var(--s-6);
+    height: 2px;
+    background-color: currentColor;
+    transition: width var(--dur-3) var(--ease-out);
+  }
+
+  .showcase-nav-link[aria-current] .showcase-nav-bar {
+    width: var(--s-9);
+  }
+
+  /* The nav sits on the active panel: it takes that panel's ink. */
+  .showcase-stage:has([data-product="bitumen"][data-active="true"]) .showcase-nav { color: var(--sand-50); }
+  .showcase-stage:has([data-product="sulfur"][data-active="true"]) .showcase-nav { color: var(--navy-900); }
+  .showcase-stage:has([data-product="energy"][data-active="true"]) .showcase-nav,
+  .showcase-stage:has([data-product="custom"][data-active="true"]) .showcase-nav { color: var(--white); }
+
+  /* Grade rail: cards line up with the wide container; the scrollbar is hidden, the buttons scroll. */
+  .rail-track {
+    padding-inline: max(var(--gutter), calc((100% - var(--container-wide)) / 2 + var(--gutter)));
+    scroll-padding-inline: max(var(--gutter), calc((100% - var(--container-wide)) / 2 + var(--gutter)));
+    scrollbar-width: none;
+  }
+
+  .rail-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rail-button {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+    transition: border-color var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+  }
+
+  .rail-button:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  .rail-button:disabled {
+    opacity: .35;
+    cursor: default;
+  }
+
+  /* Markets map: routes draw from the loading port, one after another. */
+  .map-routes path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.2s var(--ease-out);
+    transition-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * 70ms);
+  }
+
+  /* The map scales with the screen: keep the routes about 1.5px wide on phones. (No
+     vector-effect: with it, Chrome measures the pathLength dash on screen and cuts routes short.) */
+  @media (max-width: 48rem) {
+    .map-routes {
+      stroke-width: 3;
+    }
+  }
+
+  .motion .map-routes[data-reveal]:not(.is-revealed) {
+    opacity: 1;
+  }
+
+  .motion .map-routes:not(.is-revealed) path {
+    stroke-dashoffset: 1;
+  }
+
+  .motion .map-origin-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: map-pulse 2.8s var(--ease-out) infinite;
+  }
+
+  @keyframes map-pulse {
+    from { scale: .6; opacity: .9; }
+    to { scale: 1.8; opacity: 0; }
+  }
+
+  .map-pin {
+    display: block;
+    border: 1.5px solid transparent;
+    transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+  }
+
+  .map-pin:hover,
+  .map-pin:focus-visible {
+    border-color: var(--teal-300);
+    background-color: color-mix(in srgb, var(--teal-300) 20%, transparent);
+  }
+}
+
+/* Two sections of the same background in a row share one gap, not two. Unlayered, so it wins
+   over the padding utilities. */
+:is([data-section="light"] + [data-section="light"],
+    [data-section="alt"] + [data-section="alt"],
+    [data-section="dark"] + [data-section="dark"],
+    [data-section="deep"] + [data-section="deep"]) {
+  padding-block-start: 0;
+}

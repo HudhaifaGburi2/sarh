@@ -35,7 +35,8 @@ and CSS does them well, so:
   `will-change` just before an animation and removes it afterwards.
 - Step 6 adds GSAP, through a dynamic `import()` on the pages that have pinned or scrubbed
   sections (the home hero, the "how we work" timeline). It will not be in the first-load
-  bundle.
+  bundle. *Superseded by ADR 0006: the pinned showcase uses CSS sticky and an
+  IntersectionObserver, and GSAP is not added.*
 
 ## 2. Content is never hidden without JavaScript
 

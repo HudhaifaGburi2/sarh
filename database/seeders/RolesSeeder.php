@@ -12,7 +12,7 @@ use Spatie\Permission\PermissionRegistrar;
  *
  * catalogue.view: every staff role. catalogue.manage: owner, admin and editor.
  * quotes.view, quotes.manage: owner, admin and sales (editors never see customer details).
- * settings.manage: owner and admin.
+ * settings.manage: owner and admin. pages.manage (site pages and their blocks): owner, admin and editor.
  */
 class RolesSeeder extends Seeder
 {
@@ -26,6 +26,7 @@ class RolesSeeder extends Seeder
             'quotes.view' => ['owner', 'admin', 'sales'],
             'quotes.manage' => ['owner', 'admin', 'sales'],
             'settings.manage' => ['owner', 'admin'],
+            'pages.manage' => ['owner', 'admin', 'editor'],
         ];
 
         foreach (config('sarh.staff_roles') as $role) {

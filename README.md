@@ -89,3 +89,12 @@ loads is placeholder data (its grades are published only in local development): 
 real grades, specs and photos in the admin under Catalogue (`/admin`). The answers to the
 common questions on category pages (`catalogue.faq` in `lang/ar` and `lang/en`) are
 placeholders to confirm with the owner.
+
+The pages (Content › Pages in the admin) start with a first draft of every text, marked
+PLACEHOLDER in `database/seeders/PagesSeeder.php`: the owner reviews the copy, and a lawyer
+the privacy policy and terms. Under Settings › Company, enter the office address, hours and
+map point (the Baghdad coordinates are a placeholder), the office phone, the registration
+number and social links. The home page figures and the inspection partners stay hidden
+until they are entered there: only figures the company stands behind, and only partners
+with a signed relationship. Upload the opening photo and film of the home page in its
+Photos and General tabs. `npm run map` rebuilds the map data in `resources/data/maps/`.

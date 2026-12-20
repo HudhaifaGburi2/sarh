@@ -2,10 +2,12 @@
 @php
     $locale = app()->getLocale();
     $categories = \App\Support\CatalogueMenu::categories();
-    $phone = config('sarh.phone_e164');
-    $email = config('sarh.sales_email');
-    $cr = config('sarh.cr_number');
-    $social = array_filter(config('sarh.social', []));
+    // Settings › Company and Settings › Sales (seeded from the SARH_* values).
+    $site = app(\App\Settings\SiteSettings::class);
+    $phone = $site->phone_e164;
+    $email = app(\App\Settings\SalesSettings::class)->sales_email;
+    $cr = $site->cr_number;
+    $social = array_filter($site->social);
     $socialIcons = ['linkedin' => 'external-link', 'x' => 'x-brand', 'instagram' => 'instagram', 'facebook' => 'facebook'];
 @endphp
 <footer class="theme-dark relative overflow-hidden bg-navy-900 text-ink">
@@ -42,12 +44,12 @@
         <div>
             <h2 class="mb-s-3 text-sm font-semibold">{{ __('site.footer.contact') }}</h2>
             <ul class="flex flex-col gap-s-2 text-sm text-ink-muted">
-                <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.city.'.$locale) }}</li>
+                <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ $site->address($locale) }}</li>
                 <li class="flex items-start gap-s-2">
                     <x-icon name="phone" :size="18" class="mt-1 text-teal-300" />
                     <span class="sr-only">{{ __('site.footer.phone') }}:</span>
                     @if ($phone)
-                        <a href="tel:{{ $phone }}" class="hover:text-teal-300"><x-ltr>{{ $phone }}</x-ltr></a>
+                        <a href="tel:{{ $phone }}" class="hover:text-teal-300"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a>
                     @else
                         <x-ltr>+964 7XX XXX XXXX</x-ltr>
                     @endif
@@ -58,11 +60,11 @@
                     @if ($email)
                         <a href="mailto:{{ $email }}" class="hover:text-teal-300"><x-ltr>{{ $email }}</x-ltr></a>
                     @else
-                        {{-- PLACEHOLDER until SARH_SALES_EMAIL is set --}}
+                        {{-- PLACEHOLDER until the sales email is set in Settings › Sales --}}
                         <x-ltr>{{ 'sales@'.config('sarh.domain') }}</x-ltr>
                     @endif
                 </li>
-                <li class="flex items-start gap-s-2"><x-icon name="clock" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.hours.'.$locale) }}</li>
+                <li class="flex items-start gap-s-2"><x-icon name="clock" :size="18" class="mt-1 text-teal-300" />{{ $site->hours($locale) }}</li>
             </ul>
             <x-button variant="whatsapp" size="sm" :href="\App\Support\WhatsApp::link()" class="mt-s-5" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
         </div>
