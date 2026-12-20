@@ -1,1 +1,85 @@
-# sarh
+# Sarh Al-Ofuq website
+
+Bilingual company website and staff admin for **Sarh Al-Ofuq General Trading, Import &
+Export LLC** (شركة صرح الأفق للتجارة العامة والاستيراد والتصدير محدودة المسؤولية), Baghdad.
+Arabic (RTL) at `/ar` is the default; English (LTR) is at `/en`.
+
+The full brief, the acceptance criteria and the delivery order are in
+[`docs/website-build-prompt-and-vision.md`](docs/website-build-prompt-and-vision.md).
+Platform decisions are recorded in [`docs/adr/`](docs/adr/).
+
+## Stack
+
+Laravel 13 · PHP 8.4 · MariaDB 10.11 · Redis 7 · Livewire 4 · Alpine · Tailwind CSS 4 ·
+Vite 8 · Filament 5 (admin at `/admin`) · Pest 5 with Playwright browser tests.
+
+## Local setup
+
+Requirements: PHP 8.4 with `bcmath intl gd/imagick mbstring pdo_mysql redis zip`,
+Composer 2, Node 24, MariaDB 10.11, Redis.
+
+```bash
+composer install
+npm ci
+cp .env.example .env && php artisan key:generate
+```
+
+Create a database and a user for it, then put the credentials in `.env`:
+
+```sql
+CREATE DATABASE sarh_alofuq CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sarh'@'localhost' IDENTIFIED BY '<choose-a-password>';
+GRANT ALL PRIVILEGES ON sarh_alofuq.* TO 'sarh'@'localhost';
+```
+
+```bash
+# Optional: a local owner account (APP_ENV=local only)
+#   SARH_SEED_OWNER_EMAIL=owner@sarh.test
+#   SARH_SEED_OWNER_PASSWORD=<something>
+php artisan migrate --seed
+npm run build            # or: npm run dev
+php artisan serve
+```
+
+Open <http://localhost:8000/ar>. Staff sign in at `/admin`. The component library is at
+`/ar/_components` (staff only).
+
+Create real staff accounts with:
+
+```bash
+php artisan sarh:staff someone@example.com --role=sales
+```
+
+Roles: `owner`, `admin`, `sales`, `editor`. Owner and admin must set up an
+authenticator app on first sign-in.
+
+## Checks
+
+```bash
+composer lint            # Pint
+composer analyse         # Larastan, level 6
+composer test            # Pest (feature and architecture tests)
+composer test:browser    # Playwright smoke tests and screenshots (needs npm run build)
+composer check           # lint + analyse + test
+```
+
+Browser tests need Chromium once: `npx playwright install chromium`. Their screenshots
+land in `tests/Browser/Screenshots/` (git-ignored); each delivery step copies a set into
+`docs/screenshots/`.
+
+## Rules that keep the brand intact
+
+- Colours live only in `resources/css/tokens.css`. A test fails if a raw hex colour
+  appears anywhere else. PHP reads tokens through `App\Support\BrandTokens`.
+- Every user-facing string is in `lang/ar` and `lang/en`. Arabic is written first.
+- Logos come from the brand kit unchanged, through `<x-logo>`. Never stretch, recolour
+  or redraw them.
+- Never run `php artisan route:cache` or `php artisan optimize`: they break localized
+  routes. Use `php artisan route:trans:cache` (see ADR 0001).
+
+## Placeholders still to replace
+
+The WhatsApp Business number, sales email, phone, commercial registration number,
+social links, the real product list and photos, and the inspection partners we can
+name. Set the contact values in `.env` (`SARH_*`); the rest arrives with the catalogue
+in delivery step 3.

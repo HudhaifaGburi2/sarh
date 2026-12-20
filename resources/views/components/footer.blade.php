@@ -1,0 +1,96 @@
+{{-- Footer: base band on top, four columns, legal names in Arabic and English, CR slot, mark watermark at 4%. --}}
+@php
+    $locale = app()->getLocale();
+    $divisions = config('sarh.divisions');
+    $phone = config('sarh.phone_e164');
+    $email = config('sarh.sales_email');
+    $cr = config('sarh.cr_number');
+    $social = array_filter(config('sarh.social', []));
+    $socialIcons = ['linkedin' => 'external-link', 'x' => 'x-brand', 'instagram' => 'instagram', 'facebook' => 'facebook'];
+@endphp
+<footer class="theme-dark relative overflow-hidden bg-navy-900 text-ink">
+    <x-motif.base-band />
+    <x-motif.mark class="pointer-events-none absolute -bottom-24 end-[-6rem] w-[36rem] text-sand-50 opacity-[.04]" />
+
+    <x-container size="wide" class="relative grid gap-s-7 py-s-9 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr]">
+        <div class="flex flex-col gap-s-4">
+            <x-logo variant="reverse" :width="184" />
+            <p class="heading heading-sub text-xl">{{ config('sarh.tagline.'.$locale) }}</p>
+            <p class="max-w-[34ch] text-sm text-ink-muted">{{ __('site.footer.about') }}</p>
+        </div>
+
+        <nav aria-labelledby="footer-products">
+            <h2 id="footer-products" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.products') }}</h2>
+            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
+                @foreach ($divisions as $key => $division)
+                    <li><a class="hover:text-teal-300" href="{{ route('products.index') }}">{{ $division['name'][$locale] }}</a></li>
+                @endforeach
+                <li><a class="hover:text-teal-300" href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
+            </ul>
+        </nav>
+
+        <nav aria-labelledby="footer-company">
+            <h2 id="footer-company" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.company') }}</h2>
+            <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
+                @foreach (['about', 'quality', 'logistics', 'markets'] as $page)
+                    <li><a class="hover:text-teal-300" href="{{ route($page) }}">{{ __('site.nav.'.$page) }}</a></li>
+                @endforeach
+            </ul>
+        </nav>
+
+        <div>
+            <h2 class="mb-s-3 text-sm font-semibold">{{ __('site.footer.contact') }}</h2>
+            <ul class="flex flex-col gap-s-2 text-sm text-ink-muted">
+                <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.city.'.$locale) }}</li>
+                <li class="flex items-start gap-s-2">
+                    <x-icon name="phone" :size="18" class="mt-1 text-teal-300" />
+                    <span class="sr-only">{{ __('site.footer.phone') }}:</span>
+                    @if ($phone)
+                        <a href="tel:{{ $phone }}" class="hover:text-teal-300"><x-ltr>{{ $phone }}</x-ltr></a>
+                    @else
+                        <x-ltr>+964 7XX XXX XXXX</x-ltr>
+                    @endif
+                </li>
+                <li class="flex items-start gap-s-2">
+                    <x-icon name="mail" :size="18" class="mt-1 text-teal-300" />
+                    <span class="sr-only">{{ __('site.footer.email') }}:</span>
+                    @if ($email)
+                        <a href="mailto:{{ $email }}" class="hover:text-teal-300"><x-ltr>{{ $email }}</x-ltr></a>
+                    @else
+                        {{-- PLACEHOLDER until SARH_SALES_EMAIL is set --}}
+                        <x-ltr>{{ 'sales@'.config('sarh.domain') }}</x-ltr>
+                    @endif
+                </li>
+                <li class="flex items-start gap-s-2"><x-icon name="clock" :size="18" class="mt-1 text-teal-300" />{{ config('sarh.office.hours.'.$locale) }}</li>
+            </ul>
+            <x-button variant="whatsapp" size="sm" :href="\App\Support\WhatsApp::link()" class="mt-s-5" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
+        </div>
+    </x-container>
+
+    <x-container size="wide" class="relative">
+        <div class="flex flex-col gap-s-4 border-t border-navy-700 py-s-6 text-xs text-ink-muted lg:flex-row lg:items-end lg:justify-between">
+            <div class="flex flex-col gap-s-1">
+                <p lang="ar" dir="rtl" class="text-start">© {{ now()->year }} {{ config('sarh.legal_name.ar') }}</p>
+                <p lang="en" dir="ltr" class="text-start">{{ config('sarh.legal_name.en') }}. {{ __('site.footer.rights') }}</p>
+                @if ($cr)
+                    <p>{{ __('site.footer.cr') }}: <x-ltr>{{ $cr }}</x-ltr></p>
+                @endif
+            </div>
+            <div class="flex flex-wrap items-center gap-s-5">
+                <a class="hover:text-teal-300" href="{{ route('legal.privacy') }}">{{ __('site.footer.privacy') }}</a>
+                <a class="hover:text-teal-300" href="{{ route('legal.terms') }}">{{ __('site.footer.terms') }}</a>
+                @if ($social)
+                    <ul class="flex items-center gap-s-1" aria-label="{{ __('site.footer.social') }}">
+                        @foreach ($social as $network => $url)
+                            <li>
+                                <a href="{{ $url }}" rel="me noopener" target="_blank" class="inline-flex size-11 items-center justify-center rounded-sm hover:text-teal-300">
+                                    <x-icon :name="$socialIcons[$network] ?? 'external-link'" :size="18" :label="ucfirst($network)" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </div>
+    </x-container>
+</footer>

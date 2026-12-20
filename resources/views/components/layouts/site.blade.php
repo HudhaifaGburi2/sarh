@@ -1,0 +1,58 @@
+{{--
+    Public site layout. lang/dir come from the URL locale (/ar RTL default, /en LTR).
+    overlay: the page starts with a dark full-bleed section, so the nav begins transparent.
+--}}
+@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null])
+@php
+    $locale = app()->getLocale();
+    $dir = LaravelLocalization::getCurrentLocaleDirection();
+    $siteName = config('sarh.short_name.'.$locale);
+    $fullTitle = $title ? "{$title} | {$siteName}" : "{$siteName} | ".config('sarh.tagline.'.$locale);
+    // Two preloads per locale: Arabic pages need Plex Arabic 400 + Kufi 800, English pages Plex Latin 400 + 600.
+    $preload = $locale === 'ar'
+        ? ['ibm-plex-sans-arabic-arabic-400-normal', 'noto-kufi-arabic-arabic-800-normal']
+        : ['ibm-plex-sans-arabic-latin-400-normal', 'ibm-plex-sans-arabic-latin-600-normal'];
+@endphp
+<!DOCTYPE html>
+<html lang="{{ $locale }}" dir="{{ $dir }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ $fullTitle }}</title>
+    @if ($description)
+        <meta name="description" content="{{ $description }}">
+    @endif
+    @if ($robots)
+        <meta name="robots" content="{{ $robots }}">
+    @endif
+    <link rel="canonical" href="{{ url()->current() }}">
+    @foreach (LaravelLocalization::getSupportedLanguagesKeys() as $code)
+        <link rel="alternate" hreflang="{{ $code }}" href="{{ LaravelLocalization::getLocalizedURL($code, request()->url(), [], true) }}">
+    @endforeach
+    <link rel="alternate" hreflang="x-default" href="{{ LaravelLocalization::getLocalizedURL('ar', request()->url(), [], true) }}">
+    <meta name="theme-color" content="{{ \App\Support\BrandTokens::get('navy-900') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    @foreach ($preload as $font)
+        <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ Vite::asset("resources/fonts/{$font}.woff2") }}">
+    @endforeach
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+    {{ $head ?? '' }}
+</head>
+<body {{ $attributes->class('min-h-svh bg-bg text-ink antialiased') }} @if ($product) data-product="{{ $product }}" @endif>
+    <a href="#main" class="skip-link">{{ __('site.skip_to_content') }}</a>
+    @include('partials.icon-sprite')
+
+    <x-nav :overlay="$overlay" />
+
+    <main id="main" tabindex="-1" @class(['outline-none', 'pt-nav' => ! $overlay])>
+        {{ $slot }}
+    </main>
+
+    <x-footer />
+
+    @livewireScriptConfig
+</body>
+</html>

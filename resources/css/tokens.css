@@ -1,0 +1,95 @@
+/*
+ * Sarh Al-Ofuq design tokens: the single source of truth.
+ * Every component reads these variables; no raw hex values anywhere else
+ * (enforced by tests/Feature/Architecture/NoRawHexTest.php).
+ * Brand names (BRAND-GUIDELINES.md): horizon-navy = navy-900, tigris-teal = teal-600,
+ * euphrates-teal = teal-300, sunrise-amber = amber-500, amber-ink = amber-700,
+ * dawn-sand = sand-50, mountain-sand = sand-200, line = sand-300,
+ * sulfur-yellow = sulfur-400, bitumen-black = bitumen-950.
+ *
+ * Loaded unlayered so these values win over Tailwind's default theme layer.
+ */
+:root {
+  /* ---- Brand palette ---- */
+  --navy-950:#0A2030; --navy-900:#0E2A3B; --navy-800:#143547; --navy-700:#1B4258;
+  --navy-500:#3D6478; --navy-300:#8FA9B6; --navy-100:#DCE5EA;
+  --teal-700:#185A61; --teal-600:#1F6F78; --teal-400:#3F959C; --teal-300:#5FB3B8; --teal-100:#DDEFF0;
+  --amber-700:#9A5E0E; --amber-600:#C07F1E; --amber-500:#D9932B; --amber-400:#E6A445; --amber-100:#F8E7CC;
+  --sand-50:#F6F1E8; --sand-100:#F0E8DA; --sand-200:#E9DFCD; --sand-300:#D8CFBF;
+  --stone-700:#3F464B; --stone-500:#5E666C; --stone-300:#A3A9AD;
+  --white:#FFFFFF;
+  /* product colours: only on their own product */
+  --sulfur-400:#E8C547; --sulfur-100:#FBF3D3;
+  --bitumen-950:#15171A; --bitumen-800:#24272B;
+  --energy-600:#1F6F78;           /* "other energy products" uses teal */
+
+  /* ---- Semantic roles (light) ---- */
+  --bg:var(--sand-50); --bg-alt:var(--white); --surface:var(--white); --surface-alt:var(--sand-100);
+  --surface-inverse:var(--navy-900); --surface-deep:var(--navy-950);
+  --ink:var(--navy-900); --ink-muted:var(--stone-500); --ink-subtle:var(--stone-300);
+  --ink-inverse:var(--sand-50); --ink-inverse-muted:#C9D6DC;
+  --border:var(--sand-300); --border-strong:var(--navy-900); --border-inverse:var(--navy-700);
+  --accent:var(--amber-500); --accent-hover:var(--amber-400); --accent-ink:var(--amber-700);
+  --link:var(--teal-600); --link-inverse:var(--teal-300);
+  --focus:var(--amber-500);
+  --success:#2F7D4F; --warning:var(--amber-600); --danger:#B3402E; --info:var(--teal-600);
+  --whatsapp:#25D366;   /* only on the WhatsApp icon, never as a large surface */
+  --scrim:rgba(10,32,48,.55); --scrim-strong:rgba(10,32,48,.72);
+
+  /* ---- Typography ---- */
+  --font-display:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  --font-display-en:"IBM Plex Sans Arabic",system-ui,sans-serif; /* SemiBold for EN heads */
+  --fs-2xs:.75rem; --fs-xs:.8125rem; --fs-sm:.9375rem; --fs-md:1.0625rem; --fs-lg:1.25rem;
+  --fs-xl:1.5rem;
+  --fs-h4:clamp(1.25rem,1.6vw,1.5rem);
+  --fs-h3:clamp(1.5rem,2.2vw,2rem);
+  --fs-h2:clamp(1.875rem,3.6vw,3rem);
+  --fs-h1:clamp(2.5rem,6vw,5rem);
+  --fs-display:clamp(3rem,9vw,8rem);       /* hero only */
+  --fw-regular:400; --fw-medium:500; --fw-semibold:600; --fw-bold:700; --fw-black:800;
+  --lh-tight:1.25; --lh-heading:1.45; --lh-body:1.9;
+  --tracking-eyebrow:.2em; --tracking-en-display:-.01em;
+
+  /* ---- Space (4px base) ---- */
+  --s-0:0; --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
+  --s-7:48px; --s-8:64px; --s-9:96px; --s-10:128px; --s-11:192px;
+  --section-y:clamp(64px,10vw,160px);
+  --gutter:clamp(20px,4vw,48px);
+
+  /* ---- Layout ---- */
+  --container:1280px; --container-wide:1520px; --container-text:720px;
+  --nav-h:76px; --nav-h-compact:60px;
+  --bp-sm:640px; --bp-md:860px; --bp-lg:1100px; --bp-xl:1440px; /* reference only */
+
+  /* ---- Shape & depth ---- */
+  --radius-xs:2px; --radius-sm:4px; --radius-md:8px; --radius-lg:16px; --radius-xl:24px; --radius-pill:999px;
+  --border-w:1px; --border-w-strong:2px;
+  --shadow-1:0 1px 2px rgba(14,42,59,.06),0 4px 16px rgba(14,42,59,.06);
+  --shadow-2:0 8px 32px rgba(14,42,59,.12);
+  --shadow-3:0 24px 64px rgba(10,32,48,.28);   /* sheets and lightbox only */
+
+  /* ---- Motion ---- */
+  --ease-out:cubic-bezier(.16,1,.3,1);          /* expo-out: the "premium" curve */
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --ease-std:cubic-bezier(.2,0,0,1);
+  --dur-1:120ms; --dur-2:200ms; --dur-3:320ms; --dur-4:600ms; --dur-5:900ms; --dur-hero:1400ms;
+  --reveal-distance:32px; --parallax-max:12%;
+  --stagger:80ms;
+
+  /* ---- Z-index ---- */
+  --z-base:0; --z-sticky:20; --z-nav:40; --z-fab:50; --z-sheet:60; --z-lightbox:70; --z-toast:80;
+}
+@media (prefers-reduced-motion: reduce){
+  :root{ --dur-3:0ms; --dur-4:0ms; --dur-5:0ms; --dur-hero:0ms; --reveal-distance:0px; --parallax-max:0%; }
+}
+/* Dark sections use .theme-dark to swap roles, not new colours */
+.theme-dark{
+  --bg:var(--navy-900); --surface:var(--navy-800); --surface-alt:var(--navy-950);
+  --ink:var(--sand-50); --ink-muted:var(--ink-inverse-muted); --border:var(--navy-700);
+  --link:var(--teal-300);
+}
+/* Product theming: set on <body> or a section */
+[data-product="bitumen"]{ --product:var(--bitumen-950); --product-ink:var(--sand-50); --product-tint:var(--bitumen-800); }
+[data-product="sulfur"]{  --product:var(--sulfur-400);  --product-ink:var(--navy-900); --product-tint:var(--sulfur-100); }
+[data-product="energy"]{  --product:var(--energy-600);  --product-ink:var(--white);    --product-tint:var(--teal-100); }
