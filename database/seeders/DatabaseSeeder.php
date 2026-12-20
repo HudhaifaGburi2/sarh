@@ -3,23 +3,25 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(RolesSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // A local owner account for development only. Production staff are
+        // created with `php artisan sarh:staff`.
+        $seed = config('sarh.seed_owner');
+
+        if (app()->environment('local') && filled($seed['password'])) {
+            $owner = User::query()->firstOrCreate(
+                ['email' => $seed['email']],
+                ['name' => 'Local Owner', 'password' => $seed['password']],
+            );
+
+            $owner->syncRoles(['owner']);
+        }
     }
 }

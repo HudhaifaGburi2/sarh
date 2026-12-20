@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Http\Middleware\EnsureStaffTwoFactor;
+use App\Support\BrandTokens;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Widgets\AccountWidget;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->login()
+            ->profile(isSimple: false)
+            // Required for owner and admin; EnsureStaffTwoFactor applies it per role.
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(EnsureStaffTwoFactor::class)
+            ->brandName(config('sarh.short_name.en'))
+            ->brandLogo(fn (): string => Vite::asset('resources/images/logos/horizontal-ar-color.svg'))
+            ->darkModeBrandLogo(fn (): string => Vite::asset('resources/images/logos/horizontal-ar-reverse.svg'))
+            ->brandLogoHeight('2.75rem')
+            ->favicon(asset('favicon.svg'))
+            ->font(
+                'IBM Plex Sans Arabic',
+                url: fn (): string => Vite::asset('resources/css/admin-fonts.css'),
+                provider: LocalFontProvider::class,
+            )
+            // Colours come from resources/css/tokens.css, never from hex values here.
+            ->colors([
+                'primary' => Color::hex(BrandTokens::get('amber-500')),
+                'gray' => Color::hex(BrandTokens::get('navy-500')),
+                'info' => Color::hex(BrandTokens::get('teal-600')),
+                'success' => Color::hex(BrandTokens::get('success')),
+                'warning' => Color::hex(BrandTokens::get('amber-600')),
+                'danger' => Color::hex(BrandTokens::get('danger')),
+            ])
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->pages([
+                Dashboard::class,
+            ])
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->widgets([
+                AccountWidget::class,
+            ])
+            ->middleware([
+                DisableBladeIconComponents::class,
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+                SubstituteBindings::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+}
