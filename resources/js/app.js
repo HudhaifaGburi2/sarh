@@ -6,6 +6,7 @@ import siteNav from './nav';
 import { gallery, stickyBar } from './catalogue';
 import { bootQuoteLinks, quoteForm, sheetSnap, turnstile } from './quote';
 import bootMotion from './motion';
+import { heroFilm, rail, showcase } from './story';
 import { dialog, lazyImage, tabs, toasts, tooltip } from './ui';
 
 // Make brand images available to Vite::asset() in Blade. Vite 8 drops an unused glob,
@@ -23,6 +24,9 @@ Alpine.data('stickyBar', stickyBar);
 Alpine.data('quoteForm', quoteForm);
 Alpine.data('sheetSnap', sheetSnap);
 Alpine.data('turnstile', turnstile);
+Alpine.data('heroFilm', heroFilm);
+Alpine.data('showcase', showcase);
+Alpine.data('rail', rail);
 
 bootQuoteLinks();
 Livewire.start();
