@@ -3,6 +3,7 @@
 // The layout prints @livewireScriptConfig; Filament pages keep Livewire's own injection.
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import siteNav from './nav';
+import { gallery, stickyBar } from './catalogue';
 import bootMotion from './motion';
 import { dialog, lazyImage, tabs, toasts, tooltip } from './ui';
 
@@ -16,6 +17,8 @@ Alpine.data('tabs', tabs);
 Alpine.data('toasts', toasts);
 Alpine.data('tooltip', tooltip);
 Alpine.data('lazyImage', lazyImage);
+Alpine.data('gallery', gallery);
+Alpine.data('stickyBar', stickyBar);
 
 Livewire.start();
 bootMotion();

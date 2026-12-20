@@ -93,3 +93,4 @@
 [data-product="bitumen"]{ --product:var(--bitumen-950); --product-ink:var(--sand-50); --product-tint:var(--bitumen-800); }
 [data-product="sulfur"]{  --product:var(--sulfur-400);  --product-ink:var(--navy-900); --product-tint:var(--sulfur-100); }
 [data-product="energy"]{  --product:var(--energy-600);  --product-ink:var(--white);    --product-tint:var(--teal-100); }
+[data-product="custom"]{  --product:var(--navy-700);    --product-ink:var(--sand-50);  --product-tint:var(--navy-100); }

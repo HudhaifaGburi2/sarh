@@ -1,9 +1,9 @@
 {{--
     Public site layout. lang/dir come from the URL locale (/ar RTL default, /en LTR).
     overlay: the page starts with a dark full-bleed section, so the nav begins transparent.
-    fab: show the floating WhatsApp button.
+    fab: show the floating WhatsApp button; fabClass: classes for it (max-lg:hidden where a sticky bar takes its place).
 --}}
-@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true])
+@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true, 'fabClass' => null])
 @php
     $locale = app()->getLocale();
     $dir = LaravelLocalization::getCurrentLocaleDirection();
@@ -63,7 +63,7 @@
     <x-footer />
 
     @if ($fab)
-        <x-whatsapp-fab />
+        <x-whatsapp-fab :class="$fabClass" />
     @endif
     <x-toast />
 

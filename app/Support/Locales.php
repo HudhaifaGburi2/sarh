@@ -5,6 +5,9 @@ namespace App\Support;
 /** The site's locales from config/laravellocalization.php, Arabic first. */
 final class Locales
 {
+    /** Content is written in Arabic first; it is the fallback for missing translations. */
+    public const SOURCE = 'ar';
+
     /** @return array<string, array{name: string, native: string, dir: string}> */
     public static function all(): array
     {
@@ -31,5 +34,16 @@ final class Locales
     public static function supports(string $locale): bool
     {
         return array_key_exists($locale, self::all());
+    }
+
+    public static function dir(string $locale): string
+    {
+        return self::all()[$locale]['dir'] ?? 'ltr';
+    }
+
+    /** Separator for a short inline list: the Arabic comma in Arabic. */
+    public static function listSeparator(string $locale): string
+    {
+        return $locale === 'ar' ? '، ' : ', ';
     }
 }

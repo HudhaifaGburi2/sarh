@@ -5,8 +5,9 @@
     alt is required; pass alt="" only for decorative images.
     priority: the page's LCP image (eager, fetchpriority=high, no fade).
     ratio: crop to an aspect ratio such as "4/5"; fit: cover | contain.
+    position: object-position for the crop, such as a photo's focal point ("30% 70%").
 --}}
-@props(['image', 'alt', 'sizes' => '100vw', 'priority' => false, 'ratio' => null, 'fit' => 'cover', 'imgClass' => null])
+@props(['image', 'alt', 'sizes' => '100vw', 'priority' => false, 'ratio' => null, 'fit' => 'cover', 'imgClass' => null, 'position' => null])
 @php
     $image = $image instanceof \App\Support\Images\ResponsiveImage ? $image : \App\Support\Images\ResponsiveImage::fromManifest($image);
     $aspect = $ratio ? str_replace('/', ' / ', $ratio) : $image->ratio();
@@ -28,6 +29,7 @@
             height="{{ $image->height }}"
             alt="{{ $alt }}"
             decoding="async"
+            @if ($position) style="object-position: {{ $position }}" @endif
             @if ($priority) loading="eager" fetchpriority="high" @else loading="lazy" x-ref="img" x-on:load="loaded = true" x-bind:class="loaded ? 'opacity-100' : 'opacity-0'" @endif
             @class([
                 'relative size-full transition-opacity duration-(--dur-4) ease-out',

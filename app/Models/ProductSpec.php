@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslationStatus;
 use App\Models\Concerns\LogsChanges;
 use Database\Factories\ProductSpecFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,7 +19,7 @@ use Spatie\Translatable\HasTranslations;
 class ProductSpec extends Model
 {
     /** @use HasFactory<ProductSpecFactory> */
-    use HasFactory, HasTranslations, LogsChanges;
+    use HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
 
     /** @var list<string> */
     public array $translatable = ['value_text'];
@@ -31,6 +32,17 @@ class ProductSpec extends Model
             'is_typical' => 'boolean',
             'sort' => 'integer',
         ];
+    }
+
+    public function requiredTranslations(): array
+    {
+        return [];
+    }
+
+    /** A text value ("Positive") instead of numbers, in any language. */
+    public function hasText(): bool
+    {
+        return array_filter($this->getTranslations('value_text'), 'filled') !== [];
     }
 
     /** @return BelongsTo<Product, $this> */

@@ -1,7 +1,7 @@
 {{-- Footer: base band on top, four columns, legal names in Arabic and English, CR slot, mark watermark at 4%. --}}
 @php
     $locale = app()->getLocale();
-    $divisions = config('sarh.divisions');
+    $categories = \App\Support\CatalogueMenu::categories();
     $phone = config('sarh.phone_e164');
     $email = config('sarh.sales_email');
     $cr = config('sarh.cr_number');
@@ -22,9 +22,10 @@
         <nav aria-labelledby="footer-products">
             <h2 id="footer-products" class="mb-s-3 text-sm font-semibold">{{ __('site.footer.products') }}</h2>
             <ul class="flex flex-col gap-s-1 text-sm text-ink-muted">
-                @foreach ($divisions as $key => $division)
-                    <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.index') }}">{{ $division['name'][$locale] }}</a></li>
+                @foreach ($categories as $category)
+                    <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.category', $category['slug']) }}">{{ \App\Support\CatalogueMenu::text($category['name']) }}</a></li>
                 @endforeach
+                <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('products.index') }}">{{ __('site.nav.all_products') }}</a></li>
                 <li><a class="hover:text-teal-300" wire:navigate.hover href="{{ route('quote.create') }}">{{ __('site.cta.request_quotation') }}</a></li>
             </ul>
         </nav>
