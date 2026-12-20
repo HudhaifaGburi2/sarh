@@ -1,9 +1,324 @@
 @import 'tailwindcss';
+@import './fonts.css';
+/* Unlayered, so token values beat Tailwind's default theme layer. */
+@import './tokens.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/*
+ * Token → Tailwind mapping.
+ * `@theme inline` makes utilities reference our variables directly
+ * (bg-ink → background-color: var(--ink)), so .theme-dark and [data-product]
+ * can re-point roles on any subtree. Where a Tailwind namespace already uses the
+ * token's own name (--radius-md, --ease-out, --shadow-1, --font-display), the
+ * unlayered value from tokens.css wins.
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+  /* Only the brand palette exists. */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+
+  /* Breakpoints must be static values; they mirror --bp-* in tokens.css. */
+  --breakpoint-sm: 40rem;    /* 640px */
+  --breakpoint-md: 53.75rem; /* 860px */
+  --breakpoint-lg: 68.75rem; /* 1100px */
+  --breakpoint-xl: 90rem;    /* 1440px */
+}
+
+@theme inline {
+  --default-font-family: var(--font-body);
+
+  /* Palette */
+  --color-navy-950: var(--navy-950);
+  --color-navy-900: var(--navy-900);
+  --color-navy-800: var(--navy-800);
+  --color-navy-700: var(--navy-700);
+  --color-navy-500: var(--navy-500);
+  --color-navy-300: var(--navy-300);
+  --color-navy-100: var(--navy-100);
+  --color-teal-700: var(--teal-700);
+  --color-teal-600: var(--teal-600);
+  --color-teal-400: var(--teal-400);
+  --color-teal-300: var(--teal-300);
+  --color-teal-100: var(--teal-100);
+  --color-amber-700: var(--amber-700);
+  --color-amber-600: var(--amber-600);
+  --color-amber-500: var(--amber-500);
+  --color-amber-400: var(--amber-400);
+  --color-amber-100: var(--amber-100);
+  --color-sand-50: var(--sand-50);
+  --color-sand-100: var(--sand-100);
+  --color-sand-200: var(--sand-200);
+  --color-sand-300: var(--sand-300);
+  --color-stone-700: var(--stone-700);
+  --color-stone-500: var(--stone-500);
+  --color-stone-300: var(--stone-300);
+  --color-white: var(--white);
+  --color-sulfur-400: var(--sulfur-400);
+  --color-sulfur-100: var(--sulfur-100);
+  --color-bitumen-950: var(--bitumen-950);
+  --color-bitumen-800: var(--bitumen-800);
+  --color-energy-600: var(--energy-600);
+
+  /* Semantic roles */
+  --color-bg: var(--bg);
+  --color-bg-alt: var(--bg-alt);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-surface-deep: var(--surface-deep);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-ink-inverse-muted: var(--ink-inverse-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-inverse: var(--border-inverse);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-link: var(--link);
+  --color-link-inverse: var(--link-inverse);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-whatsapp: var(--whatsapp);
+  --color-scrim: var(--scrim);
+  --color-scrim-strong: var(--scrim-strong);
+  --color-product: var(--product);
+  --color-product-ink: var(--product-ink);
+  --color-product-tint: var(--product-tint);
+
+  /* Typography */
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-display-en: var(--font-display-en);
+
+  --text-2xs: var(--fs-2xs);
+  --text-2xs--line-height: 1.6;
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: 1.7;
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: var(--lh-body);
+  --text-md: var(--fs-md);
+  --text-md--line-height: var(--lh-body);
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: 1.75;
+  --text-xl: var(--fs-xl);
+  --text-xl--line-height: 1.6;
+  --text-h4: var(--fs-h4);
+  --text-h4--line-height: var(--lh-heading);
+  --text-h3: var(--fs-h3);
+  --text-h3--line-height: var(--lh-heading);
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: var(--lh-heading);
+  --text-h1: var(--fs-h1);
+  --text-h1--line-height: var(--lh-heading);
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-tight);
+
+  --font-weight-regular: var(--fw-regular);
+  --font-weight-medium: var(--fw-medium);
+  --font-weight-semibold: var(--fw-semibold);
+  --font-weight-bold: var(--fw-bold);
+  --font-weight-black: var(--fw-black);
+
+  --leading-tight: var(--lh-tight);
+  --leading-heading: var(--lh-heading);
+  --leading-body: var(--lh-body);
+
+  --tracking-eyebrow: var(--tracking-eyebrow);
+  --tracking-en-display: var(--tracking-en-display);
+
+  /* Space: p-s-5, gap-s-7, py-section, px-gutter … */
+  --spacing-s-1: var(--s-1);
+  --spacing-s-2: var(--s-2);
+  --spacing-s-3: var(--s-3);
+  --spacing-s-4: var(--s-4);
+  --spacing-s-5: var(--s-5);
+  --spacing-s-6: var(--s-6);
+  --spacing-s-7: var(--s-7);
+  --spacing-s-8: var(--s-8);
+  --spacing-s-9: var(--s-9);
+  --spacing-s-10: var(--s-10);
+  --spacing-s-11: var(--s-11);
+  --spacing-section: var(--section-y);
+  --spacing-gutter: var(--gutter);
+  --spacing-nav: var(--nav-h);
+  --spacing-nav-compact: var(--nav-h-compact);
+
+  /* Layout widths: max-w-site, max-w-wide, max-w-text */
+  --container-site: var(--container);
+  --container-wide: var(--container-wide);
+  --container-text: var(--container-text);
+
+  /* Shape & depth */
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+
+  /* Motion */
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-std: var(--ease-std);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: var(--nav-h);
+  }
+
+  body {
+    font-size: var(--fs-sm);
+    line-height: var(--lh-body);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--amber-100);
+    color: var(--navy-900);
+  }
+
+  /* Codes, grades, numbers and phone numbers stay LTR inside Arabic text. */
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: fixed;
+    inset-inline-start: var(--s-4);
+    top: var(--s-4);
+    z-index: var(--z-toast);
+    padding: var(--s-2) var(--s-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--accent);
+    color: var(--navy-900);
+    font-weight: var(--fw-semibold);
+    transform: translateY(-200%);
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+
+  /* Display headings: Kufi for Arabic, Plex SemiBold for English (brand rule). */
+  .heading {
+    font-family: var(--font-display);
+    font-weight: var(--fw-black);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .heading:lang(en) {
+    font-family: var(--font-display-en);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-en-display);
+  }
+
+  .heading-sub {
+    font-weight: var(--fw-bold);
+  }
+
+  .heading-sub:lang(en) {
+    font-weight: var(--fw-semibold);
+  }
+
+  /* Mobile menu links stagger in (--stagger), instantly under reduced motion. */
+  .mobile-link {
+    opacity: 0;
+    transform: translateY(var(--s-3));
+    transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--stagger));
+  }
+
+  [data-open="true"] .mobile-link {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Eyebrows: Latin caps, tracked, teal. Arabic eyebrows: 14px medium, no tracking. */
+  .eyebrow {
+    display: inline-block;
+    color: var(--link);
+    font-size: .875rem;
+    font-weight: var(--fw-medium);
+    line-height: 1.6;
+  }
+
+  .eyebrow-latin {
+    font-size: var(--fs-2xs);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+
+  .theme-dark .eyebrow,
+  .eyebrow-on-dark {
+    color: var(--teal-300);
+  }
+
+  /* Nav link: the amber sunrise dot marks the current page. */
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-height: 44px;
+    padding-inline: var(--s-3);
+    color: var(--ink-inverse);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    transition: color var(--dur-2) var(--ease-std);
+  }
+
+  .nav-link:hover {
+    color: var(--teal-300);
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    inset-inline-start: 50%;
+    width: 6px;
+    height: 6px;
+    margin-inline-start: -3px;
+    border-radius: var(--radius-pill);
+    background-color: var(--amber-500);
+    transform: scale(0);
+    transition: transform var(--dur-3) var(--ease-out);
+  }
+
+  .nav-link[aria-current="page"]::after {
+    transform: scale(1);
+  }
 }
