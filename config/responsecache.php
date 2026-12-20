@@ -8,7 +8,8 @@ use Spatie\ResponseCache\Serializers\JsonSerializer;
 /*
  * Full-page cache for the public site (spatie/laravel-responsecache). Guests get stored
  * pages; staff never do. Saving content empties it (App\Models\Concerns\ClearsResponseCache,
- * and AppServiceProvider for settings); a deploy runs php artisan responsecache:clear.
+ * and AppServiceProvider for settings). The store lives inside the container, so each
+ * release starts empty (ADR 0008).
  * Reasons: docs/adr/0007-seo-analytics-accessibility-performance.md.
  */
 return [

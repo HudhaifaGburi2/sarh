@@ -7,6 +7,32 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 8: deployment, CI/CD, backups and health checks. See ADR 0008 and
+  `docs/RUNBOOK.md`.
+  - A `Dockerfile` for Coolify on the Contabo VPS: one container with nginx, PHP-FPM 8.4,
+    Horizon and the scheduler. On start it caches configuration, the localized routes,
+    views and Filament, then migrates. A volume keeps `storage/app` between releases.
+  - Cloudflare in front: the visitor's address is taken from `CF-Connecting-IP` only
+    when the request came through Cloudflare, so rate limits count visitors.
+  - Security headers on every answer: content security policy (`SARH_CSP`), HSTS in
+    production, `nosniff`, frame and referrer policies, a permissions policy. A staging
+    password (`SARH_STAGING_PASSWORD`) with `/up` left open.
+  - `/up` answers 500 when the database or Redis is down. Health checks every minute
+    (disk, database, Redis, cache, queue, scheduler, debug mode, environment, cached
+    configuration, the newest backup on each destination), shown on the admin
+    dashboard to owner and admin and mailed when they fail (`SARH_OPS_EMAIL`).
+  - Nightly encrypted backups at 02:00 Baghdad time (database, photos, private files) to
+    every disk in `BACKUP_DISKS`: Contabo Object Storage and a second provider. Kept 7
+    days, 4 weeks, 6 months. Admin › Settings › Backups lists them and runs one on
+    request.
+  - Horizon at `/admin/horizon` and Sentry (`SENTRY_LARAVEL_DSN`, released as the deployed
+    commit). A new permission, `operations.manage`, for owner and admin.
+  - GitHub Actions: CI also builds the image and boots it against MariaDB and Redis.
+    Deploy asks Coolify to deploy staging once CI passes on `main`, and production for a
+    `v*` tag on `main`. Dependabot proposes updates weekly.
+  - Browser tests fail if the content security policy blocks anything on the public
+    pages, the quote sheet, the lightbox or the admin.
+
 - Delivery step 7: search engines, analytics, accessibility and performance. See ADR 0007.
   - Search: canonical and language alternates on every page, share cards with a branded
     default image per language, JSON-LD for the company (every page), each grade as a
@@ -190,6 +216,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The admin draws staff initials itself instead of loading them from ui-avatars.com,
+  which received each staff name and is blocked by the content security policy.
+- Deployment follows Coolify instead of Deployer and hand-built nginx, PHP-FPM and
+  Supervisor files (ADR 0008); the spec notes where.
 - Lighthouse mobile: 96 to 98 for performance and 100 for accessibility, best practices
   and SEO on the home, category and grade pages in both languages (from 71 to 89, and 69
   for SEO). Sections below the first screen are laid out as they come near; the opening

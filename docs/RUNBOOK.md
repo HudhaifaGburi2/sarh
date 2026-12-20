@@ -1,0 +1,300 @@
+# Runbook: running sarhalofuq.com
+
+How the site is hosted, released, watched, backed up and restored. The decisions behind it
+are in [ADR 0008](adr/0008-deployment-coolify-cloudflare.md).
+
+```
+Visitor ─HTTPS─▶ Cloudflare (DNS, CDN, WAF) ─HTTPS, origin certificate─▶ Contabo VPS
+                                                     Coolify's proxy (Traefik)
+                                                                │
+                                   ┌────────────────────────────┴───────────┐
+                                   │ app container (this repository's Dockerfile)
+                                   │   nginx :8080 → PHP-FPM 8.4             │
+                                   │   Horizon (queue)  ·  scheduler         │
+                                   │   volume: /var/www/html/storage/app     │
+                                   └──────────┬───────────────────┬──────────┘
+                                       MariaDB 10.11           Redis 7
+                                     (Coolify resource)   (Coolify resource)
+```
+
+Everything runs from one image. The volume holds what must outlive a release: photos and
+documents (`storage/app/public/media`, `storage/app/private`), the latest health results and
+the local copy of each backup. The database and Redis are their own Coolify resources.
+
+Placeholders are shown as `<domain>` (sarhalofuq.com until the owner confirms it) and
+`<server-ip>`.
+
+## 1. First setup
+
+### 1.1 The server
+
+A Contabo Cloud VPS 20 or larger, in the EU (Germany), with Coolify installed by its own
+script. Keep SSH to keys only. Once the Coolify dashboard has its own domain (step 1.5),
+the only ports that need to be open are 22, 80 and 443.
+
+### 1.2 Database and Redis
+
+In Coolify, create a project "Sarh Al-Ofuq" with the environments `production` and
+`staging`. In `production`:
+
+1. **+ New › MariaDB**. Image `mariadb:10.11`. Database `sarh_alofuq`, user `sarh`, a long
+   random password. Leave **Make it publicly available** off. Start it.
+2. **+ New › Redis**. Image `redis:7-alpine`, a password, not public. Start it.
+3. Note each resource's internal host name (on its page, **Internal URL**): the app
+   reaches them by those names on Coolify's network.
+4. MariaDB › **Backups › + Add**: daily, to the S3 storage added under **S3 Storages**
+   (Contabo Object Storage). This is a second, database-only copy beside the app's own
+   backups (section 4).
+
+### 1.3 The app
+
+**+ New › Public Repository** (or the GitHub App, for webhooks), this repository:
+
+| Setting | Production | Staging |
+| --- | --- | --- |
+| Branch | `production` | `main` |
+| Build pack | Dockerfile | Dockerfile |
+| Domains | `https://<domain>` | `https://staging.<domain>` |
+| Ports Exposes | `8080` | `8080` |
+| Ports Mappings | empty | empty |
+
+- The `production` branch is created by the first release (section 2.2). Before that, run
+  `git push origin main:production` once.
+- **Persistent Storage › + Add › Volume Mount**. Name `sarh-storage`, destination path
+  `/var/www/html/storage/app`. Staging gets its own volume.
+- **Advanced**: turn **Auto Deploy** off (GitHub Actions starts deploys once CI passes).
+  Set the **Stop Grace Period** to 60 seconds, so a running job can finish.
+- **Healthcheck**: leave Coolify's own check off. The image checks `/up` every 15
+  seconds; a new release only takes traffic once it answers.
+- Leave **Ports Mappings** and a custom container name empty: either stops rolling
+  updates, and the old release keeps serving until the new one is healthy.
+
+### 1.4 Environment variables
+
+Open **Environment Variables › Developer view** and paste
+[`docker/coolify.env.example`](../docker/coolify.env.example). Fill every empty value:
+host names and passwords from step 1.2, a new `APP_KEY`, the mail provider, the backup
+storage and Sentry. Keep each variable runtime only; nothing is needed at build time.
+
+`APP_KEY` must never change once set. Keep a copy in the password manager, beside
+`BACKUP_ARCHIVE_PASSWORD`: without them a backup cannot be opened.
+
+### 1.5 Cloudflare
+
+1. **DNS**: `A @ → <server-ip>` and `A www → <server-ip>`, both proxied (orange cloud).
+   For staging add `A staging`, and for Coolify's dashboard something like `A coolify`.
+   Give the dashboard that domain in Coolify › Settings.
+2. **SSL/TLS › Overview**: **Full (strict)**. Flexible causes a redirect loop.
+3. **SSL/TLS › Edge Certificates**: **Always Use HTTPS** on, minimum TLS 1.2. The site
+   sends its own HSTS header, with `includeSubDomains`, so every subdomain must work
+   over HTTPS.
+4. **SSL/TLS › Origin Server › Create Certificate**: RSA 2048, hostnames `<domain>` and
+   `*.<domain>`, 15 years, PEM. On the server, save the two parts as
+   `/data/coolify/proxy/certs/sarh-origin.cert` and `/data/coolify/proxy/certs/sarh-origin.key`.
+5. In Coolify, **Servers › (the server) › Proxy › Dynamic Configurations › Add**, named
+   `sarh-origin.yaml`:
+
+   ```yaml
+   tls:
+     certificates:
+       - certFile: /traefik/certs/sarh-origin.cert
+         keyFile: /traefik/certs/sarh-origin.key
+   ```
+
+   Check it from any machine:
+   `curl -sv --resolve <domain>:443:<server-ip> https://<domain>/up -o /dev/null 2>&1 | grep issuer`
+   should name CloudFlare as the issuer.
+6. **Rules › Redirect Rules**: `www.<domain>/*` → `https://<domain>/${1}`, 301.
+7. Turn off whatever injects scripts the content security policy blocks:
+   - **Speed › Rocket Loader**;
+   - **Scrape Shield › Email Address Obfuscation**;
+   - **Web Analytics › automatic setup**. The site has its own cookieless analytics.
+8. Workers & Pages: the "Workers Builds: sarh" check on pull requests comes from a Workers
+   project linked to this repository. The site is not a Worker. In **Workers & Pages ›
+   sarh › Settings › Builds**, disconnect the repository, or delete the project.
+
+### 1.6 First deploy and the first account
+
+Press **Deploy** in Coolify. Then, in the app's **Terminal**:
+
+```sh
+su -s /bin/sh -c "php artisan sarh:staff owner@<domain> --role=owner --name='…'" www-data
+```
+
+It asks for a password (12+ characters). At the first sign-in at `/admin`, the owner sets
+up two-factor sign-in with an authenticator app. Owner and admin cannot skip it.
+
+### 1.7 Deploying from GitHub
+
+1. Coolify › **Settings › Advanced**: allow API access. **Keys & Tokens › API tokens**:
+   create a token with only the `deploy` permission.
+2. GitHub › repository › **Settings › Secrets and variables › Actions**:
+   - variables: `COOLIFY_URL` (the dashboard address), `COOLIFY_STAGING_UUID`,
+     `COOLIFY_PRODUCTION_UUID`. Each UUID is in the app's address in Coolify and on its
+     **Webhooks** page.
+   - secret: `COOLIFY_TOKEN`.
+3. Optional: **Settings › Environments › production › Required reviewers**, so a release
+   waits for a second person.
+
+Until these are set, the Deploy workflow notes that it has nothing to deploy to and stops.
+
+### 1.8 Outside checks
+
+- An uptime monitor (UptimeRobot or Better Stack) on `https://<domain>/up`, every minute.
+  `/up` answers 500 when the database or Redis cannot be reached.
+- Sentry: a Laravel project; its DSN goes in `SENTRY_LARAVEL_DSN`.
+- securityheaders.com on `https://<domain>`: A or better.
+
+## 2. Releasing
+
+### 2.1 Staging
+
+Merge a pull request into `main`. CI runs, including a build of the image, which must
+boot, migrate, serve and back up. When CI passes, the Deploy workflow asks Coolify to
+deploy staging. Staging asks for a password (user `sarh`, `SARH_STAGING_PASSWORD`), and
+search engines are kept out.
+
+### 2.2 Production
+
+Tag the commit on `main` that staging showed working:
+
+```sh
+git switch main && git pull
+git tag -a v2026.12.21 -m "…what changed…"
+git push origin v2026.12.21
+```
+
+The Deploy workflow checks the tag is on `main` and that CI passed on it. It then moves the
+`production` branch to it and asks Coolify to deploy.
+
+Coolify builds the image. The new container starts beside the old one:
+1. it caches configuration, routes (`route:trans:cache`), views and Filament;
+2. it runs `migrate --force`;
+3. it takes traffic once `/up` answers.
+
+The old container then gets 60 seconds to finish its jobs. Never run `route:cache` or
+`optimize`: they break the Arabic and English routes (ADR 0001).
+
+**Migrations run while the previous release is still serving.** Write them so that the
+running code keeps working:
+- add a column before the code uses it;
+- remove it one release after the code stops using it.
+
+Before a migration that changes or deletes data, press **Back up now** (Admin ›
+Settings › Backups).
+
+### 2.3 Rolling back
+
+Coolify › app › **Rollback**: pick the previous image and deploy it. This is quick and
+does not rebuild. A rollback does not undo migrations: if a migration lost data, restore
+the database from the backup made before the release (section 4.3).
+
+Leave the `production` branch where it is; the next tag moves it on.
+
+## 3. Watching
+
+- **Admin › Dashboard › Server health** (owner and admin) shows the checks the scheduler
+  runs every minute:
+  - disk space (warning at 75 %, failure at 90 %);
+  - database, Redis, cache, the job queue and the scheduler;
+  - debug mode off, the production environment and cached configuration;
+  - the newest backup on each destination (no older than 26 hours).
+
+  A failure is mailed to `SARH_OPS_EMAIL` (at most once an hour per check).
+- **Admin › Settings › Job queue** opens Horizon (`/admin/horizon`): failed jobs, with
+  retry. It is open to owner and admin with two-factor sign-in.
+- **Logs**: Coolify › app › **Logs** (nginx errors, PHP and Laravel at `warning` and
+  above). Errors with their context go to Sentry, tagged with the deployed commit.
+- **Terminal**: Coolify › app › **Terminal**. Run artisan as the web user:
+  `su -s /bin/sh -c "php artisan …" www-data`.
+
+## 4. Backups
+
+### 4.1 What and when
+
+Every night at 02:00 Baghdad time the app makes one zip:
+- the database dump;
+- `storage/app/public/media`;
+- `storage/app/private`.
+
+It is encrypted (AES-256, `BACKUP_ARCHIVE_PASSWORD`) and checked after it is written. It
+goes to every disk in `BACKUP_DISKS`:
+- `backups-s3`: Contabo Object Storage;
+- `backups-offsite`: a second provider, such as Cloudflare R2 or Backblaze B2.
+
+Kept: every backup of the last 7 days, then one a week for 4 weeks, then one a month for 6
+months. Cleanup runs at 01:30 and a check at 09:00; a failure or a missing backup is
+mailed.
+
+`BACKUP_DISKS=backups` (the default, on this server only) is for development; the admin's
+Backups page warns while it is set.
+
+### 4.2 Back up now
+
+Admin › Settings › **Backups › Back up now**: the scheduler starts it within a minute. It
+appears on the same page when done. From the terminal:
+`su -s /bin/sh -c "php artisan backup:run" www-data`.
+
+### 4.3 Restoring
+
+Do this on staging first, every three months, and note the date in the changelog of the
+release after.
+
+1. Get the zip. Admin › Backups shows the newest. Fetch it with any S3 client, e.g.
+   `aws s3 cp s3://<bucket>/sarh-alofuq/<date>.zip . --endpoint-url https://eu2.contabostorage.com`.
+2. Open it with 7-Zip (`7z x <date>.zip`); `unzip` cannot open AES-256. It asks for
+   `BACKUP_ARCHIVE_PASSWORD`. Inside are:
+   - `db-dumps/mariadb-sarh_alofuq.sql`;
+   - `public/media/…`;
+   - `private/…`.
+3. On the server, find the containers: `docker ps --format '{{.Names}}  {{.Image}}'`.
+   Coolify names them after the resource UUIDs.
+4. Put the site in maintenance:
+   `docker exec -u www-data <app> php artisan down --retry=60`.
+5. Load the database. This replaces the tables in the dump:
+
+   ```sh
+   read -rs DBPASS   # the DB_PASSWORD from Coolify, not echoed or kept in the history
+   docker exec -i -e MYSQL_PWD="$DBPASS" <mariadb> mariadb -u sarh sarh_alofuq \
+     < db-dumps/mariadb-sarh_alofuq.sql
+   ```
+
+6. Put back the files:
+
+   ```sh
+   docker cp public/media/. <app>:/var/www/html/storage/app/public/media/
+   docker cp private/. <app>:/var/www/html/storage/app/private/
+   docker exec <app> chown -R www-data:www-data /var/www/html/storage/app
+   ```
+
+7. Bring it back:
+
+   ```sh
+   docker exec -u www-data <app> php artisan migrate --force
+   docker exec -u www-data <app> php artisan responsecache:clear
+   docker exec -u www-data <app> php artisan up
+   ```
+
+   Then check the home page, a grade page with photos, and the admin.
+
+A new server: steps 1.1–1.6 with the same `APP_KEY`, then the restore above.
+
+## 5. Looking after it
+
+- **Updates**: Dependabot opens pull requests each Sunday:
+  - Composer, npm and GitHub Actions;
+  - the PHP, Composer and Node images in the Dockerfile.
+
+  CI checks each one. Merge, check staging, release. Update Coolify itself from its
+  dashboard, and the server's packages with `unattended-upgrades`.
+- **Cloudflare's addresses**: the app believes the visitor's address only from a request
+  that came through Cloudflare. It uses the list in `config/sarh.php` (`cloudflare_ips`).
+  Twice a year, compare that list with https://www.cloudflare.com/ips-v4 and
+  https://www.cloudflare.com/ips-v6.
+- **Content security policy**: before adding a third-party script, font or frame, add its
+  origin in `App\Http\Middleware\SecurityHeaders`. To try a change without breaking
+  anything, set `SARH_CSP=report`: the browser console then shows what would be blocked.
+  `tests/Browser/SecurityPolicyTest.php` fails if a page loads something the policy blocks.
+- **Secrets**: rotating `APP_KEY` logs everyone out. It also breaks encrypted columns and
+  older backups' encrypted data, so only rotate it with a plan. Every other secret is
+  rotated by changing it in Coolify and redeploying.

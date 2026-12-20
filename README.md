@@ -76,10 +76,29 @@ land in `tests/Browser/Screenshots/` (git-ignored); each delivery step copies a 
   (Umami's website id, or the Plausible domain; `SARH_ANALYTICS_PROVIDER=umami|plausible`).
 - Visitors get pages from the full-page cache (`config/responsecache.php`), on in
   production unless `RESPONSE_CACHE_ENABLED` says otherwise. Saving content in the admin
-  empties it; after a deploy run `php artisan responsecache:clear`.
+  empties it, and each release starts with an empty one.
 - `npm run share-image` redraws the default link-preview images; `scripts/subset-fonts.sh`
   trims a replaced Arabic font (needs `pip install fonttools brotli`).
 - ADR 0007 has the latest Lighthouse scores and how they were measured.
+
+## Running the site
+
+Production and staging run on a Contabo VPS with Coolify, behind Cloudflare. Coolify builds
+the `Dockerfile`: one container with nginx, PHP-FPM, Horizon and the scheduler. Pushing to
+`main` deploys staging once CI passes; a `v*` tag deploys production. Setup, releases,
+rollback, backups and restores: [`docs/RUNBOOK.md`](docs/RUNBOOK.md); the reasons:
+ADR 0008. Production settings: `docker/coolify.env.example`.
+
+- Owner and admin see the server's health on the admin dashboard, the backups under
+  Settings › Backups, and the job queue (Horizon) at `/admin/horizon`.
+- Backups run every night at 02:00 Baghdad time to the disks in `BACKUP_DISKS`, encrypted
+  with `BACKUP_ARCHIVE_PASSWORD`. Locally they go to `storage/app/backups`.
+- The site sends a content security policy (`SARH_CSP=enforce|report|off`). A new
+  third-party script, font or frame needs its origin added in
+  `App\Http\Middleware\SecurityHeaders`.
+- Build and run the image locally: `docker build -t sarh-app .`, then
+  `docker run --network host --env-file <a production-like env file> sarh-app`. It
+  serves on port 8080.
 
 ## Rules that keep the brand intact
 
@@ -98,7 +117,9 @@ social links, the real product list and photos, and the inspection partners we c
 name. Set the contact values in `.env` (`SARH_*`); the WhatsApp number and the sales
 email then live in the admin under Settings › Sales (the settings migration copies them
 from `.env` once). Cloudflare Turnstile on the quote form stays off until `SARH_TURNSTILE_SITE_KEY`
-and `SARH_TURNSTILE_SECRET` are set. The catalogue that `DemoCatalogueSeeder`
+and `SARH_TURNSTILE_SECRET` are set. Before launch, production also needs the alert address
+(`SARH_OPS_EMAIL`), the two backup storages (`BACKUP_S3_*`, `BACKUP_OFFSITE_*`) and
+`BACKUP_ARCHIVE_PASSWORD` (`docker/coolify.env.example`). The catalogue that `DemoCatalogueSeeder`
 loads is placeholder data (its grades are published only in local development): enter the
 real grades, specs and photos in the admin under Catalogue (`/admin`). The answers to the
 common questions on category pages (`catalogue.faq` in `lang/ar` and `lang/en`) are
