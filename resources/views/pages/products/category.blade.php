@@ -11,10 +11,7 @@
     $whatsapp = \App\Support\WhatsApp::link(__('catalogue.grade.whatsapp_message', ['name' => $name->text, 'url' => url()->current()]));
 @endphp
 <x-layouts.site :title="$title" :description="$description" :overlay="false" :product="$category->theme()"
-    :robots="$preview ? 'noindex, nofollow' : null">
-    <x-slot:head>
-        <x-social-meta :title="$title" :description="$description" :image="$category->shareImage()?->getAvailableUrl(['og'])" />
-    </x-slot:head>
+    :robots="$preview ? 'noindex, nofollow' : null" :image="$category->shareImage()?->getAvailableUrl(['og'])">
 
     @if ($preview)
         <x-preview-banner :edit-url="\App\Filament\Resources\ProductCategories\ProductCategoryResource::getUrl('edit', ['record' => $category])" />
@@ -23,7 +20,7 @@
     <x-section padding="none" class="overflow-hidden bg-product text-product-ink" data-category-hero>
         <x-container size="wide" class="relative grid gap-s-7 py-s-8 lg:min-h-[28rem] lg:grid-cols-2 lg:items-end lg:py-s-10">
             <div class="flex flex-col gap-s-5">
-                <x-breadcrumbs :items="[['label' => __('site.nav.products'), 'url' => route('products.index')], ['label' => $name->text]]" class="[--link:currentColor] opacity-80" />
+                <x-breadcrumbs :items="[['label' => __('site.nav.products'), 'url' => route('products.index')], ['label' => $name->text]]" :inverse="true" />
                 <x-localized :text="$name" as="h1" class="heading text-h1 max-w-[16ch]" />
                 <x-localized :text="$tagline" as="p" class="max-w-[46ch] text-lg opacity-90" />
             </div>

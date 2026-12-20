@@ -36,7 +36,7 @@
     <div class="flex w-full flex-col gap-s-3 @md:flex-row">
         @if ($whatsappUrl)
             <x-button variant="whatsapp" size="lg" icon="whatsapp" :href="$whatsappUrl" target="_blank" rel="noopener" :navigate="false"
-                x-on:click="opened()" data-quote-whatsapp class="@md:flex-1">{{ __('quote.success.open_whatsapp') }}</x-button>
+                x-on:click="opened()" data-quote-whatsapp data-track="whatsapp_open" data-track-from="quote" class="@md:flex-1">{{ __('quote.success.open_whatsapp') }}</x-button>
         @endif
         @if ($sheet)
             <x-button variant="ghost" size="lg" data-close class="@md:flex-1">{{ __('quote.success.continue') }}</x-button>

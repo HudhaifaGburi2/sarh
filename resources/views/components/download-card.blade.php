@@ -3,7 +3,7 @@
 @php
     $language = $media->getCustomProperty('language');
 @endphp
-<a href="{{ $media->getUrl() }}" download="{{ $media->file_name }}" data-track="spec_download"
+<a href="{{ $media->getUrl() }}" download="{{ $media->file_name }}" data-track="spec_download" data-track-doc="{{ $media->collection_name }}"
     {{ $attributes->class('group/dl flex items-center gap-s-4 rounded-sm border border-border bg-surface p-s-4 transition-colors duration-(--dur-2) hover:border-navy-300') }}>
     <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-xs bg-surface-alt text-ink">
         <x-icon name="file-text" :size="22" />

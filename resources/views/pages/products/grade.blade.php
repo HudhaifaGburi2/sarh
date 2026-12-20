@@ -12,6 +12,7 @@
     $title = $product->localized('seo_title')->isEmpty() ? $name->text : $product->localized('seo_title')->text;
     $description = $product->localized('seo_description')->isEmpty() ? $summary->text : $product->localized('seo_description')->text;
     $untranslated = $locale !== \App\Support\Locales::SOURCE && ! $product->isTranslatedInto($locale);
+    $locales = collect(\App\Support\Locales::codes())->filter(fn ($code) => $code === \App\Support\Locales::SOURCE || $product->isTranslatedInto($code))->values()->all();
     $quoteUrl = $product->quoteUrl($photos->first());
     $whatsapp = \App\Support\WhatsApp::link(__('catalogue.grade.whatsapp_message', ['name' => $name->text, 'url' => url()->current()]));
     $external = \App\Support\WhatsApp::isConfigured();
@@ -22,10 +23,8 @@
     $msds = $product->getFirstMedia('msds');
 @endphp
 <x-layouts.site :title="$title" :description="$description" :overlay="false" :product="$category->theme()"
-    :robots="$preview || $untranslated ? 'noindex, follow' : null" fab-class="max-lg:hidden">
-    <x-slot:head>
-        <x-social-meta :title="$title" :description="$description" type="product" :image="$product->shareImage()?->getAvailableUrl(['og'])" />
-    </x-slot:head>
+    :robots="$preview || $untranslated ? 'noindex, follow' : null" fab-class="max-lg:hidden"
+    :locales="$locales" og-type="product" :image="$product->shareImage()?->getAvailableUrl(['og'])" :json-ld="[\App\Support\StructuredData::product($product)]">
 
     @if ($preview)
         <x-preview-banner :edit-url="\App\Filament\Resources\Products\ProductResource::getUrl('edit', ['record' => $product])" />
@@ -51,7 +50,7 @@
 
                 <div class="flex flex-col gap-s-6 lg:sticky lg:top-[calc(var(--nav-h-compact)+var(--s-5))] lg:self-start" data-grade-info>
                     <div class="flex flex-col gap-s-3">
-                        <a href="{{ $category->url() }}" wire:navigate.hover class="self-start text-sm font-semibold text-link hover:underline">
+                        <a href="{{ $category->url() }}" wire:navigate.hover class="inline-flex min-h-11 items-center self-start text-sm font-semibold text-link hover:underline">
                             <x-localized :text="$category->localized('name')" />
                         </a>
                         <x-localized :text="$name" as="h1" class="heading text-h2" />

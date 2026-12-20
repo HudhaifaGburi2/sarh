@@ -2,6 +2,8 @@
 // contact details, and a successful request opens WhatsApp with the message ready.
 // Flow and reasons: docs/adr/0005-quote-requests-and-whatsapp.md.
 
+import { track } from './analytics';
+
 const STORAGE_KEY = 'sarh.quote.contact';
 const REMEMBERED = ['name', 'company', 'country', 'phoneCountry', 'phone'];
 const QUOTE_PATH = /^\/(ar|en)\/quote\/?$/;
@@ -132,6 +134,7 @@ export function quoteForm({ sheet, whatsapp }) {
       this.remembered = false;
       if (popup && wire.whatsappUrl) {
         popup.location.href = wire.whatsappUrl;
+        track('whatsapp_open', { from: 'quote' });
         this.opened();
       } else {
         popup?.close();
