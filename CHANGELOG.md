@@ -218,6 +218,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Products in the header is a plain link to the catalogue (`/ar/products`,
+  `/en/products`), like the other links: the mega-menu dropdown is removed, at the
+  owner's request. The categories stay on the products page, the home page and the footer.
 - Calmer, clearer motion (ADR 0002, section 7).
   - Scrolling is the browser's own: Lenis is removed.
   - Headings and text reveal as whole blocks with a small 12px rise, never word by word or
@@ -271,6 +274,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
+  set in Settings › Sales, because it read only the office phone (Settings › Company).
+  The footer, the contact page and the office's structured data now show the office
+  phone, else the WhatsApp number (`SiteSettings::publicPhone()`), and no phone line
+  at all when neither is set.
 - The quote sheet stayed on "Preparing the form" in production, and the other Livewire
   updates from public pages answered 404: with the routes cached (`route:trans:cache`)
   the localized update endpoint was never registered, because `routes/web.php` does not

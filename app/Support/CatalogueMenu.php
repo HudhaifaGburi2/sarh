@@ -7,8 +7,7 @@ use App\Models\ProductCategory;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Published categories with their first grades, for the header mega-menu, the footer
- * and the home page. Cached for every request and locale (the names keep all their
+ * Published categories with their first grades, for the footer and the home page. Cached for every request and locale (the names keep all their
  * translations); saving a category or grade clears it (FlushesCatalogueMenu).
  *
  * @phpstan-type MenuCategory array{slug: string, color: string, name: array<string, string>, tagline: array<string, string>, grades: list<string>}

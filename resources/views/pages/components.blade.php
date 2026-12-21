@@ -498,7 +498,7 @@
                 <x-library.demo title="Language switch" note="Keeps the same page and sets lang and dir.">
                     <x-lang-switch />
                 </x-library.demo>
-                <p dir="auto" class="max-w-text text-ink-muted">The header (transparent over the page header, solid navy after 80px of scroll, products mega-menu, mobile sheet), the footer and the WhatsApp button (bottom inline end) are live on this page. Internal links use wire:navigate with the navy curtain.</p>
+                <p dir="auto" class="max-w-text text-ink-muted">The header (transparent over the page header, solid navy after 80px of scroll, Products as a plain link, mobile sheet), the footer and the WhatsApp button (bottom inline end) are live on this page. Internal links use wire:navigate, prefetched on hover.</p>
             </div>
         </x-container>
     </x-section>

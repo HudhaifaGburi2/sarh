@@ -17,7 +17,6 @@ return [
         'open_menu' => 'Open menu',
         'close_menu' => 'Close menu',
         'all_products' => 'All products',
-        'top_grades' => 'Top grades',
         'view_grades' => 'View grades',
     ],
 

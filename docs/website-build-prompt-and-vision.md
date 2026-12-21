@@ -335,6 +335,8 @@ system's living documentation.
 - `x-mega-menu` — Products panel: one large image tile per category with product colour edge,
   plus a list of top grades. Opens on hover (desktop, 120ms intent delay) and click; Esc closes;
   focus trapped; arrow-key navigation.
+  As built: removed at the owner's request (December 2026). Products is a plain link to
+  `/products`, like the other items, on desktop and in the mobile menu.
 - `x-mobile-menu` — full-screen navy sheet, large Kufi links staggered in (--stagger), language
   switch and WhatsApp CTA pinned at the bottom.
 - `x-lang-switch` — keeps the same page (route localization), sets `<html lang dir>`.
