@@ -101,7 +101,7 @@ it('reveals the hero, then navigates without a full page load', function (string
         ->wait(1.2)
         ->assertScript('location.pathname', "/{$locale}/about")
         ->assertScript('window.__sameDocument === true', true)
-        ->assertScript('document.getElementById("page-curtain").dataset.state', 'out')
+        ->assertScript('document.getElementById("page-curtain")', null)
         ->assertScript('document.documentElement.style.overflow', '')
         ->assertNoJavaScriptErrors();
 })->with('locales');

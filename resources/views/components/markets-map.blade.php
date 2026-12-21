@@ -32,10 +32,10 @@
         @if (($title && ! $title->isEmpty()) || ($lead && ! $lead->isEmpty()))
             <div class="flex flex-col justify-between gap-s-4 md:flex-row md:items-end">
                 @if ($title && ! $title->isEmpty())
-                    <x-localized :text="$title" as="h2" data-reveal="lines" class="heading text-h2" />
+                    <x-localized :text="$title" as="h2" data-reveal="fade-up" class="heading text-h2" />
                 @endif
                 @if ($lead && ! $lead->isEmpty())
-                    <x-localized :text="$lead" as="p" data-reveal="fade-up" data-reveal-delay="120" class="max-w-[46ch] text-ink-muted" />
+                    <x-localized :text="$lead" as="p" data-reveal="fade-up" data-reveal-delay="60" class="max-w-[46ch] text-ink-muted" />
                 @endif
             </div>
         @endif

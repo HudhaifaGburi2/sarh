@@ -9,7 +9,7 @@
 @endphp
 <x-section {{ $attributes }}>
     <x-container size="wide" class="grid items-center gap-s-8 lg:grid-cols-2 lg:gap-s-10">
-        <div @class(['lg:order-last' => $side === 'end']) data-reveal="clip">
+        <div @class(['lg:order-last' => $side === 'end']) data-reveal="fade">
             <div>
                 @if ($image)
                     <x-image :image="$image->responsiveImage()" :alt="$image->alt()" ratio="5/4" sizes="(min-width: 1024px) 46vw, 100vw"
@@ -27,7 +27,7 @@
                 <x-eyebrow>{{ $eyebrow->text }}</x-eyebrow>
             @endif
             @if ($title && ! $title->isEmpty())
-                <x-localized :text="$title" as="h2" data-reveal="lines" class="heading text-h2" />
+                <x-localized :text="$title" as="h2" data-reveal="fade-up" class="heading text-h2" />
             @endif
             @foreach ($paragraphs as $paragraph)
                 <p class="text-lg text-ink-muted" @if ($text->isFallback) lang="{{ $text->locale }}" dir="{{ \App\Support\Locales::dir($text->locale) }}" @endif>{{ $paragraph }}</p>

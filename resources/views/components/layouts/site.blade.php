@@ -92,13 +92,6 @@
     @endunless
     <x-toast />
 
-    {{-- Navy curtain with the mark for wire:navigate page changes (resources/js/motion.js). --}}
-    @persist('page-curtain')
-        <div id="page-curtain" class="page-curtain" aria-hidden="true">
-            <x-motif.mark class="w-16 text-sand-50" />
-        </div>
-    @endpersist
-
     @livewireScriptConfig
 </body>
 </html>

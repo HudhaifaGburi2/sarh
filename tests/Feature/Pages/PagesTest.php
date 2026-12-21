@@ -115,7 +115,9 @@ it('shows the figures and the partners once they are set', function () {
     ]);
 
     $this->get('/en')->assertOk()
-        ->assertSee('data-count-to="12"', false)
+        // The figure is there from the first paint: it does not count up.
+        ->assertSee('<span>12</span>', false)
+        ->assertDontSee('data-count-to', false)
         ->assertSee('markets supplied')
         ->assertSee('Example Inspection Co.')
         ->assertSee('href="https://inspection.example.test"', false);

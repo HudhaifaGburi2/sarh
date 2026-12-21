@@ -20,7 +20,7 @@
                 </button>
             </header>
         </div>
-        <div class="flex-1 overflow-y-auto overscroll-contain px-s-6 py-s-5" data-lenis-prevent data-sheet-body>{{ $slot }}</div>
+        <div class="flex-1 overflow-y-auto overscroll-contain px-s-6 py-s-5" data-sheet-body>{{ $slot }}</div>
         @isset($footer)
             <footer class="flex flex-wrap gap-s-3 border-t border-border bg-surface-alt px-s-6 py-s-4 pb-[max(var(--s-4),env(safe-area-inset-bottom))]">{{ $footer }}</footer>
         @endisset

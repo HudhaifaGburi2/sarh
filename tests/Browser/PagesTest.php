@@ -46,6 +46,29 @@ it('shows the home page on desktop and mobile without sideways scrolling', funct
     }
 })->with(['ar', 'en']);
 
+it('scrolls natively and shows every block whole once it is on screen', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    demoCatalogue(photos: true);
+
+    // Blocks on screen (above the reveal line, 12% from the bottom) that are not fully shown.
+    $faded = '[...document.querySelectorAll("[data-reveal]")].filter((e) => { const r = e.getBoundingClientRect(); '
+        .'return r.top < innerHeight * .85 && r.bottom > 0 && getComputedStyle(e).opacity !== "1"; }).length';
+
+    $page = visit("/{$locale}")->resize(1440, 900)->assertNoJavaScriptErrors();
+    $page->wait(1)
+        ->assertScript('document.documentElement.classList.contains("motion")', true)
+        // The browser scrolls the page: no script takes over the wheel (ADR 0002).
+        ->assertScript('document.documentElement.classList.contains("lenis")', false)
+        // Text reveals as a whole block, never word by word or line by line.
+        ->assertScript('document.querySelectorAll(".reveal-word").length', 0);
+
+    foreach ([0.25, 0.5, 0.75] as $share) {
+        $page->script("window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * {$share})");
+        // A reveal lasts 600ms after at most 180ms of delay.
+        $page->wait(1)->assertScript($faded, 0);
+    }
+})->with(['ar', 'en']);
+
 it('pins the product showcase and changes category as the page scrolls', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
     demoCatalogue(photos: true);

@@ -11,7 +11,7 @@
             @else
                 <ul class="grid gap-s-6 md:grid-cols-2 lg:grid-cols-3" data-category-grid>
                     @foreach ($categories as $category)
-                        <li data-reveal="fade-up" data-reveal-delay="{{ $loop->index * 100 }}">
+                        <li data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 60 }}">
                             <x-category-card :category="$category" :priority="$loop->first" />
                         </li>
                     @endforeach

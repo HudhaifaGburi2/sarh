@@ -429,6 +429,11 @@ system's living documentation.
 - Respect `prefers-reduced-motion`: no parallax, no pinning, no video autoplay, instant reveals.
 - Budget: no animation may block input; total JS for motion < 60 KB gzip.
 
+> As built (ADR 0002, section 7): calmer at the owner's request. Native scrolling (no
+> Lenis), `data-reveal` with `fade-up`, `fade` and `draw` only, whole blocks with a 12px
+> rise and delays capped at 180ms. No word or line splitting, count-up, parallax or page
+> curtain. The hero's opening is the one staged moment.
+
 # DATA MODEL (migrations + Eloquent models + factories + seeders)
 Translatable fields are JSON (`{"ar": "...", "en": "..."}`).
 

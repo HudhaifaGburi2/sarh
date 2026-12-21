@@ -218,6 +218,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Calmer, clearer motion (ADR 0002, section 7).
+  - Scrolling is the browser's own: Lenis is removed.
+  - Headings and text reveal as whole blocks with a small 12px rise, never word by word or
+    line by line, and have settled before they are read.
+  - Figures show their value at once, with no count-up. Parallax and the navy curtain
+    between pages are gone.
+  - The hero's opening stays as the one staged moment, a little quicker.
 - Production and CI run MariaDB 12.3 instead of 10.11. The image installs the matching
   `mariadb-dump` from MariaDB's signed repository, because backups depend on it. All
   feature tests, the image on an empty database, and a backup and restore were checked
