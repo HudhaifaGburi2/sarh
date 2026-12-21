@@ -8,7 +8,7 @@
 
 dataset('locales', ['ar', 'en']);
 
-// The home page, mega-menu and footer list the categories from the catalogue.
+// The home page and footer list the categories from the catalogue.
 beforeEach(fn () => demoCatalogue());
 
 it('renders the home page without JavaScript errors', function (string $locale) {
@@ -37,19 +37,18 @@ it('turns the header solid after scrolling', function (string $locale) {
         ->assertAttribute('#site-header [data-compact]', 'data-compact', 'true');
 })->with('locales');
 
-it('opens the products mega-menu and closes it with Escape', function (string $locale) {
+it('links Products straight to the catalogue, without a dropdown', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
 
+    $link = "#site-header nav a.nav-link[href$=\"/{$locale}/products\"]";
+
     visit("/{$locale}")->resize(1440, 900)
-        ->click('[aria-controls="mega-products"]')
-        ->wait(0.4)
-        ->assertVisible('#mega-products')
-        ->assertAttribute('[aria-controls="mega-products"]', 'aria-expanded', 'true')
-        ->screenshot(false, "mega-menu-{$locale}")
-        ->keys('#mega-products', 'Escape')
-        ->wait(0.4)
         ->assertMissing('#mega-products')
-        ->assertAttribute('[aria-controls="mega-products"]', 'aria-expanded', 'false')
+        ->assertScript("document.querySelector('{$link}') === document.querySelector('#site-header nav .nav-link')", true)
+        ->click($link)
+        ->wait(1)
+        ->assertScript('location.pathname', "/{$locale}/products")
+        ->assertAttribute($link, 'aria-current', 'page')
         ->assertNoJavaScriptErrors();
 })->with('locales');
 

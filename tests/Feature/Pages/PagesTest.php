@@ -4,6 +4,7 @@ use App\Enums\BlockType;
 use App\Models\Market;
 use App\Models\Page;
 use App\Pages\Showcase;
+use App\Settings\SalesSettings;
 use App\Settings\SiteSettings;
 use App\Support\Countries;
 use App\Support\MapProjection;
@@ -185,4 +186,36 @@ it('takes the office details from the company settings', function () {
         ->assertSee('+964 770 123 4567')
         ->assertSee('href="tel:+9647701234567"', false)
         ->assertSee('href="https://maps.example.test/office"', false);
+});
+
+// The owner sets the WhatsApp number in Settings › Sales; with no separate phone in
+// Settings › Company, the footer and the contact page show that number, never a placeholder.
+it('shows the WhatsApp number as the phone when no company phone is set', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    SiteSettings::fake(['phone_e164' => '']);
+    SalesSettings::fake(['whatsapp_number_e164' => '+9647701234567']);
+
+    $this->get("/{$locale}/contact")->assertOk()
+        ->assertDontSee('7XX')
+        ->assertSee('href="tel:+9647701234567"', false)
+        ->assertSee('+964 770 123 4567');
+
+    expect(substr_count($this->get("/{$locale}")->getContent(), 'href="tel:+9647701234567"'))->toBe(1);
+})->with(['ar', 'en']);
+
+it('prefers the company phone, and shows no phone line when neither number is set', function () {
+    $this->refreshApplicationWithLocale('en');
+    SiteSettings::fake(['phone_e164' => '+9647801112222']);
+    SalesSettings::fake(['whatsapp_number_e164' => '+9647701234567']);
+
+    $this->get('/en')->assertOk()
+        ->assertSee('href="tel:+9647801112222"', false)
+        ->assertDontSee('href="tel:+9647701234567"', false);
+
+    SiteSettings::fake(['phone_e164' => '']);
+    SalesSettings::fake(['whatsapp_number_e164' => '']);
+
+    $this->get('/en/contact')->assertOk()
+        ->assertDontSee('7XX')
+        ->assertDontSee('href="tel:', false);
 });

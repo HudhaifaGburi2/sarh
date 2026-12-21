@@ -17,7 +17,6 @@ return [
         'open_menu' => 'فتح القائمة',
         'close_menu' => 'إغلاق القائمة',
         'all_products' => 'كل المنتجات',
-        'top_grades' => 'أبرز الدرجات',
         'view_grades' => 'عرض الدرجات',
     ],
 

@@ -113,7 +113,7 @@ final class StructuredData
             'address' => self::address($site, $locale),
             'geo' => ['@type' => 'GeoCoordinates', 'latitude' => $site->office_latitude, 'longitude' => $site->office_longitude],
             'hasMap' => $site->mapLink(),
-            'telephone' => $site->phone_e164,
+            'telephone' => $site->publicPhone(),
             'email' => app(SalesSettings::class)->sales_email,
             'areaServed' => 'IQ',
         ]);

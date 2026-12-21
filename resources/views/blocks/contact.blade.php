@@ -4,6 +4,7 @@
     $sales = app(\App\Settings\SalesSettings::class);
     $locale = app()->getLocale();
     $email = $sales->sales_email ?: 'sales@'.config('sarh.domain');
+    $phone = $site->publicPhone();
 @endphp
 <x-section>
     <x-container size="wide" class="grid gap-s-9 lg:grid-cols-2 lg:items-start">
@@ -31,10 +32,10 @@
                     <dt class="text-sm text-ink-muted">{{ __('pages.contact.email') }}</dt>
                     <dd class="font-semibold"><a href="mailto:{{ $email }}" class="link"><x-ltr>{{ $email }}</x-ltr></a></dd>
                 </div>
-                @if ($site->phone_e164)
+                @if ($phone)
                     <div class="flex flex-col gap-s-1 border-t border-border pt-s-3">
                         <dt class="text-sm text-ink-muted">{{ __('pages.contact.phone') }}</dt>
-                        <dd class="font-semibold"><a href="tel:{{ $site->phone_e164 }}" class="link"><x-ltr>{{ \App\Support\Phone::international($site->phone_e164) }}</x-ltr></a></dd>
+                        <dd class="font-semibold"><a href="tel:{{ $phone }}" class="link"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a></dd>
                     </div>
                 @endif
             </dl>

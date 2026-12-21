@@ -4,7 +4,7 @@
     $categories = \App\Support\CatalogueMenu::categories();
     // Settings › Company and Settings › Sales (seeded from the SARH_* values).
     $site = app(\App\Settings\SiteSettings::class);
-    $phone = $site->phone_e164;
+    $phone = $site->publicPhone();
     $email = app(\App\Settings\SalesSettings::class)->sales_email;
     $cr = $site->cr_number;
     $social = array_filter($site->social);
@@ -45,15 +45,13 @@
             <h2 class="mb-s-3 text-sm font-semibold">{{ __('site.footer.contact') }}</h2>
             <ul class="flex flex-col gap-s-2 text-sm text-ink-muted">
                 <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ $site->address($locale) }}</li>
-                <li class="flex items-start gap-s-2">
-                    <x-icon name="phone" :size="18" class="mt-1 text-teal-300" />
-                    <span class="sr-only">{{ __('site.footer.phone') }}:</span>
-                    @if ($phone)
+                @if ($phone)
+                    <li class="flex items-start gap-s-2">
+                        <x-icon name="phone" :size="18" class="mt-1 text-teal-300" />
+                        <span class="sr-only">{{ __('site.footer.phone') }}:</span>
                         <a href="tel:{{ $phone }}" class="inline-flex items-center max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:text-teal-300"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a>
-                    @else
-                        <x-ltr>+964 7XX XXX XXXX</x-ltr>
-                    @endif
-                </li>
+                    </li>
+                @endif
                 <li class="flex items-start gap-s-2">
                     <x-icon name="mail" :size="18" class="mt-1 text-teal-300" />
                     <span class="sr-only">{{ __('site.footer.email') }}:</span>

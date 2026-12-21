@@ -79,6 +79,16 @@ class SiteSettings extends Settings
         return (string) (($this->office_hours[$locale] ?? '') ?: ($this->office_hours['ar'] ?? ''));
     }
 
+    /**
+     * The phone number shown on the site: the office phone, else the sales WhatsApp number
+     * (Settings › Sales), so setting only WhatsApp fills the footer and contact page too.
+     * Null when neither is set: the site then shows no phone line rather than a placeholder.
+     */
+    public function publicPhone(): ?string
+    {
+        return $this->phone_e164 ?: (app(SalesSettings::class)->whatsapp_number_e164 ?: null);
+    }
+
     /** Google Maps for the office: the link set in the admin, else a search at its coordinates. */
     public function mapLink(): string
     {
