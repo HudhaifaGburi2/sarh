@@ -9,8 +9,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Mcamara\LaravelLocalization\Traits\LoadsTranslatedCachedRoutes;
 use Spatie\LaravelSettings\Events\SettingsSaved;
 use Spatie\ResponseCache\Facades\ResponseCache;
@@ -30,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
         // Localized routes must be cached with `php artisan route:trans:cache`,
         // never `route:cache` or `optimize` (they 404 every localized URL).
         RouteServiceProvider::loadCachedRoutesUsing(fn () => $this->loadCachedRoutes());
+
+        // Livewire's update endpoint carries the locale like the pages (/ar/livewire-…/update).
+        // Livewire matches the page's route again on every update, and the localized routes
+        // exist only under the request's locale prefix: without it, every update from a public
+        // page is a 404. Admin pages have no locale segment, so theirs keeps the plain path.
+        // Registered here, not in routes/web.php: cached routes never run the routes file, and
+        // Livewire would fall back to its endpoint without the locale (tests/Feature/Operations/
+        // CachedRoutesTest.php).
+        Livewire::setUpdateRoute(fn ($handle, string $path) => Route::post($path, $handle)
+            ->middleware('web')
+            ->prefix((string) LaravelLocalization::setLocale()));
 
         // Catch N+1 queries everywhere except production.
         Model::preventLazyLoading(! $this->app->isProduction());

@@ -8,18 +8,7 @@ use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteOpenedController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
-use Livewire\Livewire;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
-
-/*
-| Livewire's update endpoint carries the locale like the pages (/ar/livewire-…/update).
-| Livewire matches the page's route again on every update, and localized routes exist only
-| under the request's locale prefix: without it, every update from a public page is a 404.
-| Admin pages have no locale segment, so their endpoint keeps the plain path.
-*/
-Livewire::setUpdateRoute(fn ($handle, $path) => Route::post($path, $handle)
-    ->middleware('web')
-    ->prefix(LaravelLocalization::setLocale()));
 
 /*
 | Public site. Every page lives under /ar (default) or /en. "/" is redirected to
