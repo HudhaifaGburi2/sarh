@@ -10,9 +10,9 @@
 <section {{ $attributes->class(['showcase relative bg-bg text-ink', 'pt-section' => $title && ! $title->isEmpty()]) }} data-section="light" data-showcase x-data="showcase" style="--panels: {{ $count }}">
     @if ($title && ! $title->isEmpty())
         <x-container size="wide" class="flex flex-col justify-between gap-s-4 pb-s-8 md:flex-row md:items-end">
-            <x-localized :text="$title" as="h2" data-reveal="lines" class="heading text-h2" />
+            <x-localized :text="$title" as="h2" data-reveal="fade-up" class="heading text-h2" />
             @if ($lead && ! $lead->isEmpty())
-                <x-localized :text="$lead" as="p" data-reveal="fade-up" data-reveal-delay="120" class="max-w-[42ch] text-ink-muted" />
+                <x-localized :text="$lead" as="p" data-reveal="fade-up" data-reveal-delay="60" class="max-w-[42ch] text-ink-muted" />
             @endif
         </x-container>
     @endif

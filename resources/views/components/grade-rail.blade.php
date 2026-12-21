@@ -4,7 +4,7 @@
     <x-container size="wide" class="flex flex-col gap-s-7">
         <div class="flex flex-wrap items-end justify-between gap-s-4">
             @if ($title && ! $title->isEmpty())
-                <x-localized :text="$title" as="h2" data-reveal="lines" class="heading text-h2" />
+                <x-localized :text="$title" as="h2" data-reveal="fade-up" class="heading text-h2" />
             @endif
             <div class="flex items-center gap-s-3">
                 <x-button variant="link" :href="route('products.index')">{{ __('pages.rail.all') }}</x-button>
@@ -20,7 +20,7 @@
     <ul x-ref="track" x-on:scroll.passive="update()" data-rail-track
         class="rail-track flex snap-x snap-mandatory gap-s-5 overflow-x-auto scroll-smooth pb-s-2">
         @foreach ($grades as $grade)
-            <li class="flex w-[min(21rem,82vw)] shrink-0 snap-start" data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 100 }}">
+            <li class="flex w-[min(21rem,82vw)] shrink-0 snap-start" data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 60 }}">
                 <x-grade-card :product="$grade" class="w-full" sizes="(min-width: 768px) 21rem, 82vw" />
             </li>
         @endforeach

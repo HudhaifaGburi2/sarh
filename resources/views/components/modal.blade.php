@@ -21,7 +21,7 @@
                 <span class="sr-only">{{ __('ui.close') }}</span>
             </button>
         </header>
-        <div class="overflow-y-auto px-s-6 py-s-5" data-lenis-prevent>{{ $slot }}</div>
+        <div class="overflow-y-auto px-s-6 py-s-5">{{ $slot }}</div>
         @isset($footer)
             <footer class="flex flex-wrap justify-end gap-s-3 border-t border-border bg-surface-alt px-s-6 py-s-4">{{ $footer }}</footer>
         @endisset

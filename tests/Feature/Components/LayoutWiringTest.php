@@ -11,8 +11,9 @@ it('turns motion on only when the visitor allows it', function () {
         // The opening's headline rises word by word in CSS, without waiting for the script.
         ->assertSee('data-intro', false)
         ->assertSee('class="intro-word" style="--i: 0"', false)
-        ->assertSee('data-parallax="0.06"', false)
-        ->assertSee('id="page-curtain"', false);
+        // Scrolling and page changes are the browser's own (ADR 0002): no parallax, no curtain.
+        ->assertDontSee('data-parallax', false)
+        ->assertDontSee('page-curtain', false);
 });
 
 it('uses SPA navigation for internal links but reloads for the language switch', function () {

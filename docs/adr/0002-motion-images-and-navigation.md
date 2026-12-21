@@ -1,6 +1,6 @@
 # ADR 0002: Motion, images and page navigation
 
-- Status: accepted
+- Status: accepted, sections 1 to 4 updated on 21 December 2026 (section 7)
 - Date: 20 December 2026
 - Context: `docs/website-build-prompt-and-vision.md` (v1.1), delivery step 2
 
@@ -52,12 +52,16 @@ paints.
 
 ## 3. Lenis on fine pointers only
 
+*Superseded by section 7: scrolling is native everywhere.*
+
 Lenis is imported on demand when the device has a fine pointer and the visitor allows
 motion. Touch devices keep native scrolling, which is already smooth and is what people
 expect on a phone. Lenis pauses while a dialog is open or the mobile menu locks scrolling.
 Elements with `data-lenis-prevent` keep native scrolling.
 
 ## 4. Page transitions with `wire:navigate`
+
+*The curtain is removed by section 7; prefetching on hover stays.*
 
 Internal links in the header, footer and buttons use `wire:navigate.hover`, which
 prefetches on hover. A persisted navy curtain covers the page for 300 ms with the logo
@@ -95,3 +99,32 @@ the photo brief replaces them.
   validation and normalisation of the number come with the quote form in step 5.
 - The WhatsApp button links to the contact page until `SARH_WHATSAPP_E164` is set. The
   owner has to provide the WhatsApp Business number.
+
+## 7. Update, 21 December 2026: calmer motion
+
+On the live site, the owner found the scrolling hard to read and asked for motion that is
+professional, smooth and clear. Captures of the home page a quarter of a second after each
+scroll showed why. Headings revealed line by line, so their last lines were still pale.
+Step cards faded in one after another, so one was still washed out beside the others.
+Lenis added a delayed glide to every turn of the wheel.
+
+What changes:
+
+- Scrolling is the browser's own on every device. Lenis is removed, along with its
+  `data-lenis-prevent` markers.
+- `data-reveal` keeps two modes, `fade-up` and `fade`, plus `draw` for the market routes.
+  A block reveals as a whole: text is never split into words or lines. The rise is 12px
+  (`--reveal-distance`, was 32px), over 600ms with the expo-out curve. It starts as the
+  block's top passes the bottom eighth of the screen, so it has settled by the time it is
+  read. `data-reveal-delay` is capped at 180ms, and the views use 60ms steps.
+- Figures show their value from the first paint: `data-count-to` and the count-up are
+  removed. `data-parallax` is removed too.
+- Page changes swap without the navy curtain. `wire:navigate.hover` already prefetches,
+  so the next page is usually ready when the link is clicked.
+- The hero's opening (`data-intro`) stays as the one staged moment. It shares
+  `--stagger`, now 40ms (was 80ms), with the mobile menu links.
+
+`motion.js` is now under 1 KB gzip (1.8 KB before), and the 6.9 KB Lenis chunk is gone. Reduced motion behaves as
+before: nothing moves. `tests/Browser/PagesTest.php` checks that the page scrolls
+natively and that every block on screen is fully shown a second after a scroll.
+

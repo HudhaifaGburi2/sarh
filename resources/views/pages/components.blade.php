@@ -179,7 +179,7 @@
                 </x-library.demo>
                 <x-library.demo title="Motion" note="Durations collapse to 0ms under prefers-reduced-motion." single>
                     <dl class="grid grid-cols-2 gap-x-s-6 gap-y-s-1 text-xs sm:grid-cols-3" dir="ltr">
-                        @foreach (['dur-1', 'dur-2', 'dur-3', 'dur-4', 'dur-5', 'dur-hero', 'ease-out', 'ease-in-out', 'ease-std', 'stagger', 'reveal-distance', 'parallax-max'] as $m)
+                        @foreach (['dur-1', 'dur-2', 'dur-3', 'dur-4', 'dur-5', 'dur-hero', 'ease-out', 'ease-in-out', 'ease-std', 'stagger', 'reveal-distance'] as $m)
                             <div class="flex gap-s-2"><dt class="font-semibold">--{{ $m }}</dt><dd class="text-ink-muted">{{ $tokens[$m] }}</dd></div>
                         @endforeach
                     </dl>
@@ -463,29 +463,29 @@
             {{-- Motion --}}
             <div class="flex flex-col gap-s-6">
                 <x-heading :level="2">Motion</x-heading>
-                <x-library.demo title="Reveals" note="data-reveal: fade-up | fade | scale | clip | words | lines, data-reveal-delay, data-parallax, data-count-to. Instant under reduced motion." single>
-                    <div class="grid gap-s-6 md:grid-cols-3">
-                        @foreach (['fade-up', 'fade', 'scale'] as $i => $mode)
-                            <div data-reveal="{{ $mode }}" data-reveal-delay="{{ $i * 120 }}" class="rounded-md bg-surface p-s-5 shadow-1">
+                <x-library.demo title="Reveals" note="data-reveal: fade-up | fade (whole blocks, never split text), data-reveal-delay up to 180ms. Figures show their value from the first paint. Instant under reduced motion." single>
+                    <div class="grid gap-s-6 md:grid-cols-2">
+                        @foreach (['fade-up', 'fade'] as $i => $mode)
+                            <div data-reveal="{{ $mode }}" data-reveal-delay="{{ $i * 60 }}" class="rounded-md bg-surface p-s-5 shadow-1">
                                 <span dir="ltr" class="ltr text-xs text-ink-muted">{{ $mode }}</span>
                                 <p class="mt-s-2 font-semibold">{{ $sample['h'] }}</p>
                             </div>
                         @endforeach
                     </div>
                     <div class="mt-s-6 grid gap-s-6 md:grid-cols-2">
-                        <div data-reveal="clip" class="overflow-hidden rounded-md">
+                        <div data-reveal="fade" class="overflow-hidden rounded-md">
                             <x-image image="placeholder-horizon" :alt="$f['image_alt_horizon']" sizes="(min-width: 53.75rem) 40vw, 100vw" />
                         </div>
                         <div class="flex flex-col justify-center gap-s-4">
-                            <x-heading :level="3" data-reveal="words">{{ $f['statement'] }}</x-heading>
-                            <p data-reveal="lines" class="text-ink-muted">{{ $f['statement_lead'] }}</p>
+                            <x-heading :level="3" data-reveal="fade-up">{{ $f['statement'] }}</x-heading>
+                            <p data-reveal="fade-up" data-reveal-delay="60" class="text-ink-muted">{{ $f['statement_lead'] }}</p>
                         </div>
                     </div>
                     <dl class="mt-s-6 grid grid-cols-2 gap-s-5 md:grid-cols-4">
                         @foreach ($stats as [$value, $suffix, $label])
                             <div class="flex flex-col gap-s-1 border-t border-border pt-s-4">
                                 <dt class="order-2 text-xs text-ink-muted">{{ $label }}</dt>
-                                <dd class="order-1 heading text-h2"><span dir="ltr" class="ltr"><span data-count-to="{{ $value }}">{{ number_format($value) }}</span>{{ $suffix }}</span></dd>
+                                <dd class="order-1 heading text-h2"><span dir="ltr" class="ltr">{{ number_format($value) }}{{ $suffix }}</span></dd>
                             </div>
                         @endforeach
                     </dl>

@@ -17,7 +17,7 @@
             {{-- Flat navy scrim: the brand has no gradients; text sits in the lower, darker band. --}}
             <span class="absolute inset-0 bg-navy-950/55"></span>
         @else
-            <x-motif.landscape data-parallax="0.06" class="absolute bottom-0 end-0 h-auto w-[min(760px,92vw)] opacity-90 max-md:hidden" />
+            <x-motif.landscape class="absolute bottom-0 end-0 h-auto w-[min(760px,92vw)] opacity-90 max-md:hidden" />
         @endif
         <x-motif.horizon-arcs :count="3" class="absolute inset-x-0 bottom-0 h-[70%] w-full text-sand-50/10" />
     </div>

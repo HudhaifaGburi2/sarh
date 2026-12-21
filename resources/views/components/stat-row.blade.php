@@ -14,7 +14,7 @@
                     <dt class="text-ink-muted">{{ $stat['label'] }}</dt>
                     <dd class="heading text-h1 leading-none" dir="ltr">
                         <span class="inline-flex items-baseline justify-end gap-1 rtl:flex-row-reverse rtl:justify-start">
-                            <span data-count-to="{{ $stat['value'] }}">{{ number_format($stat['value'], $stat['decimals']) }}</span>
+                            <span>{{ number_format($stat['value'], $stat['decimals']) }}</span>
                             @if ($stat['suffix'] !== '')
                                 <span class="text-h3 text-link">{{ $stat['suffix'] }}</span>
                             @endif

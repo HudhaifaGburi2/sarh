@@ -2,7 +2,6 @@
 @import './fonts.css';
 /* Unlayered, so token values beat Tailwind's default theme layer. */
 @import './tokens.css';
-@import 'lenis/dist/lenis.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
@@ -414,7 +413,8 @@
     outline: none;
   }
 
-  /* ---- Reveals (resources/js/motion.js). Hidden only while html.motion is set. ---- */
+  /* ---- Reveals (resources/js/motion.js). Hidden only while html.motion is set. A block
+     fades and rises a little, as a whole: text is never split or left half-faded. ---- */
   [data-reveal] {
     transition:
       opacity var(--dur-4) var(--ease-out),
@@ -427,47 +427,6 @@
   }
 
   .motion [data-reveal="fade-up"]:not(.is-revealed) {
-    transform: translate3d(0, var(--reveal-distance), 0);
-  }
-
-  .motion [data-reveal="scale"]:not(.is-revealed) {
-    transform: scale(.96);
-  }
-
-  /* Clip the children, not the observed element: a fully clipped target never intersects. */
-  [data-reveal="clip"] > * {
-    transition: clip-path var(--dur-5) var(--ease-out);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  .motion [data-reveal="clip"]:not(.is-revealed) {
-    opacity: 1;
-  }
-
-  .motion [data-reveal="clip"]:not(.is-revealed) > * {
-    clip-path: inset(100% 0 0 0);
-  }
-
-  [data-reveal="words"],
-  [data-reveal="lines"] {
-    transition: none;
-  }
-
-  .motion [data-reveal="words"]:not(.is-revealed),
-  .motion [data-reveal="lines"]:not(.is-revealed) {
-    opacity: 1;
-  }
-
-  .reveal-word {
-    display: inline-block;
-    transition:
-      opacity var(--dur-5) var(--ease-out),
-      transform var(--dur-5) var(--ease-out);
-    transition-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * var(--stagger));
-  }
-
-  .motion [data-reveal]:not(.is-revealed) .reveal-word {
-    opacity: 0;
     transform: translate3d(0, var(--reveal-distance), 0);
   }
 
@@ -492,40 +451,6 @@
 
   .motion [data-intro="words"] .intro-word {
     animation-delay: calc(var(--intro-delay, 0ms) + var(--i, 0) * var(--stagger));
-  }
-
-  /* ---- Page transition curtain (wire:navigate) ---- */
-  .page-curtain {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--z-toast) + 1);
-    display: grid;
-    place-items: center;
-    background-color: var(--navy-900);
-    color: var(--sand-50);
-    pointer-events: none;
-    transform: scaleY(0);
-    transform-origin: bottom;
-    transition: transform 300ms var(--ease-in-out);
-  }
-
-  .page-curtain[data-state="in"] {
-    transform: scaleY(1);
-    pointer-events: auto;
-  }
-
-  .page-curtain[data-state="out"] {
-    transform-origin: top;
-  }
-
-  .page-curtain > * {
-    opacity: 0;
-    transition: opacity 200ms var(--ease-out);
-  }
-
-  .page-curtain[data-state="in"] > * {
-    opacity: 1;
-    transition-delay: 150ms;
   }
 
   /* ---- Dialogs: x-modal (centred) and x-drawer (side sheet, bottom sheet on mobile) ---- */

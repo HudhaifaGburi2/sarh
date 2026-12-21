@@ -74,14 +74,14 @@
   --ease-in-out:cubic-bezier(.65,0,.35,1);
   --ease-std:cubic-bezier(.2,0,0,1);
   --dur-1:120ms; --dur-2:200ms; --dur-3:320ms; --dur-4:600ms; --dur-5:900ms; --dur-hero:1400ms;
-  --reveal-distance:32px; --parallax-max:12%;
-  --stagger:80ms;
+  --reveal-distance:12px;                      /* a small rise: motion supports reading, never delays it */
+  --stagger:40ms;
 
   /* ---- Z-index ---- */
   --z-base:0; --z-sticky:20; --z-nav:40; --z-fab:50; --z-sheet:60; --z-lightbox:70; --z-toast:80;
 }
 @media (prefers-reduced-motion: reduce){
-  :root{ --dur-3:0ms; --dur-4:0ms; --dur-5:0ms; --dur-hero:0ms; --reveal-distance:0px; --parallax-max:0%; }
+  :root{ --dur-3:0ms; --dur-4:0ms; --dur-5:0ms; --dur-hero:0ms; --reveal-distance:0px; }
 }
 /* Dark sections use .theme-dark to swap roles, not new colours */
 .theme-dark{
