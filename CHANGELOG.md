@@ -264,6 +264,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- The quote sheet stayed on "Preparing the form" in production, and the other Livewire
+  updates from public pages answered 404: with the routes cached (`route:trans:cache`)
+  the localized update endpoint was never registered, because `routes/web.php` does not
+  run. It is registered in `AppServiceProvider` now. A test caches the routes like
+  production, and CI loads the quote form from the built image
+  (`scripts/smoke-quote-form.mjs`).
 - Livewire updates from public pages (the category filter chips, the quote form) were
   refused with a 404 on a real server: the update endpoint now carries the page's
   locale (`/ar/livewire-…/update`). See ADR 0005.

@@ -165,6 +165,10 @@ jobs:
           # Every check must have run (OperationsServiceProvider registers them in the console).
           test "$(grep -c 'Running check' health.txt)" -ge 10
 
+      # Livewire on the image's cached routes: the quote sheet loads its form through it.
+      - name: Quote form loads
+        run: node scripts/smoke-quote-form.mjs http://127.0.0.1:8080
+
       - name: Container logs
         if: failure()
         run: docker logs sarh 2>&1 | tail -200
