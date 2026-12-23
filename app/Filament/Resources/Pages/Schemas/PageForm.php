@@ -32,7 +32,7 @@ class PageForm
                             ->description(__('pages.hints.film'))
                             ->compact()
                             ->schema([
-                                SpatieMediaLibraryFileUpload::make('film')->hiddenLabel()
+                                SpatieMediaLibraryFileUpload::make('film')->disk(config('media-library.disk_name'))->hiddenLabel()
                                     ->collection('film')
                                     ->acceptedFileTypes(['video/mp4', 'video/webm'])
                                     ->maxSize(25 * 1024),

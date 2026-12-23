@@ -19,6 +19,7 @@ final class PhotoUpload
     {
         return SpatieMediaLibraryFileUpload::make($collection)
             ->collection($collection)
+            ->disk(config('media-library.disk_name'))
             ->visibility('public')
             // No image(): Laravel's image rule rejects HEIC. The MIME types are checked instead.
             ->acceptedFileTypes(ImageRenditions::ACCEPTED_TYPES)
@@ -39,6 +40,7 @@ final class PhotoUpload
     {
         return SpatieMediaLibraryFileUpload::make($collection)
             ->collection($collection)
+            ->disk(config('media-library.disk_name'))
             ->visibility('public')
             ->acceptedFileTypes(['application/pdf'])
             ->maxSize(ImageRenditions::MAX_UPLOAD_KB)

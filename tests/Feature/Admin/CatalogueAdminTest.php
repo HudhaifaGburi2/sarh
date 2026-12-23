@@ -4,6 +4,7 @@ use App\Filament\Resources\Markets\MarketResource;
 use App\Filament\Resources\Markets\Pages\ManageMarkets;
 use App\Filament\Resources\PackingTypes\PackingTypeResource;
 use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
+use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
@@ -17,6 +18,7 @@ use App\Models\Market;
 use App\Models\Media;
 use App\Models\Order;
 use App\Models\PackingType;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SpecDefinition;
@@ -25,6 +27,7 @@ use Database\Seeders\ReferenceDataSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -302,4 +305,22 @@ it('creates a product without specs, with no blank row to delete first', functio
         ->assertHasNoFormErrors();
 
     expect(Product::query()->where('slug', 'plain')->firstOrFail()->specs()->count())->toBe(0);
+});
+
+it('keeps photos and documents uploaded in a form where visitors can open them', function () {
+    $this->actingAs(staff('editor'));
+    Storage::fake('local');
+    Storage::fake('media');
+    $product = Product::factory()->create(['packing_options' => []]);
+    $page = Page::query()->firstOrFail();
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['hero' => UploadedFile::fake()->image('hero.jpg', 1200, 800), 'spec_sheet' => UploadedFile::fake()->createWithContent('sheet.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF")])
+        ->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+        ->fillForm(['film' => UploadedFile::fake()->createWithContent('film.mp4', "\0\0\0\x18ftypmp42\0\0\0\0mp42isom".str_repeat("\0", 64))->mimeType('video/mp4')])
+        ->call('save')->assertHasNoFormErrors();
+
+    expect($product->fresh()->media->pluck('disk', 'collection_name')->sortKeys()->all())->toBe(['hero' => 'media', 'spec_sheet' => 'media'])
+        ->and($page->fresh()->getFirstMedia('film')?->disk)->toBe('media');
 });
