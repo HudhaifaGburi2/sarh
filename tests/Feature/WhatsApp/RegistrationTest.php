@@ -230,7 +230,7 @@ it('tells the driver they were approved: a reply within a day, a template after 
     expect($said['raw']['type'])->toBe($kind)->and($message->category)->toBe($category)->and($message->body)->toContain('سائق تجريبي أول المثال');
     event(new DriverReviewed($driver->refresh()));
     expect(botSaid())->toBe([]);
-})->with([[1, 'text', 'service'], [30, 'template', 'utility']]);
+})->with([[1, 'interactive', 'service'], [30, 'template', 'utility']]);
 
 it('says nothing to a driver who uses only the app', function () {
     app(ReviewDriver::class)->approve(Driver::factory()->complete(DriverStatus::Submitted)->create(), staff());

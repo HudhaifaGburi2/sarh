@@ -37,6 +37,10 @@ Schedule::command('backup:run')->everyMinute()->name('backup:requested')
 // The WhatsApp bot (ADR 0011): what a dead worker left behind, and texts older than 90 days.
 Schedule::command('whatsapp:retry')->everyMinute()->onOneServer()->withoutOverlapping(10)
     ->when(fn (): bool => (bool) config('sarh.features.whatsapp_bot'));
+Schedule::command('whatsapp:loads')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10)
+    ->when(fn (): bool => (bool) config('sarh.features.whatsapp_bot'));
+Schedule::command('whatsapp:remind')->dailyAt('17:00')->timezone($tz)->onOneServer()
+    ->when(fn (): bool => (bool) config('sarh.features.whatsapp_bot'));
 Schedule::call(fn (): int => WhatsAppMessage::forgetOldTexts())->name('whatsapp:forget')->dailyAt('03:40')->timezone($tz)->onOneServer();
 
 // Housekeeping.

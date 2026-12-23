@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Listeners;
+
+use App\Enums\DriverStatus;
+use App\Enums\PlaceStatus;
+use App\Enums\ShipmentStatus;
+use App\Enums\Source;
+use App\Events\PlaceLeft;
+use App\Events\PlaceOffered;
+use App\Events\PlaceTaken;
+use App\Events\ShipmentMoved;
+use App\Jobs\AnswerWhatsApp;
+use App\Models\Driver;
+use App\Models\Shipment;
+use App\Models\WhatsAppConversation;
+use App\Support\QuietHours;
+use App\WhatsApp\Bot\Bot;
+use App\WhatsApp\Bot\Cards;
+use App\WhatsApp\Messenger;
+use App\WhatsApp\Reply;
+use App\WhatsApp\Template;
+use Closure;
+use Illuminate\Contracts\Queue\ShouldQueue;
+
+/**
+ * News about a load or a trip that the driver did not cause with their own tap. Only the news
+ * worth its price has a template; the rest is said when the chat happens to be open.
+ */
+class TellDriverOfLoads implements ShouldQueue
+{
+    public string $queue = AnswerWhatsApp::QUEUE;
+
+    public function __construct(private readonly Bot $bot, private readonly Messenger $messenger) {}
+
+    /** An offer made at night can be answered from the morning, so it does not wake anyone. */
+    public function withDelay(object $event): int
+    {
+        return $event instanceof PlaceOffered ? (int) now()->diffInSeconds(QuietHours::end(), true) : 0;
+    }
+
+    public function handlePlaceOffered(PlaceOffered $event): void
+    {
+        $place = $event->place;
+
+        // Answered in the app, or passed on, while this waited.
+        if (! $place->isOfferOpen()) {
+            return;
+        }
+
+        $load = $place->announcement;
+        $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+            Cards::load($load, $place->driver)->after(__('bot.loads.place_free')),
+            Template::PlaceOffered, [(string) $load->id, $load->product->localized('name')->text, Cards::time($place->offer_expires_at)],
+            "offer:{$place->id}:{$place->offer_expires_at?->timestamp}", (string) $load->id));
+    }
+
+    public function handlePlaceTaken(PlaceTaken $event): void
+    {
+        $place = $event->place;
+
+        if ($place->source === Source::Admin && $place->shipment) {
+            $this->given($place->shipment);
+        }
+    }
+
+    public function handlePlaceLeft(PlaceLeft $event): void
+    {
+        $place = $event->place;
+        $number = (string) $place->load_id;
+
+        if ($place->status === PlaceStatus::Expired) {
+            $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Reply::text(__('bot.loads.expired', ['number' => $number]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:expired"));
+        }
+
+        if ($place->status === PlaceStatus::Removed) {
+            $this->cancelled($place->driver, $number, $place->reason, "place:{$place->id}:removed");
+        }
+    }
+
+    public function handleShipmentMoved(ShipmentMoved $event): void
+    {
+        $trip = $event->shipment;
+        $to = $event->event->to_status;
+
+        // Staff may have moved it on again before this ran.
+        if (! $trip->driver || $trip->status !== $to) {
+            return;
+        }
+
+        $once = "trip:{$trip->id}:{$to->value}";
+
+        match ($to) {
+            ShipmentStatus::Assigned => $this->given($trip),
+            ShipmentStatus::Loaded => $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Cards::trip($trip)->after(__('bot.trip.loaded')), Template::TripLoaded, [self::number($trip), $trip->destination->name], $once, $trip->tracking_no)),
+            ShipmentStatus::Delivered => $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Reply::text(__('bot.trip.delivered', ['number' => self::number($trip)]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], $once)),
+            // With an announcement the driver's place ends too, and says so.
+            ShipmentStatus::Cancelled => $trip->load_id === null ? $this->cancelled($trip->driver, self::number($trip), $event->event->note, $once) : null,
+            default => null,
+        };
+    }
+
+    private function given(Shipment $trip): void
+    {
+        $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+            Cards::trip($trip)->after(__('bot.trip.given')), Template::TripGiven,
+            [self::number($trip), $trip->product->localized('name')->text, $trip->loadingSite->name], "trip:{$trip->id}:given", $trip->tracking_no));
+    }
+
+    private function cancelled(Driver $driver, string $number, ?string $reason, string $once): void
+    {
+        $reason = filled($reason) ? $reason : __('bot.trip.no_reason');
+        $this->to($driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+            Reply::text(__('bot.trip.cancelled', ['number' => $number, 'reason' => $reason]))->buttons(['load.list' => __('bot.buttons.loads'), 'human' => __('bot.buttons.human')]),
+            Template::TripCancelled, [$number, $reason], $once));
+    }
+
+    /** @param Closure(WhatsAppConversation): void $tell */
+    private function to(?Driver $driver, Closure $tell): void
+    {
+        $chat = $driver?->status === DriverStatus::Approved ? WhatsAppConversation::of($driver) : null;
+
+        if ($chat) {
+            $this->bot->inItsLanguage($chat, fn () => $tell($chat));
+        }
+    }
+
+    /** What the driver calls it: the load's number, or the trip's own when it had no announcement. */
+    public static function number(Shipment $trip): string
+    {
+        return (string) ($trip->load_id ?? $trip->tracking_no);
+    }
+}

@@ -20,20 +20,22 @@ final class Messenger
 
     /**
      * News the driver did not ask for just now: the reply while the chat is open, otherwise
-     * the approved template. The same $once is never sent twice.
+     * the approved template. Without a template it is not worth a message
+     * to a closed chat. The same $once is never sent twice.
      *
      * @param  list<string>  $values  for the template
+     * @param  string  $about  what the template's buttons are about, such as a load's number
      */
-    public function tell(WhatsAppConversation $conversation, Reply $reply, Template $template, array $values, string $once): void
+    public function tell(WhatsAppConversation $conversation, Reply $reply, ?Template $template, array $values, string $once, string $about = ''): void
     {
-        if (WhatsAppMessage::query()->where('dedupe_key', $once)->exists()) {
+        if ((! $template && ! $conversation->isWindowOpen()) || WhatsAppMessage::query()->where('dedupe_key', $once)->exists()) {
             return;
         }
 
         $locale = app()->getLocale();
-        $message = $conversation->isWindowOpen()
+        $message = ! $template || $conversation->isWindowOpen()
             ? ['kind' => $reply->kind(), 'category' => 'service', 'payload' => $reply->toMeta(), 'body' => $reply->private ? null : $reply->text]
-            : ['kind' => 'template', 'template' => $template->value, 'category' => $template->category(), 'payload' => $template->toMeta($values, $locale), 'body' => $template->preview($values, $locale)];
+            : ['kind' => 'template', 'template' => $template->value, 'category' => $template->category(), 'payload' => $template->toMeta($values, $locale, $about), 'body' => $template->preview($values, $locale)];
 
         $this->save($conversation, [...$message, 'dedupe_key' => $once]);
     }

@@ -3,17 +3,27 @@
 namespace App\WhatsApp\Bot;
 
 use App\Drivers\DriverProfile;
+use App\Enums\Source;
 use App\Models\Driver;
 use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\PhoneLogin\PhoneAccount;
+use App\Support\Origin;
+use App\WhatsApp\Incoming;
+use Carbon\CarbonInterface;
 
 /** One chat while a message is answered: who writes, their driver's file, and the few notes kept between messages. */
 final class Chat
 {
     private ?Driver $driver = null;
 
-    public function __construct(public readonly WhatsAppConversation $conversation) {}
+    public function __construct(public readonly WhatsAppConversation $conversation, private readonly ?Incoming $incoming = null, private readonly ?CarbonInterface $at = null) {}
+
+    /** Who asks the application for something. WhatsApp's message id makes a delivery handled twice one action. */
+    public function origin(): Origin
+    {
+        return new Origin($this->user(), Source::WhatsApp, $this->incoming?->id ? 'wa:'.sha1($this->incoming->id) : null, $this->at);
+    }
 
     /** The account of this phone, if there is one. Asking creates nothing. */
     public function user(): ?User
