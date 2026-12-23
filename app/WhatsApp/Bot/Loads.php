@@ -74,7 +74,8 @@ final class Loads implements Flow
             return $this->list($driver);
         }
 
-        $number = self::number($text);
+        // A merchant's bare number is no load.
+        $number = $chat->isMerchant() && preg_match('/^#?[\d٠-٩]+$/u', $text) ? null : self::number($text);
 
         return $number === null ? false : $this->asked($chat, $number);
     }

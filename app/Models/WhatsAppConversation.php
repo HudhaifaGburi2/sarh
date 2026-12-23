@@ -34,9 +34,20 @@ class WhatsAppConversation extends Model
     /** The chat of a sender, known by phone, by WhatsApp's user id, or both. */
     public static function from(?string $phoneE164, ?string $userId): self
     {
-        return DB::transaction(function () use ($phoneE164, $userId): self {
-            $byId = $userId ? self::query()->where('whatsapp_user_id', $userId)->lockForUpdate()->first() : null;
-            $byPhone = $phoneE164 ? self::query()->where('phone_e164', $phoneE164)->lockForUpdate()->first() : null;
+        $ids = self::query()->where(fn ($query) => $query
+            ->when($phoneE164, fn ($query) => $query->orWhere('phone_e164', $phoneE164))
+            ->when($userId, fn ($query) => $query->orWhere('whatsapp_user_id', $userId)))->orderBy('id')->pluck('id');
+
+        // Locking a row that is not there yet locks the place of other new people's rows too, and many
+        // of them at once end in deadlocks. So the row is made first, and only then locked by its id.
+        if ($ids->isEmpty()) {
+            $ids = collect([self::query()->createOrFirst($phoneE164 ? ['phone_e164' => $phoneE164] : ['whatsapp_user_id' => $userId])->id]);
+        }
+
+        return DB::transaction(function () use ($phoneE164, $userId, $ids): self {
+            $chats = self::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            $byId = $userId ? $chats->firstWhere('whatsapp_user_id', $userId) : null;
+            $byPhone = $phoneE164 ? $chats->firstWhere('phone_e164', $phoneE164) : null;
 
             // The same person wrote before they shared their phone: that chat joins the phone's.
             if ($byId && $byPhone && $byId->isNot($byPhone)) {
@@ -50,8 +61,9 @@ class WhatsAppConversation extends Model
 
             $conversation = $byPhone ?? $byId;
 
+            // Another message of the same person joined or changed the chat a moment ago: look again.
             if (! $conversation) {
-                return self::query()->createOrFirst($phoneE164 ? ['phone_e164' => $phoneE164] : ['whatsapp_user_id' => $userId], ['whatsapp_user_id' => $userId]);
+                return self::from($phoneE164, $userId);
             }
 
             // A new phone is a new account: nothing of the old one is carried over.
@@ -63,7 +75,7 @@ class WhatsAppConversation extends Model
             $conversation->save();
 
             return $conversation;
-        });
+        }, attempts: 5);
     }
 
     /** The chat of a driver who uses the bot. Someone who never wrote to it hears nothing from it. */
