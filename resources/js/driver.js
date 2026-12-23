@@ -7,6 +7,7 @@ import work from './driver/loads.js';
 import loyalty from './driver/loyalty.js';
 import news from './driver/news.js';
 import { shrink } from './driver/photo.js';
+import { read, remove, write } from './driver/store.js';
 
 const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
@@ -75,12 +76,12 @@ async function api(method, path, body, headers) {
 /** Kept for opening without internet: what the home page shows, and nothing from the forms. */
 const remember = (me) => {
   const { key, status, reason, available, plate, company } = me;
-  localStorage.setItem(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
+  write(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
 };
 
 const recall = () => {
   try {
-    return JSON.parse(localStorage.getItem(SNAPSHOT));
+    return JSON.parse(read(SNAPSHOT));
   } catch {
     return null;
   }
@@ -131,7 +132,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   async load() {
-    const known = localStorage.getItem(SNAPSHOT) !== null;
+    const known = read(SNAPSHOT) !== null;
     const late = setTimeout(() => this.showKept(), PATIENCE);
     try {
       const me = await api('GET', '/me');
@@ -185,7 +186,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   forget() {
-    localStorage.removeItem(SNAPSHOT);
+    remove(SNAPSHOT);
     clearTimeout(this.asking);
     this.me = null;
     this.forgetWork();
@@ -473,7 +474,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   // ---- Installing: Android asks; on iPhone the driver adds it from the Share menu.
   offerInstall() {
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    if (installed || localStorage.getItem(INSTALL_LATER) > Date.now() - 7 * 864e5) return;
+    if (installed || read(INSTALL_LATER) > Date.now() - 7 * 864e5) return;
     if (installPrompt) this.install = 'prompt';
     else if (/iPhone|iPad/.test(navigator.userAgent)) this.install = 'ios';
   },
@@ -485,7 +486,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   installLater() {
-    localStorage.setItem(INSTALL_LATER, Date.now());
+    write(INSTALL_LATER, Date.now());
     this.install = null;
   },
 }));

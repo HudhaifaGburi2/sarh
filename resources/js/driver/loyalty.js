@@ -1,6 +1,8 @@
 // Points, levels and rewards: part of the driver app (../driver.js). The rules live on the
 // server (App\Loyalty); the screen is there once the office has opened the program.
 
+import { read, remove, write } from './store.js';
+
 /** The code of the driver who sent this one a link, kept until they sign in. */
 const FROM = 'sarh.driver.from';
 
@@ -14,18 +16,18 @@ export default (api, texts) => ({
     const address = new URL(location.href);
     const from = address.searchParams.get('from');
     if (!from) return;
-    localStorage.setItem(FROM, from.slice(0, 12));
+    write(FROM, from.slice(0, 12));
     address.searchParams.delete('from');
     history.replaceState(null, '', address);
   },
 
   invitedBy() {
-    const from = localStorage.getItem(FROM);
+    const from = read(FROM);
     return from ? { from } : {};
   },
 
   forgetInvite() {
-    localStorage.removeItem(FROM);
+    remove(FROM);
   },
 
   async refreshLoyalty() {

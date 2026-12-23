@@ -1,6 +1,8 @@
 // The driver's news, and the phone that rings for them: part of the driver app (../driver.js).
 // The browser asks its question only after the driver said yes to ours.
 
+import { read, write } from './store.js';
+
 const LATER = 'sarh.driver.push-later';
 const WEEK = 7 * 864e5;
 
@@ -50,7 +52,7 @@ export default (api, { pushKey }) => ({
     if (!pushKey || !['submitted', 'approved'].includes(this.me?.status) || !('PushManager' in window) || !('Notification' in window)) return;
     if (Notification.permission === 'granted') await this.ring().catch(() => {});
     else if (Notification.permission === 'denied') this.push = 'blocked';
-    else this.push = localStorage.getItem(LATER) > Date.now() - WEEK ? 'later' : 'ask';
+    else this.push = read(LATER) > Date.now() - WEEK ? 'later' : 'ask';
   },
 
   async allowPush() {
@@ -59,7 +61,7 @@ export default (api, { pushKey }) => ({
   },
 
   pushLater() {
-    localStorage.setItem(LATER, Date.now());
+    write(LATER, Date.now());
     this.push = 'later';
   },
 

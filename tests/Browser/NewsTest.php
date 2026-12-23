@@ -126,6 +126,22 @@ it('shows what the phone keeps when it has bars and nothing gets through', funct
     phoneOnline($page)->wait(1.5)->assertMissing('[data-offline]')->assertNoJavaScriptErrors();
 });
 
+it('opens on a phone with no room left', function () {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip');
+    $page->script(<<<'JS'
+        (() => {
+            const app = document.querySelector('[x-data^=driverApp]')._x_dataStack[0];
+            Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+            Object.assign(app, { me: null, kept: null, trip: null, view: 'loading' });
+            app.load();
+        })()
+        JS);
+    $page->wait(1.5)->assertPresent('[data-status="assigned"]')->click('[data-step]')->wait(1.5)->assertPresent('[data-status="at_loading"]')->assertNoJavaScriptErrors();
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+});
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);

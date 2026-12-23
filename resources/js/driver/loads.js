@@ -3,6 +3,7 @@
 
 import * as outbox from './outbox.js';
 import { shrink } from './photo.js';
+import { read, remove, write } from './store.js';
 
 /** The trip is kept on the phone: the driver needs its address and numbers without internet. */
 const TRIP = 'sarh.driver.trip';
@@ -19,7 +20,7 @@ const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(
 
 const saved = () => {
   try {
-    return JSON.parse(localStorage.getItem(TRIP)) ?? null;
+    return JSON.parse(read(TRIP)) ?? null;
   } catch {
     return null;
   }
@@ -83,8 +84,8 @@ export default (api, texts) => ({
   keepTrip(trip) {
     this.kept = trip;
     this.putTogether();
-    if (trip) localStorage.setItem(TRIP, JSON.stringify(trip));
-    else localStorage.removeItem(TRIP);
+    if (trip) write(TRIP, JSON.stringify(trip));
+    else remove(TRIP);
     this.watchTrip();
   },
 
