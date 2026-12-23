@@ -45,6 +45,17 @@ does. Inside 24 hours of their last message we send a normal reply, after that a
 template. `message_log` holds category and delivery, which gives the monthly estimate. One chat
 gets at most 40 answers in ten minutes.
 
+New loads are the expensive part: a message about one to a closed chat is marketing, four times a
+reply. So the free way comes first. *Open: the numbers below, all in Admin › Settings.*
+
+- The text for the drivers' group links to the bot with "I want load 125" written. The driver
+  begins, so it costs one reply.
+- After two hours, if places are left, `whatsapp:loads` tells ten drivers for each free place, and
+  the next ten two hours later. Open chats come first. It stops at 300 paid messages a month, at
+  night, and for whoever tapped "stop new loads".
+- Only news that changes what a driver does has a template: an offered place, a trip given or
+  called off by us, loading confirmed, loading tomorrow. The rest is said when the chat is open.
+
 ## 5. Privacy
 
 - Sending the photo is the consent; the welcome message says what for, and names the AI provider
@@ -56,6 +67,9 @@ gets at most 40 answers in ten minutes.
 - WhatsApp proves the phone, so there is no code. Someone who hides their number shares it with
   WhatsApp's own button; another person's contact card is refused.
 - Deleting the driver deletes the chat.
+
+- The pay is shown to an approved driver who opens the load, never in a list, a template or the
+  group's text. Names and phones of the sites come with the trip, as in the app.
 
 ## 6. WhatsApp is replaceable
 

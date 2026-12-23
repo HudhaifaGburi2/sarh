@@ -48,8 +48,8 @@ final class Bot
 
         RateLimiter::hit($key, 600);
 
-        $this->inItsLanguage($conversation, function () use ($conversation, $incoming, $quietSince): void {
-            $chat = new Chat($conversation);
+        $this->inItsLanguage($conversation, function () use ($conversation, $incoming, $message, $quietSince): void {
+            $chat = new Chat($conversation, $incoming, $message->sent_at);
 
             try {
                 $reply = $this->reply($chat, $incoming, $quietSince !== null && $quietSince->lt(now()->subMonths(self::QUIET_MONTHS)));
@@ -134,7 +134,9 @@ final class Bot
 
         foreach ($this->flows as $flow) {
             if ($flow->prefix() === $prefix) {
-                return $flow->button($chat, $action, $value);
+                $reply = $flow->button($chat, $action, $value);
+
+                return $reply === false ? $this->current($chat->refresh()) : $reply;
             }
         }
 

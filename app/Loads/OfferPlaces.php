@@ -8,6 +8,7 @@ use App\Models\Load;
 use App\Models\LoadPlace;
 use App\Settings\LogisticsSettings;
 use App\Support\Origin;
+use App\Support\QuietHours;
 use Carbon\CarbonImmutable;
 
 /**
@@ -40,14 +41,6 @@ final class OfferPlaces
     /** Nobody loses a place because they were asleep: an offer made at night runs from the morning. */
     private function until(): CarbonImmutable
     {
-        [$night, $morning] = config('sarh.quiet_hours');
-        $local = CarbonImmutable::now((string) config('sarh.display_timezone'));
-        $from = match (true) {
-            $local->hour >= $night => $local->addDay()->setTime($morning, 0),
-            $local->hour < $morning => $local->setTime($morning, 0),
-            default => $local,
-        };
-
-        return $from->addMinutes($this->settings->offer_minutes)->utc();
+        return QuietHours::end()->addMinutes($this->settings->offer_minutes)->utc();
     }
 }

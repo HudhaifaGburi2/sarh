@@ -23,7 +23,7 @@ final class GroupMessage
             __('loads.group.loading', ['from' => self::place($load->loadingSite, $locale), 'dates' => self::dates($load, $locale)], $locale),
             trans_choice('loads.group.trucks', $load->trucks_needed - $load->trucks_taken, [], $locale),
             __('loads.group.link', [], $locale),
-            self::url($load, $locale),
+            app(GroupLink::class)->to($load, $locale),
         ]));
     }
 

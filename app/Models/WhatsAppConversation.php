@@ -65,6 +65,12 @@ class WhatsAppConversation extends Model
         });
     }
 
+    /** The chat of a driver who uses the bot. Someone who never wrote to it hears nothing from it. */
+    public static function of(Driver $driver): ?self
+    {
+        return config('sarh.features.whatsapp_bot') ? self::query()->where('user_id', $driver->user_id)->first() : null;
+    }
+
     /** Free-form replies are allowed for 24 hours after the driver's last message; a margin covers the queue. */
     public function isWindowOpen(): bool
     {

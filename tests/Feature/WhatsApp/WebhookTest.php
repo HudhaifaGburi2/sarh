@@ -85,6 +85,7 @@ it('leaves out other numbers, reactions and empty deliveries', function () {
 });
 
 it('answers in the order the driver wrote', function () {
+    $this->freezeSecond();
     Queue::fake();
     fromWhatsApp(['type' => 'text', 'text' => ['body' => 'second'], 'timestamp' => (string) now()->timestamp]);
     fromWhatsApp(['type' => 'text', 'text' => ['body' => 'first'], 'timestamp' => (string) now()->subMinute()->timestamp]);

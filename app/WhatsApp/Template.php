@@ -11,21 +11,36 @@ enum Template: string
     case Approved = 'driver_approved';
     case SentBack = 'driver_sent_back';
     case SharePhone = 'driver_share_phone';
+    case NewLoad = 'load_new';
+    case PlaceOffered = 'load_place_offered';
+    case TripGiven = 'trip_given';
+    case TripTomorrow = 'trip_loading_tomorrow';
+    case TripLoaded = 'trip_loaded';
+    case TripCancelled = 'trip_cancelled';
 
+    /** What Meta charges by. News of a load nobody asked for is marketing, four times the price. */
     public function category(): string
     {
-        return 'utility';
+        return $this === self::NewLoad ? 'marketing' : 'utility';
     }
 
     /**
      * The buttons under the text: our id => title. The id travels with each message, so the
      * same button works in a template and in a reply.
      *
+     * @param  string  $about  the load's number or the trip's tracking number
      * @return array<string, string>
      */
-    public function buttons(string $locale): array
+    public function buttons(string $locale, string $about = ''): array
     {
+        $title = fn (string $button): string => __("bot.buttons.{$button}", [], $locale);
+
         return match ($this) {
+            self::NewLoad => ["load.show:{$about}" => $title('show_load'), 'load.quiet' => $title('quiet')],
+            self::PlaceOffered => ["load.take:{$about}" => $title('take'), "load.leave:{$about}" => $title('decline')],
+            self::TripGiven, self::TripLoaded => ["trip.show:{$about}" => $title('my_trip'), 'human' => $title('human')],
+            self::TripTomorrow => ["trip.show:{$about}" => $title('my_trip'), "trip.leave:{$about}" => $title('leave_trip')],
+            self::TripCancelled => ['load.list' => $title('loads'), 'human' => $title('human')],
             self::SentBack => ['reg.fix' => __('bot.buttons.fix', [], $locale), 'human' => __('bot.buttons.human', [], $locale)],
             default => [],
         };
@@ -49,13 +64,13 @@ enum Template: string
      * @param  list<string>  $values  for {{1}}, {{2}} …
      * @return array<string, mixed> Meta's message object
      */
-    public function toMeta(array $values, string $locale): array
+    public function toMeta(array $values, string $locale, string $about = ''): array
     {
         // Meta refuses line breaks, tabs and long runs of spaces inside a value.
         $parameters = array_map(fn (string $value): array => ['type' => 'text', 'text' => mb_substr(trim((string) preg_replace('/\s+/u', ' ', $value)), 0, 300) ?: '-'], $values);
         $components = $parameters === [] ? [] : [['type' => 'body', 'parameters' => $parameters]];
 
-        foreach (array_keys($this->buttons($locale)) as $index => $id) {
+        foreach (array_keys($this->buttons($locale, $about)) as $index => $id) {
             $components[] = ['type' => 'button', 'sub_type' => 'quick_reply', 'index' => (string) $index, 'parameters' => [['type' => 'payload', 'payload' => $id]]];
         }
 
