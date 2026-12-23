@@ -32,7 +32,7 @@ enum Template: string
      * The buttons under the text: our id => title. The id travels with each message, so the
      * same button works in a template and in a reply.
      *
-     * @param  string  $about  the load's number or the trip's tracking number
+     * @param  string  $about  a load's number or the trip's tracking number
      * @return array<string, string>
      */
     public function buttons(string $locale, string $about = ''): array
@@ -40,6 +40,7 @@ enum Template: string
         $title = fn (string $button): string => __("bot.buttons.{$button}", [], $locale);
 
         return match ($this) {
+            self::Approved => [$about === '' ? 'load.list' : "load.show:{$about}" => $title('loads')],
             self::NewLoad => ["load.show:{$about}" => $title('show_load'), 'load.quiet' => $title('quiet')],
             self::PlaceOffered => ["load.take:{$about}" => $title('take'), "load.leave:{$about}" => $title('decline')],
             self::TruckLeft, self::TruckArrived, self::TruckDelivered => ["buy.truck:{$about}" => $title('truck'), 'buy.quiet' => $title('updates_off')],
@@ -47,8 +48,7 @@ enum Template: string
             self::TripGiven, self::TripLoaded, self::TripWaiting => ["trip.show:{$about}" => $title('my_trip'), 'human' => $title('human')],
             self::TripTomorrow => ["trip.show:{$about}" => $title('my_trip'), "trip.leave:{$about}" => $title('leave_trip')],
             self::TripCancelled => ['load.list' => $title('loads'), 'human' => $title('human')],
-            self::SentBack => ['reg.fix' => __('bot.buttons.fix', [], $locale), 'human' => __('bot.buttons.human', [], $locale)],
-            default => [],
+            self::SentBack => ['reg.fix' => $title('fix'), 'human' => $title('human')],
         };
     }
 

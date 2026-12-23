@@ -8,6 +8,7 @@ use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\TruckOwnership;
+use App\Events\DriverPaperRenewed;
 use App\Events\DriverSubmitted;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
@@ -23,9 +24,11 @@ use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -289,6 +292,7 @@ final class DriverProfile
     public function saveDocument(Driver $driver, DriverDocument $document, UploadedFile|string|null $file): void
     {
         DriverLocked::unless(self::canAdd($driver, $document));
+        $isNew = ! $driver->status->isEditable() && self::isEnding($driver, $document);
         $final = PaperPhoto::clean($file);
 
         $driver->addMedia($final)
@@ -296,6 +300,10 @@ final class DriverProfile
             ->usingFileName($document->value.'.'.pathinfo($final, PATHINFO_EXTENSION))
             ->toMediaCollection($document->value);
         $driver->load('media');
+
+        if ($isNew) {
+            DriverPaperRenewed::dispatch($driver, $document);
+        }
     }
 
     public static function canAdd(Driver $driver, DriverDocument $document): bool
@@ -305,7 +313,28 @@ final class DriverProfile
         }
 
         return $driver->status->isEditable()
-            || ($driver->status !== DriverStatus::Suspended && ! $driver->document($document));
+            || ($driver->status !== DriverStatus::Suspended && (! $driver->document($document) || self::isEnding($driver, $document)));
+    }
+
+    /** The paper we have a photo of has run out, or does so soon: the driver may send the new one. Staff write the new date. */
+    public static function isEnding(Driver $driver, DriverDocument $document): bool
+    {
+        $ends = $driver->expiries()[match ($document) {
+            DriverDocument::VehicleRegistration => 'registration',
+            DriverDocument::DrivingLicence => 'licence',
+            DriverDocument::TruckInsurance => 'insurance',
+            DriverDocument::Passport => 'passport',
+            default => '',
+        }] ?? null;
+        $photographed = $driver->document($document)?->created_at;
+
+        if (! $ends || ! $photographed) {
+            return false;
+        }
+
+        // A photo from after our first reminder shows the new paper already, unless that one ended too.
+        return collect([$ends->copy()->subDays(RemindOfPapers::FIRST), $ends->copy()->endOfDay()])
+            ->contains(fn (Carbon $from): bool => $from->isPast() && $photographed->lt($from));
     }
 
     public function submit(Driver $driver): void
@@ -428,7 +457,7 @@ final class DriverProfile
             'unique' => __('driver.errors.taken'),
             'max' => __('driver.errors.long'),
             'in' => __('driver.errors.choose'),
-            'enum' => __('driver.errors.choose'),
+            Enum::class => __('driver.errors.choose'),
             'national_id.regex' => __('driver.errors.national_id'),
             'plate_region_code.regex' => __('driver.errors.region_code'),
             'birth_date.before' => __('driver.errors.age'),

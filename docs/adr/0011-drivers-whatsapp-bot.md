@@ -58,6 +58,11 @@ reply. So the free way comes first. *Open: the numbers below, all in Admin › S
   missing for a day, and money that was paid. The rest is said when the chat is open.
 - A photo is taken for the بوجر or the receipt only when the trip waits for exactly that. Otherwise
   the bot asks which paper it is: a question costs less than an AI reading of the wrong photo.
+- Drivers send whole albums. Each photo that needs a question gets its own, as a reply to that photo, and its
+  buttons carry a key of the photo. Ten can wait in one chat. A photo is forgotten only once it is saved.
+- A form is photographed again only when that can help: it was another paper, or the reader could make nothing of
+  it. Any other failure is ours, so staff read the photo and the driver answers the remaining questions.
+- `needs_person_at` is cleared by staff only ("Done"), never by the next message.
 
 ## 5. Privacy
 
