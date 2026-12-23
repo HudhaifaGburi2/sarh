@@ -3,16 +3,15 @@
 namespace App\Http\Resources;
 
 use App\Enums\PaperState;
-use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
 use App\Loads\GroupMessage;
 use App\Loads\LeaveLoad;
 use App\Models\Shipment;
-use App\Models\ShipmentEvent;
 use App\Models\Site;
 use App\Shipments\Papers\TripPapers;
 use App\Shipments\RecordPosition;
 use App\Shipments\TripRules;
+use App\Shipments\TripTimeline;
 use App\Support\Phone;
 use App\Support\Weight;
 use Illuminate\Http\Request;
@@ -80,31 +79,11 @@ class TripResource extends JsonResource
         ];
     }
 
-    /** @return list<array{value: string, label: string, at: string|null, state: string}> done, skipped (nobody reported it), now or todo */
+    /** @return list<array{value: string, label: string, at: string|null, state: string}> */
     private function stages(Shipment $trip): array
     {
-        $reached = $trip->events->filter(fn (ShipmentEvent $event): bool => $event->to_status !== null && in_array($event->type, [ShipmentEventType::Created, ShipmentEventType::Status], true))
-            ->keyBy(fn (ShipmentEvent $event): string => (string) $event->to_status?->value);
-
-        // Confirmed after the truck had driven on.
-        if ($trip->certificate?->isConfirmed() && $late = $trip->events->firstWhere('type', ShipmentEventType::Certificate)) {
-            $reached->put(ShipmentStatus::Loaded->value, $reached->get(ShipmentStatus::Loaded->value) ?? $late);
-        }
-
-        return array_map(function (ShipmentStatus $stage) use ($trip, $reached): array {
-            $event = $reached->get($stage->value);
-
-            return [
-                'value' => $stage->value,
-                'label' => $stage->label(),
-                'at' => $event?->occurred_at->toIso8601String(),
-                'state' => match (true) {
-                    $stage === $trip->status => 'now',
-                    $event !== null => 'done',
-                    $trip->status->isAfter($stage) => 'skipped',
-                    default => 'todo',
-                },
-            ];
-        }, TripRules::stages($trip));
+        return array_map(fn (array $step): array => [
+            'value' => $step['stage']->value, 'label' => $step['stage']->label(), 'at' => $step['at']?->toIso8601String(), 'state' => $step['state'],
+        ], TripTimeline::of($trip));
     }
 }

@@ -331,6 +331,22 @@ driver, write a note on the shipment: it leaves the list for a day. How long a t
 Admin › Transport › Truck map shows where each truck was last seen. Its pictures come from OpenStreetMap
 (`SARH_MAP_TILES`). If they do not load, the borders and the trucks still show.
 
+### 1.16 Accounts for merchants, cargo companies and manufacturers
+
+They sign in at `/account` with their phone and a WhatsApp code, once step 1.9 is done
+(`SARH_FEATURE_CLIENT_PORTAL=true`).
+
+- **Merchants** who sent a quotation request have an account already: the page finds them by the phone in
+  the request. Their orders appear once you make an order for that company in Admin › Transport › Orders.
+- **Cargo companies and manufacturers**: Admin › Transport › Companies › the company › **Add a person** with
+  the name and phone, then **Send the invitation on WhatsApp**. The company must be approved, and a manufacturer
+  needs a loading site. A cargo company sees the drivers whose file names that company.
+- To take someone out, press **Remove** on the same page. To stop a whole company, set it to suspended.
+- **Expected arrival** on a shipment is what the merchant sees. Empty, the page works it out from the last trips
+  on the same road, and says nothing until there are three.
+
+The office gets a bell when a merchant confirms a delivery, in red when weight or seals are not right.
+
 ## 2. Releasing
 
 ### 2.1 Staging

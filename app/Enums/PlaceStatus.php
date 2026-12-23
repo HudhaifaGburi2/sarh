@@ -13,7 +13,7 @@ enum PlaceStatus: string implements HasColor, HasLabel
     case Taken = 'taken';
     case Left = 'left';            // the driver gave it up
     case Expired = 'expired';      // no answer to the offer, or the load closed first
-    case Removed = 'removed';      // by staff
+    case Removed = 'removed';      // by staff, or by the driver's company
     case NoShow = 'no_show';
 
     public function getLabel(): string

@@ -70,7 +70,8 @@ final class Eligibility
             return new Refused(Refusal::TruckBusy);
         }
 
-        return $driver->is_available || $by->isStaff() ? null : new Refused(Refusal::NotAvailable);
+        // The switch in the app is the driver's word to us. Their company, like our staff, asks them itself.
+        return $driver->is_available || $by->source->decidesForDriver() ? null : new Refused(Refusal::NotAvailable);
     }
 
     /** The first loading day, or today when loading has begun. */

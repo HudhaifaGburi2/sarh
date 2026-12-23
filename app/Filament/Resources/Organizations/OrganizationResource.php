@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Organizations;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
 use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
+use App\Filament\Resources\Organizations\Pages\ViewOrganization;
+use App\Filament\Resources\Organizations\RelationManagers\PeopleRelationManager;
 use App\Filament\Support\PhoneInput;
 use App\Models\Organization;
 use App\Support\Countries;
@@ -15,7 +17,9 @@ use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -66,6 +70,21 @@ class OrganizationResource extends Resource
         ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()->columns(3)->columnSpanFull()->schema([
+                TextEntry::make('type')->label(__('logistics.fields.type'))->badge()->color('gray'),
+                TextEntry::make('status')->label(__('logistics.fields.status'))->badge(),
+                TextEntry::make('country_iso3')->label(__('logistics.fields.country'))->formatStateUsing(fn (string $state): string => Countries::name($state)),
+                TextEntry::make('contact_name')->label(__('logistics.fields.contact_name'))->placeholder('—'),
+                TextEntry::make('contact_phone_e164')->label(__('logistics.fields.contact_phone'))->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
+                TextEntry::make('registration_no')->label(__('logistics.fields.registration_number'))->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
+                TextEntry::make('notes')->label(__('logistics.fields.notes'))->columnSpanFull()->placeholder('—'),
+            ]),
+        ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -78,6 +97,7 @@ class OrganizationResource extends Resource
                 TextColumn::make('contact_phone_e164')->label(__('logistics.fields.contact_phone'))->searchable()->copyable()
                     ->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
                 TextColumn::make('drivers_count')->label(__('logistics.fields.drivers_count'))->counts('drivers')->alignEnd(),
+                TextColumn::make('users_count')->label(__('partners.people.count'))->counts('users')->alignEnd(),
                 TextColumn::make('quote_requests_count')->label(__('logistics.fields.requests_count'))->counts('quoteRequests')->alignEnd(),
             ])
             ->filters([
@@ -94,6 +114,11 @@ class OrganizationResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ManageOrganizations::route('/')];
+        return ['index' => ManageOrganizations::route('/'), 'view' => ViewOrganization::route('/{record}')];
+    }
+
+    public static function getRelations(): array
+    {
+        return [PeopleRelationManager::class];
     }
 }

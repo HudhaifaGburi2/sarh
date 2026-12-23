@@ -85,6 +85,8 @@
   --color-link-inverse: var(--link-inverse);
   --color-focus: var(--focus);
   --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-info: var(--info);

@@ -15,7 +15,8 @@ class NotifyStaffOfDelivery implements ShouldQueue
 {
     public function shouldQueue(ShipmentMoved $event): bool
     {
-        return $event->event->to_status === ShipmentStatus::Delivered && $event->event->source !== Source::Admin;
+        // When the customer says it, they say what arrived too: NotifyStaffOfCustomer.
+        return $event->event->to_status === ShipmentStatus::Delivered && ! in_array($event->event->source, [Source::Admin, Source::Company], true);
     }
 
     public function handle(ShipmentMoved $event): void

@@ -43,8 +43,15 @@ Route::group([
     Route::get('legal/privacy', [PageController::class, 'show'])->defaults('page', 'privacy')->name('legal.privacy');
     Route::get('legal/terms', [PageController::class, 'show'])->defaults('page', 'terms')->name('legal.terms');
 
-    // A merchant's own requests, behind the phone sign-in (ADR 0009). Never cached.
-    Route::get('account', AccountController::class)->middleware(DoNotCacheResponse::class)->name('account');
+    // The account area of merchants, cargo companies and manufacturers, behind the phone
+    // sign-in (ADR 0009, ADR 0016). Never cached.
+    Route::middleware(DoNotCacheResponse::class)->prefix('account')->group(function (): void {
+        Route::get('/', AccountController::class)->name('account');
+        Route::post('sign-out', [AccountController::class, 'signOut'])->name('account.sign-out');
+        Route::get('{company}/trucks/{tracking}', [AccountController::class, 'truck'])->whereNumber('company')->name('account.truck');
+        Route::get('{company}/trucks/{tracking}/receipt', [AccountController::class, 'receipt'])->whereNumber('company')->name('account.receipt');
+        Route::get('{company}/{page}', [AccountController::class, 'page'])->whereNumber('company')->name('account.page');
+    });
 
     // Living design-system documentation: staff only, never indexed.
     Route::get('_components', ComponentLibraryController::class)

@@ -21,6 +21,7 @@ use App\Loads\GroupMessage;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Shipments\ExpectedArrival;
 use App\Support\Weight;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -152,6 +153,11 @@ class ShipmentResource extends Resource
                         $load('loadingSite', 'loading_site')->state(fn (Shipment $record): string => LogisticsFields::siteLabel($record->loadingSite))->url(fn (Shipment $record): ?string => $record->loadingSite->mapUrl())->openUrlInNewTab(),
                         $load('destination')->state(fn (Shipment $record): string => LogisticsFields::siteLabel($record->destination))->url(fn (Shipment $record): ?string => $record->destination->mapUrl())->openUrlInNewTab(),
                         $entry('planned_loading_on')->date('Y-m-d'),
+                        $entry('expected')->label(__('partners.expected.action'))->placeholder('—')->state(function (Shipment $record): ?string {
+                            $expected = ExpectedArrival::of($record);
+
+                            return $expected?->isUsual ? __('partners.expected.usual', ['day' => $expected->day->toDateString()]) : $expected?->day->toDateString();
+                        }),
                         $entry('order')->state(fn (Shipment $record): string => $record->order ? OrderResource::label($record->order) : __('loads.fields.order_none'))
                             ->url(fn (Shipment $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                         $entry('load')->state(fn (Shipment $record): ?string => $record->load_id ? __('loads.number', ['number' => $record->load_id]) : null)

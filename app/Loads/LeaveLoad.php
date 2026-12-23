@@ -5,6 +5,7 @@ namespace App\Loads;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\Refusal;
+use App\Enums\Source;
 use App\Events\PlaceLeft;
 use App\Models\Load;
 use App\Models\LoadPlace;
@@ -17,8 +18,8 @@ use App\Support\Origin;
 use App\Support\Refused;
 
 /**
- * A place on a load, or the wait for one, ends: the driver gives it up, or staff take it back.
- * Its shipment is cancelled, and the place goes to the next driver waiting.
+ * A place on a load, or the wait for one, ends: the driver gives it up, or staff or the driver's
+ * company take it back. Its shipment is cancelled, and the place goes to the next driver waiting.
  */
 final class LeaveLoad
 {
@@ -27,7 +28,10 @@ final class LeaveLoad
     /** @throws Refused once the truck is loaded: then only staff can cancel */
     public function __invoke(LoadPlace $place, Origin $by, ?string $reason = null): LoadPlace
     {
-        return $this->end($place, $by->isStaff() ? PlaceStatus::Removed : PlaceStatus::Left, $by, $reason);
+        // Taken back by us or by their company, and the driver is told; or given up by the driver.
+        $as = $by->source->decidesForDriver() ? PlaceStatus::Removed : PlaceStatus::Left;
+
+        return $this->end($place, $as, $by, $reason);
     }
 
     public function noShow(LoadPlace $place, Origin $by): LoadPlace
@@ -85,7 +89,7 @@ final class LeaveLoad
 
         $place->update([
             'status' => $as, 'reason' => $reason, 'offer_expires_at' => null, 'ended_at' => now(),
-            'is_late' => $hadTrip && ($as === PlaceStatus::NoShow || ($as === PlaceStatus::Left && $this->isLate($load))),
+            'is_late' => $hadTrip && ($as === PlaceStatus::NoShow || (($as === PlaceStatus::Left || $by->source === Source::Company) && $this->isLate($load))),
         ]);
 
         PlaceLeft::dispatch($place, $hadTrip, $by);

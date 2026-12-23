@@ -12,6 +12,7 @@ enum ShipmentEventType: string
     case CertificateVoid = 'certificate_void';
     case Delivery = 'delivery';                 // staff or the customer confirmed what arrived
     case Fee = 'fee';                           // the driver's fee was changed
+    case Expected = 'expected';                 // staff said when it will arrive; the note is the day
 
     public function label(): string
     {
