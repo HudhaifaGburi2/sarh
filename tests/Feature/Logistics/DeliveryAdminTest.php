@@ -95,7 +95,7 @@ it('records payments, voids one and changes the fee', function () {
         ->toBe(['amount' => '1000.00', 'currency' => 'USD', 'method' => PaymentMethod::Transfer, 'reference' => 'TR-9', 'created_by' => $this->admin->id]);
 
     // More than is left, or no amount at all, does not get through.
-    foreach (['300', '-5', '0', 'abc', '1.234'] as $amount) {
+    foreach (['300', '-5', '0', 'abc', '1.234', '2,50'] as $amount) {
         shipmentPage($trip)->callAction(inSection('pay_pay', 'pay'), ['amount' => $amount, 'method' => PaymentMethod::Cash->value, 'paid_on' => now()->toDateString()]);
     }
     expect(DriverPayment::query()->count())->toBe(1);
