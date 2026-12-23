@@ -190,6 +190,10 @@ it('lists files by what they wait for, with what they cost and save', function (
         ->set('activeTab', 'all')->assertCanSeeTableRecords([$collecting, $asked, $cleared])->searchTable('D-2')->assertCanSeeTableRecords([$cleared])->assertCanNotSeeTableRecords([$asked])->assertSee('200 USD');
     expect(CustomsClearanceResource::getNavigationBadge())->toBe('1');
     Livewire::test(CustomsStats::class)->assertSee('200 USD')->assertSee('150 USD');
+
+    // Dearer than before: the minus stays before the number in Arabic.
+    $move->clear($asked, $this->by, 'D-1', '600.00');
+    Livewire::test(CustomsStats::class)->assertSee("\u{200E}-50 USD");
 });
 
 it('keeps the settings, and takes them for new files only', function () {
