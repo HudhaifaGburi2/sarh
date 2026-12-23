@@ -146,6 +146,17 @@ it('checks what staff type', function () {
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Loaded);
 });
 
+it('takes a time of leaving up to now, in Baghdad time', function () {
+    certificateAdmin();
+    $enter = fn (Shipment $trip, string $leftAt) => Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])
+        ->callAction(onCertificate('enter'), ['certificate_no' => "B-{$trip->id}", 'issued_on' => '2027-03-10', 'net_kg' => '34', 'seals' => [], 'left_at' => $leftAt]);
+
+    // It is 12:00 in Baghdad.
+    $enter($trip = tripAtSite(), '2027-03-10 11:40')->assertHasNoActionErrors();
+    $enter(tripAtSite(), '2027-03-10 12:10')->assertHasActionErrors(['left_at']);
+    expect($trip->certificate()->sole()->left_at->format('Y-m-d H:i'))->toBe('2027-03-10 08:40')->and($trip->refresh()->status)->toBe(ShipmentStatus::Departed);
+});
+
 it('takes a certificate back with a reason, and a photo from staff', function () {
     $this->travelBack();
     certificateAdmin();

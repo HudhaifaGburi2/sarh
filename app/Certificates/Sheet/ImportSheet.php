@@ -50,7 +50,7 @@ final class ImportSheet
     }
 
     /**
-     * @param  array{line: int, cells: array<string, string>, raw: array<string, string>}  $row
+     * @param  array{line: int|string, cells: array<string, string>, raw: array<string, string>}  $row
      * @param  Collection<int, Shipment>  $waiting
      * @return array{result: string, number: string|null, tracking: string|null, why: list<string>} $why: keys in the certificates texts, or a sentence
      */
@@ -72,6 +72,16 @@ final class ImportSheet
 
         if (is_string($trip)) {
             return $said('refused', null, "sheet.why.{$trip}");
+        }
+
+        // This very row came before, and our staff corrected it or took it back since: an old file does not undo that.
+        $before = LoadingCertificate::query()->where('shipment_id', $trip->id)->latest('id')->first();
+
+        if ($before && $before->raw == $row['raw'] && $before->status === CertificateStatus::Void) {
+            return $said('refused', $trip, 'sheet.why.voided');
+        }
+        if ($before && $before->raw == $row['raw'] && $before->status === CertificateStatus::NeedsReview && $before->basis === CertificateBasis::Staff) {
+            return $said('unchanged', $trip);
         }
 
         $known = $trip->certificate()->value('status') === CertificateStatus::Confirmed;

@@ -149,7 +149,11 @@ final class CertificateChecks
 
         preg_match_all('/\d+/', Digits::latin($written), $numbers);
 
-        return in_array(ltrim(Digits::latin($number), '0'), array_map(fn (string $n): string => ltrim($n, '0'), $numbers[0]), true);
+        $number = ltrim(Digits::latin($number), '0');
+        $theirs = array_map(fn (string $n): string => ltrim($n, '0'), $numbers[0]);
+
+        // Two digits beside a longer number are the governorate, "11 أ 54321", also when a truck has the number 11.
+        return in_array($number, $theirs, true) && (strlen($number) > 2 || max(array_map(strlen(...), $theirs)) <= 2);
     }
 
     /** "قير 60/70" fits Bitumen 60/70: the grade's numbers decide, and words alone prove nothing. */

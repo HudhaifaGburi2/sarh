@@ -38,6 +38,7 @@ return [
         'result' => ['confirmed' => 'Confirmed', 'needs_review' => 'Needs review', 'refused' => 'Not accepted', 'unchanged' => 'Already there', 'empty' => 'Not filled in yet'],
         'why' => [
             'unknown_tracking' => 'This shipment number is not known at this site.', 'unknown_plate' => 'No truck with this number waits for a certificate at this site.', 'many' => 'This truck has more than one shipment. Write the shipment number.',
+            'voided' => 'Our staff took this certificate back. The same row does not count again.',
             'no_truck' => 'There is neither a shipment number nor a truck number.',
         ],
         'errors' => ['format' => 'The file could not be opened. Save it as xlsx and upload it again.', 'columns' => 'There is no column “رقم البوجر” in this file. Use the sheet we sent.', 'rows' => 'The file has more than :count rows.', 'empty' => 'No truck waits for a certificate at this site.'],

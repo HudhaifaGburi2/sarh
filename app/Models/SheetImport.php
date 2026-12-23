@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * An Excel file a manufacturer filled in, kept as it came, and what became of each row.
  *
  * @property Source $source
- * @property list<array{row: int, result: string, number: string|null, tracking: string|null, why: list<string>}> $rows
+ * @property list<array{row: int|string, result: string, number: string|null, tracking: string|null, why: list<string>}> $rows
  */
 #[Fillable(['loading_site_id', 'file_name', 'path', 'confirmed', 'needs_review', 'refused', 'unchanged', 'rows', 'source', 'created_by'])]
 class SheetImport extends Model
