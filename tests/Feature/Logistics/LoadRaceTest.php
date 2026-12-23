@@ -1,10 +1,12 @@
 <?php
 
 use App\Enums\LoadStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
 use App\Models\Load;
+use App\Models\Order;
 use App\Models\Shipment;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Database\Connection;
@@ -94,3 +96,12 @@ it('does not hold up the drivers of another load', function (string $action) {
 
     expect($wrote)->toBeTrue();
 })->with(['takes a place' => AcceptLoad::class, 'waits' => JoinWaitingList::class]);
+
+it('gives the first trucks of one order to drivers who press together', function () {
+    $order = Order::factory()->create();
+    $presses = Load::factory()->open(1)->count(8)->create(['order_id' => $order->id, 'product_id' => $order->product_id])
+        ->map(fn (Load $load): array => [$load, [driverFor($load)->id]])->all();
+
+    expect(pressTogether($presses))->toBe(array_fill(0, 8, 'taken'))
+        ->and($order->refresh()->status)->toBe(OrderStatus::InProgress);
+});
