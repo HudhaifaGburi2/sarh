@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\DriverStatus;
+use App\Enums\LoadAudience;
 use App\Enums\PlaceStatus;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
@@ -107,6 +108,18 @@ it('takes a load, once, and shows the trip with whom to call', function () {
     $this->postJson("/api/v1/loads/{$load->id}/wait")->assertOk()->assertJsonPath('data.place.status', 'offered');
     $this->postJson("/api/v1/loads/{$load->id}/place")->assertOk();
     expect($second->liveTrip())->not->toBeNull();
+});
+
+it('lets a driver our staff put on a load for chosen drivers give the place up', function () {
+    $load = Load::factory()->open()->create(['audience' => LoadAudience::Chosen]);
+    [$driver, $other] = [driverFor($load), driverFor($load)];
+    app(AcceptLoad::class)($load, $driver, Origin::staff(User::factory()->create()));
+
+    $this->actingAs($other->user)->deleteJson("/api/v1/loads/{$load->id}/place")->assertNotFound();
+    $this->actingAs($driver->user)->getJson('/api/v1/me/trip')->assertJsonPath('data.can_leave', true);
+    $this->deleteJson("/api/v1/loads/{$load->id}/place")->assertOk();
+    expect($load->refresh()->trucks_taken)->toBe(0);
+    $this->getJson("/api/v1/loads/{$load->id}")->assertNotFound();
 });
 
 it('reports the steps of the trip, with the place and the time of the button', function () {
