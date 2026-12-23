@@ -1,12 +1,16 @@
 <?php
 
 use App\Enums\LoadStatus;
+use App\Enums\OrderStatus;
 use App\Enums\Refusal;
+use App\Filament\Resources\Loads\Pages\CreateLoad;
 use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Loads\Pages\ViewLoad;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Loads\AcceptLoad;
 use App\Loads\RunLoad;
 use App\Models\Load;
+use App\Models\Order;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Origin;
@@ -82,3 +86,30 @@ it('does not read a comma before a decimal as thousands', function (string $type
     ['1,000', 1000000], ['١٬٠٠٠', 1000000], ['12,500.5', 12500500], ['1,250,000', 1250000000], ['34.5', 34500], ['٣٤٫٥', 34500], [' 1 000 ', 1000000],
     ['34,5', null], ['٣٤،٥', null], ['12,50', null], ['1,00,000', null], [',5', null], ['كثير', null], ['', null],
 ]);
+
+it('still saves an order and a load whose product or place was deleted', function () {
+    loadsOffice();
+    $order = Order::factory()->create();
+    $load = Load::factory()->open()->create(['order_id' => $order->id, 'product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id]);
+    // The order is no longer among the last 200 either.
+    Order::factory()->count(201)->create($order->only('merchant_id', 'product_id', 'destination_site_id'));
+    collect([$order->product, $order->destination, $load->loadingSite])->each->delete();
+
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['driver_fee' => 1400])->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['status' => OrderStatus::Completed])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->driver_fee)->toBe('1400.00')->and($order->refresh()->status)->toBe(OrderStatus::Completed);
+
+    // Another order cannot start with them.
+    $form = Livewire::test(CreateLoad::class)->fillForm(['product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id])->call('create');
+    $form->assertHasFormErrors(['product_id', 'destination_site_id']);
+});
+
+it('still saves a load for chosen drivers when one of them was suspended', function () {
+    loadsOffice();
+    $load = Load::factory()->open()->create(['audience' => 'chosen']);
+    $load->chosenDrivers()->attach([driverFor($load)->id, ($gone = driverFor($load))->id]);
+    $gone->update(['status' => 'suspended']);
+
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['driver_fee' => 1400])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->driver_fee)->toBe('1400.00');
+});
