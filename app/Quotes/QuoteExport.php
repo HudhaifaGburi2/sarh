@@ -28,13 +28,14 @@ final class QuoteExport
         return response()->streamDownload(function () use ($query, $tz): void {
             $writer = new Writer;
             $writer->openToFile('php://output');
-            $writer->addRow(Row::fromValues(
+            $writer->addRow(Row::fromValuesWithStyle(
                 array_map(fn (string $column): string => __('quote.admin.fields.'.$column), self::COLUMNS),
-                (new Style)->setFontBold(),
+                new Style(fontBold: true),
             ));
 
+            // What a visitor typed is text, also when it starts with "=".
             $query->with('assignee')->lazyById(200)->each(function (QuoteRequest $quote) use ($writer, $tz): void {
-                $writer->addRow(Row::fromValues(self::row($quote, $tz)));
+                $writer->addRow(Row::fromValues(self::row($quote, $tz), detectFormulas: false));
             });
 
             $writer->close();

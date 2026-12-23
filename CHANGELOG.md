@@ -5,6 +5,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
+  still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
+  action must not be used until Filament supports version 5. Our export does not use it.
+- In the Excel export of quotation requests, text a visitor typed is never read as a formula.
+
 ### Added
 
 - Delivery step 10: the drivers' WhatsApp bot, first part. See ADR 0011 and `docs/RUNBOOK.md`

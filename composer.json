@@ -22,7 +22,7 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.35",
         "mcamara/laravel-localization": "^2.4",
-        "openspout/openspout": "^4.33",
+        "openspout/openspout": "5.16.2 as 4.33.0",
         "propaganistas/laravel-phone": "^6.1",
         "sentry/sentry-laravel": "^4.32",
         "spatie/laravel-activitylog": "^5.1",
