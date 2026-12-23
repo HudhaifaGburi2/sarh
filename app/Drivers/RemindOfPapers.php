@@ -9,7 +9,7 @@ use App\Models\Load;
 use App\Notifications\DriverNews;
 use Illuminate\Support\Carbon;
 
-/** Tells a driver before the licence, the سنوية or the passport runs out: loads stop with it. */
+/** Tells a driver before the licence, the سنوية, the insurance or the passport runs out: loads stop with it. */
 final class RemindOfPapers
 {
     /** Days before the end. Each is told once, also when the schedule missed a day. */
@@ -22,7 +22,7 @@ final class RemindOfPapers
         $count = 0;
 
         Driver::query()->with(['user', 'vehicle'])->where('status', DriverStatus::Approved)->lazyById(200)->each(function (Driver $driver) use ($today, &$count): void {
-            foreach (self::papers($driver) as $paper => $ends) {
+            foreach ($driver->expiries() as $paper => $ends) {
                 $left = $ends ? (int) $today->diffInDays($ends) : null;
                 $step = $left === null || $left < 0 ? null : collect(self::BEFORE)->first(fn (int $days): bool => $left <= $days);
 
@@ -37,11 +37,5 @@ final class RemindOfPapers
         });
 
         return $count;
-    }
-
-    /** @return array<string, Carbon|null> */
-    private static function papers(Driver $driver): array
-    {
-        return ['licence' => $driver->licence_expires_on, 'registration' => $driver->vehicle?->registration_expires_on, 'passport' => $driver->passport_expires_on];
     }
 }

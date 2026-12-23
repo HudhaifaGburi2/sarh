@@ -7,7 +7,7 @@ return [
     'paper' => [
         'invoice' => 'الفاتورة التجارية', 'packing_list' => 'قائمة التعبئة', 'origin' => 'شهادة المنشأ', 'export_permit' => 'إجازة التصدير', 'quality' => 'شهادة الفحص', 'contract' => 'العقد',
         'waybill' => 'بوليصة الشحن', 'authorisation' => 'تخويل المخلّص', 'certificate' => 'البوجر', 'passport' => 'جواز السائق', 'driving_licence' => 'إجازة السوق', 'vehicle_registration' => 'سنوية السيارة',
-        'national_id' => 'البطاقة الوطنية', 'declaration' => 'التصريحة الكمركية', 'other' => 'ورقة أخرى',
+        'truck_insurance' => 'تأمين السيارة', 'national_id' => 'البطاقة الوطنية', 'declaration' => 'التصريحة الكمركية', 'other' => 'ورقة أخرى',
     ],
     'fields' => [
         'shipment' => 'الشحنة', 'trip' => 'الشاحنة الآن', 'border' => 'المنفذ', 'broker' => 'المخلّص', 'broker_id' => 'المخلّص', 'ourselves' => 'نحن', 'papers' => 'الأوراق', 'status' => 'المعاملة', 'remark' => 'ما قاله الكمرك',

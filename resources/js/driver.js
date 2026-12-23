@@ -105,6 +105,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   code: '',
   wait: 0,
   form: {},
+  payForm: null, // open while the driver chooses how to be paid
   answers: {}, // by paper: what stands in the fields we ask about
   editing: {}, // by paper: rows the driver chose to change
   uploading: null,
@@ -183,6 +184,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     this.view = view;
     this.errors = {};
     this.sure = '';
+    this.payForm = null;
     const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'news', 'paper', 'pay', 'points', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
@@ -313,6 +315,19 @@ Alpine.data('driverApp', (texts, labels) => ({
       this.busy = false;
       if (this.me.editable) await this.openStep(next);
       else this.show('file');
+    });
+  },
+
+  // ---- How the driver wants to be paid
+  editPay() {
+    this.errors = {};
+    this.payForm = { method: this.me.pay.method ?? '', account: '' };
+  },
+
+  savePay() {
+    return this.run(async () => {
+      this.receive(await api('PUT', '/me/driver/pay', this.payForm));
+      this.payForm = null;
     });
   },
 

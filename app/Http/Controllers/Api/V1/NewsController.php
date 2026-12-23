@@ -10,6 +10,7 @@ use App\Push\PushService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Validation\Rule;
 use Minishlink\WebPush\ContentEncoding;
 use NotificationChannels\WebPush\PushSubscription;
@@ -26,7 +27,10 @@ class NewsController extends Controller
     {
         $news = $this->user($request)->notifications()->where('type', DriverNews::class);
 
-        return NewsResource::collection((clone $news)->limit(self::SHOWN)->get())->additional(['unread' => $news->whereNull('read_at')->count()]);
+        $shown = (clone $news)->limit(self::SHOWN)->get()
+            ->sortByDesc(fn (DatabaseNotification $item): array => [$item->created_at?->getTimestamp(), $item->data['told'] ?? 0])->values();
+
+        return NewsResource::collection($shown)->additional(['unread' => $news->whereNull('read_at')->count()]);
     }
 
     public function read(Request $request): Response

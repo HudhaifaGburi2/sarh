@@ -33,6 +33,13 @@
 - When a truck belongs to a cargo company the pay goes to the company. The driver's app says so and shows
   no amount as owed to the driver.
 - Merchants never see what a driver earns.
+- **The driver says how they want to be paid** (cash, an exchange office, a card, a bank account) in the
+  app under "My pay". The number, or the name of who collects a transfer, is encrypted with their other
+  private details. The app shows the last four digits of a number and a name in full. The form that records
+  a payment shows all of it only to staff who may see private details, and each time is logged; others see
+  the end. It is never copied into the payment.
+- A number that was changed in the last 14 days is marked "call them before you pay": whoever holds the
+  driver's phone can change it. Who drives for a cargo company is not asked.
 
 ## 3. Where the truck is, and no more than that
 

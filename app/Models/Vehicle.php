@@ -16,11 +16,12 @@ use Illuminate\Support\Carbon;
  *
  * @property TruckOwnership $ownership
  * @property Carbon|null $registration_expires_on
+ * @property Carbon|null $insurance_expires_on
  * @property bool|null $is_heated
  */
 #[Fillable([
     'organization_id', 'ownership', 'owner_name', 'plate_country_iso3', 'plate_number', 'plate_letter', 'plate_region_code',
-    'trailer_plate', 'make', 'colour', 'model_year', 'chassis_no', 'registration_no', 'registration_expires_on',
+    'trailer_plate', 'make', 'colour', 'model_year', 'chassis_no', 'registration_no', 'registration_expires_on', 'insurance_expires_on',
     'tank_capacity_l', 'is_heated',
 ])]
 class Vehicle extends Model
@@ -35,6 +36,7 @@ class Vehicle extends Model
         return [
             'ownership' => TruckOwnership::class,
             'registration_expires_on' => 'date',
+            'insurance_expires_on' => 'date',
             'is_heated' => 'boolean',
             'model_year' => 'integer',
             'tank_capacity_l' => 'integer',

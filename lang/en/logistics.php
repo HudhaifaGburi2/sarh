@@ -14,6 +14,8 @@ return [
         'driving_licence' => 'Driving licence',
         'vehicle_registration' => 'Vehicle registration (السنوية)',
         'passport' => 'Passport',
+        'truck_insurance' => 'Truck insurance',
+        'owner_permission' => 'Permission of the truck\'s owner',
     ],
     'governorates' => [
         'baghdad' => 'Baghdad', 'basra' => 'Basra', 'nineveh' => 'Nineveh', 'erbil' => 'Erbil', 'sulaymaniyah' => 'Sulaymaniyah',
@@ -22,7 +24,7 @@ return [
         'qadisiyah' => 'Al-Qadisiyah', 'saladin' => 'Saladin', 'wasit' => 'Wasit',
     ],
     'steps' => ['personal' => 'Driver details', 'licence' => 'Driving licence number and expiry', 'truck' => 'Truck details', 'work' => 'Products and countries'],
-    'expiry' => ['licence' => 'Driving licence', 'passport' => 'Passport', 'registration' => 'Vehicle registration'],
+    'expiry' => ['licence' => 'Driving licence', 'passport' => 'Passport', 'registration' => 'Vehicle registration', 'insurance' => 'Truck insurance'],
     'resources' => [
         'driver' => ['one' => 'driver', 'many' => 'Drivers'],
         'organization' => ['one' => 'company', 'many' => 'Companies'],
@@ -47,7 +49,7 @@ return [
         'neighbourhood' => 'Mahalla / street / house', 'ration_card_no' => 'Ration card number', 'national_id_issuer' => 'National ID issued by', 'civil_register' => 'Register / page',
         'mother_name' => "Mother's name", 'wife_name' => "Wife's name", 'residence_address' => 'Residence address', 'residence_card_issuer' => 'Residence card issued by',
         'form_phone' => 'Phone on the form', 'corrected' => 'Changed by the driver after the photo was read', 'corrected_none' => 'Nothing',
-        'chassis_no' => 'Chassis number', 'registration_no' => 'Registration number', 'registration_expires_on' => 'Registration expires',
+        'chassis_no' => 'Chassis number', 'registration_no' => 'Registration number', 'registration_expires_on' => 'Registration expires', 'insurance_expires_on' => 'Insurance expires', 'pay_method' => 'Wants to be paid by', 'pay_account' => 'Card, account or who collects the transfer',
         'tank_capacity' => 'Tank capacity (litres)', 'is_heated' => 'Heated tank', 'submitted_at' => 'Sent', 'reviewed_by' => 'Reviewed by',
         'consent_at' => 'Driver\'s consent to keep the data', 'consent_none' => 'Not recorded', 'reason' => 'Reason', 'missing' => 'Missing', 'complete' => 'Complete', 'next_expiry' => 'Next expiry',
     ],

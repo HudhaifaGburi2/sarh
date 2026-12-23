@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 20: one automatic test follows a truck from the announcement to "closed", with the office, the
+  driver, the manufacturer, the customs broker and the merchant each through their own page
+  (`tests/Feature/Logistics/WholeTripTest.php`). Forms in the Arabic admin panel now say what is wrong in Arabic.
+  - A driver says in the app how they want to be paid. The number is kept encrypted, and our staff see it where they
+    record the payment, with a warning when it was changed lately (ADR 0014, `docs/RUNBOOK.md` 1.14).
+  - The driver's file also takes the truck's insurance and, for someone else's truck, the owner's permission (ADR 0009).
+  - The driver's news stay in the order they happened, also when two come in the same second.
+  - Fixed: a driver who opened the app again with an unsent step could see it as not done for up to a minute, though
+    we had received it.
 - Delivery step 19: customs clearance, phase 5 of the transport platform. See ADR 0018 and `docs/RUNBOOK.md` 1.18.
   - Each truck that crosses a border has a customs file. It opens by itself when a driver takes the trip and shows which
     papers are missing: those of the order, of the truck, the بوجر and the driver's own.

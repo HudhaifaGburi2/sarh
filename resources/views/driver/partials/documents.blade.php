@@ -3,12 +3,12 @@
     @foreach ($documents as $document)
         @php($name = $document->value)
         <li class="flex flex-col gap-s-4 rounded-md border border-border bg-surface p-s-4" data-document="{{ $name }}"
-            @if ($document->isRequired()) x-show="me.editable" @endif>
+            @if ($document->isRequired()) x-show="me.editable" @elseif ($document === \App\Enums\DriverDocument::OwnerPermission) x-show="me.truck.ownership === 'other'" @endif>
             <div class="flex items-center gap-s-4">
                 <div class="min-w-0 flex-1">
                     <p class="text-md font-semibold">{{ $document->getLabel() }}</p>
-                    @if ($document === \App\Enums\DriverDocument::Passport)
-                        <p class="text-sm text-ink-muted" x-show="!me.documents.{{ $name }}">{{ __('driver.hints.passport') }}</p>
+                    @if (in_array($document, [\App\Enums\DriverDocument::Passport, \App\Enums\DriverDocument::OwnerPermission], true))
+                        <p class="text-sm text-ink-muted" x-show="!me.documents.{{ $name }}">{{ __("driver.hints.{$name}") }}</p>
                     @endif
                     <p x-show="me.documents.{{ $name }}" class="flex items-center gap-s-1 text-sm font-semibold text-success" data-received><x-icon name="circle-check" :size="18" />{{ __('driver.photos.received') }}</p>
                     @if ($document->isRead())

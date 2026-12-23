@@ -81,11 +81,53 @@ it('lets a driver without a receipt end the trip after a second question', funct
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Delivered);
 });
 
+it('asks how the driver wants to be paid, and shows only the end of the number', function (string $locale) {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $this->actingAs($driver->user);
+    $page = driverAt('pay', $locale)->assertVisible('[data-pay-method]')->assertMissing('#d-pay-account')->click('[data-edit-pay]')->wait(0.3);
+
+    // Nothing chosen, then a number with a digit missing: the words stand next to what is wrong.
+    $page->click('[data-save-pay]')->wait(1)->assertPresent('[data-pay-method] form')->click('input[name="pay-method"][value="card"]')->wait(0.3)
+        ->fill('#d-pay-account', '4000 0000 0000')->click('[data-save-pay]')->wait(1)->assertScript('document.querySelector("#d-pay-account").getAttribute("aria-invalid")', 'true');
+    driverScreen($page, "driver-pay-method-{$locale}-mobile");
+    expect($driver->refresh()->pay_method)->toBeNull();
+
+    $page->fill('#d-pay-account', '٤٠٠٠ ٠٠٠٠ ٠٠٠٠ ٠١٢٣')->click('[data-save-pay]')->wait(1.5)->assertMissing('[data-pay-method] form')
+        ->assertSeeIn('[data-chosen-method]', __('pay.method.card', locale: $locale))->assertSeeIn('[data-pay-method]', '0123')->assertDontSeeIn('[data-pay-method]', '4000');
+    expect($driver->refresh()->privateDetails->pay_account)->toBe('4000000000000123');
+    $page->resize(1440, 900)->wait(0.3);
+    driverScreen($page, "driver-pay-method-{$locale}-desktop");
+
+    // A name is shown whole: its end says nothing.
+    $page->click('[data-edit-pay]')->wait(0.3)->click('input[name="pay-method"][value="transfer"]')->wait(0.3)->fill('#d-pay-account', 'مستلم تجريبي، مكتب الاختبار')->click('[data-save-pay]')->wait(1.5)
+        ->assertSeeIn('[data-pay-method]', 'مستلم تجريبي، مكتب الاختبار');
+
+    // Cash has no number, and the old one is forgotten.
+    $page->click('[data-edit-pay]')->wait(0.3)->click('input[name="pay-method"][value="cash"]')->wait(0.3)->assertMissing('#d-pay-account')->click('[data-save-pay]')->wait(1.5)
+        ->assertSeeIn('[data-chosen-method]', __('pay.method.cash', locale: $locale))->assertDontSeeIn('[data-pay-method]', '0123')->assertNoJavaScriptErrors();
+    expect($driver->refresh()->privateDetails->pay_account)->toBeNull();
+})->with(['ar', 'en']);
+
 it('opens on the pay from cold, also with nothing in it', function () {
     $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
     $this->actingAs($driver->user);
     driverScreen(driverAt('pay')->assertVisible('[data-no-history]'), 'driver-pay-empty-ar-mobile');
 });
+
+it('shows the office where to pay, and a warning when that was changed lately', function (string $locale) {
+    $admin = staff('admin');
+    $admin->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP', 'name' => 'Sarh Admin'])->save();
+    $trip = endingTrip(ShipmentStatus::Delivered);
+    $trip->driver->update(['pay_method' => PaymentMethod::Card, 'pay_changed_at' => now()->subDays(3)]);
+    $trip->driver->privateDetails()->updateOrCreate([], ['pay_account' => '4000000000000123']);
+
+    $this->actingAs($admin);
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $page = visit(ShipmentResource::getUrl('view', ['record' => $trip]))->resize(1440, 900)->wait(1)->click('button:has-text("'.__('pay.actions.pay', locale: $locale).'")')->wait(1)
+        ->assertSeeIn('.fi-modal-window', __('pay.hints.wish', ['method' => __('pay.method.card', locale: $locale)], $locale))
+        ->assertScript('document.querySelector(".fi-modal-window input[readonly]").value', '4000000000000123')->screenshot(false, "admin-pay-driver-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(false, "admin-pay-driver-{$locale}-mobile")->assertNoJavaScriptErrors();
+})->with(['ar', 'en']);
 
 it('shows the office the delivery, the pay and every payment', function (string $locale) {
     $admin = staff('admin');

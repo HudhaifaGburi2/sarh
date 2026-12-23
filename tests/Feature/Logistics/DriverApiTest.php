@@ -1,5 +1,6 @@
 <?php
 
+use App\Drivers\DriverProfile;
 use App\Enums\DriverStatus;
 use App\Models\Driver;
 use App\Models\Organization;
@@ -8,6 +9,7 @@ use App\Models\Vehicle;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     openPhoneLogin();
@@ -125,7 +127,73 @@ it('lets an approved driver change availability and work only', function () {
     $this->putJson('/api/v1/me/driver/personal', personalDetails())->assertConflict();
 });
 
+it('takes the date of the insurance, and the permission of an owner only for a truck that is someone else\'s', function () {
+    $driver = Driver::factory()->create();
+    $this->actingAs($driver->user);
+    $photo = fn () => UploadedFile::fake()->image('paper.jpg', 800, 500);
+    $ends = now()->addMonths(4)->format('Y-m-d');
+
+    $this->putJson('/api/v1/me/driver/truck', truckDetails(['insurance_expires_on' => now()->subDay()->format('Y-m-d')]))->assertJsonValidationErrors('insurance_expires_on');
+    $mine = $this->putJson('/api/v1/me/driver/truck', truckDetails(['insurance_expires_on' => $ends]))->assertOk()->assertJsonPath('data.truck.insurance_expires_on', $ends);
+    expect($mine->json('data.can_add'))->toContain('truck_insurance')->not->toContain('owner_permission')->and($driver->refresh()->nextExpiry()[0])->toBe('insurance');
+    $this->postJson('/api/v1/me/driver/documents/owner_permission', ['file' => $photo()])->assertConflict();
+    expect(DriverProfile::missing($driver))->not->toContain('owner_permission');
+
+    $theirs = $this->putJson('/api/v1/me/driver/truck', truckDetails(['ownership' => 'other', 'owner_name' => 'مالك تجريبي']))->assertOk();
+    expect($theirs->json('data.can_add'))->toContain('owner_permission')->and($theirs->json('data.missing'))->not->toContain('owner_permission')
+        ->and(DriverProfile::missing($driver->refresh()))->toContain('owner_permission');
+    $this->postJson('/api/v1/me/driver/documents/owner_permission', ['file' => $photo()])->assertOk()->assertJsonPath('data.documents.owner_permission', true);
+    $this->postJson('/api/v1/me/driver/documents/truck_insurance', ['file' => $photo()])->assertOk()->assertJsonPath('data.documents.truck_insurance', true);
+    expect(DriverProfile::missing($driver->refresh()))->not->toContain('owner_permission');
+});
+
+it('keeps how the driver wants to be paid, with the number encrypted and masked', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $this->actingAs($driver->user)->getJson('/api/v1/me')->assertJsonPath('data.pay', ['method' => null, 'label' => null, 'account' => null]);
+    $pay = fn (array $data) => $this->putJson('/api/v1/me/driver/pay', $data, ['Accept-Language' => 'ar']);
+
+    // Arabic digits and spaces, as phones write them.
+    $saved = $pay(['method' => 'card', 'account' => '٤٠٠٠ ٠٠٠٠ ٠٠٠٠ ٠١٢٣'])->assertOk()->assertJsonPath('data.pay', ['method' => 'card', 'label' => 'بطاقة', 'account' => '••••0123']);
+    expect($saved->getContent())->not->toContain('4000000000000123')
+        ->and((string) json_encode(DB::table('driver_private_details')->first()))->not->toContain('0123')
+        ->and($driver->refresh()->privateDetails->pay_account)->toBe('4000000000000123')->and($driver->pay_changed_at)->not->toBeNull()
+        ->and(json_encode(Activity::query()->where('event', 'pay_changed')->sole()))->not->toContain('4000000000000123')->toContain('card');
+
+    // The same way and an empty field: nothing changes, and it is not a change to call about.
+    $driver->forceFill(['pay_changed_at' => '2026-01-01'])->save();
+    $pay(['method' => 'card', 'account' => ''])->assertOk()->assertJsonPath('data.pay.account', '••••0123');
+    expect($driver->refresh()->pay_changed_at->format('Y'))->toBe('2026')->and($driver->pay_changed_at->isSameDay('2026-01-01'))->toBeTrue();
+
+    // Another way needs its own number, and cash needs none and forgets the old one.
+    $pay(['method' => 'bank', 'account' => ''])->assertJsonValidationErrors('account');
+    $pay(['method' => 'bank', 'account' => 'iq00 test 0000 0000 0000 001'])->assertOk()->assertJsonPath('data.pay.account', '••••0001');
+    // A name is of no use without its beginning, and the driver has just written it.
+    $pay(['method' => 'transfer', 'account' => 'مستلم تجريبي، مكتب الاختبار'])->assertOk()->assertJsonPath('data.pay.account', 'مستلم تجريبي، مكتب الاختبار');
+    expect($driver->refresh()->privateDetails->pay_account)->toBe('مستلم تجريبي، مكتب الاختبار');
+    $pay(['method' => 'cash'])->assertOk()->assertJsonPath('data.pay', ['method' => 'cash', 'label' => 'نقداً', 'account' => null]);
+    expect($driver->refresh()->privateDetails->pay_account)->toBeNull()->and($driver->privateDetails->national_id)->not->toBeNull();
+});
+
+it('refuses a wrong number to pay to', function (array $data, string $field) {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $this->actingAs($driver->user)->putJson('/api/v1/me/driver/pay', $data, ['Accept-Language' => 'ar'])->assertJsonValidationErrors($field === 'method' ? $field : ['account' => __("driver.errors.{$field}", locale: 'ar')]);
+    expect($driver->refresh()->pay_method)->toBeNull();
+})->with([
+    'no way' => [[], 'method'], 'unknown way' => [['method' => 'gold', 'account' => '1234567'], 'method'], 'a list as the way' => [['method' => ['card']], 'method'],
+    'a short card' => [['method' => 'card', 'account' => '4000 0000 0000'], 'card'], 'letters on a card' => [['method' => 'card', 'account' => '4000 0000 0000 00AB'], 'card'],
+    'a short account' => [['method' => 'bank', 'account' => '123'], 'bank'], 'nobody to collect' => [['method' => 'transfer', 'account' => 'علي'], 'collector'],
+]);
+
+it('asks nobody how to be paid when their company is paid, or when they are suspended', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create(['organization_id' => Organization::factory()->carrier()]);
+    $this->actingAs($driver->user)->getJson('/api/v1/me')->assertJsonPath('data.pay', null);
+    $this->putJson('/api/v1/me/driver/pay', ['method' => 'cash'])->assertConflict();
+    $gone = Driver::factory()->complete(DriverStatus::Suspended)->create();
+    $this->actingAs($gone->user)->putJson('/api/v1/me/driver/pay', ['method' => 'cash'])->assertConflict();
+});
+
 it('needs a signed-in driver', function () {
     $this->getJson('/api/v1/me')->assertUnauthorized();
+    $this->putJson('/api/v1/me/driver/pay', ['method' => 'cash'])->assertUnauthorized();
     $this->putJson('/api/v1/me/driver/personal', personalDetails())->assertUnauthorized();
 });

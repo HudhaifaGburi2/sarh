@@ -36,7 +36,7 @@ return [
 
     'papers' => [
         'national_id_front' => 'National ID, front', 'national_id_back' => 'National ID, back', 'driving_licence' => 'Driving licence',
-        'vehicle_registration' => 'Vehicle registration', 'passport' => 'Passport',
+        'vehicle_registration' => 'Vehicle registration', 'passport' => 'Passport', 'truck_insurance' => 'Truck insurance', 'owner_permission' => 'Owner\'s permission',
     ],
 
     'buttons' => [

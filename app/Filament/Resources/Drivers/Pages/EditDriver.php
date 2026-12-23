@@ -36,6 +36,11 @@ class EditDriver extends EditRecord
 
         $private = array_filter(Arr::only($data['private'] ?? [], DriverPrivateDetail::FIELDS), filled(...));
 
+        // The number was given for the old way of being paid.
+        if ($record->wasChanged('pay_method') && blank($private[DriverPrivateDetail::PAY] ?? null)) {
+            $record->privateDetails()->update([DriverPrivateDetail::PAY => null]);
+        }
+
         if ($private !== [] && auth()->user()?->can('viewPrivate', $record)) {
             $record->privateDetails()->updateOrCreate([], $private);
         }

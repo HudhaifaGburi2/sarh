@@ -504,6 +504,65 @@
         }
       }
     },
+    "/me/driver/pay": {
+      "put": {
+        "summary": "How the driver wants to be paid. Open after approval too; 409 for who drives for a cargo company.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "method"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "transfer",
+                      "card",
+                      "bank"
+                    ]
+                  },
+                  "account": {
+                    "type": "string",
+                    "description": "Card: 16 to 19 digits. Bank: account number or IBAN. Transfer: who collects it and where. Empty keeps the saved one when the method stays."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
     "/me/driver/documents/{document}": {
       "post": {
         "summary": "One photo. The paper form is required and is read into the file's rows; the others are optional and can be added after sending",
@@ -520,7 +579,9 @@
                 "national_id_back",
                 "driving_licence",
                 "vehicle_registration",
-                "passport"
+                "passport",
+                "truck_insurance",
+                "owner_permission"
               ]
             }
           }
@@ -1625,6 +1686,41 @@
               }
             }
           },
+          "pay": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "How the driver wants to be paid; null for who drives for a cargo company, which is paid itself",
+            "properties": {
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "cash",
+                  "transfer",
+                  "card",
+                  "bank",
+                  null
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "account": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Card and bank: only the last four signs. Transfer: who collects it, in full."
+              }
+            }
+          },
           "personal": {
             "type": "object",
             "properties": {
@@ -1720,6 +1816,13 @@
               },
               "registration_expires_on": {
                 "type": "string",
+                "format": "date"
+              },
+              "insurance_expires_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "date"
               },
               "tank_capacity_l": {
