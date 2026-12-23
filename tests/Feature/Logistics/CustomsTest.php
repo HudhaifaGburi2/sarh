@@ -138,6 +138,13 @@ it('takes a step only once for one press of a button', function () {
     expect($clearance->shipment->events()->where('note', 'like', 'قُدّمت%')->count())->toBe(1);
 });
 
+it('does not say "saved" to a second declaration with another number', function () {
+    $clearance = app(MoveClearance::class)->submit(customsFile(), $this->office, 'D-1');
+
+    expect(app(MoveClearance::class)->submit($clearance, $this->office, 'D-1')->declaration_no)->toBe('D-1')
+        ->and(refusal(fn () => app(MoveClearance::class)->submit($clearance, $this->office, 'D-2')))->toBe(Refusal::WrongStep);
+});
+
 it('lets only our staff take back "cleared"', function () {
     $clearance = customsFile();
     $move = app(MoveClearance::class);

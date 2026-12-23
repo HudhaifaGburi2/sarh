@@ -75,6 +75,11 @@ final class MoveClearance
             $from = $clearance->status;
 
             if ($from === $to) {
+                // Someone else declared it meanwhile with another number: say so instead of losing this one.
+                if ($to === ClearanceStatus::Submitted && ($change['declaration_no'] ?? null) !== $clearance->declaration_no) {
+                    throw new Refused(Refusal::WrongStep, ['status' => $from->getLabel()]);
+                }
+
                 return $clearance;
             }
             // Only our staff take back what was done by mistake.
