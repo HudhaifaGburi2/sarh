@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 final class Inbox
 {
     /** Nothing to answer, and never stored. */
-    private const IGNORED = ['reaction', 'system', 'unsupported', 'ephemeral', 'request_welcome'];
+    private const IGNORED = ['reaction', 'system', 'unsupported', 'ephemeral', 'request_welcome', 'edit', 'revoke'];
 
     /** @param array<mixed> $delivery */
     public function receive(array $delivery): void
