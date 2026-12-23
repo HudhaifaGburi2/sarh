@@ -64,7 +64,12 @@ class Trucks extends CompanyPage
             return;
         }
 
-        $written = $this->truck($tracking)->certificate;
+        $trip = $this->truck($tracking);
+        if ($trip === null) {
+            return;
+        }
+
+        $written = $trip->certificate;
         $this->open = $tracking;
         $this->form = $written ? $this->typed($written) : [...self::EMPTY, 'issued_on' => now((string) config('sarh.display_timezone'))->toDateString()];
     }
@@ -72,6 +77,10 @@ class Trucks extends CompanyPage
     public function save(RecordCertificate $record): void
     {
         $trip = $this->truck((string) $this->open);
+        if ($trip === null) {
+            return;
+        }
+
         $wrong = fn (string $text): string => __("partners.trucks.wrong.{$text}");
         $this->validate([
             'form.number' => ['required', 'string', 'max:60'],
@@ -170,9 +179,18 @@ class Trucks extends CompanyPage
         };
     }
 
-    private function truck(string $tracking): Shipment
+    /** Null when a colleague, a sheet or our staff was faster: the page says so and shows the trucks that still wait. */
+    private function truck(string $tracking): ?Shipment
     {
-        return Yard::trucks($this->company)->firstWhere('tracking_no', $tracking) ?? abort(404);
+        if ($trip = Yard::trucks($this->company)->firstWhere('tracking_no', $tracking)) {
+            return $trip;
+        }
+
+        abort_unless(Shipment::query()->where('tracking_no', $tracking)->whereIn('loading_site_id', Yard::sites($this->company)->modelKeys())->exists(), 404);
+        $this->reset('open', 'form');
+        $this->say(__('partners.trucks.not_waiting'), 'info');
+
+        return null;
     }
 
     private function site(): Site

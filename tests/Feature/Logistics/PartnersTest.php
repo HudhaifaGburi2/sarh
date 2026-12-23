@@ -531,6 +531,18 @@ it('keeps the form open for a number that was used, and sends a doubtful weight 
     expect($trip->certificate()->sole()->isConfirmed())->toBeTrue()->and($staff->notifications()->count())->toBeGreaterThan(0);
 });
 
+it('says so when a truck got its certificate from someone else meanwhile', function () {
+    [$company, , $trip] = manufacturerTruck();
+    asPartner($company);
+    $first = Livewire::test(Trucks::class, ['company' => $company]);
+    $second = Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)->set('form.number', 'B-2')->set('form.weight', '34');
+    giveCertificate($trip, ['number' => 'B-1']);
+
+    $first->call('write', $trip->tracking_no)->assertOk()->assertSet('open', null)->assertDispatched('toast', type: 'info', message: __('partners.trucks.not_waiting'));
+    $second->call('save')->assertOk()->assertSet('open', null)->assertDispatched('toast', type: 'info', message: __('partners.trucks.not_waiting'));
+    expect($trip->certificate()->sole()->certificate_no)->toBe('B-1');
+});
+
 it('refuses what is not a date, a weight, a volume or a time', function () {
     [$company, , $trip] = manufacturerTruck();
     asPartner($company);
