@@ -1,10 +1,16 @@
 <?php
 
 use App\Drivers\Reading\PaperReader;
+use App\Enums\DriverStatus;
+use App\Enums\Refusal;
+use App\Enums\Source;
 use App\Models\Driver;
+use App\Models\Load;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Support\Origin;
+use App\Support\Refused;
 use Database\Seeders\DemoCatalogueSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesSeeder;
@@ -66,6 +72,33 @@ function openPhoneLogin(): void
     Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]])]);
 }
 
+/** An approved driver who can take this load: its product, its country and an available truck. */
+function driverFor(Load $load, array $with = []): Driver
+{
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create(['is_available' => true, ...$with]);
+    $driver->products()->sync([$load->product_id]);
+
+    return $driver->load('user');
+}
+
+/** What the driver does in the app. */
+function asDriver(Driver $driver, ?string $key = null): Origin
+{
+    return new Origin($driver->user, Source::App, $key);
+}
+
+/** The reason a rule gives for saying no, or null when it does not. */
+function refusal(Closure $do): ?Refusal
+{
+    try {
+        $do();
+    } catch (Refused $refused) {
+        return $refused->reason;
+    }
+
+    return null;
+}
+
 /** Photos of papers are "read" by a stand-in; the queue runs at once (phpunit.xml). */
 function fakePaperReader(): FakePaperReader
 {
@@ -124,6 +157,22 @@ function fakeMediaDisk(): void
 
     Route::get('__test-storage/{path}', fn (string $path) => Storage::disk('media')->response($path))
         ->where('path', '.*');
+}
+
+/** The address of the driver app. */
+function driverPath(string $locale): string
+{
+    return $locale === 'ar' ? '/driver' : '/driver/en';
+}
+
+/** Axe on the screen as it stands, without motion. */
+function driverScreen(mixed $page, string $name): mixed
+{
+    $page->script('window.scrollTo(0, 0); document.activeElement?.blur()');
+    $page->screenshot(true, $name);
+
+    return $page->assertNoAccessibilityIssues(2)->assertNoJavaScriptErrors()
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true);
 }
 
 /** The drivers' bot switched on, with Meta's API and the paper reader played by stand-ins. */

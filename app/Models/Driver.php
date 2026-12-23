@@ -117,6 +117,24 @@ class Driver extends Model implements HasMedia
         return $this->belongsToMany(Product::class);
     }
 
+    /** @return HasMany<Shipment, $this> */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class);
+    }
+
+    /** @return HasMany<LoadPlace, $this> */
+    public function places(): HasMany
+    {
+        return $this->hasMany(LoadPlace::class);
+    }
+
+    /** The trip the driver is on now. The database allows only one. */
+    public function liveTrip(): ?Shipment
+    {
+        return $this->shipments()->live()->first();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {

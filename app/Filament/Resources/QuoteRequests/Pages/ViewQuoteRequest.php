@@ -17,6 +17,7 @@ class ViewQuoteRequest extends ViewRecord
             QuoteActions::reply(),
             QuoteActions::status(),
             QuoteActions::assign(),
+            QuoteActions::order(),
             DeleteAction::make(),
         ];
     }

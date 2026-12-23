@@ -3,6 +3,7 @@
 // Reasons and limits: docs/adr/0009 (the app) and 0010 (reading the papers).
 
 import Alpine from 'alpinejs';
+import work from './driver/loads.js';
 
 const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
@@ -28,7 +29,7 @@ class ApiError extends Error {
 
 const cookie = (name) => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? '');
 
-async function send(method, path, body) {
+async function send(method, path, body, headers = {}) {
   const isForm = body instanceof FormData;
   let response;
   try {
@@ -40,6 +41,7 @@ async function send(method, path, body) {
         'Accept-Language': document.documentElement.lang,
         'X-XSRF-TOKEN': cookie('XSRF-TOKEN'),
         ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
       },
       body: isForm ? body : body && JSON.stringify(body),
     });
@@ -53,13 +55,13 @@ async function send(method, path, body) {
 }
 
 /** An app opened after a long time has an old CSRF token: get a new one and try once more. */
-async function api(method, path, body) {
+async function api(method, path, body, headers) {
   try {
-    return await send(method, path, body);
+    return await send(method, path, body, headers);
   } catch (error) {
     if (error.status !== 419) throw error;
     await send('GET', '/me').catch(() => {});
-    return send(method, path, body);
+    return send(method, path, body, headers);
   }
 }
 
@@ -101,8 +103,9 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 Alpine.data('driverApp', (texts, labels) => ({
+  ...work(api, texts),
   labels,
-  view: 'loading', // loading | offline | phone | code | paper | step | home | file
+  view: 'loading', // loading | offline | phone | code | paper | step | home | load | trip | file
   step: 'personal',
   me: null,
   options: null,
@@ -126,6 +129,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     window.addEventListener('install-ready', () => this.offerInstall());
     window.addEventListener('popstate', () => this.fromHash());
     this.offerInstall();
+    this.watchWork();
     await this.load();
   },
 
@@ -134,6 +138,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     try {
       this.receive(await api('GET', '/me'));
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
+      await this.refreshWork();
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
         this.forget();
@@ -146,7 +151,8 @@ Alpine.data('driverApp', (texts, labels) => ({
         return;
       }
       this.me = recall();
-      this.view = this.me ? 'home' : 'offline';
+      this.recallTrip();
+      this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
     }
   },
 
@@ -174,6 +180,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     localStorage.removeItem(SNAPSHOT);
     clearTimeout(this.asking);
     this.me = null;
+    this.forgetWork();
     this.answers = {};
     this.form = {};
     this.code = '';
@@ -184,7 +191,8 @@ Alpine.data('driverApp', (texts, labels) => ({
   show(view, replace = false) {
     this.view = view;
     this.errors = {};
-    const hash = view === 'step' ? `#${this.step}` : ['file', 'paper'].includes(view) ? `#${view}` : '';
+    this.sure = '';
+    const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'paper', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
     this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
@@ -196,7 +204,8 @@ Alpine.data('driverApp', (texts, labels) => ({
       if (this.view === 'code') this.show('phone', true);
       return;
     }
-    if (place === 'file' && this.me.status === 'approved') this.show('file', true);
+    if (['file', 'trip'].includes(place) && this.hasWork()) this.show(place, true);
+    else if (this.linkedLoad(location.hash)) this.openLoad(this.linkedLoad(location.hash), true);
     else if (STEPS.includes(place) && this.canOpen(place)) this.openStep(place, true);
     else this.show(this.needsPaper() ? 'paper' : 'home', true);
   },
@@ -265,7 +274,8 @@ Alpine.data('driverApp', (texts, labels) => ({
       this.errors = error.errors;
       if (error.status === 0) this.notice = texts.offline;
       else if (error.status === 401) this.forget();
-      else if (!Object.keys(error.errors).length) this.notice = error.status === 409 ? error.message : texts.failed;
+      else if (!Object.keys(error.errors).length) this.notice = [404, 409].includes(error.status) && error.message ? error.message : texts.failed;
+      if (this.notice) window.scrollTo(0, 0);
       if (error.status === 409) this.load();
       this.$nextTick(() => document.querySelector('[aria-invalid="true"]')?.focus());
       return false;
@@ -295,6 +305,8 @@ Alpine.data('driverApp', (texts, labels) => ({
     return this.run(async () => {
       this.receive(await api('POST', '/auth/verify', { phone: this.sentTo, code: this.code }));
       this.show(this.needsPaper() ? 'paper' : 'home', true);
+    }).then(async (signedIn) => {
+      if (signedIn && !this.openWanted()) await this.refreshWork();
     });
   },
 

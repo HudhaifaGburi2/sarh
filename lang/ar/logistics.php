@@ -43,7 +43,7 @@ return [
         'licence_no' => 'رقم إجازة السوق', 'licence_class' => 'صنف الإجازة', 'licence_expires_on' => 'انتهاء إجازة السوق',
         'passport_no' => 'رقم الجواز', 'passport_expires_on' => 'انتهاء الجواز',
         'carrier' => 'شركة النقل', 'independent' => 'سائق مستقل', 'available' => 'متاح', 'countries' => 'الدول',
-        'ownership' => 'لمن السيارة', 'owner_name' => 'اسم مالك السيارة', 'plate' => 'رقم السيارة', 'plate_number' => 'رقم السيارة', 'plate_letter' => 'الحرف',
+        'trips_late' => 'إلغاءات متأخرة وعدم حضور', 'ownership' => 'لمن السيارة', 'owner_name' => 'اسم مالك السيارة', 'plate' => 'رقم السيارة', 'plate_number' => 'رقم السيارة', 'plate_letter' => 'الحرف',
         'plate_region_code' => 'رمز المحافظة', 'trailer_plate' => 'رقم المقطورة أو الصهريج', 'make' => 'نوع السيارة', 'colour' => 'اللون', 'model_year' => 'الموديل',
         'neighbourhood' => 'محلة / زقاق / دار', 'ration_card_no' => 'رقم البطاقة التموينية', 'national_id_issuer' => 'جهة إصدار البطاقة الوطنية', 'civil_register' => 'السجل / الصحيفة',
         'mother_name' => 'اسم الأم الثلاثي', 'wife_name' => 'اسم الزوجة الثلاثي', 'residence_address' => 'عنوان السكن', 'residence_card_issuer' => 'جهة إصدار بطاقة السكن',

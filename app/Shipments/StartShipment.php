@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Shipments;
+
+use App\Enums\OrderStatus;
+use App\Enums\Refusal;
+use App\Enums\ShipmentEventType;
+use App\Enums\ShipmentStatus;
+use App\Loads\Eligibility;
+use App\Models\Driver;
+use App\Models\Load;
+use App\Models\Order;
+use App\Models\Shipment;
+use App\Support\Once;
+use App\Support\Origin;
+use App\Support\Refused;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+
+/**
+ * Makes shipments: for a driver who took a place, or planned by staff without an announcement
+ * and given to a driver then or later.
+ */
+final class StartShipment
+{
+    /** Inside AcceptLoad's transaction, which has checked the driver. */
+    public function forLoad(Load $load, Driver $driver, Origin $by): Shipment
+    {
+        return $this->create([
+            ...$load->only(['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'driver_fee', 'driver_fee_currency']),
+            'load_id' => $load->id,
+            'planned_kg' => $load->planned_kg_per_truck,
+            'planned_loading_on' => $load->loading_from,
+        ], $driver, $by);
+    }
+
+    /**
+     * A truck arranged by phone, or our own stock.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws Refused
+     */
+    public function plan(array $data, ?Driver $driver, Origin $by): Shipment
+    {
+        return Once::run($by, 'shipment.plan', function () use ($data, $driver, $by): Shipment {
+            $shipment = new Shipment(Arr::only($data, ['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'planned_kg', 'planned_loading_on', 'driver_fee', 'driver_fee_currency']));
+
+            if ($driver) {
+                $this->assertFree($shipment, $driver, $by);
+            }
+
+            return $this->create($shipment->getAttributes(), $driver, $by);
+        });
+    }
+
+    /** @throws Refused */
+    public function assign(Shipment $shipment, Driver $driver, Origin $by): Shipment
+    {
+        return Once::run($by, 'shipment.assign', function () use ($shipment, $driver, $by): Shipment {
+            $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipment->id);
+
+            if ($shipment->status !== ShipmentStatus::Planned) {
+                throw new Refused(Refusal::WrongStep);
+            }
+
+            $this->assertFree($shipment, $driver, $by);
+            $this->saving(fn () => $shipment->fill([...self::carriedBy($driver, $by), 'status' => ShipmentStatus::Assigned])->save());
+            Journal::moved($shipment, ShipmentStatus::Planned, $by);
+
+            return $shipment;
+        });
+    }
+
+    private function assertFree(Shipment $shipment, Driver $driver, Origin $by): void
+    {
+        $day = Carbon::parse(Load::today())->max($shipment->planned_loading_on ?? Load::today());
+
+        if ($refused = Eligibility::driverRefusal($driver, $day, $shipment->crossesBorder(), $by)) {
+            throw $refused;
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private function create(array $data, ?Driver $driver, Origin $by): Shipment
+    {
+        $shipment = new Shipment;
+        $shipment->fill([...$data, ...$driver ? self::carriedBy($driver, $by) : [], 'status' => $driver ? ShipmentStatus::Assigned : ShipmentStatus::Planned]);
+        $this->saving(function () use ($shipment): void {
+            $shipment->tracking_no = TrackingNumber::make();
+            $shipment->save();
+        });
+
+        Journal::write($shipment, ShipmentEventType::Created, $by, ['to_status' => $shipment->status]);
+
+        // The order is under way with its first truck.
+        if ($shipment->order_id) {
+            Order::query()->whereKey($shipment->order_id)->where('status', OrderStatus::Confirmed)->first()?->update(['status' => OrderStatus::InProgress]);
+        }
+
+        return $shipment;
+    }
+
+    /** @return array<string, mixed> the driver, and the truck and company as they are today */
+    private static function carriedBy(Driver $driver, Origin $by): array
+    {
+        return [
+            'driver_id' => $driver->id,
+            'vehicle_id' => $driver->vehicle_id,
+            'plate' => $driver->vehicle?->plate(),
+            'trailer_plate' => $driver->vehicle?->trailer_plate,
+            'carrier_id' => $driver->organization_id,
+            'assigned_at' => $by->at,
+        ];
+    }
+
+    /** The database has the last word on "one trip at a time". */
+    private function saving(callable $save): void
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $save();
+
+                return;
+            } catch (UniqueConstraintViolationException $e) {
+                match (true) {
+                    str_contains($e->getMessage(), 'active_driver_id') => throw new Refused(Refusal::Busy),
+                    str_contains($e->getMessage(), 'active_vehicle_id') => throw new Refused(Refusal::TruckBusy),
+                    // The same four random signs on the same day: try others.
+                    $attempt < 5 => null,
+                    default => throw $e,
+                };
+            }
+        }
+    }
+}

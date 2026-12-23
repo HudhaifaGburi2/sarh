@@ -95,6 +95,12 @@ class QuoteRequest extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    /** @return HasMany<Order, $this> what was agreed from this request */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     /** @return HasMany<QuoteNote, $this> */
     public function notes(): HasMany
     {

@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Loads;
+
+use App\Enums\DriverStatus;
+use App\Enums\LoadAudience;
+use App\Enums\OrganizationStatus;
+use App\Enums\Refusal;
+use App\Enums\ShipmentStatus;
+use App\Models\Driver;
+use App\Models\Load;
+use App\Models\Shipment;
+use App\Support\Origin;
+use App\Support\Refused;
+use Illuminate\Support\Carbon;
+
+/** May this driver carry this load? One answer for the app, the bot, companies and staff. */
+final class Eligibility
+{
+    /** The first reason against it, or null. */
+    public static function refusal(Driver $driver, Load $load, Origin $by): ?Refused
+    {
+        $driver->loadMissing(['vehicle', 'organization', 'products']);
+        $load->loadMissing(['product', 'loadingSite', 'destination']);
+
+        // Staff speak with the driver first, so what the driver chose in the app does not stop them.
+        if (! $by->isStaff()) {
+            if ($load->audience === LoadAudience::Chosen && ! $load->chosenDrivers()->whereKey($driver->id)->exists()) {
+                return new Refused(Refusal::NotForDriver);
+            }
+            if (! $driver->products->contains($load->product_id)) {
+                return new Refused(Refusal::WrongProduct, ['product' => $load->product->localized('name')->text]);
+            }
+            if (! in_array($load->destination->country_iso3, $driver->destinations(), true)) {
+                return new Refused(Refusal::WrongCountry);
+            }
+        }
+
+        return self::driverRefusal($driver, self::day($load->loading_from), $load->loadingSite->country_iso3 !== $load->destination->country_iso3, $by);
+    }
+
+    /** What has to be right about a driver for any trip that loads on $day. */
+    public static function driverRefusal(Driver $driver, Carbon $day, bool $abroad, Origin $by): ?Refused
+    {
+        $driver->loadMissing(['vehicle', 'organization']);
+
+        if ($driver->status !== DriverStatus::Approved || ($driver->organization && $driver->organization->status !== OrganizationStatus::Approved)) {
+            return new Refused(Refusal::NotApproved);
+        }
+        if (! $driver->vehicle) {
+            return new Refused(Refusal::NoTruck);
+        }
+
+        // Only the سنوية has to be known; the other papers count when we have their dates.
+        $papers = [
+            'registration' => $driver->vehicle->registration_expires_on,
+            'licence' => $driver->licence_expires_on,
+            'passport' => $abroad ? $driver->passport_expires_on : null,
+        ];
+        foreach ($papers as $paper => $expires) {
+            if ($expires?->lt($day)) {
+                return new Refused(Refusal::ExpiredDocument, ['paper' => __("logistics.expiry.{$paper}"), 'date' => $expires->format('Y-m-d')]);
+            }
+        }
+
+        if (Shipment::query()->whereIn('status', ShipmentStatus::live())->where('driver_id', $driver->id)->exists()) {
+            return new Refused(Refusal::Busy);
+        }
+        if (Shipment::query()->whereIn('status', ShipmentStatus::live())->where('vehicle_id', $driver->vehicle_id)->exists()) {
+            return new Refused(Refusal::TruckBusy);
+        }
+
+        return $driver->is_available || $by->isStaff() ? null : new Refused(Refusal::NotAvailable);
+    }
+
+    /** The first loading day, or today when loading has begun. */
+    private static function day(Carbon $from): Carbon
+    {
+        return $from->max(Carbon::parse(Load::today()));
+    }
+}

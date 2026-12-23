@@ -28,7 +28,8 @@ final class MerchantAccount
             // One visit at a time per user, so two tabs never create two companies.
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            $company = $user->organizations()->where('type', OrganizationType::Merchant)->oldest('organizations.id')->first();
+            $company = $user->organizations()->where('type', OrganizationType::Merchant)->oldest('organizations.id')->first()
+                ?? self::companyWithTheirPhone($user);
             $unclaimed = QuoteRequest::query()->genuine()->whereNull('organization_id')->where('phone_e164', $user->phone_e164);
             $latest = (clone $unclaimed)->latest('id')->first();
 
@@ -55,6 +56,15 @@ final class MerchantAccount
 
             return $company;
         });
+    }
+
+    /** Staff made the company first, with this phone as its contact: the owner of the phone is that contact. */
+    private static function companyWithTheirPhone(User $user): ?Organization
+    {
+        $company = Organization::query()->where('type', OrganizationType::Merchant)->where('contact_phone_e164', $user->phone_e164)->oldest('id')->first();
+        $company?->users()->attach($user, ['role' => 'manager']);
+
+        return $company;
     }
 
     /** @return Collection<int, QuoteRequest> the company's requests, newest first */

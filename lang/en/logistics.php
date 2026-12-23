@@ -42,7 +42,7 @@ return [
         'licence_no' => 'Driving licence number', 'licence_class' => 'Licence class', 'licence_expires_on' => 'Driving licence expires',
         'passport_no' => 'Passport number', 'passport_expires_on' => 'Passport expires',
         'carrier' => 'Cargo company', 'independent' => 'Independent driver', 'available' => 'Available', 'countries' => 'Countries',
-        'ownership' => 'Who owns the truck', 'owner_name' => 'Owner\'s name', 'plate' => 'Plate', 'plate_number' => 'Plate number', 'plate_letter' => 'Letter',
+        'trips_late' => 'Late cancellations and no-shows', 'ownership' => 'Who owns the truck', 'owner_name' => 'Owner\'s name', 'plate' => 'Plate', 'plate_number' => 'Plate number', 'plate_letter' => 'Letter',
         'plate_region_code' => 'Governorate code', 'trailer_plate' => 'Trailer or tank plate', 'make' => 'Truck make', 'colour' => 'Colour', 'model_year' => 'Model year',
         'neighbourhood' => 'Mahalla / street / house', 'ration_card_no' => 'Ration card number', 'national_id_issuer' => 'National ID issued by', 'civil_register' => 'Register / page',
         'mother_name' => "Mother's name", 'wife_name' => "Wife's name", 'residence_address' => 'Residence address', 'residence_card_issuer' => 'Residence card issued by',

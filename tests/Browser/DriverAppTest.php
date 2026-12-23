@@ -19,28 +19,7 @@ use App\PhoneLogin\OtpChannel;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-
-/** Codes go into this array instead of a phone. */
-final class ArrayOtpChannel implements OtpChannel
-{
-    /** @var list<string> */
-    public static array $codes = [];
-
-    public function name(): string
-    {
-        return 'array';
-    }
-
-    public function isReady(): bool
-    {
-        return true;
-    }
-
-    public function send(string $phoneE164, string $code, string $locale): void
-    {
-        self::$codes[] = $code;
-    }
-}
+use Tests\Support\ArrayOtpChannel;
 
 beforeEach(function () {
     config(['sarh.features.driver_app' => true, 'sarh.features.client_portal' => true]);
@@ -48,21 +27,6 @@ beforeEach(function () {
     Storage::fake(Driver::DISK);
     $this->reader = fakePaperReader();
 });
-
-function driverPath(string $locale): string
-{
-    return $locale === 'ar' ? '/driver' : '/driver/en';
-}
-
-/** Axe on the screen as it stands, without motion. */
-function driverScreen(mixed $page, string $name): mixed
-{
-    $page->script('window.scrollTo(0, 0); document.activeElement?.blur()');
-    $page->screenshot(true, $name);
-
-    return $page->assertNoAccessibilityIssues(2)->assertNoJavaScriptErrors()
-        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true);
-}
 
 /** Signs in with a new number and stops at the paper form. */
 function signInDriver(string $locale): mixed

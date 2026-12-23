@@ -152,10 +152,15 @@ Staff can add drivers, companies and sites in Admin › Transport from the first
 driver app and "My requests" need WhatsApp first:
 
 1. In Meta Business, verify the company and add a phone number to the WhatsApp Business
-   Platform. Use a number that is not the sales number. PLACEHOLDER until the owner gives it.
+   Platform. Use a number that is not the sales number and has never been on WhatsApp or the
+   WhatsApp Business app. PLACEHOLDER until the owner gives it. Then register it for sending, which
+   no screen does: `curl -X POST https://graph.facebook.com/<version>/<phone number id>/register
+   -H "Authorization: Bearer <token>" -d messaging_product=whatsapp -d pin=<six digits>`, with the
+   version from `config/sarh.php`. Keep the PIN with the passwords. Add a payment card in Billing
+   Hub: codes are never free.
 2. Create a message template named `sign_in_code`, category **Authentication**, with a
-   "copy code" button, a 5-minute expiry, in Arabic (`ar`) and English (`en`). Wait until both
-   are approved.
+   "copy code" button, a 5-minute expiry, in Arabic (`ar`) and plain English (`en`, not
+   "English (US)"). Wait until both are approved.
 3. Create a system user token with `whatsapp_business_messaging`, and in Coolify set
    `SARH_WHATSAPP_PHONE_NUMBER_ID` and `SARH_WHATSAPP_API_TOKEN` (as a secret).
 4. On staging, set `SARH_FEATURE_DRIVER_APP=true` and `SARH_FEATURE_CLIENT_PORTAL=true`,
@@ -227,6 +232,27 @@ What to know:
   means the 24 hours had passed, `190` in an error that the token expired.
 - A changed template text needs a new approval. To stop, set the switch to `false`: Meta's
   deliveries get 404 and nothing is deleted.
+
+### 1.12 Announcing loads
+
+Staff can do all of this before the driver app is on; drivers see it once it is (1.9).
+
+1. Admin › Transport › Sites: the loading place and the customer's place, with the contact's phone
+   and the position on the map. The driver gets both with the trip.
+2. Admin › Transport › Loads › New: product, route, trucks, pay, dates. Save, check, then
+   "Announce", or give a time and it opens by itself.
+3. "Share" opens WhatsApp with the text for the drivers' group. The pay is not in it.
+4. Follow the drivers on the load's page and the trips in Shipments. When a truck is loaded or
+   delivered, set it there.
+
+What to know:
+
+- `php artisan loads:tick` runs every minute (in the scheduler): it opens and closes loads on time
+  and passes on places nobody answered for. If offers stay past their time, the scheduler is not
+  running.
+- A driver does not see a load: check the product and countries in their file, "available", the
+  dates of their papers, and who the load is for.
+- The times (30 minutes, 24 hours, 48 hours) are in Admin › Settings › Loads and trips.
 
 ## 2. Releasing
 

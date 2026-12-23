@@ -6,6 +6,7 @@ use App\Drivers\DriverProfile;
 use App\Drivers\ReviewDriver;
 use App\Enums\DriverStatus;
 use App\Filament\Resources\Drivers\DriverResource;
+use App\Filament\Support\Attempt;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
 use App\Models\User;
@@ -54,7 +55,7 @@ class ViewDriver extends ViewRecord
                 Action::make('delete')->label(__('filament-actions::delete.single.label'))->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->authorize('delete')->requiresConfirmation()->modalDescription(__('logistics.actions.delete_hint'))
                     ->action(function (Driver $record, ReviewDriver $review): void {
-                        $review->delete($record);
+                        Attempt::run(fn () => $review->delete($record));
                         $this->redirect(DriverResource::getUrl());
                     }),
             ]),

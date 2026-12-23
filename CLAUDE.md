@@ -45,6 +45,10 @@ section for the delivery step you are on before changing code.
 - WhatsApp bot (ADR 0011): flows in `app/WhatsApp/Bot` only call the application's actions; the
   application never calls the bot, it dispatches events. Send only through `Messenger`. Button
   titles are at most 20 characters, list rows 24. Tests use `openWhatsAppBot()`.
+- Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
+  place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
+  text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their
+  events after the commit. In the admin wrap them in `Attempt::run()`.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
   queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.
