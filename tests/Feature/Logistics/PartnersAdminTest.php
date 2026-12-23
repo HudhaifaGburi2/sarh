@@ -77,6 +77,11 @@ it('keeps a merchant\'s contact out once they are taken off', function () {
         ->and(Activity::query()->where('log_name', 'partners')->sole()->properties['contact_phone_e164'])->toBe($phone);
 });
 
+it('takes a phone in Arabic digits, or as WhatsApp copies it', function (string $typed) {
+    people($this->company)->callAction(TestAction::make('invite')->table(), ['name' => 'مسؤول التحميل', 'phone_e164' => $typed])->assertHasNoFormErrors();
+    expect($this->company->users()->sole()->phone_e164)->toBe('+9647700000015');
+})->with(['٠٧٧٠ ٠٠٠ ٠٠١٥', "\u{202A}+964 770 000 0015\u{202C}"]);
+
 it('never gives a company to our staff, whatever phone they have', function () {
     $colleague = staff('editor');
     $colleague->update(['phone_e164' => '+9647700000013']);

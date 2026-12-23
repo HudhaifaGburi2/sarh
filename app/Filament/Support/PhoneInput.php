@@ -11,7 +11,8 @@ final class PhoneInput
 {
     public static function make(string $name): TextInput
     {
-        return TextInput::make($name)->tel()->telRegex(null)
+        // Null would bring back Filament's own pattern, which refuses Arabic digits and a number copied from WhatsApp.
+        return TextInput::make($name)->tel()->telRegex('/^/')
             ->extraInputAttributes(['dir' => 'ltr'])
             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                 if (filled($value) && Phone::e164((string) $value) === null) {
