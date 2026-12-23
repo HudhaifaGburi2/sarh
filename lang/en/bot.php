@@ -46,7 +46,7 @@ return [
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'yes_leave' => 'Yes, cancel it', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'yes_leave' => 'Yes, cancel it', 'no' => 'No',
     ],
 
     'loads' => [
@@ -95,7 +95,20 @@ return [
         'delivery_at' => 'Deliver to: :site',
         'contact' => 'Contact: :name',
         'status' => 'Status: :status',
-        'wait' => ['at_loading' => 'When loading is done, we tell you here.', 'arrived' => 'Glad you arrived safely. We record the delivery after unloading.'],
+        // By what the driver has to do about بوجر (App\Enums\PaperState).
+        'certificate' => [
+            'wanted' => '📷 When loading is done, photograph the whole loading certificate and send it here.', 'again' => 'We did not find the loading certificate in this photo. Photograph the whole page, clear, and send it here.',
+            'optional' => 'We have the certificate from the manufacturer. Send a photo of your copy if you can.', 'reading' => 'We have the certificate. You can go, safe trip.', 'sent' => 'We have the certificate. You can go, safe trip.',
+        ],
+        'receipt' => '📷 Glad you arrived safely. After unloading, photograph the signed delivery receipt and send it here.',
+        'receipt_later' => 'If you get the delivery receipt, send its photo here.',
+        'photo_saved' => 'We have the photo ✅',
+        'which_photo' => 'What is this photo?',
+        'located' => 'We have your location ✅',
+        'reminder' => 'Reminder: one photo is missing 👇',
+        'papers' => ['certificate' => 'the photo of the loading certificate', 'receipt' => 'the photo of the delivery receipt'],
+        'paid' => 'The company paid you :amount for load :number ✅ Left to pay: :left.',
+        'nothing_left' => 'nothing',
         'steps' => ['at_loading' => 'At the loading site', 'loaded' => 'I am loaded', 'at_border' => 'At the border', 'in_transit' => 'Crossed the border', 'arrived' => 'At the customer'],
         'saved' => 'Saved ✅',
         'given' => 'You have a load 👇',
@@ -142,6 +155,8 @@ return [
         'trip_given' => ['body' => 'Load {{1}} is yours: {{2}}. Loading at {{3}}. Tap the button to see the time and the address.', 'examples' => ['125', 'Bitumen 60/70', 'Baiji refinery']],
         'trip_loading_tomorrow' => ['body' => 'Reminder: you load {{1}} tomorrow at {{2}}. If you cannot, cancel it now.', 'examples' => ['125', 'Baiji refinery']],
         'trip_loaded' => ['body' => 'Loading of {{1}} to {{2}} is confirmed ✅ Tap "My trip" and tell us each step on the road.', 'examples' => ['125', 'Amman store']],
+        'trip_paper_missing' => ['body' => 'Reminder: for load {{1}} we still miss {{2}}. Photograph the page and send it here.', 'examples' => ['125', 'the photo of the loading certificate']],
+        'driver_paid' => ['body' => 'The company paid you {{1}} for load {{2}} ✅ Left to pay: {{3}}. If something is wrong, talk to our staff.', 'examples' => ['1,000 USD', '125', '250 USD']],
         'trip_cancelled' => ['body' => 'Your load {{1}} was cancelled. Reason: {{2}}. If you have a question, talk to our staff.', 'examples' => ['125', 'Loading was postponed']],
     ],
 

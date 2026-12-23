@@ -233,9 +233,10 @@ What to know:
   `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`
   means the 24 hours had passed, `190` in an error that the token expired.
 - `whatsapp:loads` (every five minutes) tells single drivers of a load that still has places, and
-  `whatsapp:remind` (17:00) those who load tomorrow. The first can be switched off, and limited,
+  `whatsapp:remind` (17:00) those who load tomorrow, or whose بوجر or receipt is missing since the
+  day before. The first can be switched off, and limited,
   in Admin › Settings › WhatsApp bot.
-- A changed template text needs a new approval. To stop, set the switch to `false`: Meta's
+- A changed or new template needs an approval: run `php artisan whatsapp:templates` after an update. To stop, set the switch to `false`: Meta's
   deliveries get 404 and nothing is deleted.
 
 ### 1.12 Announcing loads

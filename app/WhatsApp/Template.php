@@ -17,6 +17,8 @@ enum Template: string
     case TripTomorrow = 'trip_loading_tomorrow';
     case TripLoaded = 'trip_loaded';
     case TripCancelled = 'trip_cancelled';
+    case TripWaiting = 'trip_paper_missing';
+    case DriverPaid = 'driver_paid';
 
     /** What Meta charges by. News of a load nobody asked for is marketing, four times the price. */
     public function category(): string
@@ -38,7 +40,8 @@ enum Template: string
         return match ($this) {
             self::NewLoad => ["load.show:{$about}" => $title('show_load'), 'load.quiet' => $title('quiet')],
             self::PlaceOffered => ["load.take:{$about}" => $title('take'), "load.leave:{$about}" => $title('decline')],
-            self::TripGiven, self::TripLoaded => ["trip.show:{$about}" => $title('my_trip'), 'human' => $title('human')],
+            self::DriverPaid => ['human' => $title('human')],
+            self::TripGiven, self::TripLoaded, self::TripWaiting => ["trip.show:{$about}" => $title('my_trip'), 'human' => $title('human')],
             self::TripTomorrow => ["trip.show:{$about}" => $title('my_trip'), "trip.leave:{$about}" => $title('leave_trip')],
             self::TripCancelled => ['load.list' => $title('loads'), 'human' => $title('human')],
             self::SentBack => ['reg.fix' => __('bot.buttons.fix', [], $locale), 'human' => __('bot.buttons.human', [], $locale)],

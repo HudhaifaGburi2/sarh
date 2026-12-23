@@ -54,7 +54,10 @@ reply. So the free way comes first. *Open: the numbers below, all in Admin › S
   the next ten two hours later. Open chats come first. It stops at 300 paid messages a month, at
   night, and for whoever tapped "stop new loads".
 - Only news that changes what a driver does has a template: an offered place, a trip given or
-  called off by us, loading confirmed, loading tomorrow. The rest is said when the chat is open.
+  called off by us, loading confirmed by the manufacturer, loading tomorrow, a paper that is
+  missing for a day, and money that was paid. The rest is said when the chat is open.
+- A photo is taken for the بوجر or the receipt only when the trip waits for exactly that. Otherwise
+  the bot asks which paper it is: a question costs less than an AI reading of the wrong photo.
 
 ## 5. Privacy
 
@@ -64,6 +67,8 @@ reply. So the free way comes first. *Open: the numbers below, all in Admin › S
   values are not kept at all: the log says only that they were sent.
 - A phone silent for six months may belong to someone else: before the file opens, the bot asks
   for the last four digits of the national ID. *Open.*
+- A location sent in the chat is kept only during a trip, as in the app (ADR 0014).
+- For a company's truck the money goes to the company, so the driver gets no message about it.
 - WhatsApp proves the phone, so there is no code. Someone who hides their number shares it with
   WhatsApp's own button; another person's contact card is refused.
 - Deleting the driver deletes the chat.

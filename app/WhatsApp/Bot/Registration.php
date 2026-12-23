@@ -12,8 +12,6 @@ use App\Models\Driver;
 use App\Models\DriverReading;
 use App\Models\Product;
 use App\Models\ProductCategory;
-use App\WhatsApp\Gateway;
-use App\WhatsApp\GatewayError;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
 use Illuminate\Support\Carbon;
@@ -34,7 +32,7 @@ final class Registration implements Flow
     /** Shown first when everything does not fit in one message. */
     private const KEY_ROWS = ['full_name', 'birth_date', 'governorate', 'national_id', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'chassis_no', 'registration_no', 'registration_expires_on', 'phone'];
 
-    public function __construct(private readonly DriverProfile $profile, private readonly DriverPapers $papers, private readonly Gateway $gateway) {}
+    public function __construct(private readonly DriverProfile $profile, private readonly DriverPapers $papers, private readonly Photos $photos) {}
 
     public function prefix(): string
     {
@@ -183,11 +181,7 @@ final class Registration implements Flow
 
         $chat->put('fix', null);
 
-        try {
-            $this->gateway->typing($messageId);
-        } catch (GatewayError) {
-            // A courtesy only.
-        }
+        $this->photos->busy($messageId);
 
         // The welcome message says what sending the photo agrees to.
         return $this->save($chat, $driver, self::FORM, $mediaId, function () use ($chat, $driver): ?Reply {
@@ -202,29 +196,10 @@ final class Registration implements Flow
     /** @param callable(): ?Reply $then */
     private function save(Chat $chat, Driver $driver, DriverDocument $paper, string $mediaId, callable $then): ?Reply
     {
-        $path = null;
-
-        try {
-            $path = $this->gateway->download($mediaId);
+        return $this->photos->bring($mediaId, function (string $path) use ($driver, $paper): void {
             $this->papers->guard($driver, $paper, true);
             $this->profile->saveDocument($driver, $paper, $path);
-        } catch (GatewayError $e) {
-            if ($e->retry) {
-                throw $e;
-            }
-
-            report($e);
-
-            return Reply::text(__('bot.photo_again'));
-        } catch (ValidationException) {
-            return Reply::text(__('bot.photo_again'));
-        } finally {
-            if ($path !== null) {
-                @unlink($path);
-            }
-        }
-
-        return $then();
+        }) ?? $then();
     }
 
     private function check(Chat $chat, Driver $driver): Reply

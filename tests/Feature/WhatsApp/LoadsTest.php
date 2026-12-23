@@ -80,7 +80,7 @@ it('takes a load from the link in the group and drives it to the customer', func
     expect($load->refresh()->trucks_taken)->toBe(1)->and($load->places()->sole()->source)->toBe(Source::WhatsApp);
 
     taps("trip.at_loading:{$trip->tracking_no}");
-    expect(botAnswer())->text->toStartWith(__('bot.trip.saved'))->toContain(__('bot.trip.wait.at_loading'))
+    expect(botAnswer())->text->toStartWith(__('bot.trip.saved'))->toContain(__('bot.trip.certificate.wanted'))
         ->buttons->toBe(["trip.leave:{$trip->tracking_no}", 'human']);
 
     // The certificate is confirmed: the driver hears it with the next button.
@@ -94,9 +94,9 @@ it('takes a load from the link in the group and drives it to the customer', func
     }
 
     taps("trip.arrived:{$trip->tracking_no}");
-    expect(botAnswer())->text->toContain(__('bot.trip.wait.arrived'))->buttons->toBe(['human']);
+    expect(botAnswer())->text->toContain(__('bot.trip.receipt'))->buttons->toBe(["trip.delivered:{$trip->tracking_no}", 'human']);
     app(MoveShipment::class)($trip, ShipmentStatus::Delivered, boss());
-    expect(botAnswer())->text->toBe(__('bot.trip.delivered', ['number' => $load->id]));
+    expect(botAnswer())->text->toBe(__('bot.trip.delivered', ['number' => $load->id])."\n".__('bot.trip.receipt_later'));
     expect($trip->events()->where('source', Source::WhatsApp)->count())->toBe(5)->and($driver->liveTrip())->toBeNull();
 });
 
