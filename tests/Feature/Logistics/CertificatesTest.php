@@ -1,5 +1,6 @@
 <?php
 
+use App\Certificates\CertificateChecks;
 use App\Certificates\CertificateFacts;
 use App\Certificates\ConfirmCertificate;
 use App\Certificates\Quantity;
@@ -184,6 +185,14 @@ it('takes no certificate for a trip without a driver or one that was cancelled',
     expect(refusal(fn () => giveCertificate(Shipment::factory()->create())))->toBe(Refusal::WrongStep)
         ->and(refusal(fn () => giveCertificate(loadingTrip(ShipmentStatus::Cancelled))))->toBe(Refusal::WrongStep);
 });
+
+it('knows a truck by its long number', function (string $plate, string $written, bool $same) {
+    $trip = loadingTrip();
+    $trip->vehicle->update(['plate_number' => $plate]);
+    expect(CertificateChecks::samePlate($written, $trip))->toBe($same);
+})->with([
+    ['11', '11 أ 54321', false], ['54321', '11 أ 54321', true], ['11', '11 أ', true], ['054321', '٥٤٣٢١ أربيل', true], ['98765', '54321 / 98765', true], ['5432', '54321', false], ['321', '54321', false],
+]);
 
 it('reads amounts as they are written', function (string|int|float|null $written, ?int $amount) {
     expect(Quantity::kg($written))->toBe($amount);
