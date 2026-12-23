@@ -207,6 +207,23 @@ it('reads numbers, dates and times as they are written', function () {
         ->and($facts->differences(new CertificateFacts(number: '701', netKg: 34000, seals: ['001'])))->toBe(['number', 'net_kg', 'seals']);
 });
 
+it('reads a date however it stands in the cell', function (string $written) {
+    expect(CertificateFacts::fromText('1', $written, null, null, null, null, null, null, null, null)->issuedOn)->toBe('2027-03-10');
+})->with(['2027-03-10 08:30', '10/03/2027 08:30:00', '08:30 10/03/2027', '2027-03-10T00:00:00', '10/3/27', '10-3-27', '١٠/٣/٢٧', "10\u{200F}/3\u{200F}/2027", '10/3/2027م', 'الأربعاء 10/3/2027']);
+
+it('reads the time of leaving however it stands in the cell', function (string $written, string $inBaghdad) {
+    $at = CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, $written)->leftAt;
+    expect($at?->setTimezone('Asia/Baghdad')->format('d H:i'))->toBe($inBaghdad);
+})->with([
+    ['2:30 p.m.', '10 14:30'], ['2:30 a.m.', '10 02:30'], ['مساءً 2:30', '10 14:30'], ['م 2:30', '10 14:30'], ['2:30 مساءً', '10 14:30'], ['صباحاً 8:15', '10 08:15'], ['موعد 8:15', '10 08:15'],
+    ['14:30:00', '10 14:30'], ['00:30 11/3/2027', '11 00:30'], ['11/3/2027م 08:30', '11 08:30'], ["\u{202B}2:30 م\u{202C}", '10 14:30'],
+]);
+
+it('sees through signs that nobody sees in a number', function () {
+    $facts = CertificateFacts::fromText("\u{202A}B-77\u{202C}", null, null, null, null, null, null, null, "\u{2066}11\u{2069} \u{FEFF}12", null);
+    expect($facts->number)->toBe('B-77')->and($facts->seals)->toBe(['11', '12']);
+});
+
 it('knows a driver by two names', function (string $written, bool $same) {
     expect(PersonName::alike($written, 'سائق تجريبي أول المثال'))->toBe($same);
 })->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);
