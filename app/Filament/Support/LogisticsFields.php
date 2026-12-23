@@ -88,6 +88,12 @@ final class LogisticsFields
         ];
     }
 
+    /** What the factory takes for a ton, in dollars. */
+    public static function factoryRate(): TextInput
+    {
+        return self::price('factory_rate', 100000)->label(__('factory_pay.fields.rate'))->helperText(__('factory_pay.hints.rate'))->suffix('USD')->dehydrateStateUsing(fn (mixed $state): ?string => self::typed($state));
+    }
+
     public static function payBy(Closure $current): Select
     {
         return Select::make('pay_by')->label(__('loads.fields.pay_by'))->options(['ton' => __('loads.pay_by.ton'), 'trip' => __('loads.pay_by.trip')])

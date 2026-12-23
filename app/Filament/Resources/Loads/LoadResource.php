@@ -111,6 +111,7 @@ class LoadResource extends Resource
                     ->integer()->minValue(1)->maxValue(500)->required()->disabled($seen),
                 TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen),
                 ...LogisticsFields::fee(),
+                LogisticsFields::factoryRate()->columnSpanFull(),
             ]),
             Section::make(__('loads.sections.when'))->columns(2)->columnSpanFull()->schema([
                 DatePicker::make('loading_from')->label(__('loads.fields.loading_from'))->required()->disabled($seen)
@@ -185,6 +186,7 @@ class LoadResource extends Resource
                         $entry('loading')->state(fn (Load $record): string => GroupMessage::dates($record, app()->getLocale())),
                         $entry('planned_kg_per_truck', 'planned_kg')->formatStateUsing(fn (int $state): string => Weight::label($state)),
                         $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => DriverLoadResource::pay($record->driver_fee, $record->driver_fee_currency, $record->driver_rate)['text'] ?? null),
+                        $entry('factory_rate')->label(__('factory_pay.fields.rate'))->formatStateUsing(fn (?string $state): ?string => LogisticsFields::money($state, 'USD')),
                         $entry('order')->state(fn (Load $record): string => $record->order ? OrderResource::label($record->order) : __('loads.fields.order_none'))
                             ->url(fn (Load $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                         $entry('note')->columnSpanFull()->visible(fn (Load $record): bool => filled($record->note)),

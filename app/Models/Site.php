@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -37,6 +38,18 @@ class Site extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class);
+    }
+
+    /** @return HasMany<Shipment, $this> trucks that loaded here */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class, 'loading_site_id');
+    }
+
+    /** @return HasMany<FactoryPayment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(FactoryPayment::class);
     }
 
     public function mapUrl(): ?string

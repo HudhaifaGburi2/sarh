@@ -31,11 +31,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $public_at
  * @property Carbon|null $closes_at
  * @property Carbon|null $filled_at
+ * @property string|null $driver_fee
  * @property numeric-string|null $driver_rate for one ton; null when the whole trip has one amount
  */
 #[Fillable([
     'order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'total_quantity_kg', 'show_total_quantity',
-    'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_rate', 'driver_fee_currency', 'loading_from', 'loading_to',
+    'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_rate', 'driver_fee_currency', 'factory_rate', 'loading_from', 'loading_to',
     'audience', 'early_access', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
 ])]
 class Load extends Model
@@ -57,6 +58,7 @@ class Load extends Model
             'planned_kg_per_truck' => 'integer',
             'driver_fee' => 'decimal:2',
             'driver_rate' => 'decimal:2',
+            'factory_rate' => 'decimal:2',
             'show_full_hours' => 'integer',
             'loading_from' => 'date',
             'loading_to' => 'date',
@@ -81,7 +83,7 @@ class Load extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['status', 'trucks_needed', 'driver_fee', 'driver_rate', 'loading_from', 'loading_to', 'closes_at', 'audience', 'show_full_hours'])
+        return LogOptions::defaults()->logOnly(['status', 'trucks_needed', 'driver_fee', 'driver_rate', 'factory_rate', 'loading_from', 'loading_to', 'closes_at', 'audience', 'show_full_hours'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('loads');
     }
 

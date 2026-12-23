@@ -98,7 +98,7 @@ it('writes a load in tons, checks it and announces it', function () {
     $form = Livewire::test(CreateLoad::class)->fillForm(['order_id' => $order->id])
         ->assertSchemaStateSet(['product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id, 'total_quantity_kg' => '1000', 'show_full_hours' => 48])
         ->fillForm([
-            'loading_site_id' => $site->id, 'trucks_needed' => 5, 'planned_kg_per_truck' => '٣٤٫٥', 'driver_fee' => 1250,
+            'loading_site_id' => $site->id, 'trucks_needed' => 5, 'planned_kg_per_truck' => '٣٤٫٥', 'pay_by' => 'trip', 'driver_fee' => 1250,
             'loading_from' => '2027-03-09', 'loading_to' => '2027-03-08',
         ])->call('create')->assertHasFormErrors(['loading_from', 'loading_to'])
         ->fillForm(['loading_from' => '2027-03-14', 'loading_to' => '2027-03-16', 'planned_kg_per_truck' => 'كثير'])->call('create')->assertHasFormErrors(['planned_kg_per_truck'])

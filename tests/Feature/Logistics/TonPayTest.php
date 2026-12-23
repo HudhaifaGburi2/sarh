@@ -6,6 +6,10 @@ use App\Enums\Refusal;
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
 use App\Events\FeeChanged;
+use App\Filament\Resources\FactoryAccounts\Pages\ListFactoryAccounts;
+use App\Filament\Resources\FactoryAccounts\Pages\ViewFactoryAccount;
+use App\Filament\Resources\FactoryAccounts\RelationManagers\PaymentsRelationManager;
+use App\Filament\Resources\FactoryAccounts\RelationManagers\TripsRelationManager;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
 use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
@@ -19,7 +23,10 @@ use App\Models\User;
 use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Shipments\Pay\ChangeFee;
+use App\Shipments\Pay\FactoryAccount;
+use App\Shipments\Pay\FactoryPrice;
 use App\Shipments\Pay\PayDriver;
+use App\Shipments\Pay\PayFactory;
 use App\Shipments\Pay\TonPay;
 use App\Support\Origin;
 use App\WeighSlips\RecordWeighSlip;
@@ -38,14 +45,14 @@ function tonTrip(ShipmentStatus $status = ShipmentStatus::AtLoading, array $with
     return Shipment::factory()->driven($status)->create(['planned_kg' => 34000, 'driver_rate' => 30, 'driver_fee' => 1020, ...$with]);
 }
 
-function office(): Origin
+function payOffice(): Origin
 {
     return Origin::staff(User::factory()->create());
 }
 
 function scaled(Shipment $trip, int $net): void
 {
-    app(RecordWeighSlip::class)->confirm($trip, new SlipFacts(netKg: $net), office());
+    app(RecordWeighSlip::class)->confirm($trip, new SlipFacts(netKg: $net), payOffice());
 }
 
 it('works out the pay to the cent', function (string $rate, int $kg, string $fee) {
@@ -85,7 +92,7 @@ it('tells the driver of a corrected weight, not of the first one', function () {
 
 it('settles what was paid before against the new amount', function (int $net, PayState $state, string $left) {
     $trip = tonTrip(ShipmentStatus::Delivered);
-    app(PayDriver::class)($trip, '900', PaymentMethod::Cash, now(), office());
+    app(PayDriver::class)($trip, '900', PaymentMethod::Cash, now(), payOffice());
     scaled($trip, $net);
 
     expect($trip->refresh()->payState())->toBe($state)->and($trip->unpaid())->toBe($left)
@@ -96,8 +103,8 @@ it('closes a trip by the ton only when it was weighed', function () {
     $trip = tonTrip();
     giveCertificate($trip);
     $trip->refresh()->update(['status' => ShipmentStatus::Arrived]);
-    app(ConfirmDelivery::class)($trip->refresh(), office(), 33900, true);
-    $close = fn () => app(MoveShipment::class)($trip->refresh(), ShipmentStatus::Closed, office());
+    app(ConfirmDelivery::class)($trip->refresh(), payOffice(), 33900, true);
+    $close = fn () => app(MoveShipment::class)($trip->refresh(), ShipmentStatus::Closed, payOffice());
 
     expect(refusal($close))->toBe(Refusal::NeedsWeight);
     scaled($trip, 33950);
@@ -106,12 +113,12 @@ it('closes a trip by the ton only when it was weighed', function () {
 
 it('changes the price of a ton, or to one amount and back', function () {
     $trip = tonTrip();
-    app(ChangeFee::class)($trip, '32', 'USD', office(), 'طريق أطول', byTon: true);
+    app(ChangeFee::class)($trip, '32', 'USD', payOffice(), 'طريق أطول', byTon: true);
     expect($trip->refresh()->only('driver_rate', 'driver_fee'))->toBe(['driver_rate' => '32.00', 'driver_fee' => '1088.00']);
-    app(ChangeFee::class)($trip, '1000', 'USD', office(), 'اتفاق');
+    app(ChangeFee::class)($trip, '1000', 'USD', payOffice(), 'اتفاق');
     expect($trip->refresh()->only('driver_rate', 'driver_fee'))->toBe(['driver_rate' => null, 'driver_fee' => '1000.00']);
     scaled($trip, 33950);
-    app(ChangeFee::class)($trip, '32', 'USD', office(), 'اتفاق', byTon: true);
+    app(ChangeFee::class)($trip, '32', 'USD', payOffice(), 'اتفاق', byTon: true);
     expect($trip->refresh()->driver_fee)->toBe('1086.40');
 });
 
@@ -136,4 +143,71 @@ it('is chosen in the office, on loads and on trips', function () {
     Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])->assertSeeHtml('data-by-ton="estimate"')
         ->callAction(TestAction::make('pay_fee')->schemaComponent('pay-section', 'infolist'), ['pay_by' => 'ton', 'fee' => '31', 'currency' => 'USD', 'reason' => 'اتفاق'])->assertHasNoActionErrors();
     expect($trip->refresh()->only('driver_rate', 'driver_fee'))->toBe(['driver_rate' => '31.00', 'driver_fee' => '1054.00']);
+});
+
+it('works out what the factory gets, with the iron off for the factory alone', function () {
+    $site = Site::factory()->create();
+    $trip = tonTrip(with: ['loading_site_id' => $site->id, 'factory_rate' => '320']);
+    expect(FactoryAccount::of($site))->due->toBe('0.00')->open->toBe(0);
+    app(FactoryPrice::class)($trip, '320', 850, payOffice());
+    scaled($trip, 25100);
+    $trip->refresh();
+
+    // 24,250 kg count for the factory, 25,100 for the driver.
+    expect($trip->factory_due)->toBe('7760.00')->and($trip->driver_fee)->toBe('753.00')->and($trip->loadedKg())->toBe(25100);
+    scaled($trip, 25000);
+    expect($trip->refresh()->factory_due)->toBe('7728.00')
+        ->and(refusal(fn () => app(FactoryPrice::class)($trip, '320', 25000, payOffice())))->toBe(Refusal::LessTooHeavy);
+
+    $payment = app(PayFactory::class)($site, '10000', PaymentMethod::Transfer, now(), payOffice());
+    expect(FactoryAccount::of($site)->left())->toBe('-2272.00');
+    app(PayFactory::class)->void($payment, payOffice(), 'خطأ');
+    expect(FactoryAccount::of($site)->left())->toBe('7728.00');
+    $trip->update(['status' => ShipmentStatus::Cancelled]);
+    expect(FactoryAccount::of($site)->due)->toBe('0.00');
+});
+
+it('counts a payment that was sent twice once', function () {
+    $site = Site::factory()->create();
+    $by = Origin::staff(User::factory()->create(), 'twice');
+    foreach ([1, 2] as $_) {
+        app(PayFactory::class)($site, '500', PaymentMethod::Cash, now(), $by);
+    }
+    expect($site->payments()->count())->toBe(1);
+});
+
+it('never tells a driver, a customer or the factory the factory\'s price', function () {
+    openPhoneLogin();
+    $load = Load::factory()->open()->create(['factory_rate' => '321.77', 'driver_rate' => '30']);
+    $driver = driverFor($load);
+    $this->actingAs($driver->user);
+    expect($this->getJson('/api/v1/loads')->content())->not->toContain('321');
+    app(AcceptLoad::class)($load, $driver, asDriver($driver));
+    $trip = Shipment::query()->sole();
+    expect($trip->factory_rate)->toBe('321.77')->and($this->getJson('/api/v1/me/trip')->content())->not->toContain('321');
+    scaled($trip, 34000);
+    expect($this->getJson('/api/v1/me/trip')->content())->not->toContain('10,940')
+        ->and($trip->events()->pluck('note')->implode(' '))->not->toContain('321');
+});
+
+it('shows the accounts of factories in the office, and takes payments there', function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $admin = staff('admin');
+    $admin->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+    $this->actingAs($admin);
+    $site = Site::factory()->create();
+    $trip = tonTrip(ShipmentStatus::Loaded, ['loading_site_id' => $site->id]);
+    Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])->assertSeeHtml('data-factory="open"')
+        ->callAction(TestAction::make('factory_price')->schemaComponent('factory-section', 'infolist'), ['factory_rate' => '٣٢٠', 'less' => '850'])->assertHasNoActionErrors();
+    scaled($trip, 25100);
+    Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])->assertSeeHtml('data-factory="known"')->assertSee('7,760 USD')->assertSee('24,250');
+
+    Livewire::test(ListFactoryAccounts::class)->assertCanSeeTableRecords([$site])->assertSee('7,760 USD')
+        ->callAction(TestAction::make('factory_pay')->table($site), ['amount' => '5,000', 'method' => PaymentMethod::Transfer->value, 'paid_on' => now()->toDateString()])->assertHasNoActionErrors();
+    Livewire::test(ViewFactoryAccount::class, ['record' => $site->id])->assertOk()->assertSee('2,760 USD');
+    Livewire::test(TripsRelationManager::class, ['ownerRecord' => $site, 'pageClass' => ViewFactoryAccount::class])->assertCanSeeTableRecords([$trip]);
+    $payment = $site->payments()->sole();
+    Livewire::test(PaymentsRelationManager::class, ['ownerRecord' => $site, 'pageClass' => ViewFactoryAccount::class])->assertCanSeeTableRecords([$payment])
+        ->callAction(TestAction::make('void')->table($payment), ['reason' => 'خطأ'])->assertHasNoActionErrors();
+    expect($payment->refresh()->isVoid())->toBeTrue();
 });

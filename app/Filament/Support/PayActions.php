@@ -158,7 +158,7 @@ final class PayActions
     }
 
     /** Arabic digits and commas are fine. */
-    private static function amount(string $name): TextInput
+    public static function amount(string $name): TextInput
     {
         return TextInput::make($name)->required()->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
@@ -169,7 +169,7 @@ final class PayActions
     }
 
     /** @return numeric-string */
-    private static function decimal(mixed $typed): string
+    public static function decimal(mixed $typed): string
     {
         $value = Digits::number((string) $typed);
 
