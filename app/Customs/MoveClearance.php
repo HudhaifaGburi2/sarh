@@ -53,10 +53,16 @@ final class MoveClearance
         return $this->move($clearance, ClearanceStatus::Rejected, $by, $reason, ['remark' => $reason]);
     }
 
-    /** The trip was called off. @throws Refused */
+    /** The trip was called off, or the file is for a border the truck does not use. @throws Refused */
     public function cancel(CustomsClearance $clearance, Origin $by): CustomsClearance
     {
         return $this->move($clearance, ClearanceStatus::Cancelled, $by, null, []);
+    }
+
+    /** The truck uses this border after all: a cancelled file begins again. @throws Refused */
+    public function reopen(CustomsClearance $clearance, Origin $by): CustomsClearance
+    {
+        return $this->move($clearance, ClearanceStatus::Collecting, $by, null, ['declaration_no' => null, 'remark' => null, 'submitted_at' => null]);
     }
 
     /** @param array<string, mixed> $change */
@@ -80,7 +86,7 @@ final class MoveClearance
             $isNew = $to === ClearanceStatus::Submitted && ($clearance->submitted_at === null || in_array($from, [ClearanceStatus::Collecting, ClearanceStatus::Rejected], true));
             $clearance->fill(['status' => $to, ...$change, ...$isNew ? ['submitted_at' => $by->at] : []]);
 
-            if ($to !== ClearanceStatus::Cancelled && blank($clearance->declaration_no)) {
+            if (! in_array($to, [ClearanceStatus::Cancelled, ClearanceStatus::Collecting], true) && blank($clearance->declaration_no)) {
                 throw new Refused(Refusal::NeedsDeclaration);
             }
 

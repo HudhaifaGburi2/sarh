@@ -396,7 +396,10 @@ The broker (or our staff) presses **Declared**, **Customs ask for something**, *
 truck is at the border and its file is cleared, the driver is told that the road is open. Write the cost when it is
 cleared, or later under **Change broker and cost**.
 
-A broker sees the driver's papers until the file is cleared. Who opened them is in the activity log (`customs`).
+If a truck changes its crossing, open a file at the new one on the shipment's page and press **Cancel this file** on the old
+one; otherwise the old file stays open and its broker keeps seeing the driver's papers.
+
+A broker sees the driver's papers until the file is cleared or cancelled. Who opened them is in the activity log (`customs`).
 
 ## 2. Releasing
 

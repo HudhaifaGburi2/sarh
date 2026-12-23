@@ -3,12 +3,14 @@
 /* Customs clearance in the admin (ADR 0018). Every name and number here is invented. */
 
 use App\Customs\AddPaper;
+use App\Customs\BrokerDesk;
 use App\Customs\MoveClearance;
 use App\Customs\OpenClearance;
 use App\Enums\ClearanceStatus;
 use App\Enums\CustomsDirection;
 use App\Enums\CustomsPaperKind;
 use App\Enums\DriverDocument;
+use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Filament\Pages\ManageCustomsSettings;
@@ -255,4 +257,24 @@ it('rings the office to withdraw a declaration that was cleared already when the
 
     $news = $this->office->notifications()->get()->firstWhere('data.title', __('customs.notify.withdraw', ['tracking' => $trip->tracking_no], 'ar'));
     expect($news?->data['body'])->toContain('D-77')->and($clearance->refresh()->status)->toBe(ClearanceStatus::Cleared);
+});
+
+it('cancels a file at a wrong crossing, and opens it again', function () {
+    $broker = broker();
+    $trip = borderTrip();
+    $wrong = app(MoveClearance::class)->submit(customsFile($trip, $broker), $this->by, 'D-1');
+    Livewire::test(ViewCustomsClearance::class, ['record' => $wrong->id])->callAction('cancel')->assertNotified(__('customs.actions.done'))->assertActionHidden('cancel')->assertActionHidden('submit');
+
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Cancelled)->and(BrokerDesk::find($broker, $wrong->id))->toBeNull()
+        ->and($this->office->notifications()->count())->toBe(0);
+
+    $open = TestAction::make('customs_open')->schemaComponent('customs-section', 'infolist');
+    Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])->callAction($open, ['border' => $trip->border_site_id, 'direction' => 'export'])->assertHasNoFormErrors()->assertRedirect();
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Collecting)->and($wrong->declaration_no)->toBeNull()->and($wrong->submitted_at)->toBeNull()
+        ->and($trip->clearances()->count())->toBe(1);
+
+    // Not for a trip that was called off.
+    app(CancelShipment::class)($trip, $this->by, 'تأجلت الطلبية');
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Cancelled)
+        ->and(refusal(fn () => app(OpenClearance::class)($trip, $trip->border, $this->by)))->toBe(Refusal::WrongStep);
 });

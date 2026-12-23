@@ -20,7 +20,8 @@ class NotifyStaffOfCustoms implements ShouldQueue
     {
         $clearance = $event->clearance;
 
-        if ($clearance->status === ClearanceStatus::Cancelled && $event->from !== ClearanceStatus::Collecting) {
+        // Whoever cancels a file by hand knows it; a cancelled trip takes its files with it.
+        if (! $event->byStaff && $clearance->status === ClearanceStatus::Cancelled && $event->from !== ClearanceStatus::Collecting) {
             $this->send($clearance, 'withdraw', (string) $clearance->declaration_no, 'warning');
         } elseif (! $event->byStaff && in_array($clearance->status, [ClearanceStatus::Query, ClearanceStatus::Rejected], true)) {
             $this->send($clearance, $clearance->status->value, $clearance->remark, $clearance->status === ClearanceStatus::Query ? 'warning' : 'danger');

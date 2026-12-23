@@ -56,7 +56,7 @@ final class CustomsActions
                 fn (MoveClearance $move, CustomsClearance $record, array $data) => $move->ask($record, ViewLoad::by(), $data['question'])),
             self::step('reject', Heroicon::OutlinedXCircle, 'danger', ClearanceStatus::Rejected, [self::text('reason')],
                 fn (MoveClearance $move, CustomsClearance $record, array $data) => $move->reject($record, ViewLoad::by(), $data['reason'])),
-            ActionGroup::make([self::details(), self::tellBroker(), self::askDriver()]),
+            ActionGroup::make([self::details(), self::tellBroker(), self::askDriver(), self::cancel()]),
         ];
     }
 
@@ -162,6 +162,14 @@ final class CustomsActions
                 $ask($record);
                 Notification::make()->title(__('customs.actions.asked'))->success()->send();
             });
+    }
+
+    /** For a wrong crossing, or a truck that goes another way. Until then a broker sees the driver's papers. */
+    private static function cancel(): Action
+    {
+        return self::button('cancel', Heroicon::OutlinedNoSymbol, 'danger')->requiresConfirmation()->modalDescription(__('customs.hints.cancel'))
+            ->visible(fn (CustomsClearance $record): bool => in_array(ClearanceStatus::Cancelled, $record->status->next(), true))
+            ->action(fn (CustomsClearance $record, MoveClearance $move) => Attempt::run(fn () => $move->cancel($record, ViewLoad::by()), __('customs.actions.done')));
     }
 
     private static function button(string $name, Heroicon $icon, string $color = 'gray'): Action
