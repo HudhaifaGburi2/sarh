@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PackingTypes;
 
 use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
+use App\Filament\Support\SortInput;
 use App\Filament\Support\TranslationStatusColumn;
 use App\Models\PackingType;
 use BackedEnum;
@@ -62,7 +63,7 @@ class PackingTypeResource extends Resource
                 Textarea::make('description')->label(__('admin.fields.description'))->rows(3)->columnSpanFull(),
                 TextInput::make('icon')->label(__('admin.fields.icon'))->maxLength(32)
                     ->helperText(__('admin.hints.icon'))->extraInputAttributes(['dir' => 'ltr']),
-                TextInput::make('sort')->label(__('admin.fields.sort'))->numeric()->minValue(0)->default(0),
+                SortInput::make(),
             ])
             ->columns(2);
     }

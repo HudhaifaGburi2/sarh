@@ -6,6 +6,7 @@ use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
 use App\Filament\Support\PhotoUpload;
 use App\Filament\Support\SeoFields;
+use App\Filament\Support\SortInput;
 use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -89,7 +90,7 @@ class ProductForm
                     ->toolbarButtons([['bold', 'italic', 'link'], ['h2', 'h3'], ['bulletList', 'orderedList'], ['undo', 'redo']])
                     ->columnSpanFull(),
                 TagsInput::make('loading_ports')->label(__('admin.fields.loading_ports'))->helperText(__('admin.hints.loading_ports')),
-                TextInput::make('min_order_mt')->label(__('admin.fields.min_order_mt'))->numeric()->minValue(0)->suffix('MT'),
+                TextInput::make('min_order_mt')->label(__('admin.fields.min_order_mt'))->numeric()->minValue(0)->maxValue(99999999)->suffix('MT'),
                 TextInput::make('density_min')->label(__('admin.fields.density_min'))->numeric()->minValue(0.1)->maxValue(5)
                     ->helperText(__('admin.hints.density'))->extraInputAttributes(['dir' => 'ltr'])->requiredWith('density_max'),
                 TextInput::make('density_max')->label(__('admin.fields.density_max'))->numeric()->minValue(0.1)->maxValue(5)->gte('density_min')
@@ -101,7 +102,7 @@ class ProductForm
                     ->columns(2)->columnSpanFull(),
                 Toggle::make('is_published')->label(__('admin.fields.is_published')),
                 Toggle::make('is_featured')->label(__('admin.fields.is_featured')),
-                TextInput::make('sort')->label(__('admin.fields.sort'))->numeric()->minValue(0)->default(0),
+                SortInput::make(),
             ]),
             Section::make(__('admin.fields.hero'))->schema([PhotoUpload::make('hero')->hiddenLabel()]),
         ];
@@ -127,9 +128,9 @@ class ProductForm
                         ->options($definitions)->required()->searchable()
                         ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                         ->columnSpan(['default' => 12, 'lg' => 4]),
-                    TextInput::make('value_min')->label(__('admin.fields.value_min'))->numeric()
+                    TextInput::make('value_min')->label(__('admin.fields.value_min'))->numeric()->minValue(-9999999999)->maxValue(9999999999)
                         ->extraInputAttributes(['dir' => 'ltr'])->columnSpan(['default' => 6, 'lg' => 2]),
-                    TextInput::make('value_max')->label(__('admin.fields.value_max'))->numeric()
+                    TextInput::make('value_max')->label(__('admin.fields.value_max'))->numeric()->minValue(-9999999999)->maxValue(9999999999)
                         ->extraInputAttributes(['dir' => 'ltr'])->columnSpan(['default' => 6, 'lg' => 2]),
                     TextInput::make('value_text')->label(__('admin.fields.value_text'))->maxLength(80)
                         ->columnSpan(['default' => 12, 'lg' => 3]),

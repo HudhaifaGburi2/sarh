@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\Markets\MarketResource;
+use App\Filament\Resources\Markets\Pages\ManageMarkets;
 use App\Filament\Resources\PackingTypes\PackingTypeResource;
 use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
@@ -12,6 +13,7 @@ use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
 use App\Filament\Resources\SpecDefinitions\Pages\ManageSpecDefinitions;
 use App\Filament\Resources\SpecDefinitions\SpecDefinitionResource;
+use App\Models\Market;
 use App\Models\Media;
 use App\Models\Order;
 use App\Models\PackingType;
@@ -259,4 +261,34 @@ it('keeps what other records need, and says why it was not deleted', function ()
     $unused = ProductCategory::factory()->create();
     Livewire::test(EditProductCategory::class, ['record' => $unused->getRouteKey()])->callAction('delete')->assertHasNoActionErrors();
     expect($unused->fresh()->trashed())->toBeTrue();
+});
+
+it('takes an empty place in the list as 0 and refuses one that does not fit', function (string $page) {
+    $this->actingAs(staff('owner'));
+    $record = $page::getResource()::getModel()::query()->first() ?? $page::getResource()::getModel()::factory()->create();
+
+    Livewire::test($page)->callAction(TestAction::make('edit')->table($record), ['sort' => ''])->assertHasNoActionErrors();
+    expect($record->fresh()->sort)->toBe(0);
+
+    Livewire::test($page)->callAction(TestAction::make('edit')->table($record), ['sort' => '99999999999'])->assertHasActionErrors(['sort']);
+})->with([ManageSpecDefinitions::class, ManagePackingTypes::class, ManageMarkets::class]);
+
+it('refuses product numbers that do not fit instead of failing', function () {
+    $this->actingAs(staff('owner'));
+    $product = Product::factory()->create(['packing_options' => []]);
+    $definition = SpecDefinition::query()->firstOrFail();
+    $edit = fn (array $data) => Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])->fillForm($data)->call('save');
+
+    $edit(['min_order_mt' => '99999999999999', 'specs' => ['a' => ['spec_definition_id' => $definition->id, 'value_min' => '999999999999999']]])
+        ->assertHasFormErrors(['min_order_mt', 'specs.a.value_min']);
+    $edit(['sort' => '', 'min_order_mt' => '25'])->assertHasNoFormErrors();
+    expect($product->fresh()->sort)->toBe(0);
+});
+
+it('takes a country code typed in small letters', function () {
+    $this->actingAs(staff('owner'));
+    Livewire::test(ManageMarkets::class)->callAction('create', ['name' => 'سوق', 'country_iso3' => 'zmb', 'sort' => 1])->assertHasNoActionErrors();
+    expect(Market::query()->where('country_iso3', 'ZMB')->exists())->toBeTrue();
+
+    Livewire::test(ManageMarkets::class)->callAction('create', ['name' => 'سوق', 'country_iso3' => 'zmb'])->assertHasActionErrors(['country_iso3']);
 });

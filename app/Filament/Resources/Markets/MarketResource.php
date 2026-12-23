@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Markets;
 
 use App\Filament\Resources\Markets\Pages\ManageMarkets;
+use App\Filament\Support\SortInput;
 use App\Filament\Support\TranslationStatusColumn;
 use App\Models\Market;
 use BackedEnum;
@@ -59,14 +60,14 @@ class MarketResource extends Resource
             ->components([
                 TextInput::make('name')->label(__('admin.fields.name'))->required()->maxLength(120),
                 TextInput::make('country_iso3')->label(__('admin.fields.country_iso3'))
-                    ->required()->length(3)->regex('/^[A-Z]{3}$/')->unique(ignoreRecord: true)
+                    ->required()->length(3)->regex('/^[A-Za-z]{3}$/')->unique(ignoreRecord: true)
                     ->helperText(__('admin.hints.country_iso3'))
                     ->dehydrateStateUsing(fn (?string $state): ?string => $state === null ? null : strtoupper($state))
                     ->extraInputAttributes(['dir' => 'ltr', 'style' => 'text-transform: uppercase']),
                 TextInput::make('latitude')->label(__('admin.fields.latitude'))->numeric()->minValue(-90)->maxValue(90),
                 TextInput::make('longitude')->label(__('admin.fields.longitude'))->numeric()->minValue(-180)->maxValue(180),
                 Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),
-                TextInput::make('sort')->label(__('admin.fields.sort'))->numeric()->minValue(0)->default(0),
+                SortInput::make(),
                 Textarea::make('notes')->label(__('admin.fields.notes'))->helperText(__('admin.hints.notes'))->rows(3)->columnSpanFull(),
             ])
             ->columns(2);
