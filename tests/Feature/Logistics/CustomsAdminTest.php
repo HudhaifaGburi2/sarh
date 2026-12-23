@@ -75,6 +75,7 @@ it('opens for staff who see trips, and shows the driver\'s papers only to those 
     $this->get($list)->assertOk();
     $this->get($view)->assertOk()->assertDontSee('T0000001')->assertDontSee($passport, false);
     $this->get($pack)->assertOk();
+    Livewire::test(ViewCustomsClearance::class, ['record' => $clearance->id])->assertActionVisible(onPapers('download'))->assertDontSee(__('customs.actions.add'))->assertActionHidden('submit');
     expect(Activity::query()->where('log_name', 'customs')->pluck('properties')->pluck('driver_papers')->all())->toEqualCanonicalizing([true, false]);
 
     $this->actingAs(staff('editor'));

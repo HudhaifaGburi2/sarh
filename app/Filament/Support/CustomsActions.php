@@ -86,7 +86,8 @@ final class CustomsActions
                         throw new Halt;
                     }
                 }),
-            self::button('download', Heroicon::OutlinedArrowDownTray)->url(fn (CustomsClearance $record): string => route('filament.admin.customs-pack', $record)),
+            // Whoever may look at the file may take it; the driver's papers are left out for those who may not see them.
+            self::button('download', Heroicon::OutlinedArrowDownTray)->authorize('view')->url(fn (CustomsClearance $record): string => route('filament.admin.customs-pack', $record)),
         ];
     }
 
