@@ -80,7 +80,14 @@ class TellDriverOfLoads implements ShouldQueue
                 Reply::text(__('bot.loads.expired', ['number' => $number]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:expired"));
         }
 
-        if ($place->status === PlaceStatus::Removed) {
+        // Who only waited had no trip that could be cancelled, and it is not worth a paid message.
+        if ($place->status === PlaceStatus::Removed && ! $event->hadTrip) {
+            $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Reply::text(__('bot.loads.removed', ['number' => $number, 'reason' => filled($place->reason) ? $place->reason : __('bot.trip.no_reason')]))
+                    ->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:removed"));
+        }
+
+        if ($place->status === PlaceStatus::Removed && $event->hadTrip) {
             $this->cancelled($place->driver, $number, $place->reason, "place:{$place->id}:removed");
         }
     }

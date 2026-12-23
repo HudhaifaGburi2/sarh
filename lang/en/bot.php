@@ -67,6 +67,7 @@ return [
         'tomorrow_at' => ':time tomorrow',
         'taken' => 'The load is yours ✅ We count on you to be on time.',
         'left' => 'Done ✅ You no longer wait for load :number.',
+        'removed' => "You no longer wait for load :number.\nReason: :reason",
         'expired' => 'The time for the place on load :number is over.',
         'new' => 'A new load for you 👇',
         'list' => 'These loads suit you. Choose one to see the details and the pay.',

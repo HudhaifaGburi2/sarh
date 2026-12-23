@@ -89,9 +89,10 @@ class TellDriverInApp implements ShouldQueue
     {
         $place = $event->place;
 
-        match ($place->status) {
-            PlaceStatus::Expired => DriverNews::tell($place->driver, NewsKind::OfferExpired, facts: self::road($place->announcement), once: "place:{$place->id}"),
-            PlaceStatus::Removed => $this->cancelled($place->driver, self::road($place->announcement), $place->reason, "place:{$place->id}"),
+        match (true) {
+            // Who only waited had no trip that could be cancelled.
+            $place->status === PlaceStatus::Expired, $place->status === PlaceStatus::Removed && ! $event->hadTrip => DriverNews::tell($place->driver, NewsKind::OfferExpired, facts: self::road($place->announcement), once: "place:{$place->id}"),
+            $place->status === PlaceStatus::Removed => $this->cancelled($place->driver, self::road($place->announcement), $place->reason, "place:{$place->id}"),
             default => null,
         };
     }
