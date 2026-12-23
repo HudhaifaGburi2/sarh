@@ -81,7 +81,7 @@ final class Cards
 
         return Reply::text($lines)->buttons([
             ...$data['next'] ? ["trip.{$data['next']['value']}:{$tracking}" => __("bot.trip.steps.{$data['next']['value']}")] : [],
-            ...$needsReceipt ? ["trip.delivered:{$tracking}" => __('bot.buttons.no_receipt')] : [],
+            ...$needsReceipt ? ["trip.unsigned:{$tracking}" => __('bot.buttons.no_receipt')] : [],
             ...$data['can_leave'] ? ["trip.leave:{$tracking}" => __('bot.buttons.leave_trip')] : [],
             'human' => __('bot.buttons.human'),
         ]);

@@ -82,7 +82,7 @@ final class DriverPapers
         $reading->fill(['model' => $answer->model, 'input_tokens' => $answer->inputTokens, 'output_tokens' => $answer->outputTokens]);
 
         if (! $answer->found) {
-            $this->notRead($reading, 'not_this_paper');
+            $this->notRead($reading, DriverReading::NOT_THIS_PAPER);
 
             return;
         }
@@ -184,7 +184,7 @@ final class DriverPapers
         return $driver->readings->filter($open)->mapWithKeys(fn (DriverReading $reading): array => [$reading->document->value => [
             'id' => $reading->id,
             'status' => $reading->isStuck() ? ReadingStatus::Failed->value : $reading->status->value,
-            'wrong_paper' => $reading->reason === 'not_this_paper',
+            'wrong_paper' => $reading->reason === DriverReading::NOT_THIS_PAPER,
             'fields' => $reading->status === ReadingStatus::Check ? $this->fields($driver, $reading) : [],
         ]])->all();
     }

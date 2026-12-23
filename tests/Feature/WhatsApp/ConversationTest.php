@@ -161,3 +161,30 @@ it('forgets the chat with the account', function () {
     app(ReviewDriver::class)->delete(Driver::query()->sole());
     expect(WhatsAppConversation::query()->count())->toBe(0)->and(WhatsAppMessage::query()->count())->toBe(0);
 });
+
+it('keeps a request for a person until staff have dealt with it', function () {
+    support(null);
+    taps('human');
+    writes('شكرا');
+    expect(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull();
+});
+
+it('starts again after a person was offered, and after a quiet day', function () {
+    support('+9647800000009');
+    foreach (range(1, 4) as $i) {
+        writes('ها');
+    }
+    $said = array_column(botSaid(), 'text');
+    expect($said[2])->toContain(__('bot.help.unclear'))->and($said[3])->toBe(__('bot.welcome'));
+
+    writes('ها');
+    $this->travel(1)->days();
+    writes('هلا');
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.welcome'));
+});
+
+it('tells a suspended person why', function () {
+    $user = User::factory()->create(['phone_e164' => '+9647700000001', 'suspended_at' => now()]);
+    writes('هلا');
+    expect(botAnswer()['text'])->toContain(__('bot.help.suspended'))->and($user->driver()->exists())->toBeFalse();
+});

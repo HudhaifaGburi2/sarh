@@ -16,6 +16,8 @@ return [
     'written' => 'Written: :value',
     'write_right' => 'Write the right one here.',
     'write_date' => 'Write the date here, such as 5/8/1985.',
+    'which_governorate' => 'We do not know this governorate. Write only its name, such as Baghdad or Basra.',
+    'taken' => 'This number is already registered. If it is written wrong, write the right one. If it is right, talk to our staff.',
     'which_row' => 'What is wrong? Choose it, then write the right one.',
     'more_rows' => 'More',
     'carries' => 'What do you carry?',
@@ -29,14 +31,16 @@ return [
     'sent_back' => "Your information needs a correction:\n:reason",
     'send_form_again' => 'Take a photo of the corrected form and send it here.',
     'which_paper' => 'What is this photo? Choose from the list.',
+    'choose_paper' => 'What do you want to send? Choose from the list.',
     'send_paper' => 'Send the photo here: :paper.',
     'paper_saved' => 'We have the photo ✅ (:paper)',
+    'paper_renewed' => 'We have the new photo ✅ (:paper) Our staff will write the new date in your file.',
     'papers_done' => 'We have all your papers ✅ Nothing else is needed.',
     'sorry' => 'Something went wrong on our side. Tap "Continue" or talk to our staff.',
 
     'papers' => [
         'national_id_front' => 'National ID, front', 'national_id_back' => 'National ID, back', 'driving_licence' => 'Driving licence',
-        'vehicle_registration' => 'Vehicle registration', 'passport' => 'Passport', 'truck_insurance' => 'Truck insurance', 'owner_permission' => 'Owner\'s permission',
+        'vehicle_registration' => 'Vehicle registration', 'passport' => 'Passport', 'truck_insurance' => 'Truck insurance', 'owner_permission' => 'Owner\'s permission', 'driver_form' => 'The form again',
     ],
 
     'buttons' => [
@@ -46,7 +50,7 @@ return [
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
     ],
 
     'loads' => [
@@ -58,6 +62,7 @@ return [
         'pay' => 'Your pay: :pay',
         'free' => '{1} One place left|[2,*] :count of :needed places left',
         'free_short' => '{0} Full|{1} 1 place left|[2,*] :count left',
+        'held_short' => 'Kept for you', 'waiting_short' => 'You are waiting', 'more' => 'More loads',
         'full' => 'It is full. If a place comes free, we ask you in turn.',
         'closed' => 'This load is closed.',
         'cancelled' => 'This load was cancelled.',
@@ -68,6 +73,9 @@ return [
         'taken' => 'The load is yours ✅ We count on you to be on time.',
         'left' => 'Done ✅ You no longer wait for load :number.',
         'expired' => 'The time for the place on load :number is over.',
+        'ended' => 'Load :number, which you were waiting for, is closed.',
+        'called_off' => 'Load :number, which you were waiting for, was cancelled.',
+        'removed' => 'You no longer wait for load :number. If you have a question, talk to our staff.',
         'new' => 'A new load for you 👇',
         'list' => 'These loads suit you. Choose one to see the details and the pay.',
         'none' => 'No loads for you now. We tell you when there is one.',
@@ -102,6 +110,7 @@ return [
         ],
         'receipt' => '📷 Glad you arrived safely. After unloading, photograph the signed delivery receipt and send it here.',
         'receipt_later' => 'If you get the delivery receipt, send its photo here.',
+        'unsigned' => 'Is the whole load delivered, and you got no receipt?',
         'photo_saved' => 'We have the photo ✅',
         'which_photo' => 'What is this photo?',
         'located' => 'We have your location ✅',
@@ -154,7 +163,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load'], 'human' => ['staff', 'person', 'help', 'موظف']],
+    'words' => ['orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',

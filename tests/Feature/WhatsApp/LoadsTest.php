@@ -88,7 +88,7 @@ it('takes a load from the link in the group and drives it to the customer', func
     }
 
     taps("trip.arrived:{$trip->tracking_no}");
-    expect(botAnswer())->text->toContain(__('bot.trip.receipt'))->buttons->toBe(["trip.delivered:{$trip->tracking_no}", 'human']);
+    expect(botAnswer())->text->toContain(__('bot.trip.receipt'))->buttons->toBe(["trip.unsigned:{$trip->tracking_no}", 'human']);
     app(MoveShipment::class)($trip, ShipmentStatus::Delivered, boss());
     expect(botAnswer())->text->toBe(__('bot.trip.delivered', ['number' => $load->id])."\n".__('bot.trip.receipt_later'));
     expect($trip->events()->where('source', Source::WhatsApp)->count())->toBe(5)->and($driver->liveTrip())->toBeNull();
@@ -470,4 +470,78 @@ it('knows the language of an account made in the app from the first message', fu
     driverFor($load)->user->update(['phone_e164' => '+'.DRIVER_PHONE, 'locale' => 'en']);
     writes("load {$load->id}");
     expect(botAnswer()['text'])->toContain('Your pay');
+});
+
+// News for those who only waited, long lists, nights ----------------------------------
+
+it('tells a waiting driver that the load is over, not that their trip is', function (Closure $end, string $says) {
+    $load = Load::factory()->open(1)->create();
+    app(AcceptLoad::class)($load, $first = driverFor($load), asDriver($first));
+    $driver = chatting($load);
+    app(JoinWaitingList::class)($load->refresh(), $driver, asDriver($driver));
+    botSaid();
+    $end($load->refresh());
+    expect(botAnswer())->text->toBe(__("bot.loads.{$says}", ['number' => $load->id]))->buttons->toBe(['load.list', 'human']);
+})->with([
+    'closed' => [fn (Load $load) => app(RunLoad::class)->close($load), 'ended'],
+    'cancelled' => [fn (Load $load) => app(RunLoad::class)->cancel($load, boss(), 'تأجل'), 'called_off'],
+    'taken off the list' => [fn (Load $load) => app(LeaveLoad::class)($load->places()->where('status', PlaceStatus::Waiting)->sole(), boss()), 'removed'],
+]);
+
+it('spends no paid message on a driver who only waited', function () {
+    $load = Load::factory()->open(1)->create();
+    app(AcceptLoad::class)($load, $first = driverFor($load), asDriver($first));
+    $driver = chatting($load, open: false);
+    app(JoinWaitingList::class)($load->refresh(), $driver, asDriver($driver));
+    app(RunLoad::class)->cancel($load->refresh(), boss(), 'تأجل');
+    expect(botSaid())->toBe([]);
+});
+
+it('answers at once a driver who asks to wait at night and finds a free place', function () {
+    $load = Load::factory()->open()->create(['loading_from' => '2027-03-15', 'loading_to' => '2027-03-20']);
+    chatting($load);
+    $this->travelTo('2027-03-10 21:00:00');
+    taps("load.wait:{$load->id}");
+    expect(botSaid()[0]['buttons'])->toContain("load.take:{$load->id}");
+});
+
+it('leads to every load, ten rows at a time', function () {
+    $loads = Load::factory()->open()->count(12)->create();
+    $driver = chatting($loads[0]);
+    $driver->products()->syncWithoutDetaching($loads->pluck('product_id'));
+    writes('اكو شغل؟');
+    expect($first = botAnswer())->buttons->toHaveCount(10)->and($first['buttons'][9])->toBe('load.list:2');
+    taps('load.list:2');
+    expect($second = botAnswer())->buttons->toHaveCount(3);
+    expect(array_unique([...array_slice($first['buttons'], 0, 9), ...$second['buttons']]))->toHaveCount(12);
+    taps('load.list:9');
+    expect(botAnswer()['buttons'])->toBe($first['buttons']);
+});
+
+it('says in the list that a place is kept for the driver', function () {
+    $load = Load::factory()->open()->create();
+    $driver = chatting($load);
+    $driver->products()->syncWithoutDetaching(Load::factory()->open()->create()->product_id);
+    $load->places()->create(['driver_id' => $driver->id, 'vehicle_id' => $driver->vehicle_id, 'status' => PlaceStatus::Offered, 'source' => Source::App, 'offer_expires_at' => now()->addMinutes(30)]);
+    writes('نقلات');
+    $rows = botAnswer()['raw']['interactive']['action']['sections'][0]['rows'];
+    expect($rows[0])->id->toBe("load.show:{$load->id}")->description->toStartWith(__('bot.loads.held_short'));
+});
+
+it('puts the way to stop them on a new load nobody asked for', function () {
+    $load = Load::factory()->open()->create();
+    chatting($load);
+    $this->travel(3)->hours();
+    $this->artisan('whatsapp:loads');
+    expect(botAnswer()['buttons'])->toBe(["load.take:{$load->id}", 'load.list', 'load.quiet']);
+});
+
+it('shows the trip however often the driver writes something else', function () {
+    $load = Load::factory()->open()->create();
+    chatting($load);
+    taps("load.take:{$load->id}");
+    foreach (range(1, 5) as $i) {
+        writes('ها');
+    }
+    expect(array_filter(array_column(botSaid(), 'text'), fn (string $text): bool => str_contains($text, __('bot.help.unclear'))))->toBe([]);
 });
