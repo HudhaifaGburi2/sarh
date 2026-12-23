@@ -147,7 +147,7 @@ class TellDriverInApp implements ShouldQueue
         }
 
         [$driver, $trip] = [$event->driver, $event->trip];
-        $lines = LoyaltyEntry::query()->where('driver_id', $driver->id)->where('shipment_id', $trip->id)->get();
+        $lines = LoyaltyEntry::query()->where('driver_id', $driver->id)->where('shipment_id', $trip->id)->orderBy('id')->get();
         $facts = fn (string $locale): array => [
             'points' => Points::text((int) $lines->sum('points'), $locale), 'total' => Points::text(Points::of($driver), $locale),
             'why' => $lines->map(fn (LoyaltyEntry $line): string => $line->reason->label($locale))->implode($locale === 'ar' ? '، ' : ', '),
