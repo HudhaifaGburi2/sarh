@@ -96,6 +96,25 @@ it('adds a driver by phone and fills in the file', function () {
     expect($driver->privateDetails()->sole()->national_id)->toBe('100000000077');
 });
 
+it('takes numbers typed on an Arabic keyboard', function () {
+    $this->actingAs(logisticsAdmin());
+
+    Livewire::test(ListDrivers::class)->callAction('add', ['full_name' => 'سائق', 'phone' => '٠٧٧٠٠٠٠٠٠١١'])->assertHasNoFormErrors();
+    $driver = Driver::sole();
+    expect($driver->user->phone_e164)->toBe('+9647700000011');
+
+    $edit = fn (Driver $driver) => Livewire::test(EditDriver::class, ['record' => $driver->id])->fillForm([
+        'private' => ['national_id' => '١٠٠٠٠٠٠٠٠٠٨٨'],
+        'vehicle' => ['plate_number' => '٩١٢٣٥', 'plate_letter' => 'x', 'plate_region_code' => '١٤', 'ownership' => 'driver', 'chassis_no' => 'ab١٢'],
+    ])->call('save');
+    $edit($driver)->assertHasNoFormErrors();
+    $driver->refresh();
+    expect($driver->vehicle->plate())->toBe('91235 · 14X')->and($driver->vehicle->chassis_no)->toBe('AB12')->and($driver->privateDetails->national_id)->toBe('100000000088');
+
+    // The same plate in Arabic digits is still the same plate.
+    $edit(Driver::factory()->create())->assertHasFormErrors(['vehicle.plate_number', 'private.national_id']);
+});
+
 it('saves a driver without a truck, and refuses a plate in use', function () {
     $this->actingAs(logisticsAdmin());
     $driver = Driver::factory()->create();
