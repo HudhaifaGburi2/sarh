@@ -1,8 +1,10 @@
 {{--
     A number with its unit (quantity in MT by default). Pass several units to get a unit
     select: units: ['mt' => 'MT', 'drums' => 'drums'] with unitName for its field name.
+    A text field on purpose: type="number" swallows Arabic digits and thousands separators
+    without a word. The form reads them with App\Support\Digits.
 --}}
-@props(['name', 'label' => null, 'hint' => null, 'error' => null, 'id' => null, 'required' => false, 'optional' => false, 'value' => null, 'units' => null, 'unitName' => null, 'unit' => 'mt', 'min' => 0, 'step' => 'any', 'fieldClass' => null])
+@props(['name', 'label' => null, 'hint' => null, 'error' => null, 'id' => null, 'required' => false, 'optional' => false, 'value' => null, 'units' => null, 'unitName' => null, 'unit' => 'mt', 'fieldClass' => null])
 @php
     $id ??= 'f-'.str_replace(['.', '[', ']'], '-', $name);
     $error ??= isset($errors) ? $errors->first($name) : null;
@@ -16,16 +18,15 @@
         <input
             id="{{ $id }}"
             name="{{ $name }}"
-            type="number"
+            type="text"
             inputmode="decimal"
-            min="{{ $min }}"
-            step="{{ $step }}"
+            autocomplete="off"
             dir="ltr"
             @if (! $attributes->whereStartsWith('wire:model')->getAttributes()) value="{{ old($name, $value) }}" @endif
             @required($required)
             aria-describedby="{{ $describedBy }}"
             @if ($error) aria-invalid="true" @endif
-            {{ $attributes->class('control-bare rtl:text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none') }}
+            {{ $attributes->class('control-bare rtl:text-right') }}
         >
         @if (count($units) > 1)
             <label for="{{ $id }}-unit" class="sr-only">{{ $label }}</label>

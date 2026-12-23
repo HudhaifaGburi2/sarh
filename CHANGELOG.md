@@ -447,6 +447,20 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Review of the company accounts and the website before the owner's own trial:
+  - Drivers and companies stay signed in on their phone. They had needed a new code after two hours.
+  - Phone fields in the admin take Arabic digits and numbers copied from WhatsApp.
+  - Cargo companies can open the older pages of their finished trips.
+  - When a place on a load has gone, or a truck already has its بوجر, the page says so instead of showing an error.
+  - The بوجر form refuses times that do not exist, and a weight written as 34,81 is read as 34.81 tons.
+  - The result of an Excel file says when nothing was filled in, never shows an earlier file's result, and speaks to
+    the manufacturer in its own words.
+  - When a session has ended, a company's page goes to the sign-in instead of showing "403 Forbidden".
+  - Error and maintenance pages in Arabic and English, with a way back to the site.
+  - Quote form: the quantity can be typed with Arabic digits.
+  - Before there is a WhatsApp number, the chat buttons on the contact page open the request form instead of doing
+    nothing. On phones the WhatsApp button no longer covers "Request quotation" in the menu.
+  - Test site: a browser that gave the password is remembered for 30 days, so the driver app works offline there.
 - Review of the driver rewards before the owner's own trial:
   - A driver never pays more points for a reward than the screen showed, and hears when a reward was changed or removed.
   - When the office closes the loyalty program, drivers read that it is paused and that their points are kept.

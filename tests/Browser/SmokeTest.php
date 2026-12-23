@@ -59,6 +59,8 @@ it('opens the mobile menu and closes it with Escape', function (string $locale) 
         ->click('[aria-controls="mobile-menu"]')
         ->wait(0.8)
         ->assertVisible('#mobile-menu')
+        // The WhatsApp button steps aside: it covered the menu's own buttons.
+        ->assertScript('getComputedStyle(document.getElementById("whatsapp-fab")).pointerEvents', 'none')
         ->screenshot(false, "mobile-menu-{$locale}")
         ->keys('#mobile-menu', 'Escape')
         ->wait(0.5)

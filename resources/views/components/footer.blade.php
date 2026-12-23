@@ -72,7 +72,7 @@
         <div class="flex flex-col gap-s-4 border-t border-navy-700 py-s-6 text-xs text-ink-muted lg:flex-row lg:items-end lg:justify-between">
             <div class="flex flex-col gap-s-1">
                 <p lang="ar" dir="rtl" class="text-start">© {{ now()->year }} {{ config('sarh.legal_name.ar') }}</p>
-                <p lang="en" dir="ltr" class="text-start">{{ config('sarh.legal_name.en') }}. {{ __('site.footer.rights') }}</p>
+                <p lang="en" dir="ltr" class="text-start">{{ config('sarh.legal_name.en') }}. <bdi>{{ __('site.footer.rights') }}</bdi></p>
                 @if ($cr)
                     <p>{{ __('site.footer.cr') }}: <x-ltr>{{ $cr }}</x-ltr></p>
                 @endif

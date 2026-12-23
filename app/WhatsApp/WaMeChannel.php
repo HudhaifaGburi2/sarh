@@ -19,7 +19,8 @@ final class WaMeChannel implements WhatsAppChannel
     public function chatLink(?string $message = null): string
     {
         if (! $this->isConfigured()) {
-            return route('contact');
+            // On the contact page itself a link to it would do nothing: open the request form.
+            return route(request()->routeIs('contact') ? 'quote.create' : 'contact');
         }
 
         return self::link((string) $this->settings->whatsapp_number_e164, $message);
