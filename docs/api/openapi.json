@@ -1,0 +1,1011 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sarh Al-Ofuq API",
+    "version": "1.0.0",
+    "description": "The driver app's API (ADR 0009 and 0010). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST and PUT. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+  },
+  "servers": [
+    {
+      "url": "https://sarhalofuq.com/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/auth/otp": {
+      "post": {
+        "summary": "Send a six-digit code on WhatsApp",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "description": "Any usual form; without a country code it is read as Iraqi"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "phone": {
+                      "type": "string",
+                      "description": "E.164"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "resend_in": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "summary": "Sign in with the code; the first time, this creates the account",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "code"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Sign out",
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "The signed-in driver's own file",
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          }
+        }
+      }
+    },
+    "/driver/options": {
+      "get": {
+        "summary": "Lists for the registration form",
+        "responses": {
+          "200": {
+            "description": "Approved cargo companies, published products by category, countries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "carriers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "countries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          }
+        }
+      }
+    },
+    "/me/driver/personal": {
+      "put": {
+        "summary": "Step 1: the driver",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "full_name",
+                  "birth_date",
+                  "governorate",
+                  "licence_expires_on"
+                ],
+                "properties": {
+                  "full_name": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 190
+                  },
+                  "birth_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "18 or older"
+                  },
+                  "birth_place": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "governorate": {
+                    "type": "string",
+                    "description": "One of App\\Enums\\Governorate, such as baghdad"
+                  },
+                  "address": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "national_id": {
+                    "type": "string",
+                    "pattern": "^\\d{12}$",
+                    "description": "Arabic digits, spaces and dashes are accepted. Leave out or empty to keep the saved number."
+                  },
+                  "residence_card_no": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "licence_no": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "licence_class": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "licence_expires_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "passport_no": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "passport_expires_on": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/truck": {
+      "put": {
+        "summary": "Step 2: the truck",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ownership",
+                  "plate_number",
+                  "plate_letter",
+                  "plate_region_code",
+                  "make",
+                  "registration_no",
+                  "registration_expires_on"
+                ],
+                "properties": {
+                  "ownership": {
+                    "type": "string",
+                    "enum": [
+                      "driver",
+                      "company",
+                      "other"
+                    ]
+                  },
+                  "organization_id": {
+                    "type": "integer",
+                    "description": "Required when ownership is company; an id from /driver/options"
+                  },
+                  "owner_name": {
+                    "type": "string",
+                    "description": "Required when ownership is other"
+                  },
+                  "plate_number": {
+                    "type": "string",
+                    "pattern": "^\\d{1,7}$"
+                  },
+                  "plate_letter": {
+                    "type": "string",
+                    "maxLength": 3
+                  },
+                  "plate_region_code": {
+                    "type": "string",
+                    "description": "Governorate code, 11 to 29"
+                  },
+                  "trailer_plate": {
+                    "type": "string"
+                  },
+                  "make": {
+                    "type": "string"
+                  },
+                  "colour": {
+                    "type": "string"
+                  },
+                  "model_year": {
+                    "type": "integer"
+                  },
+                  "chassis_no": {
+                    "type": "string"
+                  },
+                  "registration_no": {
+                    "type": "string"
+                  },
+                  "registration_expires_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "tank_capacity_l": {
+                    "type": "integer"
+                  },
+                  "is_heated": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/work": {
+      "put": {
+        "summary": "Step 3: products and countries. Open after approval too.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "countries"
+                ],
+                "properties": {
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "ISO 3166 alpha-3"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/documents/{document}": {
+      "post": {
+        "summary": "One photo. The paper form is required and is read into the file's rows; the others are optional and can be added after sending",
+        "parameters": [
+          {
+            "name": "document",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "driver_form",
+                "national_id_front",
+                "national_id_back",
+                "driving_licence",
+                "vehicle_registration",
+                "passport"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "image/*",
+                    "description": "JPEG, PNG, WebP or HEIC, up to 15 MB"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "description": "Required with the first driver_form: the driver agrees that the photos of the form and the licence are read by an AI provider"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/readings/{document}": {
+      "put": {
+        "summary": "The driver confirms what was read from a paper, with the rows they changed",
+        "parameters": [
+          {
+            "name": "document",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "driver_form",
+                "driving_licence"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Only the changed rows: name to value"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/submit": {
+      "post": {
+        "summary": "Send the file for approval",
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/availability": {
+      "put": {
+        "summary": "Available for loads or not (approved drivers)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "available"
+                ],
+                "properties": {
+                  "available": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "The Laravel session cookie set by /auth/verify"
+      }
+    },
+    "responses": {
+      "401": {
+        "description": "Not signed in as a driver"
+      },
+      "403": {
+        "description": "The account is suspended; it is signed out"
+      },
+      "404": {
+        "description": "Unknown document, or the app is switched off"
+      },
+      "409": {
+        "description": "The file is locked: sent, approved or suspended"
+      },
+      "422": {
+        "description": "Refused",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "errors": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "DriverProfile": {
+        "type": "object",
+        "description": "ID numbers are masked and photos are only marked as received. The rows of a paper just read are the exception, until the driver confirms them.",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "approved",
+              "rejected",
+              "suspended"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it was sent back or suspended"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What stops the file from being sent: personal, truck, work or driver_form"
+          },
+          "personal": {
+            "type": "object",
+            "properties": {
+              "full_name": {
+                "type": "string",
+                "minLength": 6,
+                "maxLength": 190
+              },
+              "birth_date": {
+                "type": "string",
+                "format": "date",
+                "description": "18 or older"
+              },
+              "birth_place": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "governorate": {
+                "type": "string",
+                "description": "One of App\\Enums\\Governorate, such as baghdad"
+              },
+              "licence_class": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "licence_expires_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "passport_expires_on": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "masked": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "truck": {
+            "type": "object",
+            "properties": {
+              "ownership": {
+                "type": "string",
+                "enum": [
+                  "driver",
+                  "company",
+                  "other"
+                ]
+              },
+              "organization_id": {
+                "type": "integer",
+                "description": "Required when ownership is company; an id from /driver/options"
+              },
+              "owner_name": {
+                "type": "string",
+                "description": "Required when ownership is other"
+              },
+              "plate_number": {
+                "type": "string",
+                "pattern": "^\\d{1,7}$"
+              },
+              "plate_letter": {
+                "type": "string",
+                "maxLength": 3
+              },
+              "plate_region_code": {
+                "type": "string",
+                "description": "Governorate code, 11 to 29"
+              },
+              "trailer_plate": {
+                "type": "string"
+              },
+              "make": {
+                "type": "string"
+              },
+              "colour": {
+                "type": "string"
+              },
+              "model_year": {
+                "type": "integer"
+              },
+              "chassis_no": {
+                "type": "string"
+              },
+              "registration_no": {
+                "type": "string"
+              },
+              "registration_expires_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "tank_capacity_l": {
+                "type": "integer"
+              },
+              "is_heated": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          },
+          "work": {
+            "type": "object",
+            "properties": {
+              "products": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "countries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "ISO 3166 alpha-3"
+                }
+              }
+            }
+          },
+          "documents": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "can_add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Documents whose photo can be sent now"
+          },
+          "readings": {
+            "type": "object",
+            "description": "Papers read from photos, by document",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "queued",
+                    "check",
+                    "confirmed",
+                    "failed"
+                  ],
+                  "description": "Ask /me again every few seconds while queued"
+                },
+                "wrong_paper": {
+                  "type": "boolean"
+                },
+                "fields": {
+                  "type": "array",
+                  "description": "Every row, while the status is check",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "problem": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Why the driver should look at it"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

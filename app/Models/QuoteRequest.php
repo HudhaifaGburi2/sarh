@@ -85,6 +85,16 @@ class QuoteRequest extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /**
+     * The merchant's company, once they have confirmed their phone (App\Merchants\MerchantAccount).
+     *
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
     /** @return HasMany<QuoteNote, $this> */
     public function notes(): HasMany
     {

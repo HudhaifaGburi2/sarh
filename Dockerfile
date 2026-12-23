@@ -27,10 +27,17 @@ RUN install-php-extensions bcmath exif gd imagick intl opcache pcntl pdo_mysql r
         nginx supervisor curl ca-certificates mariadb-client \
         jpegoptim optipng pngquant gifsicle webp libavif-bin libheif1 \
         libmagickcore-6.q16-6-extra \
+        python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /etc/nginx/sites-enabled/default /usr/local/etc/php-fpm.d/zz-docker.conf
 
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-sarh.ini
+
+# Reads photos of drivers' papers (reader/, ADR 0010); the queue starts it once per photo.
+COPY reader/requirements.txt /tmp/reader-requirements.txt
+RUN python3 -m venv /opt/reader \
+    && /opt/reader/bin/pip install --no-cache-dir --disable-pip-version-check -r /tmp/reader-requirements.txt \
+    && rm /tmp/reader-requirements.txt
 
 WORKDIR /var/www/html
 

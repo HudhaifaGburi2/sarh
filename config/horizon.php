@@ -197,7 +197,7 @@ return [
     |
     */
 
-    // One queue. A large photo becomes 15 renditions (AVIF, WebP, JPEG): allow 10 minutes
+    // A large photo becomes 15 renditions (AVIF, WebP, JPEG): allow 10 minutes
     // and 512 MB. REDIS_QUEUE_RETRY_AFTER (config/queue.php) must stay above the timeout.
     'defaults' => [
         'supervisor-1' => [
@@ -215,6 +215,19 @@ return [
             'timeout' => 600,
             'nice' => 0,
         ],
+        // Drivers wait for these on their phones (App\Jobs\ReadDriverPaper): never behind photos.
+        'papers' => [
+            'connection' => 'redis',
+            'queue' => ['papers'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 2,
+            'timeout' => 110,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -225,12 +238,16 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'papers' => [
+                'maxProcesses' => 2,
+            ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 2,
             ],
+            'papers' => [],
         ],
     ],
 

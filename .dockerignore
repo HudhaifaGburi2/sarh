@@ -22,5 +22,8 @@ storage/pail
 bootstrap/cache/*.php
 tests/Browser/Screenshots
 docs/screenshots
+reader/tests
+**/__pycache__
+**/.pytest_cache
 sarh-alofuq-brand-kit
 *.log

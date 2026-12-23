@@ -1,0 +1,446 @@
+// The driver app (resources/views/driver/app.blade.php): sign-in by phone, a photo of the paper
+// form instead of typing, then the driver's own page. Talks only to /api/v1 (routes/api.php).
+// Reasons and limits: docs/adr/0009 (the app) and 0010 (reading the papers).
+
+import Alpine from 'alpinejs';
+
+const API = '/api/v1';
+const SNAPSHOT = 'sarh.driver.me';
+const INSTALL_LATER = 'sarh.driver.install-later';
+const STEPS = ['personal', 'truck', 'work', 'photos'];
+const FORM = 'driver_form';
+/** How often to ask whether a photo has been read. */
+const ASK_AGAIN = 2500;
+/** The rows of the form shown at once; the others are one tap away. */
+const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
+const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
+const CODES = ['plate_letter', 'chassis_no', 'registration_no', 'residence_card_no', 'licence_no'];
+/** Longest side of a photo sent to us: readable, and light on mobile data. */
+const PHOTO_EDGE = 2200;
+
+class ApiError extends Error {
+  constructor(status, body = {}) {
+    super(body.message ?? '');
+    this.status = status;
+    this.errors = Object.fromEntries(Object.entries(body.errors ?? {}).map(([field, messages]) => [field, messages[0]]));
+  }
+}
+
+const cookie = (name) => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1) ?? '');
+
+async function send(method, path, body) {
+  const isForm = body instanceof FormData;
+  let response;
+  try {
+    response = await fetch(API + path, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': document.documentElement.lang,
+        'X-XSRF-TOKEN': cookie('XSRF-TOKEN'),
+        ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: isForm ? body : body && JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0);
+  }
+
+  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiError(response.status, data ?? {});
+  return data;
+}
+
+/** An app opened after a long time has an old CSRF token: get a new one and try once more. */
+async function api(method, path, body) {
+  try {
+    return await send(method, path, body);
+  } catch (error) {
+    if (error.status !== 419) throw error;
+    await send('GET', '/me').catch(() => {});
+    return send(method, path, body);
+  }
+}
+
+/** Shrinks a photo on the phone. Anything the browser cannot read is sent as it is. */
+async function shrink(file) {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
+
+/** Kept for opening without internet: what the home page shows, and nothing from the forms. */
+const remember = (me) => {
+  const { status, reason, available, plate, company } = me;
+  localStorage.setItem(SNAPSHOT, JSON.stringify({ status, reason, available, plate, company, name: me.personal.full_name }));
+};
+
+const recall = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SNAPSHOT));
+  } catch {
+    return null;
+  }
+};
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  window.dispatchEvent(new CustomEvent('install-ready'));
+});
+
+Alpine.data('driverApp', (texts, labels) => ({
+  labels,
+  view: 'loading', // loading | offline | phone | code | paper | step | home | file
+  step: 'personal',
+  me: null,
+  options: null,
+  online: navigator.onLine,
+  busy: false,
+  errors: {},
+  notice: '',
+  phone: '',
+  sentTo: '',
+  code: '',
+  wait: 0,
+  form: {},
+  answers: {}, // by paper: what stands in the fields we ask about
+  editing: {}, // by paper: rows the driver chose to change
+  uploading: null,
+  install: null, // null | prompt | ios
+
+  async init() {
+    window.addEventListener('online', () => { this.online = true; this.load(); });
+    window.addEventListener('offline', () => { this.online = false; });
+    window.addEventListener('install-ready', () => this.offerInstall());
+    window.addEventListener('popstate', () => this.fromHash());
+    this.offerInstall();
+    await this.load();
+  },
+
+  async load() {
+    const known = localStorage.getItem(SNAPSHOT) !== null;
+    try {
+      this.receive(await api('GET', '/me'));
+      if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        this.forget();
+        if (error.status === 403) this.errors = { phone: error.message };
+        else if (known) this.notice = texts.signedOut;
+        return;
+      }
+      if (this.me) {
+        this.watch();
+        return;
+      }
+      this.me = recall();
+      this.view = this.me ? 'home' : 'offline';
+    }
+  },
+
+  receive({ data }) {
+    Object.entries(data.readings).forEach(([paper, { id, status, fields }]) => {
+      const before = this.reading(paper);
+      if (status !== 'check' || (before?.id === id && before.status === status)) return;
+      this.answers[paper] = Object.fromEntries(fields.map(({ name, value }) => [name, value]));
+      this.editing[paper] = [];
+    });
+    this.me = data;
+    remember(data);
+    this.watch();
+  },
+
+  /** While a photo is being read, asks for the answer until it is there. */
+  watch() {
+    clearTimeout(this.asking);
+    if (Object.values(this.me?.readings ?? {}).some(({ status }) => status === 'queued')) {
+      this.asking = setTimeout(() => this.load(), ASK_AGAIN);
+    }
+  },
+
+  forget() {
+    localStorage.removeItem(SNAPSHOT);
+    clearTimeout(this.asking);
+    this.me = null;
+    this.answers = {};
+    this.form = {};
+    this.code = '';
+    this.show(this.view === 'code' ? 'code' : 'phone', true);
+  },
+
+  // ---- Moving between screens. The address keeps the place, so the phone's back button works.
+  show(view, replace = false) {
+    this.view = view;
+    this.errors = {};
+    const hash = view === 'step' ? `#${this.step}` : ['file', 'paper'].includes(view) ? `#${view}` : '';
+    history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
+    window.scrollTo(0, 0);
+    this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
+  },
+
+  fromHash() {
+    const place = location.hash.slice(1);
+    if (!this.me) {
+      if (this.view === 'code') this.show('phone', true);
+      return;
+    }
+    if (place === 'file' && this.me.status === 'approved') this.show('file', true);
+    else if (STEPS.includes(place) && this.canOpen(place)) this.openStep(place, true);
+    else this.show(this.needsPaper() ? 'paper' : 'home', true);
+  },
+
+  /** The form comes first: no photo yet, being read, to be checked, or not read and not typed. */
+  needsPaper() {
+    if (this.me.status !== 'draft' || !this.me.documents) return false;
+    const status = this.reading(FORM)?.status;
+    return !this.me.documents[FORM] || ['queued', 'check'].includes(status) || (status === 'failed' && this.me.missing.includes('personal'));
+  },
+
+  canOpen(step) {
+    return this.me.editable || (step === 'work' && this.me.status === 'approved');
+  },
+
+  /** The first step with something missing, or the last one. */
+  resume() {
+    if (!this.me.missing) { // the copy kept for opening without internet
+      this.notice = texts.offline;
+      return;
+    }
+    if (this.needsPaper() || ['queued', 'check'].includes(this.reading(FORM)?.status)) {
+      this.show('paper');
+      return;
+    }
+    const missing = STEPS.find((step) => this.me.missing.includes(step));
+    return this.openStep(this.me.status === 'rejected' ? 'personal' : missing ?? 'photos');
+  },
+
+  async openStep(step, replace = false) {
+    await this.run(async () => {
+      this.options ??= await api('GET', '/driver/options');
+      this.step = step;
+      this.form = step === 'photos' ? {} : structuredClone(Alpine.raw(this.me[step]));
+      if (step === 'truck') {
+        this.form.ownership ??= 'driver';
+        this.form.is_heated = this.form.is_heated === null ? '' : String(Number(this.form.is_heated));
+      }
+      this.show('step', replace);
+    });
+    if (this.view === 'loading') this.view = 'home';
+  },
+
+  back() {
+    const previous = STEPS[STEPS.indexOf(this.step) - 1];
+    if (!this.me.editable) this.show('file');
+    else if (previous) this.openStep(previous);
+    else this.show('home');
+  },
+
+  get stepNumber() {
+    return STEPS.indexOf(this.step) + 1;
+  },
+
+  // ---- Requests. One at a time; field errors land beside their field.
+  async run(task) {
+    if (this.busy) return false;
+    this.busy = true;
+    this.errors = {};
+    this.notice = '';
+    try {
+      await task();
+      return true;
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      this.errors = error.errors;
+      if (error.status === 0) this.notice = texts.offline;
+      else if (error.status === 401) this.forget();
+      else if (!Object.keys(error.errors).length) this.notice = error.status === 409 ? error.message : texts.failed;
+      if (error.status === 409) this.load();
+      this.$nextTick(() => document.querySelector('[aria-invalid="true"]')?.focus());
+      return false;
+    } finally {
+      this.busy = false;
+    }
+  },
+
+  sendCode() {
+    return this.run(async () => {
+      const { phone, resend_in: wait } = await api('POST', '/auth/otp', { phone: this.phone });
+      this.sentTo = phone;
+      this.code = '';
+      this.countDown(wait);
+      this.show('code');
+      this.$nextTick(() => document.getElementById('d-code')?.focus());
+    });
+  },
+
+  countDown(seconds) {
+    clearInterval(this.timer);
+    this.wait = seconds;
+    this.timer = setInterval(() => { if (--this.wait <= 0) clearInterval(this.timer); }, 1000);
+  },
+
+  verify() {
+    return this.run(async () => {
+      this.receive(await api('POST', '/auth/verify', { phone: this.sentTo, code: this.code }));
+      this.show(this.needsPaper() ? 'paper' : 'home', true);
+    });
+  },
+
+  saveStep() {
+    return this.run(async () => {
+      this.receive(await api('PUT', `/me/driver/${this.step}`, this.form));
+      const next = STEPS[STEPS.indexOf(this.step) + 1];
+      this.busy = false;
+      if (this.me.editable) await this.openStep(next);
+      else this.show('file');
+    });
+  },
+
+  toggle(list, value) {
+    this.form[list] = this.form[list].includes(value) ? this.form[list].filter((item) => item !== value) : [...this.form[list], value];
+  },
+
+  hasAll(items) {
+    return items.every(({ id }) => this.form.products.includes(id));
+  },
+
+  toggleAll(items) {
+    const ids = items.map(({ id }) => id);
+    const others = this.form.products.filter((id) => !ids.includes(id));
+    this.form.products = this.hasAll(items) ? others : [...others, ...ids];
+  },
+
+  async upload(name, input) {
+    const file = input.files[0];
+    input.value = '';
+    if (!file || this.busy) return;
+    this.uploading = name;
+    await this.run(async () => {
+      const body = new FormData();
+      body.append('file', await shrink(file), 'photo.jpg');
+      if (name === FORM) body.append('consent', '1'); // the button says "I agree"
+      try {
+        this.receive(await api('POST', `/me/driver/documents/${name}`, body));
+      } catch (error) {
+        if (error instanceof ApiError && error.errors.file) error.errors = { [name]: error.errors.file };
+        throw error;
+      }
+      if (name === FORM && this.reading(FORM)) this.show('paper', this.view === 'paper');
+      else if (name === FORM) await this.goOn();
+    });
+    this.uploading = null;
+  },
+
+  // ---- A paper read from a photo: we ask only about the rows that are missing or look wrong.
+  reading(paper) {
+    return this.me?.readings?.[paper];
+  },
+
+  kind(name) {
+    if (name === 'governorate') return name;
+    if (name === 'birth_date' || name.endsWith('_expires_on')) return 'date';
+    if (DIGITS.includes(name)) return 'digits';
+    return CODES.includes(name) ? 'code' : 'text';
+  },
+
+  isDate: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
+
+  asked(paper) {
+    return (this.reading(paper)?.fields ?? []).filter(({ name, problem }) => problem || this.editing[paper]?.includes(name));
+  },
+
+  readRows(group) {
+    const asked = this.asked(FORM);
+    return (this.reading(FORM)?.fields ?? []).filter((field) => !asked.includes(field) && MAIN_ROWS.includes(field.name) === (group === 'main')
+      && (field.value || group === 'rest'));
+  },
+
+  shown({ name, value }) {
+    if (name === 'governorate') return labels.governorates[value] ?? value;
+    return value || '—';
+  },
+
+  problem({ name, problem }) {
+    return this.errors[name] ?? problem;
+  },
+
+  edit(paper, name) {
+    this.editing[paper].push(name);
+    this.$nextTick(() => document.getElementById(`q-${name}`)?.focus());
+  },
+
+  async confirmPaper(paper) {
+    const values = Object.fromEntries(this.asked(paper).map(({ name }) => [name, this.answers[paper][name]]));
+    const saved = await this.run(async () => {
+      this.receive(await api('PUT', `/me/driver/readings/${paper}`, { values }));
+      if (paper === FORM) await this.goOn();
+    });
+    if (!saved && this.reading(paper)?.status === 'check') {
+      this.editing[paper].push(...Object.keys(this.errors).filter((name) => !this.editing[paper].includes(name)));
+      this.$nextTick(() => document.querySelector('[data-question] [aria-invalid="true"]')?.focus());
+    }
+  },
+
+  /** On to what the paper does not say. */
+  async goOn() {
+    this.busy = false;
+    await this.resume();
+  },
+
+  /** After sending, while there is still room for a photo or the licence has a question. */
+  canAddLater() {
+    return !!this.me.can_add?.length || Object.keys(this.me.readings ?? {}).length > 0;
+  },
+
+  submit() {
+    return this.run(async () => {
+      this.receive(await api('POST', '/me/driver/submit'));
+      this.show('home', true);
+    });
+  },
+
+  setAvailable(available) {
+    return this.run(async () => this.receive(await api('PUT', '/me/driver/availability', { available })));
+  },
+
+  async signOut() {
+    if (await this.run(() => api('POST', '/auth/logout'))) this.forget();
+  },
+
+  // ---- Installing: Android asks; on iPhone the driver adds it from the Share menu.
+  offerInstall() {
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (installed || localStorage.getItem(INSTALL_LATER) > Date.now() - 7 * 864e5) return;
+    if (installPrompt) this.install = 'prompt';
+    else if (/iPhone|iPad/.test(navigator.userAgent)) this.install = 'ios';
+  },
+
+  async installNow() {
+    await installPrompt?.prompt();
+    installPrompt = null;
+    this.install = null;
+  },
+
+  installLater() {
+    localStorage.setItem(INSTALL_LATER, Date.now());
+    this.install = null;
+  },
+}));
+
+Alpine.start();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/driver/sw.js', { scope: '/driver' }).catch(() => {});
+}

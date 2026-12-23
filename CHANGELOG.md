@@ -7,6 +7,29 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 9: drivers, companies and merchant accounts, phase 1 of the transport
+  platform. See ADR 0009 and `docs/RUNBOOK.md` 1.9. Everything public is off until
+  `SARH_FEATURE_DRIVER_APP` and `SARH_FEATURE_CLIENT_PORTAL` are on.
+  - Sign-in by phone with a six-digit code on WhatsApp (Meta's Cloud API), for drivers and
+    merchants. Staff keep e-mail, password and two-factor; a phone never opens a staff
+    account.
+  - The driver app at `/driver` (Arabic) and `/driver/en`: installable, opens without
+    internet, registration from a photo of the paper form, then the driver's availability,
+    products, countries and file. Drivers confirm their phone again every 30 days. Its API is `/api/v1`, described in
+    `docs/api/openapi.json`.
+  - The paper form is read by an AI provider and checked with Pydantic (`reader/`, ADR 0010).
+    The driver is asked only about rows that are missing, unclear or wrong. Photos of the
+    national ID, licence, سنوية and passport are optional, now or later. Off until
+    `SARH_READING_API_KEY` is set: the photo is kept and the driver types.
+  - Admin › Transport: drivers (approve, send back with a reason, suspend, message on
+    WhatsApp, papers that expire within 30 days), companies (merchants, manufacturers,
+    cargo companies) and sites. Drivers can be independent or work for a cargo company.
+  - ID numbers, family names and addresses are encrypted, document photos are on the private disk, and
+    each opening by staff is logged. New permissions: `logistics.view` (owner, admin,
+    sales), `logistics.manage` and `drivers.private` (owner, admin).
+  - "My requests" at `/account`: a merchant confirms the phone a quotation request was
+    sent from and follows its status; the company named in it becomes a pending merchant.
+
 - Delivery step 8: deployment, CI/CD, backups and health checks. See ADR 0008 and
   `docs/RUNBOOK.md`.
   - A `Dockerfile` for Coolify on the Contabo VPS: one container with nginx, PHP-FPM 8.4,

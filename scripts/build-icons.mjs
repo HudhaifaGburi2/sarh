@@ -8,7 +8,7 @@ const lucide = [
   'flask-conical', 'shield-check', 'globe', 'phone', 'mail', 'map-pin', 'clock', 'check',
   'plus', 'minus', 'info', 'circle-alert', 'loader-circle', 'file-text', 'log-in',
   'sliders-horizontal', 'external-link', 'image', 'linkedin', 'circle-check', 'triangle-alert',
-  'search-x', 'ellipsis', 'house',
+  'search-x', 'ellipsis', 'house', 'user', 'camera', 'share', 'wifi-off', 'pencil',
 ];
 // Brand glyphs: only to link to that service, never as decoration.
 const brands = ['whatsapp', 'instagram', 'facebook', 'x'];

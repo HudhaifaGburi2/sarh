@@ -12,14 +12,22 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * Staff account. Clients get their own model and `client` guard in phase 3.
+ * Everyone who signs in: staff (a role, e-mail and password, at /admin), drivers (a driver
+ * record) and members of a company (merchants). The last two sign in with their phone.
+ *
+ * @property Carbon|null $phone_verified_at
+ * @property Carbon|null $suspended_at
+ * @property Carbon|null $last_login_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'phone_e164', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
@@ -36,6 +44,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'phone_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 
@@ -52,5 +63,23 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin' && $this->isStaff();
+    }
+
+    /** May use the phone sign-in and what is behind it: never staff, never a suspended account. */
+    public function isPhoneUser(): bool
+    {
+        return $this->phone_e164 !== null && $this->suspended_at === null && ! $this->isStaff();
+    }
+
+    /** @return HasOne<Driver, $this> */
+    public function driver(): HasOne
+    {
+        return $this->hasOne(Driver::class);
+    }
+
+    /** @return BelongsToMany<Organization, $this> */
+    public function organizations(): BelongsToMany
+    {
+        return $this->belongsToMany(Organization::class)->withPivot('role')->withTimestamps();
     }
 }

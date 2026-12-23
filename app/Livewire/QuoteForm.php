@@ -182,6 +182,7 @@ class QuoteForm extends Component
         ], $this->product, $this->photo, request());
 
         $this->reference = $quote->reference;
+        session()->put(MerchantRequests::PHONE_KEY, $phone);
         $this->whatsappUrl = $whatsapp->quoteLink($quote);
         $this->openedUrl = $this->whatsappUrl ? URL::temporarySignedRoute('quotes.opened', now()->addDay(), ['quote' => $quote]) : null;
 

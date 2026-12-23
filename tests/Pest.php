@@ -1,5 +1,6 @@
 <?php
 
+use App\Drivers\Reading\PaperReader;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -7,10 +8,12 @@ use Database\Seeders\DemoCatalogueSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Pest\Browser\ServerManager;
 use Pest\Browser\Support\Port;
+use Tests\Support\FakePaperReader;
 use Tests\Support\PlaywrightServer;
 use Tests\TestCase;
 
@@ -42,6 +45,32 @@ function staff(string $role = 'owner'): User
     (new RolesSeeder)->run();
 
     return tap(User::factory()->create(), fn ($user) => $user->assignRole($role));
+}
+
+/** The driver app and the merchant page switched on, with WhatsApp's API ready to be faked. */
+function openPhoneLogin(): void
+{
+    config([
+        'sarh.features.driver_app' => true,
+        'sarh.features.client_portal' => true,
+        'sarh.phone_login.channel' => 'whatsapp',
+        'sarh.phone_login.whatsapp.phone_number_id' => '1000',
+        'sarh.phone_login.whatsapp.token' => 'test-token',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]])]);
+}
+
+/** Photos of papers are "read" by a stand-in; the queue runs at once (phpunit.xml). */
+function fakePaperReader(): FakePaperReader
+{
+    return tap(new FakePaperReader, fn (FakePaperReader $reader) => app()->instance(PaperReader::class, $reader));
+}
+
+/** The code in the last WhatsApp message. */
+function sentCode(): string
+{
+    return (string) Http::recorded()->last()[0]->data()['template']['components'][0]['parameters'][0]['text'];
 }
 
 /** The demo catalogue, all published; with photos, the bitumen pages get real ones. */

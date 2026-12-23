@@ -74,8 +74,49 @@ return [
 
     'features' => [
         'client_portal' => (bool) env('SARH_FEATURE_CLIENT_PORTAL', false),
+        'driver_app' => (bool) env('SARH_FEATURE_DRIVER_APP', false),
         'price_board' => (bool) env('SARH_FEATURE_PRICE_BOARD', false),
     ],
+
+    // Sign-in by phone for drivers and merchants (ADR 0009). The code goes out through one
+    // channel: "whatsapp" (Meta's Cloud API, needs the values below) or "log" (written to
+    // the log; never in production). While the channel is not ready, sign-in is closed.
+    'phone_login' => [
+        'channel' => env('SARH_OTP_CHANNEL', 'whatsapp'),
+        'minutes' => 5,
+        'attempts' => 5,
+        // A driver signs in with a new code once a month (config/auth.php keeps the cookie as long).
+        'days' => 30,
+        'per_hour_phone' => 5,
+        // High on purpose: a mobile operator puts many drivers behind one address.
+        'per_hour_ip' => 60,
+        // Every code costs money: a ceiling for the whole site.
+        'per_hour_total' => (int) env('SARH_OTP_PER_HOUR', 500),
+        'whatsapp' => [
+            'version' => env('SARH_WHATSAPP_API_VERSION', 'v25.0'),
+            'phone_number_id' => env('SARH_WHATSAPP_PHONE_NUMBER_ID'),
+            'token' => env('SARH_WHATSAPP_API_TOKEN'),
+            // The approved authentication template ("copy code" button), in Arabic and English.
+            'template' => env('SARH_WHATSAPP_OTP_TEMPLATE', 'sign_in_code'),
+        ],
+    ],
+
+    // Reading a driver's paper form and licence from a photo (ADR 0010): reader/ asks the
+    // provider and checks the answer with Pydantic. Without a key the photo is
+    // kept and the driver types. Every reading costs money, hence the two daily ceilings.
+    'reading' => [
+        'provider' => env('SARH_READING_PROVIDER') ?: 'claude',
+        'key' => env('SARH_READING_API_KEY'),
+        'model' => env('SARH_READING_MODEL') ?: 'claude-opus-5-6',
+        'python' => env('SARH_READING_PYTHON') ?: '/opt/reader/bin/python',
+        // One request; the provider's library tries a second time on its own.
+        'timeout' => 45,
+        'per_day_driver' => 10,
+        'per_day_total' => (int) env('SARH_READING_PER_DAY', 300),
+    ],
+
+    // Countries a driver can say they go to (ISO 3166 alpha-3), in this order.
+    'driver_countries' => ['IRQ', 'JOR', 'SYR', 'TUR', 'KWT', 'SAU', 'LBN'],
 
     // Staff roles (spatie/laravel-permission). Owner and admin must use two-factor sign-in.
     'staff_roles' => ['owner', 'admin', 'sales', 'editor'],

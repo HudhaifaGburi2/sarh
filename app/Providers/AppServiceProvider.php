@@ -2,7 +2,12 @@
 
 namespace App\Providers;
 
+use App\Drivers\Reading\PaperReader;
+use App\Drivers\Reading\PythonPaperReader;
 use App\Models\User;
+use App\PhoneLogin\LogOtpChannel;
+use App\PhoneLogin\OtpChannel;
+use App\PhoneLogin\WhatsAppOtpChannel;
 use App\WhatsApp\WaMeChannel;
 use App\WhatsApp\WhatsAppChannel;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // wa.me links today; a WhatsApp Cloud API channel can replace it later (ADR 0005).
         $this->app->bind(WhatsAppChannel::class, WaMeChannel::class);
+
+        // How sign-in codes reach drivers and merchants (ADR 0009).
+        $this->app->bind(OtpChannel::class, fn (): OtpChannel => config('sarh.phone_login.channel') === 'log' ? new LogOtpChannel : new WhatsAppOtpChannel);
+
+        // Who reads a driver's paper from a photo (ADR 0010).
+        $this->app->bind(PaperReader::class, PythonPaperReader::class);
     }
 
     public function boot(): void

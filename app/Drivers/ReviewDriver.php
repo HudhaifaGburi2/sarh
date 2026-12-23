@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Drivers;
+
+use App\Enums\DriverStatus;
+use App\Models\Driver;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/** Staff decisions on a driver's file. */
+final class ReviewDriver
+{
+    public static function canApprove(Driver $driver): bool
+    {
+        return $driver->status !== DriverStatus::Approved && DriverProfile::missingDetails($driver) === [];
+    }
+
+    public function approve(Driver $driver, User $staff): void
+    {
+        abort_unless(self::canApprove($driver), 409);
+        $this->decide($driver, DriverStatus::Approved, $staff);
+        $driver->user->forceFill(['suspended_at' => null])->save();
+    }
+
+    /** Sent back with a reason the driver sees; they correct the file and send it again. */
+    public function reject(Driver $driver, User $staff, string $reason): void
+    {
+        $this->decide($driver, DriverStatus::Rejected, $staff, $reason);
+    }
+
+    /** Stops the driver at once, on every phone they are signed in on. */
+    public function suspend(Driver $driver, User $staff, string $reason): void
+    {
+        $this->decide($driver, DriverStatus::Suspended, $staff, $reason);
+        $driver->user->forceFill(['suspended_at' => now(), 'remember_token' => Str::random(60)])->save();
+    }
+
+    /** Removes the file, its photos and, when nothing else uses them, the truck and the account. */
+    public function delete(Driver $driver): void
+    {
+        DB::transaction(function () use ($driver): void {
+            $user = $driver->user;
+            $vehicle = $driver->vehicle;
+            $driver->delete();
+
+            if ($vehicle && ! $vehicle->drivers()->exists()) {
+                $vehicle->delete();
+            }
+
+            if (! $user->isStaff() && ! $user->organizations()->exists()) {
+                $user->delete();
+            }
+        });
+    }
+
+    private function decide(Driver $driver, DriverStatus $status, User $staff, ?string $reason = null): void
+    {
+        $driver->update([
+            'status' => $status,
+            'rejection_reason' => $reason,
+            'is_available' => $status === DriverStatus::Approved,
+            'reviewed_by' => $staff->id,
+            'reviewed_at' => now(),
+        ]);
+    }
+}
