@@ -25,7 +25,7 @@ class ProtectStaging
     {
         $password = (string) config('sarh.staging_password');
 
-        if ($password === '' || $request->is('up', 'webhooks/whatsapp')) {
+        if ($password === '' || $request->is('up', 'webhooks/whatsapp', 'whatsapp/receipts/*')) {
             return $next($request);
         }
 

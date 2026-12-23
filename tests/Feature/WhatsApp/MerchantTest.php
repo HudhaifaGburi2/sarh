@@ -197,6 +197,8 @@ it('sends the photo of the receipt, from an address that works for an hour', fun
     expect($said['text'])->toContain($trip->tracking_no);
 
     $path = parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY);
+    // Meta does not know the staging password; the signature is enough.
+    config(['sarh.staging_password' => 'horizon-2026']);
     expect($this->get($path)->assertOk()->headers->get('Content-Type'))->toBeIn(['image/jpeg', 'image/png']);
     $this->get(parse_url($url, PHP_URL_PATH))->assertForbidden();
     $another = hasReceipt(boughtTruck($company, ShipmentStatus::Arrived));
