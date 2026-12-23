@@ -26,7 +26,9 @@ final class Quantity
     {
         // A unit after the number, or a word before it, changes nothing.
         $text = (string) preg_replace('/[^\d.,]+/u', '', Digits::latin((string) $written));
-        $value = Digits::number(trim($text, '.,'));
+        // "34,81" is a decimal comma: between thousands there would be three digits.
+        $text = (string) preg_replace('/^(\d{1,2}),(\d{1,2})$/', '$1.$2', trim($text, '.,'));
+        $value = Digits::number($text);
 
         if (! is_numeric($value)) {
             return null;
