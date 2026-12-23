@@ -27,20 +27,21 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon $loading_to
  * @property Carbon|null $publish_at
  * @property Carbon|null $opened_at
+ * @property Carbon|null $public_at
  * @property Carbon|null $closes_at
  * @property Carbon|null $filled_at
  */
 #[Fillable([
     'order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'total_quantity_kg', 'show_total_quantity',
     'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_fee_currency', 'loading_from', 'loading_to',
-    'audience', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
+    'audience', 'early_access', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
 ])]
 class Load extends Model
 {
     /** @use HasFactory<LoadFactory> */
     use HasFactory, LogsActivity;
 
-    protected $attributes = ['status' => 'draft', 'audience' => 'all', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'driver_fee_currency' => 'USD'];
+    protected $attributes = ['status' => 'draft', 'audience' => 'all', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'early_access' => false, 'driver_fee_currency' => 'USD'];
 
     protected function casts(): array
     {
@@ -58,6 +59,8 @@ class Load extends Model
             'loading_to' => 'date',
             'publish_at' => 'datetime',
             'opened_at' => 'datetime',
+            'public_at' => 'datetime',
+            'early_access' => 'boolean',
             'closes_at' => 'datetime',
             'filled_at' => 'datetime',
         ];

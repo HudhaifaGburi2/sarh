@@ -16,6 +16,11 @@ enum NewsKind: string
     case Paid = 'paid';
     case FeeChanged = 'fee_changed';
     case PaperExpiring = 'paper_expiring';
+    case Points = 'points';
+    case LevelUp = 'level_up';
+    case RewardApproved = 'reward_approved';
+    case RewardGiven = 'reward_given';
+    case RewardRefused = 'reward_refused';
 
     /** The driver has to do something soon, so the phone may ring even when it sleeps. */
     public function isUrgent(): bool
@@ -26,6 +31,6 @@ enum NewsKind: string
     /** Only in the app's list: nothing is lost if it is read later. */
     public function isQuiet(): bool
     {
-        return $this === self::OfferExpired;
+        return in_array($this, [self::OfferExpired, self::RewardGiven], true);
     }
 }

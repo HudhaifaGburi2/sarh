@@ -61,6 +61,9 @@ section for the delivery step you are on before changing code.
 - Company accounts (ADR 0016): pages in `app/Livewire/Account` extend `CompanyPage`, which asks
   `Partners::find()` on every request. They call the same actions with `Source::Company`; words for a company
   about its driver are in `refusals.company`. Tests sign someone in with `asPartner($company)`.
+- Loyalty (ADR 0017): points are lines in `loyalty_entries`, written only by the actions in `app/Loyalty`, never edited;
+  the balance is `Points::of()`. Never reward speed or hours. Amounts are in `LoyaltySettings`, read through `Program`.
+  Tests use `loyaltyProgram()` and `pastTrips()`.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
   queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.

@@ -7,6 +7,7 @@ use App\Enums\LoadAudience;
 use App\Enums\OrganizationStatus;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
+use App\Loyalty\Program;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Shipment;
@@ -33,6 +34,14 @@ final class Eligibility
             }
             if (! in_array($load->destination->country_iso3, $driver->destinations(), true)) {
                 return new Refused(Refusal::WrongCountry);
+            }
+            // The higher levels of the loyalty program may take a new load a little earlier.
+            if ($load->public_at?->isFuture()) {
+                $opens = $load->public_at->copy()->subMinutes(app(Program::class)->standing($driver)->earlyMinutes());
+
+                if ($opens->isFuture()) {
+                    return new Refused(Refusal::NotYet, ['time' => $opens->setTimezone((string) config('sarh.display_timezone'))->locale(app()->getLocale() === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('g:i A')]);
+                }
             }
         }
 

@@ -9,6 +9,7 @@ enum Refusal: string
     case Full = 'full';
     case Closed = 'closed';
     case NotForDriver = 'not_for_driver';
+    case NotYet = 'not_yet';
     // The driver
     case NotApproved = 'not_approved';
     case NotAvailable = 'not_available';
@@ -32,6 +33,10 @@ enum Refusal: string
     case NoFee = 'no_fee';
     case AboveFee = 'above_fee';
     case BelowPaid = 'below_paid';
+    // Points and rewards
+    case NoReward = 'no_reward';
+    case FewPoints = 'few_points';
+    case RewardSettled = 'reward_settled';
     // Staff
     case BelowTaken = 'below_taken';
     case HasTrips = 'has_trips';

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sarh Al-Ofuq API",
-    "version": "1.4.0",
-    "description": "The driver app's API (ADR 0009, 0010, 0012, 0013, 0014 and 0015). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+    "version": "1.5.0",
+    "description": "The driver app's API (ADR 0009, 0010, 0012, 0013, 0014, 0015 and 0017). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
   },
   "servers": [
     {
@@ -89,6 +89,10 @@
                   "code": {
                     "type": "string",
                     "pattern": "^\\d{6}$"
+                  },
+                  "from": {
+                    "type": "string",
+                    "description": "The code of the driver whose invitation was followed (/driver?from=CODE). Counts only for a new driver"
                   }
                 }
               }
@@ -1215,6 +1219,138 @@
         }
       }
     },
+    "/me/loyalty": {
+      "get": {
+        "summary": "The driver's points, level and rewards; 404 until the program is open",
+        "responses": {
+          "200": {
+            "description": "The page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Loyalty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/me/loyalty/requests": {
+      "post": {
+        "summary": "Choose a reward: its points are taken at once",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reward"
+                ],
+                "properties": {
+                  "reward": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The page after it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Loyalty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/loyalty/requests/{choice}": {
+      "delete": {
+        "summary": "Call it off before it is approved: the points go back",
+        "parameters": [
+          {
+            "name": "choice",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page after it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Loyalty"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
     "/me/news": {
       "get": {
         "summary": "What we told the driver, the newest first",
@@ -1473,6 +1609,21 @@
               "type": "string"
             },
             "description": "What stops the file from being sent: personal, truck, work or driver_form"
+          },
+          "loyalty": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null until the program is open and the driver is approved",
+            "properties": {
+              "points": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              }
+            }
           },
           "personal": {
             "type": "object",
@@ -2173,6 +2324,235 @@
           },
           "is_new": {
             "type": "boolean"
+          }
+        }
+      },
+      "Loyalty": {
+        "type": "object",
+        "description": "A driver's page in the loyalty program (ADR 0017)",
+        "properties": {
+          "program": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "description": "The balance"
+          },
+          "level": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "gains": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "held": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set after too many late cancellations: until when new loads open to the driver together with everybody"
+          },
+          "trips": {
+            "type": "string",
+            "description": "Trips closed in the last 12 months, as text"
+          },
+          "next": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "left": {
+                "type": "string"
+              },
+              "percent": {
+                "type": "integer"
+              }
+            }
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string"
+                },
+                "gains": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "earn": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "trip_home",
+                    "trip_abroad",
+                    "clean_trip",
+                    "holiday_trip",
+                    "invite"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "string"
+                },
+                "stock": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "missing": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "How many points are missing, or null when the driver can choose it"
+                }
+              }
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "enum": [
+                        "requested",
+                        "approved",
+                        "given",
+                        "refused",
+                        "cancelled"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "can_cancel": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "integer",
+                  "description": "Negative when points were spent"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "about": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "invite": {
+            "type": "object",
+            "properties": {
+              "link": {
+                "type": "string",
+                "format": "uri"
+              },
+              "points": {
+                "type": "string"
+              }
+            }
           }
         }
       }
