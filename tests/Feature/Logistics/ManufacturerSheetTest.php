@@ -209,6 +209,14 @@ it('reads the rest of the file when a year is mistyped in the time of leaving', 
         ->and($right->refresh()->status)->toBe(ShipmentStatus::Departed);
 })->with(['0227-03-10 14:30', '10/3/2207 14:30', '10/3/1927 14:30']);
 
+it('does not send a truck on before the time it leaves', function () {
+    // It is 18:00 in Baghdad.
+    $trip = truckAt($this->site);
+    importRows($this->site, [Columns::headings(), filledRow($trip, ['left_at' => '22:00'])]);
+
+    expect($trip->certificate()->sole()->isConfirmed())->toBeTrue()->and($trip->refresh()->status)->toBe(ShipmentStatus::Loaded)->and($trip->departed_at)->toBeNull();
+});
+
 it('judges every row alone and says what is wrong with it', function () {
     [$good, $odd, $twice] = [truckAt($this->site), truckAt($this->site), truckAt($this->site)];
     $elsewhere = truckAt(Site::factory()->create());
