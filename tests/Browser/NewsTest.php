@@ -164,6 +164,17 @@ it('opens the page the phone keeps when ours does not arrive whole', function (s
     'a password asked for' => ['new Response("Staging", { status: 401 })', 'Staging'],
 ]);
 
+it('sends the steps in the order they happened when the phone puts its clock back', function () {
+    $trip = roadOf(ShipmentStatus::Loaded);
+    $this->actingAs($trip->driver->user);
+    $page = phoneOffline(driverAt('trip'))->click('[data-step]')->wait(0.6)->assertPresent('[data-status="at_border"]');
+    $page->script('(() => { const now = Date.now; Date.now = () => now() - 864e5; })()');
+    $page->click('[data-step]')->wait(0.6)->assertPresent('[data-status="in_transit"]');
+
+    phoneOnline($page)->wait(2.5)->assertPresent('[data-status="in_transit"]');
+    expect($trip->events()->whereNotNull('to_status')->orderBy('id')->pluck('to_status')->map->value->intersect(['at_border', 'in_transit'])->values()->all())->toBe(['at_border', 'in_transit']);
+});
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);

@@ -128,7 +128,9 @@ export default (api, texts) => ({
     this.busy = true;
     this.errors = {};
     this.notice = '';
-    const item = { id: newKey(), owner: this.me.key, order: Date.now(), at: new Date().toISOString(), tracking, kind, name };
+    // After what already waits, also when the phone has put its clock back.
+    const order = Math.max(Date.now(), (this.waiting.at(-1)?.order ?? 0) + 1);
+    const item = { id: newKey(), owner: this.me.key, order, at: new Date().toISOString(), tracking, kind, name };
     if (file) item.file = await shrink(file);
     await outbox.keep(item);
     if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
