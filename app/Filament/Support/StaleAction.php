@@ -27,7 +27,7 @@ final class StaleAction
         });
 
         before('call', function (Component $component, string $method) use ($open): void {
-            if ($method === 'callMountedAction' && isset($open[$component]) && $component instanceof HasActions && $component->getMountedAction() === null) {
+            if ($method === 'callMountedAction' && isset($open[$component]) && method_exists($component, 'getMountedAction') && $component->getMountedAction() === null) {
                 Notification::make()->title(__('admin.actions.stale'))->warning()->send();
             }
 
