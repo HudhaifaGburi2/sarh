@@ -441,6 +441,19 @@ All notable changes to this project are recorded here. The format follows
   - Company accounts ask for a new code after 30 days, as the driver app does.
   - A driver our staff put on a load for chosen drivers can give the place up.
   - The bot still knows a merchant who only looked at the driver app.
+- Admin and personal data, from the review before testing:
+  - Sales staff could publish or hide products, categories and markets with the switches in the lists.
+  - Names and notes written by visitors and drivers are plain text in the admin bell and in the quotation
+    e-mail. A link typed there used to become a real one.
+  - Error logs and Sentry no longer receive ID numbers, phones or sign-in codes.
+  - Deleting a driver also removes their news and the addresses for notifications on their phone.
+  - Digits typed on an Arabic keyboard are accepted in the phone, ID, plate and chassis fields of the admin.
+  - Small grey text in the admin was too pale to read.
+  - Server errors when deleting a quotation request that became an order, and when opening a grade whose
+    category was deleted. A load or order whose place or product was deleted can be saved again.
+  - The drivers of a deleted cargo company no longer look independent.
+  - `php artisan sarh:staff <e-mail> --remove` takes out someone who left, and `--reset` helps someone who
+    lost the password or the authenticator app (`docs/RUNBOOK.md` 1.6).
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office
