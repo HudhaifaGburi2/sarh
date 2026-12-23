@@ -3,15 +3,18 @@
 use App\Enums\LoadStatus;
 use App\Enums\OrderStatus;
 use App\Enums\Refusal;
+use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
 use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Loads\AcceptLoad;
+use App\Loads\JoinWaitingList;
 use App\Loads\RunLoad;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\Shipment;
 use App\Models\User;
 use App\Support\Origin;
 use App\Support\Weight;
@@ -112,4 +115,22 @@ it('still saves a load for chosen drivers when one of them was suspended', funct
 
     Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['driver_fee' => 1400])->call('save')->assertHasNoFormErrors();
     expect($load->refresh()->driver_fee)->toBe('1400.00');
+});
+
+it('says so when a driver has already done a trip of the load, and gives no second one', function () {
+    openPhoneLogin();
+    $load = Load::factory()->open()->create();
+    $driver = driverFor($load);
+    $trip = app(AcceptLoad::class)($load, $driver, asDriver($driver, 'tap-1'))->shipment;
+    $trip->update(['status' => ShipmentStatus::Delivered]);
+
+    expect(refusal(fn () => app(AcceptLoad::class)($load, $driver, asDriver($driver))))->toBe(Refusal::HadPlace)
+        ->and(refusal(fn () => app(JoinWaitingList::class)($load, $driver, asDriver($driver))))->toBe(Refusal::HadPlace)
+        // The first tap, sent again, still gets its answer.
+        ->and(app(AcceptLoad::class)($load, $driver, asDriver($driver, 'tap-1'))->shipment_id)->toBe($trip->id);
+    $this->actingAs($driver->user)->getJson("/api/v1/loads/{$load->id}")->assertOk()->assertJsonPath('data.place', null)->assertJsonPath('data.refusal.reason', 'had_place');
+
+    loadsOffice();
+    Livewire::test(ViewLoad::class, ['record' => $load->id])->callAction('add_driver', ['driver_id' => $driver->id])->assertNotified(__('refusals.staff.had_place'));
+    expect(Shipment::count())->toBe(1)->and($load->refresh()->trucks_taken)->toBe(1);
 });

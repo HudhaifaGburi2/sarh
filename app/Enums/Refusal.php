@@ -10,6 +10,7 @@ enum Refusal: string
     case Closed = 'closed';
     case NotForDriver = 'not_for_driver';
     case NotYet = 'not_yet';
+    case HadPlace = 'had_place';
     // The driver
     case NotApproved = 'not_approved';
     case NotAvailable = 'not_available';

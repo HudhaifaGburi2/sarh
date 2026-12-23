@@ -5,6 +5,7 @@ return [
     'closed' => 'This load is no longer open.',
     'not_for_driver' => 'This load is for chosen drivers.',
     'not_yet' => 'This load is new and opens for you at :time.',
+    'had_place' => 'You have already done a trip of this load. Look for another one, or write to us on WhatsApp.',
     'not_approved' => 'Your file is not approved yet. We will tell you when it is.',
     'not_available' => 'Switch on “I am available” first.',
     'wrong_product' => ':product is not one of the products you chose. Change them in My file.',
@@ -35,6 +36,7 @@ return [
     'staff' => [
         'few_points' => 'The driver is :points short.',
         'full' => 'All places are taken. Raise the number of trucks first.',
+        'had_place' => 'This driver has already done a trip of this load. Make another round, or a shipment without an announcement.',
         'not_approved' => 'The driver or their company is not approved.',
         'no_truck' => 'There is no truck in the driver\'s file.',
         'expired_document' => 'This driver\'s :paper ran out on :date.',
@@ -48,6 +50,7 @@ return [
         'not_yet' => 'This load is new and opens for this driver at :time.',
         'full' => 'All places are taken. You can put the driver on the waiting list.',
         'not_for_driver' => 'This load is for chosen drivers.',
+        'had_place' => 'This driver has already done a trip of this load. Choose another driver.',
         'not_approved' => 'The driver\'s file is not approved yet.',
         'wrong_product' => 'The driver did not choose :product. They can change it in their app.',
         'wrong_country' => 'The driver did not choose this country. They can change it in their app.',
