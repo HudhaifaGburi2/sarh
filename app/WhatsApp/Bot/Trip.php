@@ -68,9 +68,11 @@ final class Trip implements Flow
 
         if (in_array($action, ['certificate', 'receipt'], true)) {
             $photo = $chat->get('photo');
+            $reply = is_string($photo) ? $this->keep($chat, $trip, ShipmentPaperKind::from($action), $photo) : false;
+            // Only now: when Meta was busy, the same tap is handled again.
             $chat->put('photo', null);
 
-            return is_string($photo) ? $this->keep($chat, $trip, ShipmentPaperKind::from($action), $photo) : false;
+            return $reply;
         }
 
         if (! $trip->status->isLive()) {
@@ -96,21 +98,25 @@ final class Trip implements Flow
     {
         $trip = $this->withPapers($chat);
 
-        // The driver has just said which of their own papers comes.
-        if (! $trip || $chat->get('paper') !== null) {
+        $wantsCertificate = $trip?->status === ShipmentStatus::AtLoading && in_array(TripPapers::certificate($trip), [PaperState::Wanted, PaperState::Again], true);
+        $wantsReceipt = $trip?->status === ShipmentStatus::Arrived;
+        $hasNamedOne = $chat->get('paper') !== null;
+
+        // The driver has said which of their own papers comes. That may be long ago, so when the trip waits too, we ask.
+        if (! $trip || ($hasNamedOne && ! $wantsCertificate && ! $wantsReceipt)) {
             return false;
         }
 
+        $chat->put('paper', null);
         $mediaId = (string) $incoming->mediaId;
-        $isWaiting = in_array(TripPapers::certificate($trip), [PaperState::Wanted, PaperState::Again], true);
 
-        if ($isWaiting && $trip->status === ShipmentStatus::AtLoading) {
+        if ($wantsCertificate && ! $hasNamedOne) {
             $this->photos->busy($incoming->id);
 
             return $this->keep($chat, $trip, ShipmentPaperKind::Certificate, $mediaId);
         }
 
-        if ($trip->status === ShipmentStatus::Arrived) {
+        if ($wantsReceipt && ! $hasNamedOne) {
             return $this->keep($chat, $trip, ShipmentPaperKind::Receipt, $mediaId);
         }
 

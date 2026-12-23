@@ -23,6 +23,7 @@ use App\Shipments\Pay\PayDriver;
 use App\Support\Origin;
 use App\WhatsApp\Template;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -98,6 +99,39 @@ it('leaves a photo of their own papers to the registration', function () {
     botSaid();
     taps('reg.papers');
     expect(botSaid())->not->toBeEmpty()->and($trip->papers()->count())->toBe(0)->and($trip->refresh()->status)->toBe(ShipmentStatus::Assigned);
+});
+
+it('does not take the certificate for a paper the driver named long ago', function () {
+    $trip = tripInChat(ShipmentStatus::Assigned);
+    taps('reg.paper:national_id_front');
+    expect(WhatsAppConversation::query()->sole()->state['paper'] ?? null)->toBe('national_id_front');
+    app(MoveShipment::class)($trip, ShipmentStatus::AtLoading, Origin::staff(User::factory()->create()));
+    botSaid();
+
+    sendsPhoto();
+    expect(botAnswer()['buttons'])->toBe(["trip.certificate:{$trip->tracking_no}", 'reg.papers']);
+    taps("trip.certificate:{$trip->tracking_no}");
+    expect($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Certificate);
+});
+
+it('keeps the photo when Meta is busy, so that the same tap works later', function () {
+    $trip = tripInChat(ShipmentStatus::Assigned);
+    sendsPhoto();
+    $isBusy = true;
+    Http::swap(new Factory);
+    Http::fake([
+        'graph.facebook.com/*/messages' => Http::response(['messages' => [['id' => 'wamid.out.1']]]),
+        'graph.facebook.com/*/photo-*' => function () use (&$isBusy) {
+            return $isBusy ? Http::response(['error' => ['code' => 130429]], 429) : Http::response(['url' => 'https://lookaside.fbsbx.com/photo', 'file_size' => 1000]);
+        },
+        'lookaside.fbsbx.com/*' => fn () => Http::response((string) UploadedFile::fake()->image('paper.jpg', 900, 1200)->getContent()),
+    ]);
+    rescue(fn () => taps("trip.certificate:{$trip->tracking_no}"), report: false);
+    expect(WhatsAppConversation::query()->sole()->state['photo'] ?? null)->toBe('photo-1');
+
+    $isBusy = false;
+    taps("trip.certificate:{$trip->tracking_no}");
+    expect($trip->papers()->count())->toBe(1);
 });
 
 it('asks for no certificate where the site gives none', function () {
