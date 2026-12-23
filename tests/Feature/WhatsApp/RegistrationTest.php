@@ -5,6 +5,7 @@ use App\Drivers\Reading\PaperNotRead;
 use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\ReadingStatus;
 use App\Events\DriverReviewed;
 use App\Models\Driver;
 use App\Models\User;
@@ -360,6 +361,29 @@ it('continues a file started in the app, and is not sent without the driver', fu
     expect(botAnswer())->text->toBe(__('bot.ready'))->and($driver->refresh()->status)->toBe(DriverStatus::Draft);
     taps('reg.send');
     expect(botAnswer())->text->toBe(__('bot.submitted'))->and($driver->refresh()->status)->toBe(DriverStatus::Submitted);
+});
+
+it('does not come back to a photo nobody could read when the details were typed in the app', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Draft)->create();
+    $driver->user->update(['phone_e164' => '+9647700000001']);
+    $photo = $driver->addMediaFromString(UploadedFile::fake()->image('form.jpg')->getContent())->usingFileName('form.jpg')->toMediaCollection('driver_form');
+    $driver->readings()->create(['media_id' => $photo->id, 'document' => DriverDocument::DriverForm, 'status' => ReadingStatus::Failed, 'reason' => 'not set up']);
+    writes('هلا');
+    expect(botAnswer())->text->toBe(__('bot.ready'));
+    taps('reg.send');
+    botSaid();
+
+    $this->travel(1)->hours();
+    app(ReviewDriver::class)->reject($driver->refresh(), staff(), 'السنوية غير واضحة');
+    expect(botAnswer())->text->toContain('السنوية غير واضحة');
+    writes('زين');
+    expect(botAnswer())->text->toContain('السنوية غير واضحة');
+
+    // A photo sent after the decision is another matter: they should know it was not read.
+    $this->travel(1)->hours();
+    $driver->readings()->sole()->update(['reason' => 'no usable answer', 'updated_at' => now()]);
+    writes('وصلت؟');
+    expect(botAnswer())->text->toBe(__('bot.not_read'));
 });
 
 it('answers an old button with where the driver is now', function (string $button) {

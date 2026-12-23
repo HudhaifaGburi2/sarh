@@ -132,6 +132,12 @@ su -s /bin/sh -c "php artisan sarh:staff owner@<domain> --role=owner --name='…
 It asks for a password (12+ characters). At the first sign-in at `/admin`, the owner sets
 up two-factor sign-in with an authenticator app. Owner and admin cannot skip it.
 
+The same command, for an account that exists:
+
+- `… sarh:staff <e-mail> --role=sales`: another role;
+- `… sarh:staff <e-mail> --reset`: a new password and a new authenticator app, for someone who lost either;
+- `… sarh:staff <e-mail> --remove`: someone who left. They are out at their next click, and what they did stays recorded.
+
 ### 1.7 Deploying from GitHub
 
 1. Coolify › **Settings › Advanced**: allow API access. **Keys & Tokens › API tokens**:
@@ -248,7 +254,7 @@ What to know:
 - If Cloudflare's bot protection is on, make a WAF rule that skips it for the path `/webhooks/whatsapp`: Meta's
   deliveries come from machines, and our signature check protects the address.
 - One number delivers to one server: the last one where `whatsapp:connect` ran.
-- Admin › Transport › Driver chats shows who asked for a person and what the month cost. The cost
+- Admin › Transport › WhatsApp chats shows who asked for a person and what the month cost. The cost
   is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
 - When the bot is silent, run `php artisan whatsapp:check` first. Then look at the queue `whatsapp` in Horizon and at `error` in
   `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`

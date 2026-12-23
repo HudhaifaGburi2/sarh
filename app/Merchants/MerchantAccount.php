@@ -47,8 +47,9 @@ final class MerchantAccount
                 ]);
                 $company->users()->attach($user, ['role' => 'manager']);
 
+                // The account began with the phone alone: the request says who they are and which language they read.
                 if ($user->name === $user->phone_e164) {
-                    $user->update(['name' => $latest->customer_name]);
+                    $user->update(['name' => $latest->customer_name, 'locale' => $latest->locale ?: $user->locale]);
                 }
             }
 

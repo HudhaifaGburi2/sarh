@@ -97,3 +97,10 @@ it('has no simulator in production or with the real gateway', function () {
     expect(WhatsAppSimulator::canAccess())->toBeFalse()->and((new Simulator)->isReady())->toBeFalse();
     app()->detectEnvironment(fn () => 'testing');
 });
+
+it('refuses the bot\'s own number as the person who answers, and reads Arabic digits', function () {
+    $this->actingAs(staff());
+    Livewire::test(ManageBotSettings::class)->fillForm(['bot_phone_e164' => '07701234567', 'support_phone_e164' => '+964 770 123 4567'])->call('save')->assertHasFormErrors(['support_phone_e164']);
+    Livewire::test(ManageBotSettings::class)->fillForm(['bot_phone_e164' => '07701234567', 'support_phone_e164' => '٠٧٧٠١٢٣٤٥٦٨'])->call('save')->assertHasNoFormErrors();
+    expect(app(BotSettings::class)->refresh()->support_phone_e164)->toBe('+9647701234568');
+});

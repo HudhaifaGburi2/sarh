@@ -62,6 +62,8 @@ reply. So the free way comes first. *Open: the numbers below, all in Admin › S
   buttons carry a key of the photo. Ten can wait in one chat. A photo is forgotten only once it is saved.
 - A form is photographed again only when that can help: it was another paper, or the reader could make nothing of
   it. Any other failure is ours, so staff read the photo and the driver answers the remaining questions.
+- Meta's refusals are of three kinds (`GatewayError`): busy, tried again within minutes; ours (token, payment,
+  number, template), kept and sent when a person has put it right; and the rest, which end there.
 - `needs_person_at` is cleared by staff only ("Done"), never by the next message.
 
 ## 5. Privacy

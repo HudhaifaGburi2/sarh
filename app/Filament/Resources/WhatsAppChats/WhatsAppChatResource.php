@@ -16,7 +16,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Transport › Driver chats: who writes to the bot, and who asked for a person. Staff answer on WhatsApp itself. */
+/** Transport › WhatsApp chats: who writes to the bot, and who asked for a person. Staff answer on WhatsApp itself. */
 class WhatsAppChatResource extends Resource
 {
     protected static ?string $model = WhatsAppConversation::class;
@@ -64,7 +64,7 @@ class WhatsAppChatResource extends Resource
     /** @return Builder<WhatsAppConversation> */
     public static function getEloquentQuery(): Builder
     {
-        return WhatsAppConversation::query()->with('user.driver');
+        return WhatsAppConversation::query()->with(['user.driver', 'user.organizations']);
     }
 
     public static function table(Table $table): Table
@@ -74,11 +74,11 @@ class WhatsAppChatResource extends Resource
             ->emptyStateHeading(__('bot.admin.nobody'))
             ->columns([
                 TextColumn::make('user.name')->label(__('bot.admin.sender'))->placeholder('—')->searchable()
-                    ->description(fn (WhatsAppConversation $record): ?string => $record->user?->driver?->status->getLabel()),
+                    ->description(fn (WhatsAppConversation $record): ?string => $record->user?->driver?->status->getLabel() ?? ($record->user?->organizations->pluck('name')->implode('، ') ?: null)),
+                TextColumn::make('needs_person_at')->label(__('bot.admin.needs_person'))->since()->sortable()->placeholder('—')->badge()->color('warning'),
                 TextColumn::make('phone_e164')->label(__('bot.admin.phone'))->placeholder(__('bot.admin.hidden'))->searchable()
                     ->formatStateUsing(fn (string $state): string => Phone::international($state))->extraCellAttributes(['dir' => 'ltr']),
                 TextColumn::make('last_inbound_at')->label(__('bot.admin.last'))->since()->sortable(),
-                TextColumn::make('needs_person_at')->label(__('bot.admin.needs_person'))->since()->sortable()->placeholder('—')->badge()->color('warning'),
             ])
             ->filters([
                 Filter::make('waiting')->label(__('bot.admin.only_waiting'))->query(fn (Builder $query): Builder => $query->whereNotNull('needs_person_at')),

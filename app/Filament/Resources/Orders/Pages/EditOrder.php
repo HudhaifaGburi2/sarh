@@ -3,11 +3,14 @@
 namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Support\SavesOnlyChanges;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditOrder extends EditRecord
 {
+    use SavesOnlyChanges;
+
     protected static string $resource = OrderResource::class;
 
     protected function getHeaderActions(): array

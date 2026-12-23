@@ -8,6 +8,7 @@ use App\Http\Controllers\AccountController;
 use App\Models\Organization;
 use App\Models\User;
 use App\Partners\Partners;
+use App\PhoneLogin\PhoneLogin;
 use App\Support\Origin;
 use App\Support\Refused;
 use Closure;
@@ -73,6 +74,8 @@ abstract class CompanyPage extends Component
     private function guard(): void
     {
         abort_unless(AccountController::isOpen(), 404);
+        // "This page has expired": loading it again leads to the sign-in.
+        abort_if(PhoneLogin::isOver($this->user()), 419);
         $company = Partners::find($this->user(), $this->company->id);
         abort_unless($company?->type === static::TYPE, 403);
     }

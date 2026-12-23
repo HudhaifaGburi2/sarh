@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Loads\Pages;
 
 use App\Filament\Resources\Loads\LoadResource;
+use App\Filament\Support\SavesOnlyChanges;
 use App\Loads\RunLoad;
 use App\Models\Load;
 use Filament\Actions\ViewAction;
@@ -11,6 +12,8 @@ use Filament\Resources\Pages\EditRecord;
 /** @property Load $record */
 class EditLoad extends EditRecord
 {
+    use SavesOnlyChanges;
+
     protected static string $resource = LoadResource::class;
 
     protected function getHeaderActions(): array

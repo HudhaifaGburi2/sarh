@@ -270,3 +270,49 @@ it('takes a redirect for no photo', function () {
     sendsPhoto();
     expect(botAnswer()['text'])->toBe(__('bot.photo_again'));
 });
+
+it('keeps messages while our account does not work, and sends them when it does', function (int $status, int $code) {
+    $works = false;
+    Http::swap(new Factory);
+    Http::fake(['graph.facebook.com/*' => function () use (&$works, $status, $code) {
+        return $works ? Http::response(['messages' => [['id' => 'wamid.out.1']]]) : Http::response(['error' => ['code' => $code]], $status);
+    }]);
+    writes('هلا');
+    $message = WhatsAppMessage::query()->where('direction', 'out')->sole();
+    expect($message)->status->toBe(MessageStatus::Queued)->error->toContain((string) $code)
+        ->and((new BotHealthCheck)->run()->status->value)->toBe('failed');
+
+    $works = true;
+    $this->travel(13)->minutes();
+    $this->artisan('whatsapp:retry');
+    expect($message->refresh())->status->toBe(MessageStatus::Sent)->error->toBeNull();
+})->with(['expired token' => [401, 190], 'no payment method' => [400, 131042], 'not registered' => [400, 133010]]);
+
+it('does not send an answer hours late', function () {
+    Http::swap(new Factory);
+    Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['code' => 190]], 401)]);
+    writes('هلا');
+    foreach (range(1, 6) as $i) {
+        $this->travel(13)->minutes();
+        $this->artisan('whatsapp:retry');
+    }
+    expect(WhatsAppMessage::query()->where('direction', 'out')->sole())->status->toBe(MessageStatus::Failed)->payload->toBeNull();
+});
+
+it('saves a very long text, and the messages beside a broken one', function () {
+    webhook(['messages' => ['broken', ['id' => 'wamid.long', 'from' => '9647700000001', 'timestamp' => (string) now()->timestamp, 'type' => 'text', 'text' => ['body' => str_repeat('ش', 20000)]]]])->assertOk();
+    expect(WhatsAppMessage::query()->where('direction', 'in')->sole())->provider_message_id->toBe('wamid.long');
+});
+
+it('makes the chat of a new person before it locks anything, so that many new people do not block each other', function () {
+    DB::enableQueryLog();
+    $chat = WhatsAppConversation::from('+9647701234599', 'IQ.99');
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    $locks = $queries->filter(fn (string $sql) => str_contains($sql, 'for update'));
+
+    expect($queries->search(fn (string $sql) => str_starts_with($sql, 'insert')))->toBeLessThan($locks->keys()->first())
+        ->and($locks)->toHaveCount(1)
+        ->and($locks->first())->toContain('`id` in')
+        ->and($chat->only('phone_e164', 'whatsapp_user_id'))->toBe(['phone_e164' => '+9647701234599', 'whatsapp_user_id' => 'IQ.99']);
+});

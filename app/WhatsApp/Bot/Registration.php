@@ -60,7 +60,7 @@ final class Registration implements Flow
         return match (true) {
             $reading?->status === ReadingStatus::Queued && ! $reading->isStuck() => Reply::text(__('bot.reading')),
             $reading?->status === ReadingStatus::Check => $this->check($chat, $driver),
-            $reading !== null && $reading->status !== ReadingStatus::Confirmed => $this->notRead($chat, $driver, $reading),
+            $reading !== null && $reading->status !== ReadingStatus::Confirmed && ! $this->isPast($driver, $reading) => $this->notRead($chat, $driver, $reading),
             $driver->status === DriverStatus::Rejected => $this->sentBack($driver),
             default => $this->rest($chat, $driver),
         };
@@ -170,6 +170,14 @@ final class Registration implements Flow
         $chat->put('paper', null);
 
         return $this->askForm(__('bot.send_form_again'));
+    }
+
+    /** The details were typed in the app after a photo that was not read, or staff have decided since. */
+    private function isPast(Driver $driver, DriverReading $reading): bool
+    {
+        return $driver->status === DriverStatus::Rejected
+            ? (bool) $driver->reviewed_at?->gt($reading->updated_at)
+            : array_diff(DriverProfile::blocking($driver), ['work']) === [];
     }
 
     private function askForm(string $text): Reply

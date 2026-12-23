@@ -44,9 +44,14 @@ final class MerchantCards
         })->implode("\n\n");
 
         // On the road first, then those that arrived last.
-        $trucks = $orders->flatMap(fn (Order $order): Collection => $order->shipments)
-            ->sortBy(fn (Shipment $trip): array => [$trip->isDelivered() ? 1 : 0, -$trip->id])->take(self::TRUCKS)
+        $all = $orders->flatMap(fn (Order $order): Collection => $order->shipments);
+        $trucks = $all->sortBy(fn (Shipment $trip): array => [$trip->isDelivered() ? 1 : 0, -$trip->id])->take(self::TRUCKS)
             ->mapWithKeys(fn (Shipment $trip): array => ["buy.truck:{$trip->tracking_no}" => [$trip->tracking_no, implode(' · ', array_filter([$trip->status->label(), self::expected($trip), $trip->plate]))]]);
+
+        // What has no room here is not left out in silence.
+        if (($all->count() > self::TRUCKS || $orders->count() > self::ORDERS) && AccountController::isOpen()) {
+            $text .= "\n\n".__('bot.buyer.rest')."\n".url('/'.app()->getLocale().'/account');
+        }
 
         return Reply::text($text."\n\n".__($trucks->isEmpty() ? 'bot.buyer.no_trucks' : 'bot.buyer.which'))->list(__('bot.buttons.pick_truck'), [
             ...$trucks,

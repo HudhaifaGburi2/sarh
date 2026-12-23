@@ -25,7 +25,8 @@ final class Photos
             $path = $this->gateway->download($mediaId);
             $save($path);
         } catch (GatewayError $e) {
-            if ($e->retry) {
+            // Not the photo's fault, so the driver is not asked for another one.
+            if ($e->retry || $e->isOurs) {
                 throw $e;
             }
 
