@@ -2,15 +2,19 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10 and step-12 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
 use App\Enums\DriverStatus;
+use App\Enums\ShipmentStatus;
 use App\Filament\Pages\ManageBotSettings;
 use App\Filament\Pages\WhatsAppSimulator;
 use App\Filament\Resources\WhatsAppChats\WhatsAppChatResource;
 use App\Models\Driver;
+use App\Models\Load;
+use App\Models\Shipment;
+use App\Models\Site;
 use App\Settings\BotSettings;
 use Illuminate\Support\Facades\Storage;
 
@@ -53,4 +57,36 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->screenshot(false, "bot-chats-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-chats-{$locale}-mobile");
     visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(false, "bot-settings-{$locale}-desktop");
+})->with(['ar', 'en']);
+
+it('takes a load and drives it in the test chat', function (string $locale) {
+    $grade = demoCatalogue();
+    $load = Load::factory()->open(2)->create([
+        'product_id' => $grade->id, 'loading_from' => now()->addDays(2),
+        'loading_site_id' => Site::factory()->create(['name' => 'موقع تحميل تجريبي', 'city' => 'بيجي', 'contact_name' => 'مسؤول تجريبي', 'contact_phone_e164' => '+9647800000010']),
+        'destination_site_id' => Site::factory()->create(['name' => 'موقع تسليم تجريبي', 'city' => 'عمّان', 'country_iso3' => 'JOR']),
+    ]);
+    $second = Load::factory()->open(5)->create(['product_id' => $grade->id, 'loading_from' => now()->addDays(4)]);
+    $driver = driverFor($load);
+    $driver->user->update(['phone_e164' => '+9647700000001', 'locale' => $locale]);
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'النقلات' : 'loads')->click('#sim-send')->wait(1)
+        ->click('#sim-chat summary')->assertPresent("[data-button=\"load.show:{$second->id}\"]");
+    $page->screenshot(true, "bot-loads-{$locale}-mobile");
+    $page->fill('#sim-text', __('bot.loads.want', ['number' => $load->id], $locale))->click('#sim-send')->wait(1)->assertPresent("[data-button=\"load.take:{$load->id}\"]");
+    $page->screenshot(true, "bot-load-{$locale}-mobile");
+    $page->click("[data-button=\"load.take:{$load->id}\"]")->wait(1);
+    $trip = Shipment::query()->sole();
+    $page->assertPresent("[data-button=\"trip.at_loading:{$trip->tracking_no}\"]")->screenshot(true, "bot-trip-{$locale}-mobile");
+    $page->click("[data-button=\"trip.at_loading:{$trip->tracking_no}\"]")->wait(1);
+    giveCertificate($trip);
+    // The news of it came by itself.
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->click("[data-button=\"trip.at_border:{$trip->tracking_no}\"]")->wait(1)
+        ->assertPresent("[data-button=\"trip.in_transit:{$trip->tracking_no}\"]")->assertNoJavaScriptErrors();
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder);
+    $page->screenshot(true, "bot-road-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-road-{$locale}-desktop");
+
+    visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(true, "bot-loads-settings-{$locale}-desktop");
 })->with(['ar', 'en']);

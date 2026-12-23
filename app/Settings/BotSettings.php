@@ -13,6 +13,21 @@ class BotSettings extends Settings
     /** When someone answers there, as the driver reads it; null says nothing about hours. */
     public ?string $support_hours;
 
+    /** The bot's own number, E.164, for the link in the drivers' group; null links to the driver app. */
+    public ?string $bot_phone_e164;
+
+    /** Tell single drivers of a load that the group did not fill. */
+    public bool $announce;
+
+    /** Hours after opening before the first round, and between rounds. */
+    public int $announce_after_hours;
+
+    /** Drivers told in one round, for each free place. */
+    public int $announce_per_place;
+
+    /** Paid messages about new loads in a month, at most. */
+    public int $announce_monthly_limit;
+
     public static function group(): string
     {
         return 'bot';

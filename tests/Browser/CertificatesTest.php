@@ -2,7 +2,7 @@
 
 /*
  * البوجر: the driver's photo of it, what staff see of it, and the manufacturer's Excel sheet.
- * Screenshots for docs/screenshots/step-12 land in tests/Browser/Screenshots. Every name and
+ * Screenshots for docs/screenshots/step-13 land in tests/Browser/Screenshots. Every name and
  * number here is invented.
  */
 

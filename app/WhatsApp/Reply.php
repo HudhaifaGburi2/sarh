@@ -41,6 +41,12 @@ final readonly class Reply
         return new self($text);
     }
 
+    /** The same message with something said before it. */
+    public function after(string $intro): self
+    {
+        return new self($intro."\n\n".$this->text, $this->buttons, $this->rows, $this->open, $this->image, $this->url, $this->private);
+    }
+
     /** @param array<string, string> $buttons */
     public function buttons(array $buttons): self
     {

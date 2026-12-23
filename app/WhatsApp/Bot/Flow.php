@@ -15,8 +15,8 @@ interface Flow
     /** The first part of this flow's button ids: "reg" for "reg.fix:birth_date". */
     public function prefix(): string;
 
-    /** A button of this flow, tapped now or days ago. */
-    public function button(Chat $chat, string $action, string $value): ?Reply;
+    /** A button of this flow, tapped now or days ago. False shows the driver where they are. */
+    public function button(Chat $chat, string $action, string $value): Reply|false|null;
 
     /** A text, photo or location. False when this flow is not waiting for it. */
     public function input(Chat $chat, Incoming $incoming): Reply|false|null;

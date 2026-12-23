@@ -7,5 +7,5 @@ arch('the bot talks to WhatsApp only through the gateway')
     ->not->toUse(['Illuminate\Support\Facades\Http', 'Illuminate\Support\Facades\DB', 'App\WhatsApp\Cloud']);
 
 arch('the business does not know the bot')
-    ->expect(['App\Drivers', 'App\Events'])
+    ->expect(['App\Drivers', 'App\Loads', 'App\Shipments', 'App\Events'])
     ->not->toUse(['App\WhatsApp', 'App\Models\WhatsAppConversation', 'App\Models\WhatsAppMessage']);

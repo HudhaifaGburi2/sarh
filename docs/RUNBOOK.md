@@ -220,6 +220,8 @@ With WhatsApp (after 1.9; the number and the token are the same):
    without them; they are for news after a day of silence.
 5. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person.
    PLACEHOLDER until the owner gives it; the sales number is used while it is empty.
+   In the same place, the bot's own number: the link in the drivers' group opens it. Until it is
+   typed the link opens the driver app.
 6. Write to the number from a real phone, register with a real form, approve it in Admin.
 
 What to know:
@@ -230,6 +232,9 @@ What to know:
 - When the bot is silent, look at the queue `whatsapp` in Horizon and at `error` in
   `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`
   means the 24 hours had passed, `190` in an error that the token expired.
+- `whatsapp:loads` (every five minutes) tells single drivers of a load that still has places, and
+  `whatsapp:remind` (17:00) those who load tomorrow. The first can be switched off, and limited,
+  in Admin › Settings › WhatsApp bot.
 - A changed template text needs a new approval. To stop, set the switch to `false`: Meta's
   deliveries get 404 and nothing is deleted.
 

@@ -23,7 +23,7 @@
                         @if ($image = $meta['header']['image']['link'] ?? $message->payload['image']['link'] ?? null)
                             <img src="{{ $image }}" alt="" style="border-radius: .5rem; max-height: 14rem; width: 100%; object-fit: cover; object-position: top">
                         @endif
-                        <span dir="auto" style="white-space: pre-line; overflow-wrap: anywhere">{{ $meta['body']['text'] ?? $message->payload['text']['body'] ?? ($message->body ?: null) ?? ($mine ? ($message->kind === 'image' ? '📷' : ($message->kind === 'audio' ? '🎤' : '…')) : __('bot.admin.private')) }}</span>
+                        <span dir="auto" style="white-space: pre-line; overflow-wrap: anywhere">{!! preg_replace('/\*([^*\n]+)\*/u', '<strong>$1</strong>', e($meta['body']['text'] ?? $message->payload['text']['body'] ?? ($message->body ?: null) ?? ($mine ? ($message->kind === 'image' ? '📷' : ($message->kind === 'audio' ? '🎤' : '…')) : __('bot.admin.private')))) !!}</span>
                         @foreach ($meta['action']['buttons'] ?? [] as $button)
                             <x-filament::button color="gray" size="sm" wire:click="choose({{ \Illuminate\Support\Js::from($button['reply']['id']) }}, {{ \Illuminate\Support\Js::from($button['reply']['title']) }})" data-button="{{ $button['reply']['id'] }}">{{ $button['reply']['title'] }}</x-filament::button>
                         @endforeach

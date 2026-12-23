@@ -91,7 +91,7 @@ final class Registration implements Flow
         return $this->correct($chat, $driver, $field, mb_substr($incoming->text, 0, 190));
     }
 
-    public function button(Chat $chat, string $action, string $value): ?Reply
+    public function button(Chat $chat, string $action, string $value): Reply|false|null
     {
         if ($action === 'blank') {
             return Reply::text(__('bot.blank_form'))->withImage(asset('bot/blank-form.png'));
@@ -108,7 +108,9 @@ final class Registration implements Flow
         return match (true) {
             $action === 'papers' => $this->askPaper($driver),
             $action === 'paper' => $this->paper($chat, $driver, DriverDocument::tryFrom($value)),
-            $action === 'skip' => $this->current($this->forgetPhoto($chat)),
+            $action === 'skip' => $this->skip($chat, $driver),
+            // Loads and trips have something to say to an approved driver.
+            $driver->status === DriverStatus::Approved => false,
             $action === 'fix' && $value === '' && $driver->status === DriverStatus::Rejected && ! $checking => $this->askForm(__('bot.send_form_again')),
             $checking && $action === 'right' => $this->confirm($chat, $driver),
             $checking && $action === 'wrong' => $this->rows($driver, max(0, (int) $value)),
@@ -121,6 +123,13 @@ final class Registration implements Flow
             $action === 'go' && $driver->status->isEditable() => $this->goes($chat, $driver, $value),
             default => $this->current($chat),
         };
+    }
+
+    private function skip(Chat $chat, Driver $driver): Reply|false
+    {
+        $this->forgetPhoto($chat);
+
+        return $driver->status === DriverStatus::Approved ? false : $this->current($chat);
     }
 
     // The form ------------------------------------------------------------------

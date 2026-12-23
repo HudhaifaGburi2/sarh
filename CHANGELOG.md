@@ -14,7 +14,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
-- Delivery step 12: بوجر, the manufacturer's loading certificate, phase 2b of the transport platform.
+- Delivery step 13: بوجر, the manufacturer's loading certificate, phase 2b of the transport platform.
   See ADR 0013 and `docs/RUNBOOK.md` 1.13.
   - The driver photographs the بوجر in the app and drives on. It is read by AI and held against the
     trip and the manufacturer's file; a person decides whatever does not fit.
@@ -23,6 +23,16 @@ All notable changes to this project are recorded here. The format follows
     or a seal counts once at each manufacturer.
   - "Loaded" now comes from a confirmed بوجر at a manufacturer. A trip cannot be closed without one.
   - Products have a density range, and Settings how far the weight may be off (15%).
+- Delivery step 12: loads and trips in the drivers' WhatsApp bot. See ADR 0011.
+  - A driver opens a load from the link in the group, by its number or from a list, sees the pay,
+    and takes it, waits for a place or gives it up. A driver who is not registered yet registers
+    first and is brought back to the load.
+  - On the trip there is one button for the next step: at loading, at the border, across, at the
+    customer. The chat says when a place comes free, when staff confirm loading or change
+    something, and the day before loading.
+  - Single drivers are told of a new load only when the group left places, within a monthly limit,
+    and can stop these messages. The bot's number and the limits are in Admin › Settings ›
+    WhatsApp bot. New templates need Meta's approval (`php artisan whatsapp:templates`).
 - Delivery step 11: orders, load announcements and shipments, phase 2a of the transport platform.
   See ADR 0012 and `docs/RUNBOOK.md` 1.12.
   - Admin › Transport › Loads: announce a product, a route and a number of trucks, now or at a set
