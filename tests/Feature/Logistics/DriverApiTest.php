@@ -2,11 +2,13 @@
 
 use App\Drivers\DriverProfile;
 use App\Enums\DriverStatus;
+use App\Enums\TruckBody;
 use App\Models\Driver;
 use App\Models\Organization;
 use App\Models\Product;
 use App\Models\Vehicle;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
@@ -196,4 +198,39 @@ it('needs a signed-in driver', function () {
     $this->getJson('/api/v1/me')->assertUnauthorized();
     $this->putJson('/api/v1/me/driver/pay', ['method' => 'cash'])->assertUnauthorized();
     $this->putJson('/api/v1/me/driver/personal', personalDetails())->assertUnauthorized();
+});
+
+it('registers a driver and a flatbed from Syria by their own numbers', function () {
+    $driver = Driver::factory()->create(['full_name' => null]);
+    $this->actingAs($driver->user);
+    $this->getJson('/api/v1/me')->assertJsonPath('data.country', 'IRQ');
+    $this->putJson('/api/v1/me/driver/country', ['country' => 'JOR'])->assertJsonValidationErrors('country');
+    $this->putJson('/api/v1/me/driver/country', ['country' => 'SYR'])->assertOk()->assertJsonPath('data.country', 'SYR');
+
+    $this->putJson('/api/v1/me/driver/personal', personalDetails(['governorate' => 'baghdad', 'national_id' => '12']))->assertJsonValidationErrors(['national_id' => __('driver.errors.check')]);
+    $this->putJson('/api/v1/me/driver/personal', personalDetails(['governorate' => 'دمشق', 'national_id' => '010 2000 0001']))->assertOk();
+    $truck = Arr::except(truckDetails(['plate_number' => '٩٠٠٠٠١_٨١']), ['plate_letter', 'plate_region_code']);
+    $this->putJson('/api/v1/me/driver/truck', $truck)->assertOk()->assertJsonPath('data.plate', '900001 · 81')->assertJsonPath('data.work.body', null);
+    // Syrian tank trucks do not load here, whatever the phone says.
+    $this->putJson('/api/v1/me/driver/work', ['countries' => ['IRQ'], 'body' => 'tank'])->assertOk()->assertJsonPath('data.missing', ['driver_form']);
+    expect($driver->refresh()->governorate)->toBeNull()->and($driver->vehicle)->body->toBe(TruckBody::Flatbed)->plate_country_iso3->toBe('SYR');
+
+    // Changed to Iraqi by mistake or on purpose: the numbers must be Iraqi before the file is sent.
+    $this->putJson('/api/v1/me/driver/country', ['country' => 'IRQ'])->assertOk()->assertJsonPath('data.missing', ['personal', 'truck', 'driver_form']);
+    $this->putJson('/api/v1/me/driver/truck', $truck)->assertJsonValidationErrors(['plate_number', 'plate_letter', 'plate_region_code']);
+
+    $driver->update(['status' => DriverStatus::Submitted]);
+    $this->putJson('/api/v1/me/driver/country', ['country' => 'SYR'])->assertConflict();
+});
+
+it('lets an Iraqi driver say that the truck is a flatbed, until the file is sent', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Draft)->create();
+    $this->actingAs($driver->user);
+    $work = fn (string $body) => $this->putJson('/api/v1/me/driver/work', ['countries' => ['IRQ'], 'body' => $body]);
+
+    $this->getJson('/api/v1/me')->assertJsonPath('data.work.body', 'tank');
+    $work('boat')->assertJsonValidationErrors('body');
+    $work('flatbed')->assertOk()->assertJsonPath('data.work.body', 'flatbed');
+    $driver->update(['status' => DriverStatus::Approved]);
+    $work('tank')->assertOk()->assertJsonPath('data.work.body', 'flatbed');
 });

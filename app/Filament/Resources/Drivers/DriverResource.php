@@ -147,6 +147,7 @@ class DriverResource extends Resource
                         $entry('user.phone_e164', 'phone')->copyable()->formatStateUsing(fn (string $state): string => Phone::international($state))->extraAttributes(['dir' => 'ltr']),
                         $date('birth_date', 'birth_date'),
                         $entry('birth_place', 'birth_place'),
+                        $entry('country_iso3', 'home_country')->formatStateUsing(fn (string $state): string => Countries::name($state)),
                         $entry('governorate', 'governorate'),
                         $entry('organization.name', 'carrier')->placeholder(__('logistics.fields.independent')),
                         $entry('licence_class', 'licence_class'),
@@ -156,6 +157,7 @@ class DriverResource extends Resource
                     ]),
                     Section::make(__('logistics.sections.truck'))->columns(2)->schema([
                         $entry('vehicle.plate_number', 'plate')->formatStateUsing(fn (Driver $record): string => (string) $record->vehicle?->plate())->extraAttributes(['dir' => 'ltr']),
+                        $entry('vehicle.body', 'body'),
                         $entry('vehicle.trailer_plate', 'trailer_plate'),
                         $entry('vehicle.ownership', 'ownership'),
                         $entry('vehicle.owner_name', 'owner_name'),

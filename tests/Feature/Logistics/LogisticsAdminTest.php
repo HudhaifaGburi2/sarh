@@ -7,6 +7,7 @@ use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use App\Events\DriverSubmitted;
 use App\Filament\Resources\Drivers\DriverResource;
@@ -273,4 +274,20 @@ it('shows a name written like a link as text in the bell of the office', functio
     DriverSubmitted::dispatch(Driver::factory()->complete()->create(['full_name' => '<a href="https://evil.test">سائق</a>']));
 
     expect(str($admin->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('سائق')->not->toContain('<a');
+});
+
+it('saves a Syrian driver with their own numbers and a flatbed', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->create();
+    $edit = fn (array $data) => Livewire::test(EditDriver::class, ['record' => $driver->id])->fillForm($data)->call('save');
+    $truck = ['plate_number' => '900001', 'plate_letter' => '', 'plate_region_code' => '81', 'ownership' => 'driver'];
+
+    $edit(['private' => ['national_id' => '01020000001'], 'vehicle' => $truck])->assertHasFormErrors(['private.national_id', 'vehicle.plate_region_code']);
+    $edit(['country_iso3' => 'SYR', 'private' => ['national_id' => '01020000001'], 'vehicle' => $truck])->assertHasNoFormErrors();
+    expect($driver->refresh()->country_iso3)->toBe('SYR')->and($driver->vehicle)->plate_country_iso3->toBe('SYR')->body->toBe(TruckBody::Flatbed);
+    $this->get(DriverResource::getUrl('view', ['record' => $driver]))->assertOk()->assertSee(TruckBody::Flatbed->getLabel());
+
+    $edit(['country_iso3' => 'IRQ'])->assertHasFormErrors(['vehicle.plate_region_code']);
+    $edit(['country_iso3' => 'IRQ', 'private' => ['national_id' => '100000000001'], 'vehicle' => [...$truck, 'plate_region_code' => '11', 'body' => 'tank']])->assertHasNoFormErrors();
+    expect($driver->refresh()->vehicle)->plate_country_iso3->toBe('IRQ')->body->toBe(TruckBody::Tank);
 });

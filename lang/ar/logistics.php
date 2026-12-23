@@ -18,6 +18,7 @@ return [
         'truck_insurance' => 'تأمين السيارة',
         'owner_permission' => 'تخويل من مالك السيارة',
     ],
+    'truck_body' => ['tank' => 'صهريج', 'flatbed' => 'سطحة'],
     'governorates' => [
         'baghdad' => 'بغداد', 'basra' => 'البصرة', 'nineveh' => 'نينوى', 'erbil' => 'أربيل', 'sulaymaniyah' => 'السليمانية',
         'duhok' => 'دهوك', 'halabja' => 'حلبجة', 'kirkuk' => 'كركوك', 'anbar' => 'الأنبار', 'babil' => 'بابل', 'diyala' => 'ديالى',
@@ -41,7 +42,7 @@ return [
         'organization' => 'الشركة', 'products' => 'المنتجات', 'latitude' => 'خط العرض', 'longitude' => 'خط الطول', 'map' => 'فتح الخريطة',
         'drivers_count' => 'السواق', 'requests_count' => 'الطلبات',
         'full_name' => 'الاسم الرباعي واللقب', 'phone' => 'رقم الهاتف', 'birth_date' => 'تاريخ الولادة', 'birth_place' => 'محل الولادة',
-        'governorate' => 'المحافظة', 'address' => 'العنوان (المحلة / الزقاق / الدار)', 'national_id' => 'رقم البطاقة الوطنية', 'residence_card_no' => 'رقم بطاقة السكن',
+        'home_country' => 'بلد السائق والشاحنة', 'body' => 'نوع الشاحنة', 'governorate' => 'المحافظة', 'address' => 'العنوان (المحلة / الزقاق / الدار)', 'national_id' => 'رقم البطاقة الوطنية', 'residence_card_no' => 'رقم بطاقة السكن',
         'licence_no' => 'رقم إجازة السوق', 'licence_class' => 'صنف الإجازة', 'licence_expires_on' => 'انتهاء إجازة السوق',
         'passport_no' => 'رقم الجواز', 'passport_expires_on' => 'انتهاء الجواز',
         'carrier' => 'شركة النقل', 'independent' => 'سائق مستقل', 'available' => 'متاح', 'countries' => 'الدول',

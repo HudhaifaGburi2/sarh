@@ -7,6 +7,7 @@ use App\Enums\DriverStatus;
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
+use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use App\Events\DriverPaperRenewed;
 use App\Events\DriverSubmitted;
@@ -54,9 +55,17 @@ final class DriverProfile
     public function savePersonal(Driver $driver, array $input): void
     {
         $this->assertEditable($driver);
-        $data = $this->validate($input, self::personalRules($driver));
+        $data = $this->validate(HomeCountry::tidy($input, $driver->country_iso3), self::personalRules($driver));
 
         $this->guardUnique('national_id', fn () => DB::transaction(fn () => $this->writePersonal($driver, $data)));
+    }
+
+    /** Where the driver and the truck are from. Asked first: the rows of the file follow from it. */
+    public function saveCountry(Driver $driver, string $country): void
+    {
+        $this->assertEditable($driver);
+        $this->validate(['country' => $country], ['country' => [Rule::in(HomeCountry::ALL)]]);
+        $driver->update(['country_iso3' => $country]);
     }
 
     /** @return array<string, list<mixed>> */
@@ -69,10 +78,10 @@ final class DriverProfile
             'full_name' => ['required', 'string', 'min:6', 'max:190'],
             'birth_date' => ['required', 'date_format:Y-m-d', 'before:-18 years', 'after:1930-01-01'],
             'birth_place' => ['nullable', 'string', 'max:120'],
-            'governorate' => ['required', Rule::enum(Governorate::class)],
+            'governorate' => [$driver->country_iso3 === HomeCountry::IRAQ ? 'required' : 'nullable', Rule::enum(Governorate::class)],
             'address' => [$kept('address'), 'nullable', 'string', 'max:300'],
             // A number already saved is shown masked; leaving the field empty keeps it.
-            'national_id' => [$kept('national_id'), 'nullable', 'regex:/^\d{12}$/', self::nationalIdIsNew($driver)],
+            'national_id' => [$kept('national_id'), 'nullable', ...HomeCountry::idRule($driver->country_iso3)['national_id'], self::nationalIdIsNew($driver)],
             'residence_card_no' => ['nullable', 'string', 'max:40'],
             // The licence can come later, as a photo. It never holds up sending or approval.
             'licence_no' => ['nullable', 'string', 'max:40'],
@@ -100,7 +109,7 @@ final class DriverProfile
     public function saveTruck(Driver $driver, array $input): void
     {
         $this->assertEditable($driver);
-        $data = $this->validate($input, self::truckRules($driver));
+        $data = $this->validate(HomeCountry::tidy($input, $driver->country_iso3), self::truckRules($driver));
 
         $this->guardUnique('plate_number', fn () => DB::transaction(fn () => $this->writeTruck($driver, $data)));
     }
@@ -112,9 +121,7 @@ final class DriverProfile
             'ownership' => ['required', Rule::enum(TruckOwnership::class)],
             'organization_id' => ['nullable', 'required_if:ownership,company', Rule::in(array_keys(self::carriers()))],
             'owner_name' => ['nullable', 'required_if:ownership,other', 'string', 'max:160'],
-            'plate_number' => ['required', 'regex:/^\d{1,7}$/'],
-            'plate_letter' => ['required', 'regex:/^\p{L}{1,3}$/u'],
-            'plate_region_code' => ['required', 'regex:/^(1[1-9]|2\d)$/'],
+            ...HomeCountry::plateRules($driver->country_iso3),
             'trailer_plate' => ['nullable', 'string', 'max:30'],
             'make' => ['required', 'string', 'max:60'],
             'colour' => ['nullable', 'string', 'max:40'],
@@ -137,7 +144,11 @@ final class DriverProfile
 
         // A truck shared with another driver is never rewritten from one driver's phone.
         $vehicle = $driver->vehicle && $driver->vehicle->drivers()->count() === 1 ? $driver->vehicle : new Vehicle;
-        $vehicle->fill($data)->save();
+        $vehicle->fill([
+            ...$data, 'plate_country_iso3' => $driver->country_iso3, 'body' => HomeCountry::body($driver->country_iso3, $vehicle->body),
+            // Columns that are never null: a Syrian plate has only its number.
+            'plate_letter' => (string) ($data['plate_letter'] ?? ''), 'plate_region_code' => (string) ($data['plate_region_code'] ?? ''),
+        ])->save();
         $driver->update(['vehicle_id' => $vehicle->id, 'organization_id' => $company]);
         $driver->setRelation('vehicle', $vehicle);
     }
@@ -151,7 +162,7 @@ final class DriverProfile
      */
     public function paperErrors(Driver $driver, DriverDocument $paper, array $values): array
     {
-        return array_map(fn (array $messages): string => $messages[0], $this->validator($values, self::paperRules($driver, $paper))->errors()->toArray());
+        return array_map(fn (array $messages): string => $messages[0], $this->validator(HomeCountry::tidy($values, $driver->country_iso3), self::paperRules($driver, $paper))->errors()->toArray());
     }
 
     /**
@@ -163,7 +174,7 @@ final class DriverProfile
     {
         // A licence photographed after the file was sent fills a gap; it never changes what we reviewed.
         DriverLocked::unless($driver->status->isEditable() || self::lacksLicence($driver, $paper));
-        $data = $this->validator($values, self::paperRules($driver, $paper))->validate();
+        $data = $this->validator(HomeCountry::tidy($values, $driver->country_iso3), self::paperRules($driver, $paper))->validate();
 
         if ($paper === DriverDocument::DrivingLicence) {
             $this->writePersonal($driver, $data);
@@ -239,11 +250,17 @@ final class DriverProfile
             'products.*' => ['integer', Rule::in($products)],
             'countries' => ['required', 'array'],
             'countries.*' => ['string', Rule::in(config('sarh.driver_countries'))],
+            'body' => ['nullable', Rule::enum(TruckBody::class)],
         ]);
 
         $driver->products()->sync($data['products'] ?? []);
         $driver->syncDestinations($data['countries']);
         $driver->unsetRelation('products');
+
+        // Not on the paper form. Like the rest of the truck, only while the file is open, and never for another driver's truck.
+        if (isset($data['body']) && $driver->status->isEditable() && $driver->vehicle?->drivers()->count() === 1) {
+            $driver->vehicle->update(['body' => HomeCountry::body($driver->country_iso3, TruckBody::from($data['body']))]);
+        }
     }
 
     /**
@@ -396,11 +413,14 @@ final class DriverProfile
     public static function missingDetails(Driver $driver): array
     {
         $private = $driver->privateDetails;
+        $iraqi = $driver->country_iso3 === HomeCountry::IRAQ;
 
         return array_keys(array_filter([
-            'personal' => blank($driver->full_name) || ! $driver->birth_date || ! $driver->governorate
-                || blank($private?->national_id) || blank($private->address),
-            'truck' => ! $driver->vehicle || ! $driver->vehicle->registration_expires_on || blank($driver->vehicle->registration_no),
+            'personal' => blank($driver->full_name) || ! $driver->birth_date || ($iraqi && ! $driver->governorate)
+                || blank($private?->national_id) || blank($private->address)
+                // The driver said later that they are from Iraq: the number follows another rule.
+                || ($iraqi && ! preg_match('/^\d{12}$/', (string) $private->national_id)),
+            'truck' => ! $driver->vehicle || $driver->vehicle->plate_country_iso3 !== $driver->country_iso3 || ! $driver->vehicle->registration_expires_on || blank($driver->vehicle->registration_no),
             'work' => $driver->destinations() === [],
         ]));
     }
@@ -465,7 +485,7 @@ final class DriverProfile
             'full_name.min' => __('driver.errors.full_name'),
             'account.regex' => __('driver.errors.'.(($input['method'] ?? null) === PaymentMethod::Card->value ? 'card' : 'bank')),
             'account.min' => __('driver.errors.collector'),
-            ...array_fill_keys(['regex', 'string', 'integer', 'min', 'date_format', 'array', 'boolean', 'numeric', 'tank_capacity_l.max', 'model_year.max'], __('driver.errors.check')),
+            ...array_fill_keys(['regex', 'string', 'integer', 'min', 'between', 'alpha_num', 'digits_between', 'date_format', 'array', 'boolean', 'numeric', 'tank_capacity_l.max', 'model_year.max'], __('driver.errors.check')),
         ]);
     }
 

@@ -58,14 +58,27 @@ platform, so it differs from the plan in the ways below.
   over the driver's papers.
 - **After sending, only products, countries and availability change from the phone.**
 
-## 4. The API
+## 4. Drivers from Syria (24 December 2026)
+
+Syrian trucks load in the Mosul area, only as flatbeds (jumbo bags and barrels), never tank trucks.
+
+- The driver says first where they and the truck are from: one answer for both, Iraq unless changed
+  (`drivers.country_iso3`). It can change until the file is sent, and staff can always change it.
+- `App\Drivers\HomeCountry` holds what follows. A Syrian has no governorate and no 12-digit ID: we take
+  5 to 20 letters and digits. The plate is one field, "123456_81". The other rows are the same.
+- `vehicles.body` is `tank` or `flatbed`. A Syrian truck is always a flatbed; an Iraqi driver chooses,
+  because the paper form does not say it.
+- The reader still knows only Iraqi formats. Its doubts about those five rows are ignored for a Syrian.
+- Not confirmed yet: which papers a Syrian driver carries, and whether they fill in the same form.
+
+## 5. The API
 
 - `/api/v1`, with the site's session cookie and CSRF token. Sanctum waits for the first partner
   that needs a token.
 - No route takes a driver's id: there is only "me".
 - `docs/api/openapi.json` describes it, and a test compares it with the routes.
 
-## 5. Left for phase 2
+## 6. Left for phase 2
 
 Load announcements, shipments, البوجر, panels for companies and manufacturers, app
 notifications, and reminders before papers expire (the admin has a 30-day filter now).
