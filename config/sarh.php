@@ -75,6 +75,7 @@ return [
     'features' => [
         'client_portal' => (bool) env('SARH_FEATURE_CLIENT_PORTAL', false),
         'driver_app' => (bool) env('SARH_FEATURE_DRIVER_APP', false),
+        'whatsapp_bot' => (bool) env('SARH_FEATURE_WHATSAPP_BOT', false),
         'price_board' => (bool) env('SARH_FEATURE_PRICE_BOARD', false),
     ],
 
@@ -92,13 +93,30 @@ return [
         'per_hour_ip' => 60,
         // Every code costs money: a ceiling for the whole site.
         'per_hour_total' => (int) env('SARH_OTP_PER_HOUR', 500),
-        'whatsapp' => [
-            'version' => env('SARH_WHATSAPP_API_VERSION', 'v25.0'),
-            'phone_number_id' => env('SARH_WHATSAPP_PHONE_NUMBER_ID'),
-            'token' => env('SARH_WHATSAPP_API_TOKEN'),
-            // The approved authentication template ("copy code" button), in Arabic and English.
-            'template' => env('SARH_WHATSAPP_OTP_TEMPLATE', 'sign_in_code'),
-        ],
+        // The approved authentication template ("copy code" button), in Arabic and English.
+        'template' => env('SARH_WHATSAPP_OTP_TEMPLATE', 'sign_in_code'),
+    ],
+
+    // Our number on Meta's WhatsApp Cloud API: sign-in codes and the drivers' bot (ADR 0011).
+    'whatsapp' => [
+        // "cloud", or "simulator": the bot answers in Admin › Try the bot and nothing
+        // is sent. The simulator never works in production.
+        'gateway' => env('SARH_WHATSAPP_GATEWAY') ?: 'cloud',
+        'version' => env('SARH_WHATSAPP_API_VERSION') ?: 'v25.0',
+        'phone_number_id' => env('SARH_WHATSAPP_PHONE_NUMBER_ID'),
+        'token' => env('SARH_WHATSAPP_API_TOKEN'),
+        // Signs every delivery to /webhooks/whatsapp; without it all are refused.
+        'app_secret' => env('SARH_WHATSAPP_APP_SECRET'),
+        // Any long random text, the same in Meta's webhook settings.
+        'verify_token' => env('SARH_WHATSAPP_VERIFY_TOKEN'),
+        // Only to send the message templates for approval (php artisan whatsapp:templates).
+        'business_account_id' => env('SARH_WHATSAPP_BUSINESS_ACCOUNT_ID'),
+        // What one message costs in Iraq, in USD, and the free replies a month. For the cost
+        // report only: Meta's invoice decides. From third-party price lists, December 2026.
+        'prices' => ['service' => 0.0079, 'utility' => 0.0079, 'marketing' => 0.0341],
+        'free_replies' => 1000,
+        // More than this from one chat in ten minutes gets no answer: every answer costs money.
+        'per_chat_10_minutes' => 40,
     ],
 
     // Reading a driver's paper form and licence from a photo (ADR 0010): reader/ asks the

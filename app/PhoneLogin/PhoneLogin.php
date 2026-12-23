@@ -92,13 +92,8 @@ final class PhoneLogin
             self::fail('code', 'code');
         }
 
-        $user = User::query()->firstOrCreate(['phone_e164' => $e164], ['name' => $e164, 'locale' => app()->getLocale()]);
-
-        if (! $user->isPhoneUser()) {
-            self::fail('code', 'not_allowed');
-        }
-
-        $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now(), 'last_login_at' => now(), 'locale' => app()->getLocale()])->save();
+        $user = PhoneAccount::open($e164) ?? self::fail('code', 'not_allowed');
+        $user->forceFill(['last_login_at' => now(), 'locale' => app()->getLocale()])->save();
 
         Auth::guard('web')->login($user, remember: true);
 

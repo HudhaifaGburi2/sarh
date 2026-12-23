@@ -157,7 +157,7 @@ final class DriverProfile
     public function savePaper(Driver $driver, DriverDocument $paper, array $values): void
     {
         // A licence photographed after the file was sent fills a gap; it never changes what we reviewed.
-        abort_unless($driver->status->isEditable() || self::lacksLicence($driver, $paper), 409, __('driver.errors.locked'));
+        DriverLocked::unless($driver->status->isEditable() || self::lacksLicence($driver, $paper));
         $data = $this->validator($values, self::paperRules($driver, $paper))->validate();
 
         if ($paper === DriverDocument::DrivingLicence) {
@@ -226,7 +226,7 @@ final class DriverProfile
     /** @param array<string, mixed> $input */
     public function saveWork(Driver $driver, array $input): void
     {
-        abort_if($driver->status === DriverStatus::Suspended, 409, __('driver.errors.locked'));
+        DriverLocked::unless($driver->status !== DriverStatus::Suspended);
         $products = Product::query()->published()->pluck('id')->all();
 
         $data = $this->validate($input, [
@@ -244,10 +244,14 @@ final class DriverProfile
     /**
      * One photo per document: a new one replaces the old. Cleaned like catalogue photos. After
      * the file is sent, a missing photo can still be added; one we have seen is not replaced.
+     *
+     * @param  UploadedFile|string|null  $file  an upload, or the path of a photo that came another way (WhatsApp)
      */
-    public function saveDocument(Driver $driver, DriverDocument $document, ?UploadedFile $file): void
+    public function saveDocument(Driver $driver, DriverDocument $document, UploadedFile|string|null $file): void
     {
-        abort_unless(self::canAdd($driver, $document), 409, __('driver.errors.locked'));
+        // Not an HTTP upload, so PHP cannot vouch for it (the last argument); the rules below still do.
+        $file = is_string($file) ? new UploadedFile($file, basename($file), null, null, true) : $file;
+        DriverLocked::unless(self::canAdd($driver, $document));
         $this->validate(['file' => $file], ['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:15360']]);
 
         /** @var UploadedFile $file */
@@ -298,7 +302,7 @@ final class DriverProfile
 
     public function setAvailability(Driver $driver, bool $available): void
     {
-        abort_unless($driver->status === DriverStatus::Approved, 409, __('driver.errors.locked'));
+        DriverLocked::unless($driver->status === DriverStatus::Approved);
         $driver->update(['is_available' => $available]);
     }
 
@@ -353,7 +357,7 @@ final class DriverProfile
 
     private function assertEditable(Driver $driver): void
     {
-        abort_unless($driver->status->isEditable(), 409, __('driver.errors.locked'));
+        DriverLocked::unless($driver->status->isEditable());
     }
 
     private static function nationalIdIsNew(Driver $driver): Closure

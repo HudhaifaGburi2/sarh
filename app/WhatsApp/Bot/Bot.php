@@ -1,0 +1,206 @@
+<?php
+
+namespace App\WhatsApp\Bot;
+
+use App\Drivers\DriverLocked;
+use App\Models\WhatsAppConversation;
+use App\Models\WhatsAppMessage;
+use App\Support\Digits;
+use App\WhatsApp\Incoming;
+use App\WhatsApp\Messenger;
+use App\WhatsApp\Reply;
+use App\WhatsApp\Template;
+use Closure;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Support\Traits\Localizable;
+
+/**
+ * The drivers' WhatsApp bot (ADR 0011): fixed steps with buttons, no free chat. It decides
+ * which flow a message belongs to; the flows do the rest.
+ */
+final class Bot
+{
+    use Localizable;
+
+    /** After this long without a message, the phone may belong to someone else. */
+    private const QUIET_MONTHS = 6;
+
+    /** @param list<Flow> $flows in the order they are asked; the last one always has something to say */
+    public function __construct(private readonly Messenger $messenger, private readonly array $flows) {}
+
+    public function answer(WhatsAppConversation $conversation, Incoming $incoming, WhatsAppMessage $message): void
+    {
+        $quietSince = $conversation->last_inbound_at;
+        $conversation->update(['last_inbound_at' => $message->sent_at, 'needs_person_at' => null]);
+
+        // The answer to one of these questions is a personal value: the log does not keep it.
+        if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== []) {
+            $message->update(['body' => null]);
+        }
+
+        $key = 'whatsapp-answers:'.$conversation->id;
+        $limit = (int) config('sarh.whatsapp.per_chat_10_minutes');
+
+        if (RateLimiter::attempts($key) >= $limit) {
+            return;
+        }
+
+        RateLimiter::hit($key, 600);
+
+        $this->inItsLanguage($conversation, function () use ($conversation, $incoming, $quietSince): void {
+            $chat = new Chat($conversation);
+
+            try {
+                $reply = $this->reply($chat, $incoming, $quietSince !== null && $quietSince->lt(now()->subMonths(self::QUIET_MONTHS)));
+            } catch (DriverLocked) {
+                // An old button, or staff changed the file meanwhile: show where the driver is.
+                $reply = $this->current($chat->refresh());
+            }
+
+            if ($reply) {
+                $this->messenger->reply($conversation, $reply);
+            }
+        });
+    }
+
+    /** Something broke while answering. */
+    public function sorry(WhatsAppConversation $conversation): void
+    {
+        $this->inItsLanguage($conversation, fn () => $this->messenger->reply($conversation, Reply::text(__('bot.sorry'))->buttons(['menu' => __('bot.buttons.continue'), 'human' => __('bot.buttons.human')])));
+    }
+
+    /** What the driver should do now, sent without being asked: a photo has been read. */
+    public function showCurrent(WhatsAppConversation $conversation): void
+    {
+        $this->inItsLanguage($conversation, fn () => $this->messenger->reply($conversation, $this->current(new Chat($conversation))));
+    }
+
+    /** @param Closure(): mixed $then */
+    public function inItsLanguage(WhatsAppConversation $conversation, Closure $then): void
+    {
+        $this->withLocale($conversation->user()->value('locale') ?: 'ar', $then);
+    }
+
+    private function reply(Chat $chat, Incoming $incoming, bool $wasQuiet): ?Reply
+    {
+        if ($incoming->type === 'phone' && $incoming->phone) {
+            return $this->current($this->shared($chat, $incoming->phone));
+        }
+
+        // Someone with a WhatsApp username, whose number we do not see: one button shares it.
+        if (! $chat->conversation->phone_e164) {
+            $this->messenger->template($chat->conversation, Template::SharePhone);
+
+            return null;
+        }
+
+        $user = $chat->user();
+
+        if ($incoming->button === 'human' || ($user && ! $user->isPhoneUser())) {
+            return Help::person($chat);
+        }
+
+        if ($owner = $this->checkOwner($chat, $incoming, $wasQuiet)) {
+            return $owner;
+        }
+
+        if ($incoming->type === 'button') {
+            return $this->button($chat, (string) $incoming->button);
+        }
+
+        if ($incoming->type === 'voice') {
+            return Help::person($chat, 'voice');
+        }
+
+        foreach ($this->flows as $flow) {
+            $reply = $flow->input($chat, $incoming);
+
+            if ($reply !== false) {
+                $chat->conversation->update(['misses' => 0]);
+
+                return $reply;
+            }
+        }
+
+        return $this->notUnderstood($chat, $incoming);
+    }
+
+    private function button(Chat $chat, string $id): ?Reply
+    {
+        $chat->conversation->update(['misses' => 0]);
+        [$prefix, $rest] = explode('.', $id, 2) + [1 => ''];
+        [$action, $value] = explode(':', $rest, 2) + [1 => ''];
+
+        foreach ($this->flows as $flow) {
+            if ($flow->prefix() === $prefix) {
+                return $flow->button($chat, $action, $value);
+            }
+        }
+
+        return $this->current($chat);
+    }
+
+    private function notUnderstood(Chat $chat, Incoming $incoming): Reply
+    {
+        if ($incoming->type === 'text' && Str::contains($incoming->text, (array) __('bot.words.human'), true)) {
+            return Help::person($chat);
+        }
+
+        // The first message of a chat is a greeting, not a mistake.
+        $misses = $chat->conversation->misses + 1;
+        $chat->conversation->update(['misses' => min($misses, 200)]);
+
+        return $misses >= 3 ? Help::person($chat, 'unclear') : $this->current($chat);
+    }
+
+    private function current(Chat $chat): Reply
+    {
+        foreach ($this->flows as $flow) {
+            if ($reply = $flow->current($chat)) {
+                return $reply;
+            }
+        }
+
+        return Help::person($chat);
+    }
+
+    /** The old chat may have been deleted: the phone's own chat is the one that goes on. */
+    private function shared(Chat $chat, string $phone): Chat
+    {
+        $merged = WhatsAppConversation::from($phone, $chat->conversation->whatsapp_user_id);
+        $chat->conversation->exists = true;
+        $chat->conversation->setRawAttributes([...$merged->getAttributes(), 'last_inbound_at' => $merged->fromDateTime(now())], true);
+        $merged->update(['last_inbound_at' => now()]);
+
+        return new Chat($chat->conversation);
+    }
+
+    /** Before the file opens again after months of silence: the last four digits of the national ID. */
+    private function checkOwner(Chat $chat, Incoming $incoming, bool $wasQuiet): ?Reply
+    {
+        $number = (string) $chat->driver()?->privateDetails?->national_id;
+
+        if ($wasQuiet && $number !== '') {
+            $chat->put('owner', 0);
+
+            return Reply::text(__('bot.owner.ask'))->buttons(['human' => __('bot.buttons.human')]);
+        }
+
+        $tries = $chat->get('owner');
+
+        if ($tries === null) {
+            return null;
+        }
+
+        if ($incoming->type === 'text' && $tries < 3 && hash_equals(substr($number, -4), Digits::number($incoming->text))) {
+            $chat->put('owner', null);
+
+            return $this->current($chat);
+        }
+
+        $chat->put('owner', $tries + 1);
+
+        return $tries >= 2 ? Help::person($chat, 'owner') : Reply::text(__('bot.owner.wrong'))->buttons(['human' => __('bot.buttons.human')]);
+    }
+}

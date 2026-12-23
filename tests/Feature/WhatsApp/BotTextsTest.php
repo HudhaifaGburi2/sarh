@@ -1,0 +1,39 @@
+<?php
+
+use App\WhatsApp\Reply;
+use App\WhatsApp\Template;
+use Illuminate\Support\Arr;
+
+it('has the same texts in Arabic and English', function () {
+    $keys = fn (string $locale) => array_keys(Arr::dot(Arr::except(require lang_path("{$locale}/bot.php"), 'words')));
+    expect($keys('ar'))->toEqualCanonicalizing($keys('en'));
+});
+
+it('fits WhatsApp\'s limits', function (string $locale) {
+    $texts = require lang_path("{$locale}/bot.php");
+    foreach ([...$texts['buttons'], $texts['help']['open']] as $title) {
+        expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::BUTTON, $title);
+    }
+    foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now']] as $title) {
+        expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
+    }
+    expect(mb_strlen($texts['welcome']))->toBeLessThanOrEqual(Reply::TEXT);
+
+    // A template: at most 1024, no {{n}} at either end, and an example for each.
+    foreach (Template::cases() as $template) {
+        $body = $template->body($locale);
+        expect(mb_strlen($body))->toBeLessThanOrEqual(1024)->and($body)->not->toStartWith('{{')->not->toEndWith('}}')
+            ->and($template->examples($locale))->toHaveCount(substr_count($body, '{{'));
+    }
+})->with(['ar', 'en']);
+
+it('cuts what is too long instead of being refused', function () {
+    $long = str_repeat('ا', 5000);
+    $buttons = Reply::text($long)->buttons(['a' => $long, 'b' => 'b', 'c' => 'c', 'd' => 'd'])->toMeta()['interactive'];
+    expect(mb_strlen($buttons['body']['text']))->toBeLessThanOrEqual(1024)->and($buttons['action']['buttons'])->toHaveCount(3)
+        ->and(mb_strlen($buttons['action']['buttons'][0]['reply']['title']))->toBe(20);
+    $rows = Reply::text('x')->list('open', array_fill_keys(range(1, 12), [$long, $long]))->toMeta()['interactive']['action']['sections'][0]['rows'];
+    expect($rows)->toHaveCount(10)->and(mb_strlen($rows[0]['title']))->toBe(24)->and(mb_strlen($rows[0]['description']))->toBe(72);
+    $template = Template::SentBack->toMeta(["a\n\n b", ''], 'ar')['template'];
+    expect(array_column($template['components'][0]['parameters'], 'text'))->toBe(['a b', '-']);
+});

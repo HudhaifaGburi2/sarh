@@ -42,6 +42,9 @@ section for the delivery step you are on before changing code.
   app (`/driver`, `resources/js/driver.js`) talks only to `/api/v1`; a new API route goes in
   `docs/api/openapi.json` too (a test compares them). Drivers' ID numbers go in
   `DriverPrivateDetail`, their photos on the private disk, and never real ones in tests.
+- WhatsApp bot (ADR 0011): flows in `app/WhatsApp/Bot` only call the application's actions; the
+  application never calls the bot, it dispatches events. Send only through `Messenger`. Button
+  titles are at most 20 characters, list rows 24. Tests use `openWhatsAppBot()`.
 - Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
   place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their

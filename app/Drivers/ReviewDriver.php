@@ -4,6 +4,7 @@ namespace App\Drivers;
 
 use App\Enums\DriverStatus;
 use App\Enums\Refusal;
+use App\Events\DriverReviewed;
 use App\Models\Driver;
 use App\Models\User;
 use App\Support\Refused;
@@ -20,7 +21,7 @@ final class ReviewDriver
 
     public function approve(Driver $driver, User $staff): void
     {
-        abort_unless(self::canApprove($driver), 409);
+        DriverLocked::unless(self::canApprove($driver));
         $this->decide($driver, DriverStatus::Approved, $staff);
         $driver->user->forceFill(['suspended_at' => null])->save();
     }
@@ -73,5 +74,7 @@ final class ReviewDriver
             'reviewed_by' => $staff->id,
             'reviewed_at' => now(),
         ]);
+
+        DriverReviewed::dispatch($driver);
     }
 }

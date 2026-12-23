@@ -21,9 +21,9 @@ final class WhatsApp
         return app(WhatsAppChannel::class)->chatLink($message);
     }
 
-    /** Link to a chat with someone else (a driver), prefilled with $message. */
-    public static function to(string $phoneE164, string $message): string
+    /** Link to a chat with someone else (a driver), prefilled with $message if there is one. */
+    public static function to(string $phoneE164, string $message = ''): string
     {
-        return 'https://wa.me/'.ltrim($phoneE164, '+').'?text='.rawurlencode($message);
+        return 'https://wa.me/'.ltrim($phoneE164, '+').($message === '' ? '' : '?text='.rawurlencode($message));
     }
 }

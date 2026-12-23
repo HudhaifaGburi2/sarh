@@ -37,7 +37,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 #[Fillable([
     'user_id', 'organization_id', 'vehicle_id', 'full_name', 'birth_date', 'birth_place', 'governorate',
     'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available',
-    'consent_at', 'reading_consent_at', 'submitted_at', 'reviewed_by', 'reviewed_at',
+    'consent_at', 'reading_consent_at', 'consent_version', 'submitted_at', 'reviewed_by', 'reviewed_at',
 ])]
 class Driver extends Model implements HasMedia
 {

@@ -5,6 +5,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
+  still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
+  action must not be used until Filament supports version 5. Our export does not use it.
+- In the Excel export of quotation requests, text a visitor typed is never read as a formula.
+
 ### Added
 
 - Delivery step 11: orders, load announcements and shipments, phase 2a of the transport platform.
@@ -23,6 +30,18 @@ All notable changes to this project are recorded here. The format follows
     cancellation, and how long a full load stays visible.
   - Seven new addresses in the API, with `Idempotency-Key` so that a repeated press is done once.
 - A merchant whose company staff already entered is attached to it at the first sign-in.
+- Delivery step 10: the drivers' WhatsApp bot, first part. See ADR 0011 and `docs/RUNBOOK.md`
+  1.11. Off until `SARH_FEATURE_WHATSAPP_BOT` is on.
+  - Registration in the chat: the driver sends a photo of the paper form, corrects only what is
+    unclear, taps what they carry and where, and hears when they are approved or what to
+    correct. The four optional papers can follow. The app and the chat share one file.
+  - "Talk to staff" opens a chat with the company's own WhatsApp number, set in Admin ›
+    Settings › WhatsApp bot. Voice messages and three unclear messages lead there too.
+  - Admin › Transport › Driver chats: who writes, who waits for a person, and an estimate of the
+    month's cost. "Try the bot" plays the driver without WhatsApp, outside production.
+  - Every message is saved before it is sent or answered, once, encrypted, and its text is
+    forgotten after 90 days. A message lost with a worker is picked up within minutes.
+  - `php artisan whatsapp:templates` sends the message templates to Meta for approval.
 
 - Delivery step 9: drivers, companies and merchant accounts, phase 1 of the transport
   platform. See ADR 0009 and `docs/RUNBOOK.md` 1.9. Everything public is off until

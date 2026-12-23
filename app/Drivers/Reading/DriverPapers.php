@@ -2,13 +2,16 @@
 
 namespace App\Drivers\Reading;
 
+use App\Drivers\DriverLocked;
 use App\Drivers\DriverProfile;
 use App\Enums\DriverDocument;
 use App\Enums\Governorate;
 use App\Enums\ReadingStatus;
+use App\Events\DriverPaperRead;
 use App\Jobs\ReadDriverPaper;
 use App\Models\Driver;
 use App\Models\DriverReading;
+use App\Support\TypedDate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,6 +24,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class DriverPapers
 {
+    /** Which consent text the driver agreed to (lang: driver.paper.consent, bot.welcome). Change it with the text. */
+    public const CONSENT_VERSION = '2026-12-23';
+
     public function __construct(private readonly PaperReader $reader, private readonly DriverProfile $profile) {}
 
     /** Before the photo is stored. The form photo goes to the provider, so consent comes first. */
@@ -35,7 +41,7 @@ final class DriverPapers
         }
 
         if (! $driver->reading_consent_at) {
-            $driver->update(['reading_consent_at' => now(), 'consent_at' => $driver->consent_at ?? now()]);
+            $driver->update(['reading_consent_at' => now(), 'consent_at' => $driver->consent_at ?? now(), 'consent_version' => self::CONSENT_VERSION]);
         }
     }
 
@@ -92,6 +98,8 @@ final class DriverPapers
             && $answer->problems === [] && $this->profile->paperErrors($driver, $reading->document, $values) === []) {
             $this->confirm($driver, $reading->document, []);
         }
+
+        DriverPaperRead::dispatch($reading);
     }
 
     /** No answer. The form can be photographed again, or its rows typed; the licence's two rows are asked. */
@@ -100,6 +108,43 @@ final class DriverPapers
         $reading->update($reading->document === DriverDocument::DrivingLicence
             ? ['status' => ReadingStatus::Check, 'reason' => $reason, 'values' => ['licence_no' => '', 'licence_class' => '', 'licence_expires_on' => ''], 'problems' => []]
             : ['status' => ReadingStatus::Failed, 'reason' => $reason]);
+
+        DriverPaperRead::dispatch($reading);
+    }
+
+    /**
+     * One row corrected in a conversation, where the app sends them all at the end. An unchanged
+     * value means the driver looked and it is right.
+     *
+     * @return string|null what is still wrong with the row
+     */
+    public function correct(Driver $driver, DriverDocument $paper, string $field, string $value): ?string
+    {
+        $reading = $driver->readings()->where('document', $paper)->first();
+        DriverLocked::unless($reading?->status === ReadingStatus::Check && array_key_exists($field, $reading->values ?? []));
+
+        $value = trim($value);
+        $value = match (true) {
+            str_ends_with($field, '_date') || str_ends_with($field, '_on') => TypedDate::parse($value) ?? $value,
+            $field === 'governorate' => Governorate::tryFrom($value)->value ?? Governorate::fromText($value)->value ?? $value,
+            default => $value,
+        };
+        $values = $reading->values ?? [];
+        $changed = $values[$field] !== $value;
+
+        $reading->update([
+            'values' => [...$values, $field => $value],
+            'problems' => Arr::except($reading->problems ?? [], $field),
+            'corrected' => $changed ? array_values(array_unique([...$reading->corrected ?? [], $field])) : $reading->corrected,
+        ]);
+
+        return $this->profile->paperErrors($driver, $paper, $reading->values ?? [])[$field] ?? null;
+    }
+
+    /** Whether the row may stay empty. */
+    public function isOptional(Driver $driver, DriverDocument $paper, string $field): bool
+    {
+        return ! array_key_exists($field, $this->profile->paperErrors($driver, $paper, [$field => '']));
     }
 
     /**
@@ -110,7 +155,7 @@ final class DriverPapers
     public function confirm(Driver $driver, DriverDocument $paper, array $changes): void
     {
         $reading = $driver->readings()->where('document', $paper)->first();
-        abort_unless($reading?->status === ReadingStatus::Check, 409, __('driver.errors.locked'));
+        DriverLocked::unless($reading?->status === ReadingStatus::Check);
 
         $read = $reading->values ?? [];
         $changes = array_map(fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', Arr::only($changes, array_keys($read)));
@@ -121,7 +166,10 @@ final class DriverPapers
             $reading->update([
                 'status' => ReadingStatus::Confirmed,
                 'values' => null,
-                'corrected' => array_keys(array_filter($changes, fn (string $value, string $field): bool => $value !== $read[$field], ARRAY_FILTER_USE_BOTH)),
+                'corrected' => array_values(array_unique([
+                    ...$reading->corrected ?? [],
+                    ...array_keys(array_filter($changes, fn (string $value, string $field): bool => $value !== $read[$field], ARRAY_FILTER_USE_BOTH)),
+                ])),
                 'confirmed_at' => now(),
             ]);
         });
