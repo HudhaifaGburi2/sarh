@@ -144,7 +144,7 @@ final class RunLoad
 
         // Also a driver who was busy when a place came free and is free now.
         $this->each($running->whereHas('places', fn ($place) => $place->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered]))->pluck('id'), function (Load $load): void {
-            $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->lockForUpdate()->get()
+            $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->get()
                 ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
             ($this->offer)($load);
         });
@@ -171,7 +171,7 @@ final class RunLoad
 
     private function shut(Load $load): void
     {
-        $load->places()->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered])->lockForUpdate()->get()
+        $load->places()->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered])->get()
             ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
         $load->forceFill(['status' => LoadStatus::Closed])->save();
     }

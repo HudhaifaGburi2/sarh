@@ -2,9 +2,12 @@
 
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
+use App\Loads\AcceptLoad;
+use App\Loads\JoinWaitingList;
 use App\Models\Load;
 use App\Models\Shipment;
 use Illuminate\Contracts\Process\InvokedProcess;
+use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -35,6 +38,15 @@ function pressTogether(array $presses, string $key = '-'): array
 
             return explode("\n", trim($result->output()));
         })->all();
+}
+
+/** Another person's connection, which soon gives up when it has to wait. */
+function someoneElse(): Connection
+{
+    config(['database.connections.someone_else' => config('database.connections.'.config('database.default'))]);
+    DB::connection('someone_else')->statement('SET SESSION innodb_lock_wait_timeout = 1');
+
+    return DB::connection('someone_else');
 }
 
 it('gives five places to thirty drivers who press together', function () {
@@ -68,3 +80,17 @@ it('gives one driver one trip when two loads are taken at once', function () {
         ->and(Shipment::query()->count())->toBe(1)
         ->and((int) Load::query()->sum('trucks_taken'))->toBe(1);
 });
+
+it('does not hold up the drivers of another load', function (string $action) {
+    [$load, $other] = Load::factory()->open(1)->count(2)->create()->all();
+    [$driver, $next] = [driverFor($load), driverFor($other)];
+
+    DB::beginTransaction();
+    app($action)($load, $driver, asDriver($driver));
+    $wrote = rescue(fn (): bool => someoneElse()->table('load_places')->insert([
+        'load_id' => $other->id, 'driver_id' => $next->id, 'vehicle_id' => $next->vehicle_id, 'status' => 'waiting', 'source' => 'app',
+    ]), false, report: false);
+    DB::rollBack();
+
+    expect($wrote)->toBeTrue();
+})->with(['takes a place' => AcceptLoad::class, 'waits' => JoinWaitingList::class]);
