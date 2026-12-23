@@ -72,6 +72,26 @@ it('ends a trip with a photo of the receipt and goes on to the pay', function (s
     driverScreen($page, "driver-pay-{$locale}-desktop");
 })->with(['ar', 'en']);
 
+it('keeps where the truck was at the first step, also when the phone knows it before we have the step', function () {
+    $trip = endingTrip(ShipmentStatus::Assigned);
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip', 'ar', visit(driverPath('ar'))->geolocation(34.93, 43.49)->resize(390, 844));
+
+    // Before the trip begins we keep no place, so the step has to be with us first.
+    $page->script(<<<'JS'
+        (() => {
+            const send = window.fetch;
+            window.fetch = async (url, options) => {
+                if (String(url).endsWith('/steps')) await new Promise((resolve) => { setTimeout(resolve, 800); });
+                return send(url, options);
+            };
+        })()
+        JS);
+    $page->click('[data-step]')->wait(3)->assertPresent('[data-status="at_loading"]')->assertNoJavaScriptErrors();
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading)
+        ->and($trip->locations()->sole()->only('latitude', 'longitude'))->toBe(['latitude' => '34.930000', 'longitude' => '43.490000']);
+});
+
 it('lets a driver without a receipt end the trip after a second question', function () {
     $trip = endingTrip(ShipmentStatus::Arrived);
     $this->actingAs($trip->driver->user);

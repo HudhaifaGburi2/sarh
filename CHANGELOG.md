@@ -23,6 +23,7 @@ All notable changes to this project are recorded here. The format follows
   - The driver's news stay in the order they happened, also when two come in the same second.
   - Fixed: a driver who opened the app again with an unsent step could see it as not done for up to a minute, though
     we had received it.
+  - Fixed: on a slow connection, where the truck was at the first step of a trip could be lost.
 - Delivery step 19: customs clearance, phase 5 of the transport platform. See ADR 0018 and `docs/RUNBOOK.md` 1.18.
   - Each truck that crosses a border has a customs file. It opens by itself when a driver takes the trip and shows which
     papers are missing: those of the order, of the truck, the بوجر and the driver's own.
