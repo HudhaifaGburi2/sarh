@@ -76,7 +76,9 @@ final class MoveClearance
                 throw new Refused($from === ClearanceStatus::Cleared ? Refusal::CustomsDone : Refusal::WrongStep, ['status' => $from->getLabel()]);
             }
 
-            $clearance->fill(['status' => $to, ...$change, ...$to === ClearanceStatus::Submitted ? ['submitted_at' => $by->at] : []]);
+            // An answer to customs, or "not cleared yet", is still the same declaration: the wait goes on from its first day.
+            $isNew = $to === ClearanceStatus::Submitted && ($clearance->submitted_at === null || in_array($from, [ClearanceStatus::Collecting, ClearanceStatus::Rejected], true));
+            $clearance->fill(['status' => $to, ...$change, ...$isNew ? ['submitted_at' => $by->at] : []]);
 
             if ($to !== ClearanceStatus::Cancelled && blank($clearance->declaration_no)) {
                 throw new Refused(Refusal::NeedsDeclaration);

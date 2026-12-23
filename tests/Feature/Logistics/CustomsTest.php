@@ -304,6 +304,31 @@ it('counts what clearing trucks ourselves saves', function () {
         ->and($third->shipment->events()->where('type', ShipmentEventType::Customs)->reorder('id', 'desc')->value('note'))->toBe('كلفة التخليص (دولار): 100.00');
 });
 
+it('counts the time from the declaration, also when customs asked for something in between', function () {
+    $move = app(MoveClearance::class);
+    $by = fn (): Origin => Origin::staff($this->office->user);
+    $clearance = $move->submit(customsFile(), $by(), 'D-1');
+    $this->travel(20)->hours();
+    $move->ask($clearance, $by(), 'سؤال');
+    $this->travel(27)->hours();
+    $move->submit($clearance, $by(), 'D-1');
+    $this->travel(1)->hours();
+    $move->clear($clearance, $by());
+    expect(Report::thisYear()->hours)->toBe(48.0);
+
+    // Pressed by mistake: it is cleared later, and the wait has been longer.
+    $move->submit($clearance, $by(), 'D-1');
+    $this->travel(2)->hours();
+    $move->clear($clearance, $by());
+    expect(Report::thisYear()->hours)->toBe(50.0);
+
+    // A refused declaration is over; the next one begins its own time.
+    $again = $move->submit(customsFile(), $by(), 'D-2');
+    $move->reject($again, $by(), 'خطأ');
+    $this->travel(5)->hours();
+    expect($move->submit($again, $by(), 'D-3')->submitted_at->diffInHours(now()))->toBeLessThan(1);
+});
+
 // The broker.
 
 it('gives a broker its own files, the truck at the border first', function () {
