@@ -10,4 +10,10 @@ return new class extends SettingsMigration
         $this->migrator->add('bot.support_phone_e164', null);
         $this->migrator->add('bot.support_hours', null);
     }
+
+    public function down(): void
+    {
+        $this->migrator->deleteIfExists('bot.support_phone_e164');
+        $this->migrator->deleteIfExists('bot.support_hours');
+    }
 };
