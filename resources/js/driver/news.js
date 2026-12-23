@@ -12,7 +12,7 @@ const isSame = (buffer, key) => !!buffer && new Uint8Array(buffer).toString() ==
 export default (api, { pushKey }) => ({
   news: [],
   unread: 0,
-  push: null, // null | ask | later | on | blocked
+  push: null, // null | ask | later | on | blocked | none
 
   watchNews() {
     navigator.serviceWorker?.addEventListener('message', ({ data }) => {
@@ -56,8 +56,10 @@ export default (api, { pushKey }) => ({
   },
 
   async allowPush() {
-    await Notification.requestPermission();
+    const answer = await Notification.requestPermission();
     await this.offerPush();
+    // Phones without Google's services have nothing that could wake them.
+    if (answer === 'granted' && this.push !== 'on') this.push = 'none';
   },
 
   pushLater() {

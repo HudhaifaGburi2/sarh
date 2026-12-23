@@ -245,6 +245,25 @@ it('asks before the phone may ring, and not again for a week', function (string 
         ->assertVisible('[data-push="blocked"]')->assertSee(__('news.push.blocked', locale: $locale))->assertNoJavaScriptErrors();
 })->with(['ar', 'en']);
 
+it('says so when this phone cannot ring', function () {
+    config(['webpush.vapid.public_key' => VAPID::createVapidKeys()['publicKey']]);
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $this->actingAs($driver->user);
+    $page = driverAt('');
+    // A phone without Google's services: allowed, and then nobody to subscribe with.
+    $page->script(<<<'JS'
+        (() => {
+            Object.defineProperty(Notification, 'permission', { get: () => window.answer ?? 'default' });
+            Notification.requestPermission = async () => (window.answer = 'granted');
+            PushManager.prototype.getSubscription = async () => null;
+            PushManager.prototype.subscribe = async () => { throw new DOMException('push service not available', 'AbortError'); };
+            document.querySelector('[x-data^=driverApp]')._x_dataStack[0].offerPush();
+        })()
+        JS);
+    $page->wait(0.3)->click('[data-view="home"] [data-push-yes]')->wait(0.8)->assertVisible('[data-view="home"] [data-push="none"]')->assertSee(__('news.push.none', locale: 'ar'));
+    driverScreen($page, 'driver-push-none-ar-mobile');
+});
+
 it('shows staff the trucks on a map and the late ones in a list', function (string $locale) {
     Queue::fake();
     $silent = roadOf(ShipmentStatus::InTransit);
