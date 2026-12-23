@@ -37,7 +37,7 @@ return [
     'fields' => [
         'driver' => 'Driver', 'reward' => 'Reward', 'points' => 'Points', 'cost' => 'Cost to us', 'status' => 'Status', 'note' => 'Note', 'asked_at' => 'Chosen at', 'handled_by' => 'By',
         'name_ar' => 'Name in Arabic', 'name_en' => 'Name in English', 'kind' => 'Kind', 'stock' => 'In stock', 'unlimited' => 'No limit', 'is_active' => 'Shown to drivers', 'chosen' => 'Times chosen',
-        'level' => 'Level', 'trips' => 'Trips in the last 12 months', 'balance' => 'Points balance', 'inviter' => 'Invited by', 'held' => 'Not ahead of others because of late cancellations, until', 'reason' => 'Reason', 'at' => 'Date', 'trip' => 'Shipment', 'by' => 'By',
+        'level' => 'Level', 'trips' => 'Trips in the last 12 months', 'balance' => 'Points balance', 'inviter' => 'Invited by', 'held' => 'Not ahead of others because of late cancellations, until', 'reason' => 'Reason', 'at' => 'Date', 'trip' => 'Shipment', 'by' => 'By', 'none' => 'No points yet',
     ],
     'hints' => [
         'stock' => 'Leave empty for no limit. It goes down by one with each choice.', 'cost' => 'Only for the report. Drivers do not see it.', 'worth' => 'Worth of the points: :value',

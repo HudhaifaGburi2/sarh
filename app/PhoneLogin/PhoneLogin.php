@@ -104,6 +104,12 @@ final class PhoneLogin
         return $user;
     }
 
+    /** Once a month a new code, however often the app or the account is opened in between. */
+    public static function isOver(User $user): bool
+    {
+        return (bool) $user->last_login_at?->lt(now()->subDays((int) config('sarh.phone_login.days')));
+    }
+
     public static function signOut(): void
     {
         Auth::guard('web')->logout();

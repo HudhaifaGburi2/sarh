@@ -185,6 +185,7 @@ final class DriverPapers
             'id' => $reading->id,
             'status' => $reading->isStuck() ? ReadingStatus::Failed->value : $reading->status->value,
             'wrong_paper' => $reading->reason === DriverReading::NOT_THIS_PAPER,
+            'by_hand' => $reading->needsStaff(),
             'fields' => $reading->status === ReadingStatus::Check ? $this->fields($driver, $reading) : [],
         ]])->all();
     }

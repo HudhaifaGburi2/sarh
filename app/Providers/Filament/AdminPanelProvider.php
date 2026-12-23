@@ -23,9 +23,11 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
@@ -36,6 +38,13 @@ use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        // A switch in a table saves at once and, unlike a button, asks no policy by itself.
+        ToggleColumn::configureUsing(fn (ToggleColumn $column): ToggleColumn => $column
+            ->disabled(fn (Model $record): bool => ! (auth()->user()?->can('update', $record) ?? false)));
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -64,7 +73,9 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
-                'gray' => Color::hex(BrandTokens::get('navy-500')),
+                // Filament makes a vivid scale of any hex value: from navy-500 all small text turned
+                // sky blue, too pale to read. Slate is its quiet scale nearest to our navy.
+                'gray' => Color::Slate,
                 'info' => Color::hex(BrandTokens::get('teal-600')),
                 'success' => Color::hex(BrandTokens::get('success')),
                 'warning' => Color::hex(BrandTokens::get('amber-600')),
