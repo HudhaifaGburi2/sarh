@@ -40,7 +40,8 @@ final class ReviewDriver
     }
 
     /**
-     * Removes the file, its photos and, when nothing else uses them, the truck and the account.
+     * Removes the file, its photos and, when nothing else uses them, the truck and the account
+     * with its news and phones.
      *
      * @throws Refused for a driver who has been on a load: their trips are part of our books
      */
@@ -60,6 +61,9 @@ final class ReviewDriver
             }
 
             if (! $user->isStaff() && ! $user->organizations()->exists()) {
+                // Tied to the account without a foreign key, so the database does not take them along.
+                $user->notifications()->delete();
+                $user->pushSubscriptions()->delete();
                 $user->delete();
             }
         });
