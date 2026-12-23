@@ -15,6 +15,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 23: pay by the ton, for the driver and the factory. See ADR 0020.
+  - A load or trip has the driver's price for a ton, or one amount as before. The pay is an estimate until the weight of
+    القبان is confirmed; a trip by the ton closes only then.
+  - The factory's price for a ton, less the iron and packing of jumbo bags and barrels, gives what we owe it.
+  - Factory accounts: owed, paid and left for each factory, with its payments and trucks.
 - Delivery step 22: القبان, the slip of the factory's scale, as its own paper. See ADR 0019.
   - The driver photographs it in the app, also without internet. The trip does not wait for it.
   - Staff see it beside its photo with what does not fit, and confirm or correct the weight (Shipments, tab "To weigh").
