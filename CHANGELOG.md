@@ -58,7 +58,7 @@ All notable changes to this project are recorded here. The format follows
   - The photo of a receipt is always one that WhatsApp takes (JPEG, at most 2000 pixels).
   - "Try the bot" shows the buttons of approved messages. The chats show the company of a merchant.
   - Phone fields in the admin take Arabic digits.
-  - Fixed: two first messages of a new person at the same moment could answer Meta with an error.
+  - Fixed: when many new people wrote at the same moment, some of their first messages ended in an error (170 of 480 in a test, now none).
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.

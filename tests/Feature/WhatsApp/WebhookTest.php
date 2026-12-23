@@ -303,3 +303,16 @@ it('saves a very long text, and the messages beside a broken one', function () {
     webhook(['messages' => ['broken', ['id' => 'wamid.long', 'from' => '9647700000001', 'timestamp' => (string) now()->timestamp, 'type' => 'text', 'text' => ['body' => str_repeat('ش', 20000)]]]])->assertOk();
     expect(WhatsAppMessage::query()->where('direction', 'in')->sole())->provider_message_id->toBe('wamid.long');
 });
+
+it('makes the chat of a new person before it locks anything, so that many new people do not block each other', function () {
+    DB::enableQueryLog();
+    $chat = WhatsAppConversation::from('+9647701234599', 'IQ.99');
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    $locks = $queries->filter(fn (string $sql) => str_contains($sql, 'for update'));
+
+    expect($queries->search(fn (string $sql) => str_starts_with($sql, 'insert')))->toBeLessThan($locks->keys()->first())
+        ->and($locks)->toHaveCount(1)
+        ->and($locks->first())->toContain('`id` in')
+        ->and($chat->only('phone_e164', 'whatsapp_user_id'))->toBe(['phone_e164' => '+9647701234599', 'whatsapp_user_id' => 'IQ.99']);
+});
