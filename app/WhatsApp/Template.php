@@ -10,7 +10,6 @@ enum Template: string
 {
     case Approved = 'driver_approved';
     case SentBack = 'driver_sent_back';
-    case SharePhone = 'driver_share_phone';
     case NewLoad = 'load_new';
     case PlaceOffered = 'load_place_offered';
     case TripGiven = 'trip_given';
@@ -87,9 +86,7 @@ enum Template: string
     /** @return array<string, mixed> for Meta's approval */
     public function definition(string $locale): array
     {
-        $buttons = $this === self::SharePhone
-            ? [['type' => 'REQUEST_CONTACT_INFO']]
-            : array_map(fn (string $title): array => ['type' => 'QUICK_REPLY', 'text' => $title], array_values($this->buttons($locale)));
+        $buttons = array_map(fn (string $title): array => ['type' => 'QUICK_REPLY', 'text' => $title], array_values($this->buttons($locale)));
 
         return [
             'name' => $this->value,

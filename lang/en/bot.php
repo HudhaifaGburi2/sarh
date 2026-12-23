@@ -67,6 +67,7 @@ return [
         'tomorrow_at' => ':time tomorrow',
         'taken' => 'The load is yours ✅ We count on you to be on time.',
         'left' => 'Done ✅ You no longer wait for load :number.',
+        'removed' => "You no longer wait for load :number.\nReason: :reason",
         'expired' => 'The time for the place on load :number is over.',
         'new' => 'A new load for you 👇',
         'list' => 'These loads suit you. Choose one to see the details and the pay.',
@@ -166,11 +167,12 @@ return [
         'residence_address' => 'Residence address', 'residence_card_no' => 'Residence card number', 'residence_card_issuer' => 'Residence card issuer',
     ],
 
+    'share_phone' => 'To open your file with Sarh Al-Ofuq we need your phone number. Tap the button to share it with us.',
+
     'templates' => [
         'driver_approved' => ['body' => 'Congratulations {{1}}, your registration with Sarh Al-Ofuq is approved ✅ We will tell you here when there is a load for you.', 'examples' => ['Test Driver']],
         'driver_sent_back' => ['body' => 'Hello {{1}}, your registration with Sarh Al-Ofuq needs a correction: {{2}}. Tap the button to correct it.', 'examples' => ['Test Driver', 'The registration number is not clear']],
-        'driver_share_phone' => ['body' => 'To open your file with Sarh Al-Ofuq we need your phone number. Tap the button to share it with us.'],
-        'load_new' => ['body' => 'New load {{1}}: {{2}} from {{3}} to {{4}}. Loading {{5}}. Tap the button to see the pay and take it.', 'examples' => ['125', 'Bitumen 60/70', 'Baiji, Iraq', 'Amman, Jordan', '24 to 26 December']],
+        'load_new' => ['body' => 'Sarh Al-Ofuq has a new load for you, number {{1}}, carrying {{2}}. The route is from {{3}} to {{4}} and loading is on {{5}}. Tap the button to see the pay and the details, and take it if it suits you.', 'examples' => ['125', 'Bitumen 60/70', 'Baiji, Iraq', 'Amman, Jordan', '24 to 26 December']],
         'load_place_offered' => ['body' => 'A place came free on load {{1}} ({{2}}) you are waiting for. Answer before {{3}}, then it goes to someone else.', 'examples' => ['125', 'Bitumen 60/70', '14:30']],
         'trip_given' => ['body' => 'Load {{1}} is yours: {{2}}. Loading at {{3}}. Tap the button to see the time and the address.', 'examples' => ['125', 'Bitumen 60/70', 'Baiji refinery']],
         'trip_loading_tomorrow' => ['body' => 'Reminder: you load {{1}} tomorrow at {{2}}. If you cannot, cancel it now.', 'examples' => ['125', 'Baiji refinery']],

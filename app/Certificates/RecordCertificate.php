@@ -12,6 +12,7 @@ use App\Models\Shipment;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
+use Carbon\CarbonImmutable;
 
 /**
  * Writes down what a certificate says. The manufacturer's row, and what our staff typed from the
@@ -47,7 +48,7 @@ final class RecordCertificate
                 'issuer' => $shipment->issuer(),
                 'certificate_no' => $facts->number, 'issued_on' => $facts->issuedOn, 'driver_name' => $facts->driverName, 'plate' => $facts->plate,
                 'product' => $facts->product, 'consignee' => $facts->consignee, 'volume_l' => $facts->volumeL, 'net_kg' => $facts->netKg,
-                'seals' => $facts->seals, 'left_at' => $facts->leftAt, 'raw' => $facts->raw ?? $certificate->raw,
+                'seals' => $facts->seals, 'left_at' => $basis === CertificateBasis::Staff ? $facts->leftAt : self::leftAt($shipment, $facts->leftAt), 'raw' => $facts->raw ?? $certificate->raw,
                 'basis' => $basis, 'problems' => $this->checks->problems($shipment, $facts, $basis),
                 ...$sheet ? ['sheet_import_id' => $sheet->id] : [],
             ])->save();
@@ -63,6 +64,15 @@ final class RecordCertificate
 
             return $certificate;
         });
+    }
+
+    /** Manufacturers write the hour alone: half past midnight, for a truck that came at ten in the evening, is the next day. */
+    private static function leftAt(Shipment $shipment, ?CarbonImmutable $at): ?CarbonImmutable
+    {
+        $came = $at ? $shipment->events()->where('to_status', ShipmentStatus::AtLoading)->value('occurred_at') : null;
+
+        // Half a day: a driver may tell us an hour or two late that they are there.
+        return $at && $came && $at->addHours(12)->isBefore($came) && ! $at->addDay()->isFuture() ? $at->addDay() : $at;
     }
 
     /** @throws Refused */

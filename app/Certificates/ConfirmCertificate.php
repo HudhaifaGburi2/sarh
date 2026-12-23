@@ -73,7 +73,7 @@ final class ConfirmCertificate
         return $certificate;
     }
 
-    /** The trip moves to "loaded", and to "departed" when we know when it left. */
+    /** The trip moves to "loaded", and to "departed" when it has left. */
     private function goOn(Shipment $shipment, LoadingCertificate $certificate, Origin $by): void
     {
         $note = __('certificates.journal', ['number' => $certificate->certificate_no, 'weight' => Weight::label($certificate->net_kg, 'ar')], 'ar');
@@ -88,7 +88,8 @@ final class ConfirmCertificate
         $at = $certificate->left_at ?? $shipment->paper(ShipmentPaperKind::Certificate)->created_at ?? $by->at;
         ($this->move)($shipment, ShipmentStatus::Loaded, $by->step($at), note: $note);
 
-        if ($certificate->left_at) {
+        // Some write down when it is going to leave. It has not left before that.
+        if ($certificate->left_at && ! $certificate->left_at->isFuture()) {
             ($this->move)($shipment, ShipmentStatus::Departed, $by->step($at));
         }
     }

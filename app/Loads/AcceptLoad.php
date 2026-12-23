@@ -32,6 +32,9 @@ final class AcceptLoad
             $load = Load::query()->lockForUpdate()->findOrFail($load->id);
             $place = $load->places()->live()->where('driver_id', $driver->id)->lockForUpdate()->first();
 
+            if ($place?->isDone()) {
+                throw new Refused(Refusal::HadPlace);
+            }
             // A second tap: the place is already theirs.
             if ($place?->status === PlaceStatus::Taken) {
                 return $place;

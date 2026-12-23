@@ -28,6 +28,9 @@ final class JoinWaitingList
 
             $tooLate = $place?->status === PlaceStatus::Offered && ! $place->isOfferOpen();
 
+            if ($place?->isDone()) {
+                throw new Refused(Refusal::HadPlace);
+            }
             if ($place && ! $tooLate) {
                 return $place;
             }

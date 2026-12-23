@@ -28,7 +28,7 @@
                                 <div class="flex flex-col gap-s-1">
                                     <p class="text-sm font-semibold">{{ $trip->driver?->full_name }}@if ($trip->plate) · <bdi dir="ltr">{{ $trip->plate }}</bdi>@endif</p>
                                     <p class="text-sm">{{ $trip->product->localized('name')->text }} · {{ __('partners.truck.from_to', ['from' => GroupMessage::place($trip->loadingSite, app()->getLocale()), 'to' => GroupMessage::place($trip->destination, app()->getLocale())]) }}</p>
-                                    <p class="text-xs text-ink-muted"><bdi dir="ltr">{{ $trip->tracking_no }}</bdi> · {{ Weight::label($trip->confirmedKg() ?? $trip->planned_kg) }}</p>
+                                    <p class="text-xs text-ink-muted"><bdi dir="ltr">{{ $trip->tracking_no }}</bdi> · {{ Weight::label($trip->loadedKg() ?? $trip->planned_kg) }}</p>
                                 </div>
                                 <x-account.status :status="$trip->status" />
                             </div>

@@ -200,6 +200,12 @@ class Shipment extends Model
         return bcsub($this->driver_fee ?? '0', $this->driver_paid, 2);
     }
 
+    /** @return numeric-string what we still owe: nothing more for a cancelled trip */
+    public function owed(): string
+    {
+        return $this->status === ShipmentStatus::Cancelled ? '0.00' : $this->unpaid();
+    }
+
     public function payState(): PayState
     {
         $hasPaid = bccomp($this->driver_paid, '0', 2) > 0;
@@ -224,16 +230,14 @@ class Shipment extends Model
         $query->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->whereColumn('driver_paid', '<', 'driver_fee');
     }
 
-    /** What was loaded: the net weight of the factory's scale once it is confirmed, else what بوجر says. */
+    /** What was loaded: the net weight of the factory's scale (القبان) when it is confirmed, else what the confirmed بوجر says. What waits for a look proves nothing yet. */
     public function loadedKg(): ?int
     {
-        return $this->weighSlip?->isConfirmed() ? $this->weighSlip->net_kg : $this->certificate?->net_kg;
-    }
-
-    /** The same for people outside: only what our staff or the manufacturer stand for. */
-    public function confirmedKg(): ?int
-    {
-        return $this->weighSlip?->isConfirmed() || $this->certificate?->isConfirmed() ? $this->loadedKg() : null;
+        return match (true) {
+            (bool) $this->weighSlip?->isConfirmed() => $this->weighSlip->net_kg,
+            (bool) $this->certificate?->isConfirmed() => $this->certificate->net_kg,
+            default => null,
+        };
     }
 
     /** What the manufacturer loaded and the customer did not get. Less than zero when they weighed more; null when one weight is missing. */

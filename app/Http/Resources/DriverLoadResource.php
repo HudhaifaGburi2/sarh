@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
+use App\Enums\Refusal;
 use App\Enums\Source;
 use App\Loads\Eligibility;
 use App\Loads\GroupMessage;
@@ -13,6 +14,7 @@ use App\Models\Load;
 use App\Models\LoadPlace;
 use App\Support\Money;
 use App\Support\Origin;
+use App\Support\Refused;
 use App\Support\Weight;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -47,9 +49,11 @@ class DriverLoadResource extends JsonResource
         $load = $this->resource;
         $locale = app()->getLocale();
         $place = LoadBoard::lastPlace($load, $this->driver);
+        $isDone = (bool) $place?->isDone();
+        $place = $isDone ? null : $place;
         $isOpen = $load->status->isRunning() && ! $load->isOver();
         $refused = $this->withRefusal && $isOpen && $place?->status !== PlaceStatus::Taken
-            ? Eligibility::refusal($this->driver, $load, new Origin($this->driver->user, Source::App)) : null;
+            ? ($isDone ? new Refused(Refusal::HadPlace) : Eligibility::refusal($this->driver, $load, new Origin($this->driver->user, Source::App))) : null;
 
         return [
             'number' => $load->id,

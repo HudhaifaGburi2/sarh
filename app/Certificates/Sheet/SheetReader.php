@@ -29,7 +29,7 @@ final class SheetReader
     private const BLANK_ROWS = 200;
 
     /**
-     * @return list<array{line: int, cells: array<string, string>, raw: array<string, string>}>
+     * @return list<array{line: int|string, cells: array<string, string>, raw: array<string, string>}> line: with the page's name in front when several pages have rows
      *
      * @throws SheetNotRead
      */
@@ -37,14 +37,16 @@ final class SheetReader
     {
         // With the blank rows, so that a row has the same number here as in Excel.
         $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
+        $pages = [];
 
         try {
             self::assertSize($path);
             $reader->open($path);
 
             foreach ($reader->getSheetIterator() as $sheet) {
-                if (($rows = self::rows($sheet->getRowIterator())) !== null) {
-                    return $rows;
+                // Who fills in the file does not see a hidden page, so nobody means it.
+                if ($sheet->isVisible() && ($rows = self::rows($sheet->getRowIterator())) !== null) {
+                    $pages[$sheet->getName()] = $rows;
                 }
             }
         } catch (SheetNotRead $e) {
@@ -56,7 +58,18 @@ final class SheetReader
             $reader->close();
         }
 
-        throw new SheetNotRead('columns');
+        if ($pages === []) {
+            throw new SheetNotRead('columns');
+        }
+        if (array_sum(array_map(count(...), $pages)) > self::MAX_ROWS) {
+            throw new SheetNotRead('rows', self::MAX_ROWS);
+        }
+
+        $pages = array_filter($pages);
+
+        return count($pages) < 2 ? array_merge(...array_values($pages)) : array_merge(...array_map(
+            fn (string $page, array $rows): array => array_map(fn (array $row): array => [...$row, 'line' => "{$page} {$row['line']}"], $rows), array_map(strval(...), array_keys($pages)), $pages,
+        ));
     }
 
     /**
@@ -92,6 +105,7 @@ final class SheetReader
         $headings = [];
         $rows = [];
         $blank = 0;
+        $isUnder = false;
 
         foreach ($lines as $line => $row) {
             $cells = array_map(self::text(...), array_slice($row->cells, 0, self::MAX_COLUMNS));
@@ -118,6 +132,13 @@ final class SheetReader
 
             $blank = 0;
 
+            // Headings on two lines: "weight" over "litres" and "tons".
+            if ($rows === [] && ! $isUnder && ($under = self::under($cells, $columns)) !== []) {
+                [$columns, $headings, $isUnder] = [$under + $columns, array_intersect_key($cells, $under) + $headings, true];
+
+                continue;
+            }
+
             if (count($rows) >= self::MAX_ROWS) {
                 throw new SheetNotRead('rows', self::MAX_ROWS);
             }
@@ -126,6 +147,18 @@ final class SheetReader
         }
 
         return $columns === null ? null : $rows;
+    }
+
+    /**
+     * The second line of the headings, when it is one: names of columns, and no certificate's number.
+     *
+     * @param  array<int, string>  $cells
+     * @param  array<int, string|null>  $columns
+     * @return array<int, string>
+     */
+    private static function under(array $cells, array $columns): array
+    {
+        return ($cells[(int) array_search('certificate_no', $columns, true)] ?? '') === '' ? array_filter(array_map(Columns::named(...), $cells)) : [];
     }
 
     /**
@@ -154,7 +187,7 @@ final class SheetReader
      */
     private static function named(array $cells, array $columns, array $headings): array
     {
-        $named = $raw = [];
+        $named = $raw = $ranks = [];
 
         foreach ($cells as $i => $text) {
             if ($text === '') {
@@ -165,7 +198,14 @@ final class SheetReader
 
             if ($column = $columns[$i] ?? null) {
                 $text = self::moment($column, $text);
-                $named[$column] = isset($named[$column]) ? "{$named[$column]} {$text}" : $text;
+                $rank = Columns::rank($headings[$i] ?? '');
+
+                // Seals have several columns. Of two for the same thing, tons and kilograms or gross and net, one counts.
+                if ($column === 'seal') {
+                    $named[$column] = trim(($named[$column] ?? '')." {$text}");
+                } elseif ($rank < ($ranks[$column] ?? PHP_INT_MAX) || ! isset($named[$column])) {
+                    [$named[$column], $ranks[$column]] = [$text, $rank];
+                }
             }
         }
 
@@ -195,9 +235,9 @@ final class SheetReader
         $value = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
 
         return trim(match (true) {
-            // A time without a day counts from Excel's first one.
+            // A time without a day counts from Excel's first one: in 1899, or 1904 in files from a Mac.
             $value instanceof DateTimeInterface => $value->format(match (true) {
-                (int) $value->format('Y') < 1901 => 'H:i',
+                (int) $value->format('Y') < 1905 => 'H:i',
                 $value->format('H:i') === '00:00' => 'Y-m-d',
                 default => 'Y-m-d H:i',
             }),

@@ -40,13 +40,6 @@ final class Messenger
         $this->save($conversation, [...$message, 'dedupe_key' => $once]);
     }
 
-    /** @param list<string> $values */
-    public function template(WhatsAppConversation $conversation, Template $template, array $values = []): void
-    {
-        $locale = app()->getLocale();
-        $this->save($conversation, ['kind' => 'template', 'template' => $template->value, 'category' => $template->category(), 'payload' => $template->toMeta($values, $locale), 'body' => $template->preview($values, $locale)]);
-    }
-
     /** @param array<string, mixed> $message */
     private function save(WhatsAppConversation $conversation, array $message): WhatsAppMessage
     {

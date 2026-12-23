@@ -278,6 +278,18 @@ it('uses the template for a closed chat, and says nothing about an offer that is
     expect(botSaid())->toBe([]);
 });
 
+it('tells a driver who only waited that the wait is over, not that their trip is cancelled', function (bool $open) {
+    $load = Load::factory()->open(1)->create();
+    $first = driverFor($load);
+    app(AcceptLoad::class)($load, $first, asDriver($first));
+    $waits = chatting($load, open: $open);
+    app(JoinWaitingList::class)($load, $waits, asDriver($waits));
+    botSaid();
+
+    app(RunLoad::class)->cancel($load, Origin::staff(User::factory()->create()), 'توقف المصنع');
+    expect(array_column(botSaid(), 'text'))->toBe($open ? [__('bot.loads.removed', ['number' => $load->id, 'reason' => 'توقف المصنع'])] : []);
+})->with([true, false]);
+
 it('does not wake a driver with an offer made at night', function () {
     $offered = new PlaceOffered(new LoadPlace);
     expect(app(TellDriverOfLoads::class)->withDelay($offered))->toBe(0);

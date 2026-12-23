@@ -133,8 +133,8 @@ final class TripPapers
         DB::transaction(function () use ($paper): void {
             $shipment = Shipment::query()->with('certificate')->lockForUpdate()->findOrFail($paper->shipment_id);
 
-            // Photographed again since, or the trip was cancelled.
-            if ($shipment->paper($paper->kind)?->id !== $paper->id || $shipment->status === ShipmentStatus::Cancelled) {
+            // Photographed again since, or the trip was cancelled or closed: nobody could answer for it there any more.
+            if ($shipment->paper($paper->kind)?->id !== $paper->id || in_array($shipment->status, [ShipmentStatus::Cancelled, ShipmentStatus::Closed], true)) {
                 return;
             }
 
@@ -144,7 +144,7 @@ final class TripPapers
                 try {
                     ($this->record)($shipment, CertificateFacts::fromPhoto($paper, all: true), CertificateBasis::Photo, Origin::system());
                 } catch (Refused) {
-                    // Closed meanwhile: the photo stays with the trip, and nothing waits for it.
+                    // The trip takes none any more: the photo stays with it, and nothing waits for it.
                 }
 
                 return;

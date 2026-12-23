@@ -80,7 +80,14 @@ class TellDriverOfLoads implements ShouldQueue
                 Reply::text(__('bot.loads.expired', ['number' => $number]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:expired"));
         }
 
-        if ($place->status === PlaceStatus::Removed) {
+        // Who only waited had no trip that could be cancelled, and it is not worth a paid message.
+        if ($place->status === PlaceStatus::Removed && ! $event->hadTrip) {
+            $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Reply::text(__('bot.loads.removed', ['number' => $number, 'reason' => filled($place->reason) ? $place->reason : __('bot.trip.no_reason')]))
+                    ->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:removed"));
+        }
+
+        if ($place->status === PlaceStatus::Removed && $event->hadTrip) {
             $this->cancelled($place->driver, $number, $place->reason, "place:{$place->id}:removed");
         }
     }
@@ -137,7 +144,7 @@ class TellDriverOfLoads implements ShouldQueue
 
         $this->to($trip->driver, function (WhatsAppConversation $chat) use ($payment, $trip): void {
             $money = fn (string $amount): string => __("driver.load.currency.{$payment->currency}", ['amount' => Money::number($amount)]);
-            $left = bccomp($trip->unpaid(), '0', 2) > 0 ? $money($trip->unpaid()) : __('bot.trip.nothing_left');
+            $left = bccomp($trip->owed(), '0', 2) > 0 ? $money($trip->owed()) : __('bot.trip.nothing_left');
             $values = ['amount' => $money($payment->amount), 'number' => self::number($trip), 'left' => $left];
             $this->messenger->tell($chat, Reply::text(__('bot.trip.paid', $values))->buttons(['human' => __('bot.buttons.human')]),
                 Template::DriverPaid, array_values($values), "payment:{$payment->id}");
