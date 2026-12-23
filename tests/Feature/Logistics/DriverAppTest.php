@@ -75,6 +75,9 @@ it('rolls the tables back', function () {
     $expected = require database_path('migrations/2026_12_27_100000_add_expected_arrival.php');
     $loyalty = require database_path('migrations/2026_12_28_100000_create_loyalty_tables.php');
     $customs = require database_path('migrations/2026_12_29_100000_create_customs_tables.php');
+    $slips = require database_path('migrations/2026_12_31_100000_create_weigh_slips_table.php');
+    $slips->down();
+    expect(Schema::hasTable('weigh_slips'))->toBeFalse();
     $customs->down();
     expect(Schema::hasTable('customs_papers'))->toBeFalse()->and(Schema::hasColumn('shipments', 'border_site_id'))->toBeFalse()->and(Schema::hasColumn('products', 'hs_code'))->toBeFalse();
     $loyalty->down();

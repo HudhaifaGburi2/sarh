@@ -6,7 +6,6 @@ use App\Enums\Refusal;
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
-use App\Enums\SlipProblem;
 use App\Events\WeighSlipNeedsReview;
 use App\Models\Shipment;
 use App\Models\ShipmentPaper;

@@ -146,7 +146,7 @@ class DrivingLicence(Paper):
 class LoadingCertificate(Paper):
     """البوجر أو وصل التحميل: the certificate a manufacturer gives a truck driver after loading."""
 
-    certificate_no: Reference = Field(description="رقم البوجر: the certificate's own number, usually printed or stamped at the top")
+    certificate_no: Reference = Field(description="رقم البوجر: the certificate's own number, usually printed or stamped at the top. On a government manifest (منافيست) it is the serial number printed at the foot of the form, never the serial of the border post")
     issued_on: Date = Field(description="تاريخ البوجر: the date of the certificate")
     driver_name: Text = Field(description="اسم السائق")
     plate: Text = Field(description="رقم السيارة: the truck's plate, as written")
