@@ -38,6 +38,21 @@
                 </div>
             </template>
 
+            {{-- القبان: the factory's scale. The trip does not wait for it. --}}
+            <template x-if="trip.weigh_slip">
+                <div class="{{ $card }}" x-bind:data-weigh-slip="trip.weigh_slip.state">
+                    <p class="flex items-start gap-s-3 text-md" role="status"><x-icon name="file-text" :size="24" class="mt-1 shrink-0 text-teal-600" /><span x-text="trip.weigh_slip.text"></span></p>
+                    <template x-if="['wanted', 'sent'].includes(trip.weigh_slip.state)">
+                        <label class="relative flex min-h-12 cursor-pointer items-center justify-center gap-s-3 rounded-sm border-[1.5px] border-border px-s-5 text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60">
+                            <x-icon name="camera" :size="26" />
+                            <span x-text="uploading === 'weigh_slip' ? @js(__('driver.photos.uploading')) : trip.weigh_slip.state === 'wanted' ? @js(__('driver.trip.weigh_slip.button')) : @js(__('driver.trip.weigh_slip.again_button'))"></span>
+                            <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="sendPaper('weigh_slip', $el)" data-take-weigh-slip>
+                        </label>
+                    </template>
+                    <p x-show="!trip.certificate" class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.file"></p>
+                </div>
+            </template>
+
             {{-- Customs: what a driver at the border waits for, and whom to call there. --}}
             <template x-if="trip.customs && ['at_loading', 'loaded', 'departed', 'at_border', 'customs_cleared'].includes(trip.status.value)">
                 <div class="{{ $card }}" x-bind:data-customs="trip.customs.state" x-bind:class="trip.customs.state === 'cleared' && 'border-success!'">

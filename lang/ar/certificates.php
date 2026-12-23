@@ -5,7 +5,7 @@ return [
     'resources' => ['one' => 'بوجر', 'many' => 'البوجرات', 'sheet' => 'ملف إكسل', 'sheets' => 'ملفات المصانع'],
     'status' => ['needs_review' => 'يحتاج مراجعة', 'confirmed' => 'مؤكد', 'void' => 'ملغى'],
     'basis' => ['manufacturer' => 'ملف المصنع', 'staff' => 'أدخله موظف', 'photo' => 'من صورة السائق'],
-    'papers' => ['certificate' => 'البوجر', 'receipt' => 'وصل التسليم'],
+    'papers' => ['weigh_slip' => 'ورقة القبان', 'certificate' => 'البوجر', 'receipt' => 'وصل التسليم'],
     'journal' => 'البوجر :number، :weight',
     'fields' => [
         'certificate_no' => 'رقم البوجر', 'issued_on' => 'تاريخ البوجر', 'net_kg' => 'الوزن الصافي (طن)', 'volume_l' => 'الحجم (لتر)', 'seals' => 'أرقام السيلات', 'left_at' => 'وقت المغادرة',

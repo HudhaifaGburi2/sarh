@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class MerchantOrders
 {
-    public const TRIP = ['product', 'loadingSite', 'destination', 'certificate', 'events', 'announcement'];
+    public const TRIP = ['product', 'loadingSite', 'destination', 'certificate', 'weighSlip', 'events', 'announcement'];
 
     /** @return Collection<int, Order> newest first, each with its trucks */
     public static function of(Organization $company): Collection
@@ -36,7 +36,7 @@ final class MerchantOrders
     {
         $delivered = $order->shipments->filter(fn (Shipment $trip): bool => $trip->isDelivered());
         $moving = $order->shipments->filter(fn (Shipment $trip): bool => $trip->status->isLive() && ! $trip->status->isBeforeLoading());
-        $kg = fn (Shipment $trip): int => $trip->received_kg ?? $trip->certificate->net_kg ?? $trip->planned_kg;
+        $kg = fn (Shipment $trip): int => $trip->received_kg ?? $trip->loadedKg() ?? $trip->planned_kg;
 
         return ['delivered' => (int) $delivered->sum($kg), 'moving' => (int) $moving->sum($kg), 'trucks' => $order->shipments->count(), 'trucks_delivered' => $delivered->count()];
     }

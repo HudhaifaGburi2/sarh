@@ -1136,7 +1136,7 @@
     "/me/trips/{tracking}/papers/{paper}": {
       "post": {
         "summary": "Send a photo of a paper of the trip",
-        "description": "The driver goes on at once; a loading certificate (بوجر) is read afterwards, and sending it lets the trip go on from the loading site. The customer's receipt ends the trip; another photo may follow until staff have confirmed the delivery.",
+        "description": "The driver goes on at once; a loading certificate (بوجر) is read afterwards, and sending it lets the trip go on from the loading site. The weighbridge slip (القبان) may come at any time from the loading on, until staff have confirmed its weight. The customer's receipt ends the trip; another photo may follow until staff have confirmed the delivery.",
         "parameters": [
           {
             "name": "tracking",
@@ -1154,6 +1154,7 @@
               "type": "string",
               "enum": [
                 "certificate",
+                "weigh_slip",
                 "receipt"
               ]
             }
@@ -2203,6 +2204,26 @@
                   "reading",
                   "sent",
                   "optional",
+                  "confirmed"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          "weigh_slip": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the driver has to do about the factory's weighbridge slip (القبان). The trip never waits for it",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "wanted",
+                  "sent",
                   "confirmed"
                 ]
               },

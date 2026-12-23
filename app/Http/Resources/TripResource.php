@@ -26,7 +26,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TripResource extends JsonResource
 {
-    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement', 'certificate', 'papers', 'clearances.border', 'clearances.broker'];
+    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement', 'certificate', 'weighSlip', 'papers', 'clearances.border', 'clearances.broker'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -52,6 +52,7 @@ class TripResource extends JsonResource
             'road' => array_map(fn (ShipmentStatus $step): array => ['value' => $step->value, 'label' => __("driver.trip.steps.{$step->value}")], TripRules::buttons($trip)),
             'needs_certificate' => $trip->needsCertificate(),
             'certificate' => $this->certificate($trip),
+            'weigh_slip' => ($slip = TripPapers::weighSlip($trip)) === PaperState::None ? null : ['state' => $slip->value, 'text' => __("driver.trip.weigh_slip.{$slip->value}")],
             'receipt' => ($receipt = TripPapers::receipt($trip)) === PaperState::None ? null : ['state' => $receipt->value],
             'customs' => $this->customs($trip),
             // The phone may say where it is.

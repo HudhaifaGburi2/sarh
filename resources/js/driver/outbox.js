@@ -54,6 +54,7 @@ export function ahead(trip, item, texts) {
 
   if (item.kind === 'paper') {
     if (item.name === 'receipt') return { ...trip, next: null, receipt: null, over: true };
+    if (item.name === 'weigh_slip' && trip.status.value !== 'assigned') return { ...trip, weigh_slip: { state: 'unsent', text: texts.slip } };
     const from = trip.status.value === 'assigned' ? ahead(trip, { kind: 'step', name: 'at_loading', at: item.at }, texts) : trip;
     return { ...from, certificate: { state: 'unsent', text: texts.kept }, next: from.next ?? next('at_loading'), can_leave: false };
   }

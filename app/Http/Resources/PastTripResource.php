@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class PastTripResource extends JsonResource
 {
-    public const RELATIONS = ['product', 'destination', 'payments', 'papers', 'certificate', 'carrier'];
+    public const RELATIONS = ['product', 'destination', 'payments', 'papers', 'certificate', 'weighSlip', 'carrier'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -31,7 +31,7 @@ class PastTripResource extends JsonResource
         return [
             'tracking_no' => $trip->tracking_no,
             'product' => $trip->product->localized('name')->text,
-            'weight' => Weight::label($trip->certificate->net_kg ?? $trip->planned_kg),
+            'weight' => Weight::label($trip->loadedKg() ?? $trip->planned_kg),
             'to' => GroupMessage::place($trip->destination, app()->getLocale()),
             'date' => ($trip->delivered_at ?? $trip->assigned_at)?->toIso8601String(),
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],

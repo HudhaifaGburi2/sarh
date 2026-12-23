@@ -18,6 +18,7 @@ use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Support\Origin;
 use App\Support\Refused;
+use App\WeighSlips\RecordWeighSlip;
 use Illuminate\Support\Facades\DB;
 
 /** What the photos of a trip's papers mean: for the driver now, and for the trip once they are read. */
@@ -26,7 +27,7 @@ final class TripPapers
     /** After this many photos of "something else" we believe the driver, and a person looks. */
     private const TRIES = 2;
 
-    public function __construct(private readonly RecordCertificate $record) {}
+    public function __construct(private readonly RecordCertificate $record, private readonly RecordWeighSlip $weigh) {}
 
     /** What the driver has to do about بوجر. */
     public static function certificate(Shipment $shipment): PaperState
@@ -50,6 +51,19 @@ final class TripPapers
             $last->isBeingRead() => PaperState::Reading,
             $last->showsSomethingElse() && $photos->count() < self::TRIES => PaperState::Again,
             default => PaperState::Sent,
+        };
+    }
+
+    /** What the driver has to do about ورقة القبان. The trip goes on without it. */
+    public static function weighSlip(Shipment $shipment): PaperState
+    {
+        $shipment->loadMissing(['loadingSite', 'papers', 'weighSlip']);
+
+        return match (true) {
+            ! RecordWeighSlip::isOpen($shipment), $shipment->status === ShipmentStatus::Assigned => PaperState::None,
+            (bool) $shipment->weighSlip?->isConfirmed() => PaperState::Confirmed,
+            $shipment->paper(ShipmentPaperKind::WeighSlip) !== null => PaperState::Sent,
+            default => PaperState::Wanted,
         };
     }
 
@@ -78,6 +92,13 @@ final class TripPapers
         }
 
         $paper->update(['status' => ReadingStatus::Check, 'values' => $answer->values, 'problems' => $answer->problems]);
+
+        if ($paper->kind === ShipmentPaperKind::WeighSlip) {
+            $this->weigh->fromPhoto($paper);
+
+            return;
+        }
+
         $this->pass($paper);
         ShipmentPaperRead::dispatch($paper);
     }
@@ -87,6 +108,11 @@ final class TripPapers
     {
         $paper->update(['status' => ReadingStatus::Failed, 'reason' => $reason]);
 
+        if ($paper->kind === ShipmentPaperKind::WeighSlip) {
+            $this->weigh->fromPhoto($paper);
+
+            return;
+        }
         if (self::certificate($paper->shipment()->firstOrFail()) !== PaperState::Again) {
             $this->pass($paper);
         }

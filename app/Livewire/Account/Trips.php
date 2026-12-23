@@ -20,7 +20,7 @@ class Trips extends CompanyPage
     public function render(): View
     {
         $trips = CompanyBoard::trips($this->company);
-        $relations = ['driver', 'product', 'loadingSite', 'destination', 'certificate', 'payments'];
+        $relations = ['driver', 'product', 'loadingSite', 'destination', 'certificate', 'weighSlip', 'payments'];
 
         return view('livewire.account.trips', [
             'live' => (clone $trips)->live()->with($relations)->orderBy('id')->get(),

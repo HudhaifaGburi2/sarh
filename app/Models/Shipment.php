@@ -146,6 +146,12 @@ class Shipment extends Model
         return $this->hasOne(LoadingCertificate::class)->where('status', '!=', CertificateStatus::Void);
     }
 
+    /** @return HasOne<WeighSlip, $this> القبان; counts once it is confirmed */
+    public function weighSlip(): HasOne
+    {
+        return $this->hasOne(WeighSlip::class);
+    }
+
     /** @return HasMany<ShipmentPaper, $this> photos of its papers, the newest first */
     public function papers(): HasMany
     {
@@ -218,10 +224,22 @@ class Shipment extends Model
         $query->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->whereColumn('driver_paid', '<', 'driver_fee');
     }
 
+    /** What was loaded: the net weight of the factory's scale once it is confirmed, else what بوجر says. */
+    public function loadedKg(): ?int
+    {
+        return $this->weighSlip?->isConfirmed() ? $this->weighSlip->net_kg : $this->certificate?->net_kg;
+    }
+
+    /** The same for people outside: only what our staff or the manufacturer stand for. */
+    public function confirmedKg(): ?int
+    {
+        return $this->weighSlip?->isConfirmed() || $this->certificate?->isConfirmed() ? $this->loadedKg() : null;
+    }
+
     /** What the manufacturer loaded and the customer did not get. Less than zero when they weighed more; null when one weight is missing. */
     public function shortageKg(): ?int
     {
-        $loaded = $this->certificate?->net_kg;
+        $loaded = $this->loadedKg();
 
         return $loaded === null || $this->received_kg === null ? null : $loaded - $this->received_kg;
     }
@@ -229,7 +247,7 @@ class Shipment extends Model
     /** "0.3": of the loaded weight. */
     public function shortagePercent(): float
     {
-        return round(100 * max(0, (int) $this->shortageKg()) / max(1, (int) $this->certificate?->net_kg), 2);
+        return round(100 * max(0, (int) $this->shortageKg()) / max(1, (int) $this->loadedKg()), 2);
     }
 
     /** Whose certificate numbers and seals these are. */

@@ -4,7 +4,7 @@ return [
     'resources' => ['one' => 'loading certificate', 'many' => 'Loading certificates', 'sheet' => 'Excel file', 'sheets' => 'Manufacturers\' files'],
     'status' => ['needs_review' => 'Needs review', 'confirmed' => 'Confirmed', 'void' => 'Void'],
     'basis' => ['manufacturer' => 'Manufacturer\'s file', 'staff' => 'Typed by staff', 'photo' => 'Driver\'s photo'],
-    'papers' => ['certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt'],
+    'papers' => ['weigh_slip' => 'Weighbridge slip', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt'],
     'journal' => 'Certificate :number, :weight',
     'fields' => [
         'certificate_no' => 'Certificate number', 'issued_on' => 'Certificate date', 'net_kg' => 'Net weight (t)', 'volume_l' => 'Volume (litres)', 'seals' => 'Seal numbers', 'left_at' => 'Left the site at',

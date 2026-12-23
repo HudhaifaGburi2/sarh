@@ -71,7 +71,7 @@ final class MerchantCards
         $locale = app()->getLocale();
         $certificate = $trip->certificate?->isConfirmed() ? $trip->certificate : null;
         $isToConfirm = in_array($trip->status, [ShipmentStatus::Arrived, ShipmentStatus::Delivered], true) && ! $trip->delivery_confirmed_at;
-        $weight = $trip->received_kg ?? $certificate->net_kg ?? $trip->planned_kg;
+        $weight = $trip->received_kg ?? $trip->confirmedKg() ?? $trip->planned_kg;
 
         $lines = [
             // A word first: the first letter decides the direction of the whole message.

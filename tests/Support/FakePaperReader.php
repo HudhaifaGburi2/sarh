@@ -43,6 +43,7 @@ final class FakePaperReader implements PaperReader
         $values = match ($paper) {
             DriverDocument::DrivingLicence => self::licence(),
             ShipmentPaperKind::Certificate => self::certificate(),
+            ShipmentPaperKind::WeighSlip => self::slip(),
             default => self::form(),
         };
 
@@ -69,6 +70,12 @@ final class FakePaperReader implements PaperReader
             'certificate_no' => 'P-7001', 'issued_on' => now('Asia/Baghdad')->format('Y-m-d'), 'driver_name' => '', 'plate' => '', 'region' => '',
             'volume' => '33,000 لتر', 'weight' => '34.0 طن', 'product' => '', 'consignee' => '', 'seals' => '5001 5002 5003 5004', 'left_at' => '',
         ];
+    }
+
+    /** @return array<string, string> */
+    public static function slip(): array
+    {
+        return ['slip_no' => '4102', 'weighed_on' => now('Asia/Baghdad')->format('Y-m-d'), 'driver_name' => '', 'plate' => '', 'empty' => '15,200', 'total' => '49,150', 'net' => '33,950'];
     }
 
     /** @return array<string, string> */

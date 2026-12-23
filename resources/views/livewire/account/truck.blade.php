@@ -78,7 +78,7 @@
                 <h3 class="text-md font-semibold">{{ __('partners.truck.weights') }}</h3>
                 <dl class="grid grid-cols-2 gap-s-4">
                     @if ($certificate)
-                        <x-account.fact :label="__('partners.truck.loaded')">{{ Weight::label($certificate->net_kg) }}</x-account.fact>
+                        <x-account.fact :label="__('partners.truck.loaded')">{{ Weight::label($trip->loadedKg()) }}</x-account.fact>
                     @else
                         <x-account.fact :label="__('partners.truck.planned')">{{ Weight::label($trip->planned_kg) }}</x-account.fact>
                     @endif

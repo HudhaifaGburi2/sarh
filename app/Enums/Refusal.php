@@ -26,6 +26,7 @@ enum Refusal: string
     case NeedsCertificate = 'needs_certificate';
     case CertificateDone = 'certificate_done';
     case CertificateBlocked = 'certificate_blocked';
+    case SlipBlocked = 'slip_blocked';
     // The delivery
     case NeedsDelivery = 'needs_delivery';
     case DeliveryDone = 'delivery_done';
