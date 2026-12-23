@@ -132,7 +132,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
       await this.refreshWork();
     } catch (error) {
-      if (error.status === 401 || error.status === 403) {
+      if (error.status === 401 || (error.status === 403 && error.message)) {
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
         else if (known) this.notice = texts.signedOut;

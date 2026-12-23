@@ -34,6 +34,33 @@ function answeredBy(mixed $page, int $status, string $body): mixed
     return $page;
 }
 
+it('keeps a step until we have answered it, whatever stands between us', function (int $status, string $body) {
+    $page = answeredBy(driverAt('trip'), $status, $body)->click('[data-step]')->wait(1)
+        ->assertPresent('[data-status="at_loading"]')->assertVisible('[data-unsent]')->assertMissing('[data-notice]:not([style*="none"])');
+    expect($this->trip->refresh()->status)->toBe(ShipmentStatus::Assigned);
+
+    phoneOnline($page)->wait(2)->assertPresent('[data-status="at_loading"]')->assertMissing('[data-unsent]:not([style*="none"])');
+    expect($this->trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+})->with([
+    'an upload that took too long' => [408, '<html>Request Timeout</html>'],
+    'a firewall' => [403, '<html>Checking your browser</html>'],
+    'a page that is not ours' => [200, '<html>Welcome</html>'],
+    'too many at once' => [429, '{"message":"Too Many Attempts."}'],
+    'a server in trouble' => [502, '<html>Bad Gateway</html>'],
+]);
+
+it('keeps the steps of a driver we have stopped, and says why the app is closed', function () {
+    $page = driverAt('trip');
+    app(ReviewDriver::class)->suspend($this->trip->driver, staff('admin'), 'مراجعة');
+    $this->actingAs($this->trip->driver->user->fresh());
+    $page->click('[data-step]')->wait(1.5)->assertVisible('[data-view="phone"]')->assertSee(__('account.errors.not_allowed', locale: 'ar'));
+
+    app(ReviewDriver::class)->approve($this->trip->driver->refresh(), staff('admin'));
+    $this->actingAs($this->trip->driver->user->refresh());
+    driverAt('trip', 'ar', $page)->wait(1);
+    expect($this->trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+});
+
 it('keeps a step on the phone also after the browser closed the store', function () {
     $page = phoneOffline(driverAt('trip'));
     $page->script('(() => { const real = IDBDatabase.prototype.transaction; let closed = null; IDBDatabase.prototype.transaction = function (...given) { closed ??= this; if (closed === this) throw new DOMException("closing", "InvalidStateError"); return real.apply(this, given); }; })()');
