@@ -69,13 +69,17 @@ return [
         '/^\/(horizon|telescope|_debugbar)(\/|$)/',
     ],
 
+    // Never what someone sent us: it holds ID numbers, addresses and sign-in codes (send_default_pii does not cover it)
+    'max_request_body_size' => 'none',
+
     // Breadcrumb specific configuration
     'breadcrumbs' => [
         // Capture Laravel logs as breadcrumbs
         'logs' => env('SENTRY_BREADCRUMBS_LOGS_ENABLED', true),
 
         // Capture Laravel cache events (hits, writes etc.) as breadcrumbs
-        'cache' => env('SENTRY_BREADCRUMBS_CACHE_ENABLED', true),
+        // Off: the keys of our rate limits hold phone numbers
+        'cache' => env('SENTRY_BREADCRUMBS_CACHE_ENABLED', false),
 
         // Capture Livewire components like routes as breadcrumbs
         'livewire' => env('SENTRY_BREADCRUMBS_LIVEWIRE_ENABLED', true),
