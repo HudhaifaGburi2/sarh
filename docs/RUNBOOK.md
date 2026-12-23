@@ -368,6 +368,25 @@ A driver who cancels late or does not come three times in 90 days loses this unt
 the same settings). Had they a good reason? Open the load › Drivers › **Accept the excuse**, and it no longer counts.
 `php artisan loyalty:count` runs every night for trips that were closed while the queue was down.
 
+### 1.18 Customs clearance
+
+1. Admin › Transport › **Sites**: add each crossing with the kind "Border crossing".
+2. Admin › Transport › **Companies**: add the broker with the kind "Customs broker" and its licence number, then invite
+   the people who sign in for it. Leave this out if our own staff clear the trucks.
+3. Admin › Settings › **Customs clearance**: check the list of papers with the broker, choose the broker for new files,
+   and write what clearing a truck cost before. Without that number no saving is shown.
+4. Admin › Catalogue › Products: write the **customs tariff code** of each product, as the broker gives it.
+
+Choose the border in a load or a shipment. The customs file then opens by itself when a driver takes the trip, and shows
+under Admin › Transport › **Customs clearance** with the papers that are missing. **Ask the driver for papers** tells the
+driver in the app which photos to take. **Tell the broker on WhatsApp** opens WhatsApp with the message written.
+
+The broker (or our staff) presses **Declared**, **Customs ask for something**, **Rejected** or **Cleared**. When the
+truck is at the border and its file is cleared, the driver is told that the road is open. Write the cost when it is
+cleared, or later under **Change broker and cost**.
+
+A broker sees the driver's papers until the file is cleared. Who opened them is in the activity log (`customs`).
+
 ## 2. Releasing
 
 ### 2.1 Staging

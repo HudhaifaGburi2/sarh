@@ -13,6 +13,7 @@ use App\Filament\Resources\Shipments\Pages\CreateShipment;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Filament\Support\CertificateActions;
+use App\Filament\Support\CustomsActions;
 use App\Filament\Support\DeliveryActions;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\PayActions;
@@ -96,6 +97,7 @@ class ShipmentResource extends Resource
             LogisticsFields::site('loading_site_id', __('loads.fields.loading_site'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required()
                 ->different('loading_site_id')->validationMessages(['different' => __('loads.errors.same_site')]),
+            LogisticsFields::site('border_site_id', __('customs.fields.border'), type: SiteType::Border)->helperText(__('customs.hints.border_load')),
             DatePicker::make('planned_loading_on')->label(__('shipments.fields.planned_loading_on'))->required()
                 ->rule(fn (): string => 'after_or_equal:'.Load::today())->validationMessages(['after_or_equal' => __('loads.errors.past')]),
             LogisticsFields::driver()->label(__('shipments.fields.driver'))->placeholder(__('shipments.fields.none')),
@@ -174,6 +176,9 @@ class ShipmentResource extends Resource
                     Section::make(Str::ucfirst(__('certificates.resources.one')))->key('certificate-section')->headerActions(CertificateActions::all())->schema([
                         ViewEntry::make('certificate')->hiddenLabel()->view('filament.shipments.certificate', ['tz' => $tz]),
                     ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
+                    Section::make(__('customs.sections.shipment'))->key('customs-section')->headerActions([CustomsActions::open()])->schema([
+                        ViewEntry::make('customs')->hiddenLabel()->view('filament.customs.shipment'),
+                    ])->visible(fn (Shipment $record): bool => $record->crossesBorder()),
                     Section::make(__('shipments.sections.delivery'))->key('delivery-section')->headerActions(DeliveryActions::all())->schema([
                         ViewEntry::make('delivery')->hiddenLabel()->view('filament.shipments.delivery', ['tz' => $tz]),
                     ])->visible(fn (Shipment $record): bool => ! $record->status->isBeforeLoading() && $record->status !== ShipmentStatus::Cancelled),

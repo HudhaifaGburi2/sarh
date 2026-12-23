@@ -38,6 +38,23 @@
                 </div>
             </template>
 
+            {{-- Customs: what a driver at the border waits for, and whom to call there. --}}
+            <template x-if="trip.customs && ['at_loading', 'loaded', 'departed', 'at_border', 'customs_cleared'].includes(trip.status.value)">
+                <div class="{{ $card }}" x-bind:data-customs="trip.customs.state" x-bind:class="trip.customs.state === 'cleared' && 'border-success!'">
+                    <div class="flex items-start gap-s-3">
+                        <x-icon name="circle-check" :size="28" class="shrink-0 text-success" x-show="trip.customs.state === 'cleared'" />
+                        <x-icon name="hourglass" :size="24" class="mt-1 shrink-0 text-teal-600" x-show="trip.customs.state !== 'cleared'" />
+                        <div class="min-w-0" role="status">
+                            <p class="text-sm text-ink-muted" x-text="trip.customs.title"></p>
+                            <p class="text-lg font-semibold" x-text="trip.customs.text"></p>
+                            <p x-show="trip.customs.number" class="text-md">{{ __('customs.app.number') }}: <bdi dir="ltr" x-text="trip.customs.number" data-number></bdi></p>
+                            <p x-show="trip.customs.contact" class="text-md text-ink-muted" x-text="trip.customs.contact"></p>
+                        </div>
+                    </div>
+                    <a x-show="trip.customs.phone" x-bind:href="`tel:${trip.customs.phone?.replaceAll(' ', '')}`" class="flex min-h-12 items-center justify-center gap-s-2 rounded-sm border-[1.5px] border-border text-md font-semibold" data-call><x-icon name="phone" :size="20" />{{ __('customs.app.call') }}</a>
+                </div>
+            </template>
+
             <x-driver.button x-show="trip.next" x-on:click="report()" class="min-h-18 text-lg" data-step><x-icon name="check" :size="26" /><span x-text="trip.next?.label"></span></x-driver.button>
 
             {{-- At the customer: a photo of the receipt ends the trip. --}}

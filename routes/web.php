@@ -44,13 +44,16 @@ Route::group([
     Route::get('legal/privacy', [PageController::class, 'show'])->defaults('page', 'privacy')->name('legal.privacy');
     Route::get('legal/terms', [PageController::class, 'show'])->defaults('page', 'terms')->name('legal.terms');
 
-    // The account area of merchants, cargo companies and manufacturers, behind the phone
-    // sign-in (ADR 0009, ADR 0016). Never cached.
+    // The account area of merchants, cargo companies, manufacturers and customs brokers, behind
+    // the phone sign-in (ADR 0009, ADR 0016). Never cached.
     Route::middleware(DoNotCacheResponse::class)->prefix('account')->group(function (): void {
         Route::get('/', AccountController::class)->name('account');
         Route::post('sign-out', [AccountController::class, 'signOut'])->name('account.sign-out');
         Route::get('{company}/trucks/{tracking}', [AccountController::class, 'truck'])->whereNumber('company')->name('account.truck');
         Route::get('{company}/trucks/{tracking}/receipt', [AccountController::class, 'receipt'])->whereNumber('company')->name('account.receipt');
+        Route::get('{company}/clearances/{clearance}', [AccountController::class, 'clearance'])->whereNumber(['company', 'clearance'])->name('account.clearance');
+        Route::get('{company}/clearances/{clearance}/pack', [AccountController::class, 'customsPackFile'])->whereNumber(['company', 'clearance'])->name('account.customs-pack');
+        Route::get('{company}/clearances/{clearance}/{paper}/{side?}', [AccountController::class, 'customsPaper'])->whereNumber(['company', 'clearance', 'side'])->name('account.customs-paper');
         Route::get('{company}/{page}', [AccountController::class, 'page'])->whereNumber('company')->name('account.page');
     });
 

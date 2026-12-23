@@ -65,6 +65,9 @@ section for the delivery step you are on before changing code.
 - Loyalty (ADR 0017): points are lines in `loyalty_entries`, written only by the actions in `app/Loyalty`, never edited;
   the balance is `Points::of()`. Never reward speed or hours. Amounts are in `LoyaltySettings`, read through `Program`.
   Tests use `loyaltyProgram()` and `pastTrips()`.
+- Customs (ADR 0018): only the actions in `app/Customs` change a `CustomsClearance` or its papers, with the shipment locked first.
+  What to declare comes from `Declaration::of()`, the papers from `Pack`; nothing is copied. A broker uses `Pack::forBroker()`
+  and never sees `usual_usd`. Trips and customs meet only in `FollowCustoms`. Tests use `borderTrip()`, `customsFile()`, `broker()`.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
   queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.

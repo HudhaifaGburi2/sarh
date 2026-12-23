@@ -23,6 +23,14 @@ All notable changes to this project are recorded here. The format follows
   - The welcome message has a button for people who want to buy.
   - Three new templates need Meta's approval (`php artisan whatsapp:templates`).
   - Fixed: words that begin with some Arabic letters, such as "اكو نقلات؟", were not understood.
+- Delivery step 19: customs clearance, phase 5 of the transport platform. See ADR 0018 and `docs/RUNBOOK.md` 1.18.
+  - Each truck that crosses a border has a customs file. It opens by itself when a driver takes the trip and shows which
+    papers are missing: those of the order, of the truck, the بوجر and the driver's own.
+  - The whole file downloads as one ZIP, with an Excel sheet of everything to declare.
+  - A customs broker signs in on the website, declares, says what customs ask and when the truck is cleared. It sees the
+    driver's papers only until then, and each opening is logged.
+  - The driver is told when the road is open, and the trip goes on to "customs cleared" by itself.
+  - Our staff see what clearing costs, what it saves against the price before, and how long it takes.
 - Delivery step 18: the drivers' loyalty program, phase 3 of the transport platform. See ADR 0017 and
   `docs/RUNBOOK.md` 1.17.
   - A driver earns points for each closed trip, more across a border, on Eid days and for a clean delivery, and for a

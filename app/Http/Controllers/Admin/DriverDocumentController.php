@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\DriverDocument;
 use App\Http\Controllers\Controller;
 use App\Models\Driver;
+use App\Support\PrivateFile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** One photo of a driver's papers, for staff with drivers.private. Every opening is logged. */
@@ -22,9 +22,6 @@ class DriverDocumentController extends Controller
         activity('drivers')->performedOn($driver)->causedBy($request->user())
             ->event('viewed_document')->withProperties(['document' => $document->value])->log('viewed_document');
 
-        return Storage::disk($media->disk)->response($media->getPathRelativeToRoot(), $media->file_name, [
-            'Cache-Control' => 'no-store, private',
-            'X-Robots-Tag' => 'noindex',
-        ]);
+        return PrivateFile::show($media);
     }
 }

@@ -82,6 +82,12 @@ class Order extends Model
         return $this->hasMany(Shipment::class);
     }
 
+    /** @return HasMany<CustomsPaper, $this> for the customs file of each of its trucks */
+    public function customsPapers(): HasMany
+    {
+        return $this->hasMany(CustomsPaper::class)->latest('id');
+    }
+
     /** Kilograms on trucks that were not cancelled: what is already arranged. */
     public function arrangedKg(): int
     {
