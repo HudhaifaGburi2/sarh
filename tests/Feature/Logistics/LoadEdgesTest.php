@@ -1,11 +1,15 @@
 <?php
 
+use App\Enums\LoadStatus;
 use App\Enums\Refusal;
+use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Loads\AcceptLoad;
+use App\Loads\RunLoad;
 use App\Models\Load;
 use App\Models\User;
 use App\Support\Origin;
 use Filament\Facades\Filament;
+use Livewire\Livewire;
 
 /** Loads and orders at their edges: what staff change after the announcement, and late in its life. */
 beforeEach(function () {
@@ -30,4 +34,15 @@ it('asks for papers that last until the end of loading', function () {
     expect(refusal(fn () => app(AcceptLoad::class)($load, $ends, asDriver($ends))))->toBe(Refusal::ExpiredDocument)
         ->and(refusal(fn () => app(AcceptLoad::class)($load, $ends, Origin::staff(User::factory()->create()))))->toBe(Refusal::ExpiredDocument)
         ->and(refusal(fn () => app(AcceptLoad::class)($load, $lasts, asDriver($lasts))))->toBeNull();
+});
+
+it('does not open a load again to end before its loading begins', function () {
+    loadsOffice();
+    $load = Load::factory()->open()->create(['loading_from' => '2027-03-13', 'loading_to' => '2027-03-15']);
+    app(RunLoad::class)->close($load);
+
+    Livewire::test(ViewLoad::class, ['record' => $load->id])
+        ->callAction('reopen', ['loading_to' => '2027-03-12'])->assertHasFormErrors(['loading_to' => __('loads.errors.window')])
+        ->setActionData(['loading_to' => '2027-03-13'])->callMountedAction()->assertHasNoFormErrors();
+    expect($load->refresh()->status)->toBe(LoadStatus::Open);
 });
