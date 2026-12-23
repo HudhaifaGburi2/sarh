@@ -1,7 +1,9 @@
 <?php
 
 use App\Filament\Resources\Markets\MarketResource;
+use App\Filament\Resources\Markets\Pages\ManageMarkets;
 use App\Filament\Resources\PackingTypes\PackingTypeResource;
+use App\Filament\Resources\ProductCategories\Pages\ListProductCategories;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -9,6 +11,7 @@ use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
 use App\Filament\Resources\SpecDefinitions\SpecDefinitionResource;
+use App\Models\Market;
 use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -53,6 +56,22 @@ it('lets sales look at the catalogue but not change it', function () {
     $this->get(ProductResource::getUrl('create'))->assertForbidden();
     $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
 });
+
+it('publishes from the list for editors, never for sales', function (string $list, string $model, string $column) {
+    $record = $model::factory()->create([$column => true]);
+
+    $this->actingAs(staff('sales'));
+    Livewire::test($list)->call('updateTableColumnState', $column, (string) $record->getKey(), false);
+    expect($record->refresh()->{$column})->toBeTrue();
+
+    $this->actingAs(staff('editor'));
+    Livewire::test($list)->call('updateTableColumnState', $column, (string) $record->getKey(), false);
+    expect($record->refresh()->{$column})->toBeFalse();
+})->with([
+    'products' => [ListProducts::class, Product::class, 'is_published'],
+    'categories' => [ListProductCategories::class, ProductCategory::class, 'is_published'],
+    'markets' => [ManageMarkets::class, Market::class, 'is_active'],
+]);
 
 it('creates a grade in Arabic with its spec values', function () {
     $this->actingAs(staff('editor'));
