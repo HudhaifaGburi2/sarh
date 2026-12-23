@@ -9,7 +9,6 @@ use App\Support\Digits;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Messenger;
 use App\WhatsApp\Reply;
-use App\WhatsApp\Template;
 use Closure;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -91,9 +90,7 @@ final class Bot
 
         // Someone with a WhatsApp username, whose number we do not see: one button shares it.
         if (! $chat->conversation->phone_e164) {
-            $this->messenger->template($chat->conversation, Template::SharePhone);
-
-            return null;
+            return Reply::askPhone(__('bot.share_phone'));
         }
 
         $user = $chat->user();

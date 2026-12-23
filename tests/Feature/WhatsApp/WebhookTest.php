@@ -205,8 +205,9 @@ it('points Meta at this server', function () {
     config(['sarh.whatsapp.business_account_id' => '555']);
     metaAnswers(fn () => Http::response(['success' => true]));
     $this->artisan('whatsapp:connect')->assertSuccessful();
+    Http::assertSentCount(2);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/555/subscribed_apps')
-        && $request['override_callback_uri'] === url('webhooks/whatsapp') && $request['verify_token'] === 'test-verify');
+        && ($request->data()['override_callback_uri'] ?? null) === url('webhooks/whatsapp') && $request['verify_token'] === 'test-verify');
     metaAnswers(fn () => Http::response(['error' => ['code' => 190]], 401));
     $this->artisan('whatsapp:connect')->expectsOutputToContain('190')->assertFailed();
 });
@@ -219,7 +220,53 @@ it('shows Meta the templates in both languages', function () {
     config(['sarh.whatsapp.business_account_id' => '555']);
     metaAnswers(fn () => Http::response(['status' => 'PENDING']));
     $this->artisan('whatsapp:templates')->expectsOutputToContain('PENDING')->assertSuccessful();
-    Http::assertSentCount(count(Template::cases()) * 2);
+    Http::assertSentCount((count(Template::cases()) + 1) * 2);
+    Http::assertSent(fn ($request) => $request['name'] === 'sign_in_code' && $request['language'] === 'ar' && $request['category'] === 'AUTHENTICATION'
+        && $request['components'][2]['buttons'] === [['type' => 'OTP', 'otp_type' => 'COPY_CODE']]);
+    metaAnswers(fn () => Http::response(['error' => ['code' => 10, 'message' => 'x', 'error_user_msg' => 'Verify the business first.']], 400));
+    $this->artisan('whatsapp:templates')->expectsOutputToContain('Verify the business first.')->assertFailed();
+    metaAnswers(fn () => Http::response(['status' => 'PENDING']));
+    $this->artisan('whatsapp:templates');
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/555/message_templates') && $request['name'] === 'driver_sent_back' && $request['language'] === 'ar'
         && count($request['components'][0]['example']['body_text'][0]) === 2 && $request['components'][1]['buttons'][0]['type'] === 'QUICK_REPLY');
+});
+
+it('opens the number for sending, with a PIN that is not shown', function () {
+    metaAnswers(fn () => Http::response(['success' => true]));
+    $this->artisan('whatsapp:register')->expectsQuestion('Six digits. If the number already has a two-step verification PIN, type that one. Keep it with the passwords.', '123456')
+        ->doesntExpectOutputToContain('123456')->assertSuccessful();
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/1000/register') && $request['pin'] === '123456' && $request['messaging_product'] === 'whatsapp');
+});
+
+it('says what is missing between this server and WhatsApp', function () {
+    config(['sarh.whatsapp.business_account_id' => '555']);
+    metaAnswers(fn () => Http::response(['error' => ['code' => 190, 'message' => 'Session has expired']], 401));
+    $this->artisan('whatsapp:check')->expectsOutputToContain('Session has expired')->assertFailed();
+
+    $approved = false;
+    metaAnswers(function ($request) use (&$approved) {
+        return Http::response(match (true) {
+            str_contains($request->url(), 'subscribed_apps') => ['data' => $approved ? [['override_callback_uri' => url('webhooks/whatsapp')]] : []],
+            str_contains($request->url(), 'message_templates') => ['data' => $approved ? collect([...array_column(Template::cases(), 'value'), 'sign_in_code'])
+                ->crossJoin(['ar', 'en'])->map(fn (array $pair): array => ['name' => $pair[0], 'language' => $pair[1], 'status' => 'APPROVED'])->all() : []],
+            default => ['display_phone_number' => '+964 770 000 0000', 'status' => $approved ? 'CONNECTED' : 'PENDING'],
+        });
+    });
+    $this->artisan('whatsapp:check')->expectsOutputToContain('whatsapp:register')->expectsOutputToContain('whatsapp:connect')
+        ->expectsOutputToContain('whatsapp:templates')->doesntExpectOutputToContain('test-secret')->assertFailed();
+
+    $approved = true;
+    botSettings(['bot_phone_e164' => '+9647700000000', 'support_phone_e164' => '+9647700000009']);
+    $this->artisan('whatsapp:check')->assertSuccessful();
+});
+
+it('takes a redirect for no photo', function () {
+    Http::swap(new Factory);
+    Http::fake([
+        'graph.facebook.com/*/messages' => fn () => Http::response(['messages' => [['id' => 'wamid.out.'.Str::ulid()]]]),
+        'graph.facebook.com/*/photo-*' => Http::response(['url' => 'https://lookaside.fbsbx.com/photo']),
+        'lookaside.fbsbx.com/*' => Http::response('<html>moved</html>', 302, ['Location' => 'https://example.com']),
+    ]);
+    sendsPhoto();
+    expect(botAnswer()['text'])->toBe(__('bot.photo_again'));
 });

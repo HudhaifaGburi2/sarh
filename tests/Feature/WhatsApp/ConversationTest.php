@@ -121,11 +121,13 @@ it('opens no file for staff or a suspended driver', function () {
 
 it('asks someone with a hidden number to share it, then goes on', function () {
     fromWhatsApp(['type' => 'text', 'text' => ['body' => 'هلا'], 'from_user_id' => 'IQ.100'], '');
-    expect(botAnswer()['raw'])->type->toBe('template')->recipient->toBe('IQ.100')->not->toHaveKey('to');
+    // They have just written, so a normal message with WhatsApp's own button does: no approved template is needed.
+    expect(botAnswer()['raw'])->interactive->toBe(['type' => 'request_contact_info', 'body' => ['text' => __('bot.share_phone')], 'action' => ['name' => 'request_contact_info']])
+        ->recipient->toBe('IQ.100')->not->toHaveKey('to');
 
     // Someone else's contact card proves nothing.
     fromWhatsApp(['type' => 'contacts', 'from_user_id' => 'IQ.100', 'contacts' => [['phones' => [['wa_id' => '9647700000005']]]]], '');
-    expect(botAnswer()['raw']['type'])->toBe('template')->and(WhatsAppConversation::query()->sole()->phone_e164)->toBeNull();
+    expect(botAnswer()['raw']['interactive']['type'])->toBe('request_contact_info')->and(WhatsAppConversation::query()->sole()->phone_e164)->toBeNull();
 
     fromWhatsApp(['type' => 'contacts', 'from_user_id' => 'IQ.100', 'contacts' => [['origin' => 'contact_request', 'phones' => [['wa_id' => '9647700000001']]]]], '');
     expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->and($welcome['raw']['to'])->toBe('+9647700000001');
