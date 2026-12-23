@@ -46,10 +46,12 @@ class SendWhatsAppMessage implements ShouldQueue
             $id = $gateway->send(Recipient::of($message->conversation()->firstOrFail()), $message->payload ?? []);
         } catch (GatewayError $e) {
             $again = $e->retry && $message->attempts < self::MAX_ATTEMPTS;
+            // Kept until our account works again (whatsapp:retry). News keeps for a day, an answer only while it is one.
+            $waits = $e->isOurs && $message->created_at?->gt($message->dedupe_key === null ? now()->subHour() : now()->subDay());
             $message->update([
-                'status' => $again ? MessageStatus::Queued : MessageStatus::Failed, 'error' => mb_substr($e->getMessage(), 0, 190),
+                'status' => $again || $waits ? MessageStatus::Queued : MessageStatus::Failed, 'error' => mb_substr($e->getMessage(), 0, 190),
                 // It may hold personal values, and nothing sends it again.
-                'payload' => $again || Simulator::isOn() ? $message->payload : null,
+                'payload' => $again || $waits || Simulator::isOn() ? $message->payload : null,
             ]);
 
             if ($again) {

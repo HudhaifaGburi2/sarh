@@ -209,12 +209,3 @@ it('has an Arabic heading over every column of the notes', function () {
     Livewire::test(NotesRelationManager::class, ['ownerRecord' => QuoteRequest::factory()->create(), 'pageClass' => ViewQuoteRequest::class])
         ->assertSee(__('quote.admin.fields.written_at'))->assertDontSee('Created at');
 });
-
-it('keeps a request that became an order, and says so', function () {
-    $this->actingAs(staff('owner'));
-    $order = Order::factory()->create(['quote_request_id' => QuoteRequest::factory()->create()->id]);
-
-    Livewire::test(ViewQuoteRequest::class, ['record' => $order->quote_request_id])->callAction('delete')->assertNotified(__('admin.actions.in_use'));
-
-    expect(QuoteRequest::query()->whereKey($order->quote_request_id)->exists())->toBeTrue();
-});

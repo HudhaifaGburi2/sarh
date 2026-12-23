@@ -254,7 +254,7 @@ What to know:
 - If Cloudflare's bot protection is on, make a WAF rule that skips it for the path `/webhooks/whatsapp`: Meta's
   deliveries come from machines, and our signature check protects the address.
 - One number delivers to one server: the last one where `whatsapp:connect` ran.
-- Admin › Transport › Driver chats shows who asked for a person and what the month cost. The cost
+- Admin › Transport › WhatsApp chats shows who asked for a person and what the month cost. The cost
   is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
 - When the bot is silent, run `php artisan whatsapp:check` first. Then look at the queue `whatsapp` in Horizon and at `error` in
   `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`
