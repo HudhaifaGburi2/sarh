@@ -188,3 +188,19 @@ it('tells a suspended person why', function () {
     writes('هلا');
     expect(botAnswer()['text'])->toContain(__('bot.help.suspended'))->and($user->driver()->exists())->toBeFalse();
 });
+
+it('never sends someone who wants a person back to the bot', function () {
+    support('+9647800000009');
+    $settings = app(BotSettings::class);
+    $settings->bot_phone_e164 = '+9647800000009';
+    $settings->save();
+    taps('human');
+    expect(botAnswer()['text'])->toContain(__('bot.help.no_number'));
+});
+
+it('hears a request for a person from someone it cannot answer', function () {
+    config(['sarh.whatsapp.per_chat_10_minutes' => 1]);
+    writes('هلا');
+    taps('human');
+    expect(botSaid())->toHaveCount(1)->and(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull();
+});

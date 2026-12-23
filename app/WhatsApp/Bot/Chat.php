@@ -79,9 +79,15 @@ final class Chat
             MerchantAccount::claim($user);
         }
 
+        return $this->merchants = $this->companies()->where('type', OrganizationType::Merchant)->values();
+    }
+
+    /** @return Collection<int, Organization> every company this person works for, of any kind */
+    public function companies(): Collection
+    {
         $user = $this->user();
 
-        return $this->merchants = $user ? Partners::of($user)->where('type', OrganizationType::Merchant)->values() : new Collection;
+        return $user ? Partners::of($user) : new Collection;
     }
 
     /** A merchant and not a driver. Someone who is both is asked what they need. */

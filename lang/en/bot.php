@@ -50,7 +50,7 @@ return [
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'account' => 'Open the account', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
     ],
 
     'loads' => [
@@ -147,6 +147,8 @@ return [
         'both' => 'Welcome 👋 What do you need now?',
         'quiet' => 'News of your trucks is off ✅ You can ask here at any time.',
         'news_on' => 'We will tell you when a truck leaves, arrives and is delivered ✅',
+        'rest' => 'All orders and trucks are in your account:',
+        'partner' => 'Welcome 👋 The work of :company with us is on the website: loads and papers are all in your account.',
         'told' => ['merchant_truck_left' => 'Your shipment is on the way 🚚', 'merchant_truck_arrived' => 'Your shipment has arrived ✅', 'merchant_truck_delivered' => 'Your shipment is delivered ✅'],
     ],
 
@@ -155,6 +157,7 @@ return [
         'asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.',
         'taken' => 'This number is already registered. Our staff will sort it out with you.', 'owner' => 'We could not confirm the number. Our staff will help you.', 'suspended' => 'Your account is suspended.',
         'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'hours' => 'Hours: :hours',
+        'buyer' => ['asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.', 'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'open' => 'Talk to staff'],
         'open' => 'Write to staff', 'message' => 'Hello, I am a driver and I need help.',
     ],
 
@@ -198,7 +201,8 @@ return [
         'title' => 'WhatsApp bot', 'support' => 'Talk to staff', 'support_phone' => 'Staff WhatsApp number',
         'support_phone_hint' => 'A driver who asks for a person gets a chat with this number. Empty uses the sales number.',
         'support_hours' => 'Answering hours', 'support_hours_hint' => 'The driver reads them with the button, such as: every day, 9:00 to 21:00. Leave empty if not decided.',
-        'chats' => 'Driver chats', 'chat' => 'Chat', 'sender' => 'Driver', 'phone' => 'Phone', 'hidden' => 'Number hidden', 'last' => 'Last message',
+        'same_phone' => 'This is the number of the bot itself. Write a number where a person answers.',
+        'chats' => 'WhatsApp chats', 'chat' => 'Chat', 'sender' => 'From', 'phone' => 'Phone', 'hidden' => 'Number hidden', 'last' => 'Last message',
         'needs_person' => 'Asked for staff', 'only_waiting' => 'Waiting for staff', 'open_file' => "Driver's file", 'write' => 'Write', 'done' => 'Done', 'nobody' => 'No chats yet',
         'month_sent' => 'Our messages this month', 'month_cost' => 'Estimated WhatsApp cost', 'month_failed' => 'Not delivered',
         'cost_hint' => 'The first :free replies are free. Meta\'s invoice decides.', 'delivered' => ':count delivered', 'failed_hint' => 'This month',

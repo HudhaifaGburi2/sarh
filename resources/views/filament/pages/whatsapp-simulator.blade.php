@@ -27,6 +27,9 @@
                         @foreach ($meta['action']['buttons'] ?? [] as $button)
                             <x-filament::button color="gray" size="sm" wire:click="choose({{ \Illuminate\Support\Js::from($button['reply']['id']) }}, {{ \Illuminate\Support\Js::from($button['reply']['title']) }})" data-button="{{ $button['reply']['id'] }}">{{ $button['reply']['title'] }}</x-filament::button>
                         @endforeach
+                        @foreach ($this->templateButtons($message) as $id => $title)
+                            <x-filament::button color="gray" size="sm" wire:click="choose({{ \Illuminate\Support\Js::from($id) }}, {{ \Illuminate\Support\Js::from($title) }})" data-button="{{ $id }}">{{ $title }}</x-filament::button>
+                        @endforeach
                         @if ($rows = $meta['action']['sections'][0]['rows'] ?? [])
                             <details>
                                 <summary style="cursor: pointer; font-weight: 600">{{ $meta['action']['button'] }}</summary>

@@ -63,7 +63,8 @@ class WhatsAppConversation extends Model
             $conversation->save();
 
             return $conversation;
-        });
+            // Two first messages at once: the database lets one of them start over.
+        }, attempts: 5);
     }
 
     /** The chat of a driver who uses the bot. Someone who never wrote to it hears nothing from it. */

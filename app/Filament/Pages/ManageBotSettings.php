@@ -4,11 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\PhoneInput;
 use App\Settings\BotSettings;
+use App\Support\Phone;
 use BackedEnum;
+use Closure;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
@@ -47,7 +50,12 @@ class ManageBotSettings extends SettingsPage
     {
         return $schema->components([
             Section::make(__('bot.admin.support'))->columns(2)->columnSpanFull()->schema([
-                PhoneInput::make('support_phone_e164')->label(__('bot.admin.support_phone'))->helperText(__('bot.admin.support_phone_hint'))->maxLength(20),
+                PhoneInput::make('support_phone_e164')->label(__('bot.admin.support_phone'))->helperText(__('bot.admin.support_phone_hint'))->maxLength(20)
+                    ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        if (filled($value) && Phone::e164((string) $value) === Phone::e164($get('bot_phone_e164'))) {
+                            $fail(__('bot.admin.same_phone'));
+                        }
+                    }),
                 TextInput::make('support_hours')->label(__('bot.admin.support_hours'))->helperText(__('bot.admin.support_hours_hint'))->maxLength(120),
             ]),
             Section::make(__('bot.admin.loads'))->columns(2)->columnSpanFull()->schema([
