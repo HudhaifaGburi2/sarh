@@ -25,6 +25,12 @@ final readonly class Incoming
         public string $id = '',
     ) {}
 
+    /** The text in small letters, without the signs around it. With mb_trim: trim() cuts Arabic letters in two. */
+    public function plain(): string
+    {
+        return mb_strtolower(mb_trim($this->text, " .!؟?\n"));
+    }
+
     /** @param array<string, mixed> $message */
     public static function fromMeta(array $message): self
     {

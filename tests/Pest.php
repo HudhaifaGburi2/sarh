@@ -22,6 +22,7 @@ use App\Models\ProductCategory;
 use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
+use App\Settings\BotSettings;
 use App\Settings\CustomsSettings;
 use App\Settings\LoyaltySettings;
 use App\Support\Origin;
@@ -316,6 +317,12 @@ function driverScreen(mixed $page, string $name): mixed
 
     return $page->assertNoAccessibilityIssues(2)->assertNoJavaScriptErrors()
         ->assertScript('document.documentElement.scrollWidth <= innerWidth', true);
+}
+
+/** Changes some of the bot's settings. */
+function botSettings(array $values): void
+{
+    app(BotSettings::class)->fill($values)->save();
 }
 
 /** The drivers' bot switched on, with Meta's API and the paper reader played by stand-ins. */

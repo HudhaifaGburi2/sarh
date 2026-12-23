@@ -2,25 +2,34 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12 and 15 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15 and 21 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
 use App\Certificates\ConfirmCertificate;
 use App\Enums\DriverStatus;
+use App\Enums\OrganizationStatus;
+use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
+use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Filament\Pages\ManageBotSettings;
 use App\Filament\Pages\WhatsAppSimulator;
 use App\Filament\Resources\WhatsAppChats\WhatsAppChatResource;
 use App\Models\Driver;
 use App\Models\Load;
+use App\Models\Order;
+use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\Site;
+use App\Models\User;
 use App\Settings\BotSettings;
+use App\Shipments\MoveShipment;
+use App\Shipments\Papers\SendPaper;
 use App\Shipments\Pay\PayDriver;
 use App\Support\Origin;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -105,4 +114,35 @@ it('takes a load and drives it in the test chat', function (string $locale) {
     $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-paid-{$locale}-desktop");
 
     visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(true, "bot-loads-settings-{$locale}-desktop");
+})->with(['ar', 'en']);
+
+it('shows a merchant where the shipment is', function (string $locale) {
+    config(['sarh.features.client_portal' => true, 'sarh.features.driver_app' => true]);
+    $grade = demoCatalogue();
+    $company = Organization::factory()->create(['type' => OrganizationType::Merchant, 'status' => OrganizationStatus::Approved, 'name' => 'شركة تجريبية']);
+    $person = User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => '+9647700000001', 'locale' => $locale]);
+    $person->forceFill(['phone_verified_at' => now()])->save();
+    $company->users()->attach($person);
+    $order = Order::factory()->create(['merchant_id' => $company->id, 'product_id' => $grade->id, 'quantity_kg' => 100000]);
+    $with = ['order_id' => $order->id, 'product_id' => $grade->id, 'destination_site_id' => $order->destination_site_id];
+    $trip = Shipment::factory()->driven(ShipmentStatus::AtLoading)->create([...$with, 'plate' => '90001 · 11X']);
+    Shipment::factory()->driven(ShipmentStatus::Assigned)->create([...$with, 'plate' => '90002 · 11X']);
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'مرحبا' : 'hello')->click('#sim-send')->wait(1)
+        ->click('#sim-chat summary')->assertPresent("[data-button=\"buy.truck:{$trip->tracking_no}\"]");
+    $page->screenshot(true, "bot-merchant-{$locale}-mobile");
+    $page->click("[data-button=\"buy.truck:{$trip->tracking_no}\"]")->wait(1);
+
+    // The news of the truck comes by itself, and with the delivery the photo of the receipt.
+    $staff = Origin::staff(auth()->user());
+    giveCertificate($trip);
+    app(MoveShipment::class)($trip->refresh(), ShipmentStatus::Arrived, $staff);
+    app(SendPaper::class)($trip->refresh(), ShipmentPaperKind::Receipt, UploadedFile::fake()->image('receipt.jpg', 900, 1200), $staff);
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->click("[data-button=\"buy.receipt:{$trip->tracking_no}\"]")->wait(1.5)
+        ->assertScript('[...document.querySelectorAll("#sim-chat img")].length', 1)
+        ->assertScript('[...document.querySelectorAll("#sim-chat img")].every((img) => img.complete && img.naturalWidth > 0)', true)->assertNoJavaScriptErrors();
+    $page->screenshot(true, "bot-merchant-news-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-merchant-news-{$locale}-desktop");
+    visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(true, "bot-merchant-settings-{$locale}-desktop");
 })->with(['ar', 'en']);
