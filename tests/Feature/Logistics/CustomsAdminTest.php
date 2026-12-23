@@ -29,6 +29,7 @@ use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
 use App\Settings\CustomsSettings;
+use App\Shipments\CancelShipment;
 use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use Filament\Actions\Testing\TestAction;
@@ -245,4 +246,13 @@ it('rings the office for each file of a truck that has two at the border', funct
 
     expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder)
         ->and($this->office->notifications()->get()->where('data.title', __('customs.notify.at_border', ['tracking' => $trip->tracking_no], 'ar')))->toHaveCount(2);
+});
+
+it('rings the office to withdraw a declaration that was cleared already when the trip is cancelled', function () {
+    $trip = borderTrip();
+    $clearance = app(MoveClearance::class)->clear(customsFile($trip), $this->by, 'D-77', '150.00');
+    app(CancelShipment::class)($trip, $this->by, 'تأجلت الطلبية');
+
+    $news = $this->office->notifications()->get()->firstWhere('data.title', __('customs.notify.withdraw', ['tracking' => $trip->tracking_no], 'ar'));
+    expect($news?->data['body'])->toContain('D-77')->and($clearance->refresh()->status)->toBe(ClearanceStatus::Cleared);
 });

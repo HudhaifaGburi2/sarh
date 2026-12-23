@@ -29,6 +29,11 @@ class NotifyStaffOfCustoms implements ShouldQueue
 
     public function handleShipmentMoved(ShipmentMoved $event): void
     {
+        // Its file stays "cleared", with what it cost; the declaration still has to be withdrawn.
+        if ($event->event->to_status === ShipmentStatus::Cancelled) {
+            $event->shipment->clearances()->where('status', ClearanceStatus::Cleared)->with(['border', 'shipment'])->get()
+                ->each(fn (CustomsClearance $clearance) => $this->send($clearance, 'withdraw', (string) $clearance->declaration_no, 'warning'));
+        }
         if ($event->event->to_status !== ShipmentStatus::AtBorder) {
             return;
         }
