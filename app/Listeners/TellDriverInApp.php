@@ -75,7 +75,7 @@ class TellDriverInApp implements ShouldQueue
         $until = $place->offer_expires_at->setTimezone((string) config('sarh.display_timezone'));
         DriverNews::tell($place->driver, NewsKind::PlaceOffered, "#load-{$place->load_id}",
             fn (string $locale): array => [...self::road($place->announcement)($locale), 'time' => $until->locale($locale === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('g:i A')],
-            "offer:{$place->id}:{$until->timestamp}");
+            "offer:{$place->id}:{$until->timestamp}", $place->load_id);
     }
 
     public function handlePlaceTaken(PlaceTaken $event): void

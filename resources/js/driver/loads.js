@@ -13,6 +13,8 @@ const OPENS_SOON = 15000;
 const PATIENCE = 8000;
 /** While the app is open on a trip: not oftener than this. After a step always. */
 const PLACE_AGAIN = 15 * 60000;
+/** Our own no to a step. Any other answer, from a server or a network in trouble, says nothing about it. */
+const REFUSED = [404, 409, 413, 415, 422];
 const LINK = /^#load-(\d+)$/;
 
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -124,7 +126,7 @@ export default (api, texts) => ({
     this.busy = true;
     this.errors = {};
     this.notice = '';
-    const item = { id: newKey(), owner: this.me.key, order: Date.now(), at: new Date().toISOString(), tracking, kind, name };
+    const item = { id: newKey(), owner: this.me.key, order: Math.max(Date.now(), ...this.waiting.map(({ order }) => order + 1)), at: new Date().toISOString(), tracking, kind, name };
     if (file) item.file = await shrink(file);
     await outbox.keep(item);
     if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
@@ -149,11 +151,16 @@ export default (api, texts) => ({
       const { id } = item;
       try {
         const { data } = await this.sendOne(item);
+        if (!data) break; // not our answer, or cut short: sent again later
         await outbox.forget(id);
         this.arrived(item, data);
       } catch (error) {
-        if (!(error.status >= 400 && error.status < 500) || [401, 419, 429].includes(error.status)) {
+        if (!REFUSED.includes(error.status)) {
           if (error.status === 401) this.forget();
+          if (error.status === 403 && error.message) {
+            this.forget();
+            this.errors = { phone: error.message };
+          }
           break;
         }
         // Refused: it will never be right, and the driver hears why.
