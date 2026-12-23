@@ -97,7 +97,10 @@ final class AnnounceLoads
 
         $this->bot->inItsLanguage($chat, function () use ($chat, $driver, $load): void {
             $locale = app()->getLocale();
-            $this->messenger->tell($chat, Cards::load($load, $driver)->after(__('bot.loads.new')), Template::NewLoad, [
+            $card = Cards::load($load, $driver)->after(__('bot.loads.new'));
+            // Nobody asked for this one, so the way to stop them is on it, as on the template.
+            $card = $card->buttons([...array_slice($card->buttons, 0, 2, true), 'load.quiet' => __('bot.buttons.quiet')]);
+            $this->messenger->tell($chat, $card, Template::NewLoad, [
                 (string) $load->id, $load->product->localized('name')->text, GroupMessage::place($load->loadingSite, $locale),
                 GroupMessage::place($load->destination, $locale), GroupMessage::dates($load, $locale),
             ], "load:{$load->id}:{$driver->id}", (string) $load->id);

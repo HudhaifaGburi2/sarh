@@ -105,7 +105,7 @@ it('takes a load and drives it in the test chat', function (string $locale) {
         $page->click("#sim-chat [data-from=\"bot\"]:last-of-type [data-button=\"trip.{$step}:{$trip->tracking_no}\"]")->wait(1);
     }
 
-    $page->assertPresent("[data-button=\"trip.delivered:{$trip->tracking_no}\"]")->screenshot(true, "bot-arrived-{$locale}-mobile");
+    $page->assertPresent("[data-button=\"trip.unsigned:{$trip->tracking_no}\"]")->screenshot(true, "bot-arrived-{$locale}-mobile");
     $page->attach('#sim-photo', $photo)->wait(2.5);
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Delivered);
     app(PayDriver::class)($trip, '1000.00', PaymentMethod::Cash, now(), Origin::staff(auth()->user()));

@@ -373,9 +373,15 @@ function taps(string $button, string $phone = '9647700000001'): TestResponse
     return fromWhatsApp(['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => $button, 'title' => '…']]], $phone);
 }
 
-function sendsPhoto(string $phone = '9647700000001'): TestResponse
+function sendsPhoto(string $phone = '9647700000001', string $photo = 'photo-1'): TestResponse
 {
-    return fromWhatsApp(['type' => 'image', 'image' => ['id' => 'photo-1', 'mime_type' => 'image/jpeg']], $phone);
+    return fromWhatsApp(['type' => 'image', 'image' => ['id' => $photo, 'mime_type' => 'image/jpeg']], $phone);
+}
+
+/** The key that the buttons about a photo carry. */
+function photoKey(string $photo = 'photo-1'): string
+{
+    return substr(sha1($photo), 0, 8);
 }
 
 /**
