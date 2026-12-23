@@ -82,6 +82,17 @@ final class CloudApi implements Gateway
             ->post($this->url(config('sarh.whatsapp.business_account_id').'/message_templates'), $template))->json('status');
     }
 
+    /**
+     * Our account's messages come to this address. Meta calls it first with the verify token.
+     *
+     * @throws GatewayError
+     */
+    public function subscribe(string $url, string $verifyToken): void
+    {
+        $this->call(fn (): Response => $this->http()->timeout(30)
+            ->post($this->url(config('sarh.whatsapp.business_account_id').'/subscribed_apps'), ['override_callback_uri' => $url, 'verify_token' => $verifyToken]));
+    }
+
     private function http(): PendingRequest
     {
         return Http::withToken((string) config('sarh.whatsapp.token'))->timeout(10)->connectTimeout(5);

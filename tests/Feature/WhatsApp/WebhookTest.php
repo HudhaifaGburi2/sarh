@@ -199,6 +199,17 @@ it('tells the health panel when the bot cannot speak', function () {
     expect((new BotHealthCheck)->run()->status)->toEqual(Status::failed());
 });
 
+it('points Meta at this server', function () {
+    $this->artisan('whatsapp:connect')->expectsOutputToContain('SARH_WHATSAPP_BUSINESS_ACCOUNT_ID')->assertFailed();
+    config(['sarh.whatsapp.business_account_id' => '555']);
+    metaAnswers(fn () => Http::response(['success' => true]));
+    $this->artisan('whatsapp:connect')->assertSuccessful();
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/555/subscribed_apps')
+        && $request['override_callback_uri'] === url('webhooks/whatsapp') && $request['verify_token'] === 'test-verify');
+    metaAnswers(fn () => Http::response(['error' => ['code' => 190]], 401));
+    $this->artisan('whatsapp:connect')->expectsOutputToContain('190')->assertFailed();
+});
+
 it('shows Meta the templates in both languages', function () {
     $this->artisan('whatsapp:templates', ['--show' => true])->expectsOutputToContain('driver_approved (ar, utility)')->assertSuccessful();
     Http::assertNothingSent();

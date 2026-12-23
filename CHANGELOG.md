@@ -25,7 +25,9 @@ All notable changes to this project are recorded here. The format follows
     month's cost. "Try the bot" plays the driver without WhatsApp, outside production.
   - Every message is saved before it is sent or answered, once, encrypted, and its text is
     forgotten after 90 days. A message lost with a worker is picked up within minutes.
-  - `php artisan whatsapp:templates` sends the message templates to Meta for approval.
+  - `php artisan whatsapp:templates` sends the message templates to Meta for approval, and
+    `whatsapp:connect` points Meta's deliveries at this server.
+  - The privacy page says what we keep about drivers and merchants, and what leaves the country.
 
 - Delivery step 9: drivers, companies and merchant accounts, phase 1 of the transport
   platform. See ADR 0009 and `docs/RUNBOOK.md` 1.9. Everything public is off until
