@@ -16,7 +16,6 @@ use App\Support\Digits;
 use App\Support\Refused;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
-use Illuminate\Support\Str;
 
 /** The loads a driver can take: from the link in the group, by number, or from the list. */
 final class Loads implements Flow
@@ -60,7 +59,7 @@ final class Loads implements Flow
             return false;
         }
 
-        $text = Str::lower(trim($incoming->text, " .!؟?\n"));
+        $text = $incoming->plain();
 
         if (in_array($text, (array) __('bot.words.stop'), true)) {
             return $this->quiet($chat);

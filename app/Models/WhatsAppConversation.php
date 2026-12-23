@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $last_inbound_at
  * @property Carbon|null $needs_person_at
  * @property Carbon|null $loads_opt_out_at
+ * @property Carbon|null $updates_opt_out_at a merchant who stopped the news of their trucks
  */
-#[Fillable(['phone_e164', 'whatsapp_user_id', 'user_id', 'state', 'misses', 'last_inbound_at', 'needs_person_at', 'loads_opt_out_at'])]
+#[Fillable(['phone_e164', 'whatsapp_user_id', 'user_id', 'state', 'misses', 'last_inbound_at', 'needs_person_at', 'loads_opt_out_at', 'updates_opt_out_at'])]
 class WhatsAppConversation extends Model
 {
     protected $table = 'whatsapp_conversations';
@@ -27,7 +28,7 @@ class WhatsAppConversation extends Model
 
     protected function casts(): array
     {
-        return ['state' => 'array', 'misses' => 'integer', 'last_inbound_at' => 'datetime', 'needs_person_at' => 'datetime', 'loads_opt_out_at' => 'datetime'];
+        return ['state' => 'array', 'misses' => 'integer', 'last_inbound_at' => 'datetime', 'needs_person_at' => 'datetime', 'loads_opt_out_at' => 'datetime', 'updates_opt_out_at' => 'datetime'];
     }
 
     /** The chat of a sender, known by phone, by WhatsApp's user id, or both. */

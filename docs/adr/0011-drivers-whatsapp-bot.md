@@ -82,7 +82,21 @@ reply. So the free way comes first. *Open: the numbers below, all in Admin › S
 never works in production. The simulator page in the admin goes through the same inbox, flows and
 outbox as the real chat.
 
-## 7. Not known yet
+## 7. Merchants
+
+- A merchant asks where the shipment is, so they get the same bot on the same number. A phone is a
+  merchant's when it belongs to a person of the company, or sent a quotation request. WhatsApp proves
+  the phone as the code on the website does, so `MerchantAccount::claim()` runs here too.
+- They see what the website shows them (ADR 0016): never the driver, our supplier, the pay or the photo
+  of the بوجر. The chat only shows. What arrived is confirmed on the website, which needs a form.
+- Someone who is a driver and a merchant is asked once which they mean. During a trip the driver comes first.
+- News: left, arrived, delivered. Each is a utility message, at most three for each truck and person, only to
+  people who wrote to the bot first, and never at night. *Open: whether they are wanted at all; a switch
+  turns them off.*
+- Meta fetches the receipt from an address that is signed for that photo and works for one hour.
+- Merchants who ask for a person reach sales, not the number for drivers.
+
+## 8. Not known yet
 
 - Nothing has been sent through Meta: there was no number when this was built. The request and
   webhook shapes follow Meta's documentation and are tested against a stand-in.

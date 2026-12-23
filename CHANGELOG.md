@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 21: merchants in the WhatsApp bot. See ADR 0011.
+  - A merchant who writes to the bot sees their orders and trucks: the stage, the expected day, the
+    weight, the number of the بوجر, and the photo of the receipt. They see the state of their
+    quotation requests and can ask for a new one.
+  - They are told when a truck leaves, arrives and is delivered. They can stop this in the chat,
+    and staff in Admin › Settings › WhatsApp bot.
+  - The welcome message has a button for people who want to buy.
+  - Three new templates need Meta's approval (`php artisan whatsapp:templates`).
+  - Fixed: words that begin with some Arabic letters, such as "اكو نقلات؟", were not understood.
 - Delivery step 20: one automatic test follows a truck from the announcement to "closed", with the office, the
   driver, the manufacturer, the customs broker and the merchant each through their own page
   (`tests/Feature/Logistics/WholeTripTest.php`). Forms in the Arabic admin panel now say what is wrong in Arabic.

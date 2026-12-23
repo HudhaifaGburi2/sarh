@@ -1,0 +1,103 @@
+<?php
+
+namespace App\WhatsApp\Bot;
+
+use App\Enums\ShipmentPaperKind;
+use App\Enums\ShipmentStatus;
+use App\Http\Controllers\AccountController;
+use App\Loads\GroupMessage;
+use App\Merchants\MerchantAccount;
+use App\Merchants\MerchantOrders;
+use App\Models\Order;
+use App\Models\Organization;
+use App\Models\QuoteRequest;
+use App\Models\Shipment;
+use App\Shipments\ExpectedArrival;
+use App\Support\Weight;
+use App\WhatsApp\Reply;
+use Illuminate\Database\Eloquent\Collection;
+
+/** What a merchant reads in the chat. As on the website: never the driver, our supplier or a price (ADR 0016). */
+final class MerchantCards
+{
+    /** Leaves room in the list for the three rows under the trucks. */
+    private const TRUCKS = 7;
+
+    private const ORDERS = 5;
+
+    /** @param Collection<int, Organization> $companies */
+    public static function orders(Collection $companies): Reply
+    {
+        $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company));
+
+        if ($orders->isEmpty()) {
+            return self::requests($companies);
+        }
+
+        $text = $orders->take(self::ORDERS)->map(function (Order $order): string {
+            $done = MerchantOrders::progress($order);
+
+            return __('bot.buyer.order', [
+                'number' => $order->reference, 'product' => $order->product->localized('name')->text, 'total' => Weight::label($order->quantity_kg),
+                'delivered' => Weight::label($done['delivered']), 'moving' => Weight::label($done['moving']),
+            ]);
+        })->implode("\n\n");
+
+        // On the road first, then those that arrived last.
+        $trucks = $orders->flatMap(fn (Order $order): Collection => $order->shipments)
+            ->sortBy(fn (Shipment $trip): array => [$trip->isDelivered() ? 1 : 0, -$trip->id])->take(self::TRUCKS)
+            ->mapWithKeys(fn (Shipment $trip): array => ["buy.truck:{$trip->tracking_no}" => [$trip->tracking_no, implode(' · ', array_filter([$trip->status->label(), self::expected($trip), $trip->plate]))]]);
+
+        return Reply::text($text."\n\n".__($trucks->isEmpty() ? 'bot.buyer.no_trucks' : 'bot.buyer.which'))->list(__('bot.buttons.pick_truck'), [
+            ...$trucks,
+            'buy.requests' => __('bot.buttons.requests'),
+            'buy.quote' => __('bot.buttons.quote'),
+            'human' => __('bot.buttons.sales'),
+        ]);
+    }
+
+    /** @param Collection<int, Organization> $companies */
+    public static function requests(Collection $companies): Reply
+    {
+        $lines = $companies->flatMap(fn (Organization $company): Collection => MerchantAccount::requests($company))->take(self::ORDERS)
+            ->map(fn (QuoteRequest $request): string => implode(' · ', [$request->reference, $request->productName() ?: __('account.general_request'), __("account.status.{$request->status->value}")]));
+
+        return Reply::text($lines->isEmpty() ? __('bot.buyer.nothing') : __('bot.buyer.requests')."\n".$lines->implode("\n"))
+            ->buttons(['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales'), 'buy.driver' => __('bot.buttons.driver')]);
+    }
+
+    public static function truck(Organization $company, Shipment $trip): Reply
+    {
+        $locale = app()->getLocale();
+        $certificate = $trip->certificate?->isConfirmed() ? $trip->certificate : null;
+        $isToConfirm = in_array($trip->status, [ShipmentStatus::Arrived, ShipmentStatus::Delivered], true) && ! $trip->delivery_confirmed_at;
+        $weight = $trip->received_kg ?? $certificate->net_kg ?? $trip->planned_kg;
+
+        $lines = [
+            // A word first: the first letter decides the direction of the whole message.
+            '*'.__('partners.truck.number')." {$trip->tracking_no}*",
+            $trip->product->localized('name')->text.' · '.Weight::label($weight),
+            __('bot.loads.route', ['from' => GroupMessage::place($trip->loadingSite, $locale), 'to' => GroupMessage::place($trip->destination, $locale)]),
+            $trip->plate ? __('bot.buyer.plate', ['plate' => "\u{2066}{$trip->plate}\u{2069}"]) : null,
+            '',
+            __('bot.trip.status', ['status' => $trip->status->label()]),
+            self::expected($trip) ?? ($trip->status->isLive() && $trip->status !== ShipmentStatus::Arrived ? __('partners.truck.no_day') : null),
+            $certificate ? __('partners.truck.certificate', ['number' => $certificate->certificate_no, 'day' => $certificate->issued_on?->format('d/m/Y')]) : null,
+            $certificate && $certificate->seals !== [] ? __('partners.truck.seals', ['seals' => implode(', ', $certificate->seals)]) : null,
+            ...AccountController::isOpen() ? ['', __($isToConfirm ? 'bot.buyer.confirm' : 'bot.buyer.more'), url("/{$locale}/account/{$company->id}/trucks/{$trip->tracking_no}")] : [],
+        ];
+
+        return Reply::text(implode("\n", array_filter($lines, fn (?string $line): bool => $line !== null)))->buttons([
+            ...$trip->paper(ShipmentPaperKind::Receipt)?->photo() ? ["buy.receipt:{$trip->tracking_no}" => __('bot.buttons.receipt_photo')] : [],
+            'buy.orders' => __('bot.buttons.orders'),
+            'human' => __('bot.buttons.sales'),
+        ]);
+    }
+
+    private static function expected(Shipment $trip): ?string
+    {
+        $day = ExpectedArrival::of($trip)?->day;
+
+        return $day ? __('partners.orders.expected', ['day' => $day->locale(app()->getLocale() === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('j F')]) : null;
+    }
+}

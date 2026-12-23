@@ -147,7 +147,7 @@ final class Registration implements Flow
     private function askForm(string $text): Reply
     {
         return Reply::text($text)->withImage(asset('bot/form-example.png'))
-            ->buttons(['reg.blank' => __('bot.buttons.no_form'), 'human' => __('bot.buttons.human')]);
+            ->buttons(['reg.blank' => __('bot.buttons.no_form'), 'human' => __('bot.buttons.human'), 'buy.quote' => __('bot.buttons.buyer')]);
     }
 
     private function photo(Chat $chat, string $mediaId, string $messageId): ?Reply

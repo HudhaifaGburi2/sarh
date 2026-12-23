@@ -9,6 +9,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteOpenedController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\WhatsAppReceiptController;
 use App\Http\Middleware\DriverApp;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -85,3 +86,8 @@ Route::get('m/{hash}', MediaShareController::class)->where('hash', '[0-9A-Za-z]{
 Route::post('quotes/{quote}/opened', QuoteOpenedController::class)
     ->middleware(['signed', 'throttle:30,1'])
     ->name('quotes.opened');
+
+// The photo of a delivery receipt, for Meta to send to the merchant. Signed, for an hour.
+Route::get('whatsapp/receipts/{paper}', WhatsAppReceiptController::class)
+    ->middleware(['signed:relative', 'throttle:60,1'])
+    ->name('whatsapp.receipt');

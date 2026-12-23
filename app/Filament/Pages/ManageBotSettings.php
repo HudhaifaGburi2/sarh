@@ -58,6 +58,9 @@ class ManageBotSettings extends SettingsPage
                 TextInput::make('announce_monthly_limit')->label(__('bot.admin.announce_limit'))
                     ->helperText(__('bot.admin.announce_limit_hint', ['usd' => config('sarh.whatsapp.prices.marketing') * 1000]))->integer()->minValue(0)->maxValue(100000)->required(),
             ]),
+            Section::make(__('bot.admin.merchants'))->columnSpanFull()->schema([
+                Toggle::make('merchant_news')->label(__('bot.admin.merchant_news'))->helperText(__('bot.admin.merchant_news_hint', ['usd' => config('sarh.whatsapp.prices.utility')])),
+            ]),
         ]);
     }
 }
