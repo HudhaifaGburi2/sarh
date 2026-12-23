@@ -194,6 +194,12 @@ class Shipment extends Model
         return bcsub($this->driver_fee ?? '0', $this->driver_paid, 2);
     }
 
+    /** @return numeric-string what we still owe: nothing more for a cancelled trip */
+    public function owed(): string
+    {
+        return $this->status === ShipmentStatus::Cancelled ? '0.00' : $this->unpaid();
+    }
+
     public function payState(): PayState
     {
         $hasPaid = bccomp($this->driver_paid, '0', 2) > 0;

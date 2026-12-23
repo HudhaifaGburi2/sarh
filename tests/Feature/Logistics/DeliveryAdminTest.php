@@ -15,6 +15,7 @@ use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\User;
 use App\Settings\LogisticsSettings;
+use App\Shipments\CancelShipment;
 use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Shipments\Pay\PayDriver;
@@ -107,6 +108,15 @@ it('records payments, voids one and changes the fee', function () {
     shipmentPage($trip)->callAction(inSection('pay_void', 'pay'), ['payment' => $payment->id, 'reason' => 'خطأ'])->assertHasNoFormErrors()->assertSee('خطأ');
     expect($payment->refresh()->isVoid())->toBeTrue()->and($trip->refresh()->driver_paid)->toBe('0.00');
     shipmentPage($trip)->assertActionDoesNotExist(inSection('pay_void', 'pay'));
+});
+
+it('does not offer the whole fee for a trip that was cancelled', function () {
+    $trip = arrivedTrip(ShipmentStatus::InTransit);
+    app(PayDriver::class)($trip, '250', PaymentMethod::Cash, now(), Origin::staff($this->admin));
+    app(CancelShipment::class)($trip, Origin::staff($this->admin), 'عطل');
+
+    shipmentPage($trip)->assertDontSee('1,000 USD')->mountAction(inSection('pay_pay', 'pay'))->assertSchemaStateSet(['amount' => null])
+        ->assertMountedActionModalDontSee('1,000 USD')->assertMountedActionModalDontSee(__('pay.hints.advance'));
 });
 
 it('offers the way the driver wants to be paid, in full only for who may see it', function () {
