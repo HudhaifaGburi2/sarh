@@ -25,13 +25,20 @@ final class Bot
     /** After this long without a message, the phone may belong to someone else. */
     private const QUIET_MONTHS = 6;
 
+    /** After this long, a text that is not understood is a greeting again, not the next mistake. */
+    private const FORGIVE_HOURS = 6;
+
     /** @param list<Flow> $flows in the order they are asked; the last one always has something to say */
     public function __construct(private readonly Messenger $messenger, private readonly array $flows) {}
 
     public function answer(WhatsAppConversation $conversation, Incoming $incoming, WhatsAppMessage $message): void
     {
         $quietSince = $conversation->last_inbound_at;
-        $conversation->update(['last_inbound_at' => $message->sent_at, 'needs_person_at' => null]);
+        // Whoever asked for a person still waits for one: staff say when it is done.
+        $conversation->update([
+            'last_inbound_at' => $message->sent_at,
+            ...$quietSince?->lt(now()->subHours(self::FORGIVE_HOURS)) ? ['misses' => 0] : [],
+        ]);
 
         // The answer to one of these questions is a personal value: the log does not keep it.
         if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== []) {
@@ -96,7 +103,7 @@ final class Bot
         $user = $chat->user();
 
         if ($incoming->button === 'human' || ($user && ! $user->isPhoneUser())) {
-            return Help::person($chat);
+            return Help::person($chat, $user?->suspended_at !== null && ! $user->isStaff() ? 'suspended' : 'asked');
         }
 
         if ($owner = $this->checkOwner($chat, $incoming, $wasQuiet)) {
@@ -147,9 +154,14 @@ final class Bot
             return Help::person($chat);
         }
 
+        // On the road the trip is always the answer, and a person is one of its buttons.
+        if ($chat->driver()?->liveTrip()) {
+            return $this->current($chat);
+        }
+
         // The first message of a chat is a greeting, not a mistake.
         $misses = $chat->conversation->misses + 1;
-        $chat->conversation->update(['misses' => min($misses, 200)]);
+        $chat->conversation->update(['misses' => $misses >= 3 ? 0 : $misses]);
 
         return $misses >= 3 ? Help::person($chat, 'unclear') : $this->current($chat);
     }

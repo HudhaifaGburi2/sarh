@@ -75,13 +75,22 @@ class TellDriverOfLoads implements ShouldQueue
         $place = $event->place;
         $number = (string) $place->load_id;
 
-        if ($place->status === PlaceStatus::Expired) {
-            $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
-                Reply::text(__('bot.loads.expired', ['number' => $number]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], "place:{$place->id}:expired"));
+        if ($place->status === PlaceStatus::Removed && $event->hadTrip) {
+            $this->cancelled($place->driver, $number, $place->reason, "place:{$place->id}:removed");
+
+            return;
         }
 
-        if ($place->status === PlaceStatus::Removed) {
-            $this->cancelled($place->driver, $number, $place->reason, "place:{$place->id}:removed");
+        // They only waited, or were asked: worth a word while the chat is open, not a paid message.
+        $says = match ($place->status) {
+            PlaceStatus::Expired => $place->announcement->status->isRunning() ? 'expired' : 'ended',
+            PlaceStatus::Removed => $place->announcement->status->isRunning() ? 'removed' : 'called_off',
+            default => null,
+        };
+
+        if ($says !== null) {
+            $this->to($place->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+                Reply::text(__("bot.loads.{$says}", ['number' => $number]))->buttons(['load.list' => __('bot.buttons.loads'), 'human' => __('bot.buttons.human')]), null, [], "place:{$place->id}:{$place->status->value}"));
         }
     }
 

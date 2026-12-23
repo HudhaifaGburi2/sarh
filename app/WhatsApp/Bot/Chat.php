@@ -3,6 +3,7 @@
 namespace App\WhatsApp\Bot;
 
 use App\Drivers\DriverProfile;
+use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
 use App\Enums\Source;
@@ -21,6 +22,9 @@ use Illuminate\Database\Eloquent\Collection;
 /** One chat while a message is answered: who writes, their driver's file, and the few notes kept between messages. */
 final class Chat
 {
+    /** So many photos can wait for "what is this?"; a driver may send a whole album. */
+    private const PHOTOS = 10;
+
     private ?Driver $driver = null;
 
     /** @var Collection<int, Organization>|null */
@@ -119,6 +123,44 @@ final class Chat
         $this->driver = null;
 
         return $this;
+    }
+
+    /**
+     * A photo we ask about. Several may wait at once, so the buttons under each question carry its key.
+     *
+     * @return string the key
+     */
+    public function keepPhoto(Incoming $incoming): string
+    {
+        $key = substr(sha1((string) $incoming->mediaId), 0, 8);
+        $this->put('photos', array_slice([...(array) $this->get('photos'), "p{$key}" => (string) $incoming->mediaId], -self::PHOTOS));
+
+        return $key;
+    }
+
+    /** WhatsApp's id of a photo that still waits for its answer. */
+    public function photo(string $key): ?string
+    {
+        return ((array) $this->get('photos'))["p{$key}"] ?? null;
+    }
+
+    public function forgetPhoto(string $key): void
+    {
+        $this->put('photos', array_diff_key((array) $this->get('photos'), ["p{$key}" => true]) ?: null);
+    }
+
+    /** The driver chose this paper from the list; its photo comes next. */
+    public function expect(DriverDocument $paper): void
+    {
+        $this->put('paper', [$paper->value, now()->timestamp]);
+    }
+
+    /** The paper named a moment ago. After an hour a photo may be anything. */
+    public function expected(): ?DriverDocument
+    {
+        [$paper, $at] = (array) $this->get('paper') + [null, 0];
+
+        return $at > now()->subHour()->timestamp ? DriverDocument::tryFrom((string) $paper) : null;
     }
 
     public function get(string $key): mixed

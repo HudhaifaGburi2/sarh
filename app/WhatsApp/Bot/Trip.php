@@ -60,17 +60,18 @@ final class Trip implements Flow
     public function button(Chat $chat, string $action, string $value): Reply|false
     {
         $trip = $this->withPapers($chat);
+        [$tracking, $key] = explode(':', $value, 2) + [1 => ''];
 
         // An old button of a trip that is over: show what is going on now.
-        if ($trip?->tracking_no !== $value) {
+        if ($trip?->tracking_no !== $tracking) {
             return false;
         }
 
         if (in_array($action, ['certificate', 'receipt'], true)) {
-            $photo = $chat->get('photo');
-            $reply = is_string($photo) ? $this->keep($chat, $trip, ShipmentPaperKind::from($action), $photo) : false;
+            $photo = $chat->photo($key);
+            $reply = $photo !== null ? $this->keep($chat, $trip, ShipmentPaperKind::from($action), $photo) : false;
             // Only now: when Meta was busy, the same tap is handled again.
-            $chat->put('photo', null);
+            $chat->forgetPhoto($key);
 
             return $reply;
         }
@@ -83,6 +84,9 @@ final class Trip implements Flow
             return match (true) {
                 $action === 'leave' => $this->sure($trip),
                 $action === 'drop' => $this->drop($chat, $trip),
+                // One tap on "I have no receipt" must not end the trip of a truck that is still full.
+                $action === 'unsigned' => Reply::text(__('bot.trip.unsigned'))
+                    ->buttons(["trip.delivered:{$tracking}" => __('bot.buttons.yes_delivered'), 'menu' => __('bot.buttons.no')]),
                 ($step = ShipmentStatus::tryFrom($action)) !== null => $this->step($chat, $trip, $step),
                 default => Cards::trip($trip),
             };
@@ -98,11 +102,15 @@ final class Trip implements Flow
     {
         $trip = $this->withPapers($chat);
 
-        $wantsCertificate = $trip?->status === ShipmentStatus::AtLoading && in_array(TripPapers::certificate($trip), [PaperState::Wanted, PaperState::Again], true);
+        $certificate = $trip ? TripPapers::certificate($trip) : PaperState::None;
+        // The manufacturer's file came first: the card still asks for the driver's own copy, until they drive off.
+        $isOptional = $certificate === PaperState::Optional;
+        $wantsCertificate = ($trip?->status === ShipmentStatus::AtLoading && in_array($certificate, [PaperState::Wanted, PaperState::Again], true))
+            || ($isOptional && ! $trip->status->isAfter(ShipmentStatus::Departed));
         $wantsReceipt = $trip?->status === ShipmentStatus::Arrived;
-        $hasNamedOne = $chat->get('paper') !== null;
+        $hasNamedOne = $chat->expected() !== null;
 
-        // The driver has said which of their own papers comes. That may be long ago, so when the trip waits too, we ask.
+        // The driver has just said which of their own papers comes. When the trip waits for one too, we ask.
         if (! $trip || ($hasNamedOne && ! $wantsCertificate && ! $wantsReceipt)) {
             return false;
         }
@@ -121,7 +129,7 @@ final class Trip implements Flow
         }
 
         $mayBe = array_filter([
-            'certificate' => $trip->status->isLive() && $trip->needsCertificate() && ! $trip->certificate?->isConfirmed(),
+            'certificate' => $trip->status->isLive() && $trip->needsCertificate() && ($isOptional || ! $trip->certificate?->isConfirmed()),
             'receipt' => ! $trip->status->isLive() || TripRules::isAtCustomer($trip),
         ]);
 
@@ -129,10 +137,10 @@ final class Trip implements Flow
             return false;
         }
 
-        $chat->put('photo', $mediaId);
-        $buttons = array_map(fn (string $kind): array => ["trip.{$kind}:{$trip->tracking_no}" => __("bot.buttons.{$kind}")], array_keys($mayBe));
+        $key = $chat->keepPhoto($incoming);
+        $buttons = array_map(fn (string $kind): array => ["trip.{$kind}:{$trip->tracking_no}:{$key}" => __("bot.buttons.{$kind}")], array_keys($mayBe));
 
-        return Reply::text(__('bot.trip.which_photo'))->buttons([...array_merge(...$buttons), 'reg.papers' => __('bot.buttons.my_paper')]);
+        return Reply::text(__('bot.trip.which_photo'))->to($incoming->id)->buttons([...array_merge(...$buttons), "reg.papers:{$key}" => __('bot.buttons.my_paper')]);
     }
 
     private function keep(Chat $chat, Shipment $trip, ShipmentPaperKind $kind, string $mediaId): Reply

@@ -5,6 +5,7 @@
  * played by a stand-in, and so is the service that reads البوجر.
  */
 
+use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\ShipmentPaperKind;
@@ -80,16 +81,16 @@ it('asks for the photo again when it shows something else, and believes the seco
 it('asks what a photo is when the trip does not wait for one', function () {
     $trip = tripInChat(ShipmentStatus::Assigned);
     sendsPhoto();
-    expect(botAnswer())->text->toBe(__('bot.trip.which_photo'))->buttons->toBe(["trip.certificate:{$trip->tracking_no}", 'reg.papers']);
+    expect(botAnswer())->text->toBe(__('bot.trip.which_photo'))->buttons->toBe(["trip.certificate:{$trip->tracking_no}:".photoKey(), 'reg.papers:'.photoKey()]);
     expect(ShipmentPaper::query()->count())->toBe(0);
 
     // They photographed it at the loading place, so they are there.
-    taps("trip.certificate:{$trip->tracking_no}");
+    taps("trip.certificate:{$trip->tracking_no}:".photoKey());
     expect(botAnswer()['text'])->toStartWith(__('bot.trip.photo_saved'));
     expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading)->and($trip->papers()->count())->toBe(1);
 
     // The old button again: nothing is sent twice.
-    taps("trip.certificate:{$trip->tracking_no}");
+    taps("trip.certificate:{$trip->tracking_no}:".photoKey());
     expect($trip->papers()->count())->toBe(1);
 });
 
@@ -97,21 +98,45 @@ it('leaves a photo of their own papers to the registration', function () {
     $trip = tripInChat(ShipmentStatus::Assigned);
     sendsPhoto();
     botSaid();
-    taps('reg.papers');
-    expect(botSaid())->not->toBeEmpty()->and($trip->papers()->count())->toBe(0)->and($trip->refresh()->status)->toBe(ShipmentStatus::Assigned);
+    taps('reg.papers:'.photoKey());
+    expect(botAnswer()['buttons'])->toContain('reg.paper:passport:'.photoKey())->and($trip->papers()->count())->toBe(0)->and($trip->refresh()->status)->toBe(ShipmentStatus::Assigned);
 });
 
-it('does not take the certificate for a paper the driver named long ago', function () {
+it('asks when the trip waits for a photo and the driver has just named a paper', function () {
     $trip = tripInChat(ShipmentStatus::Assigned);
     taps('reg.paper:national_id_front');
-    expect(WhatsAppConversation::query()->sole()->state['paper'] ?? null)->toBe('national_id_front');
     app(MoveShipment::class)($trip, ShipmentStatus::AtLoading, Origin::staff(User::factory()->create()));
     botSaid();
 
     sendsPhoto();
-    expect(botAnswer()['buttons'])->toBe(["trip.certificate:{$trip->tracking_no}", 'reg.papers']);
-    taps("trip.certificate:{$trip->tracking_no}");
+    expect(botAnswer()['buttons'])->toBe(["trip.certificate:{$trip->tracking_no}:".photoKey(), 'reg.papers:'.photoKey()]);
+    taps("trip.certificate:{$trip->tracking_no}:".photoKey());
     expect($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Certificate);
+});
+
+it('takes the certificate at once when the paper was named long ago', function () {
+    $trip = tripInChat(ShipmentStatus::AtLoading);
+    taps('reg.paper:national_id_front');
+    $this->travel(2)->hours();
+    botSaid();
+    sendsPhoto();
+    expect(botAnswer()['text'])->toStartWith(__('bot.trip.photo_saved'))->and($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Certificate);
+});
+
+it('takes the driver\'s copy when the certificate came from the manufacturer', function () {
+    $trip = tripInChat(ShipmentStatus::AtLoading);
+    giveCertificate($trip);
+    expect(botAnswer()['text'])->toContain(__('bot.trip.certificate.optional'));
+    sendsPhoto();
+    expect(botAnswer()['text'])->toStartWith(__('bot.trip.photo_saved'))->and($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Certificate);
+});
+
+it('goes back to the trip after a photo of their own papers', function () {
+    $trip = tripInChat(ShipmentStatus::Assigned);
+    taps('reg.paper:passport');
+    botSaid();
+    sendsPhoto();
+    expect(botAnswer())->text->toBe(__('bot.paper_saved', ['paper' => DriverDocument::Passport->getLabel()]))->buttons->toBe(["trip.show:{$trip->tracking_no}", 'reg.papers']);
 });
 
 it('keeps the photo when Meta is busy, so that the same tap works later', function () {
@@ -126,11 +151,11 @@ it('keeps the photo when Meta is busy, so that the same tap works later', functi
         },
         'lookaside.fbsbx.com/*' => fn () => Http::response((string) UploadedFile::fake()->image('paper.jpg', 900, 1200)->getContent()),
     ]);
-    rescue(fn () => taps("trip.certificate:{$trip->tracking_no}"), report: false);
-    expect(WhatsAppConversation::query()->sole()->state['photo'] ?? null)->toBe('photo-1');
+    rescue(fn () => taps("trip.certificate:{$trip->tracking_no}:".photoKey()), report: false);
+    expect($trip->papers()->count())->toBe(0);
 
     $isBusy = false;
-    taps("trip.certificate:{$trip->tracking_no}");
+    taps("trip.certificate:{$trip->tracking_no}:".photoKey());
     expect($trip->papers()->count())->toBe(1);
 });
 
@@ -166,13 +191,16 @@ it('ends the trip with the photo of the receipt', function () {
 
 it('ends the trip without a receipt and still takes the photo later', function () {
     $trip = tripInChat(ShipmentStatus::Arrived);
+    taps("trip.unsigned:{$trip->tracking_no}");
+    expect(botAnswer())->text->toBe(__('bot.trip.unsigned'))->buttons->toBe(["trip.delivered:{$trip->tracking_no}", 'menu']);
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::Arrived);
     taps("trip.delivered:{$trip->tracking_no}");
     expect(botAnswer()['text'])->toContain(__('bot.trip.receipt_later'))->and($trip->refresh()->status)->toBe(ShipmentStatus::Delivered);
 
     $this->travel(2)->days();
     sendsPhoto();
-    expect(botAnswer()['buttons'])->toBe(["trip.receipt:{$trip->tracking_no}", 'reg.papers']);
-    taps("trip.receipt:{$trip->tracking_no}");
+    expect(botAnswer()['buttons'])->toBe(["trip.receipt:{$trip->tracking_no}:".photoKey(), 'reg.papers:'.photoKey()]);
+    taps("trip.receipt:{$trip->tracking_no}:".photoKey());
     expect(botAnswer()['text'])->toStartWith(__('bot.trip.photo_saved'))->not->toContain(__('bot.trip.receipt_later'));
     expect($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Receipt);
 });
@@ -183,7 +211,7 @@ it('stops asking for a receipt two weeks after the delivery', function () {
     $this->travel(15)->days();
     botSaid();
     sendsPhoto();
-    expect(botSaid()[0]['buttons'])->not->toContain("trip.receipt:{$trip->tracking_no}");
+    expect(botSaid()[0]['buttons'])->not->toContain("trip.receipt:{$trip->tracking_no}:".photoKey());
 });
 
 // The truck's place ---------------------------------------------------------------

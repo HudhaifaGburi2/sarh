@@ -63,7 +63,10 @@ return [
         'delete_hint' => 'The driver\'s file and document photos are deleted for good.', 'done' => 'Saved', 'approve_missing' => 'Cannot approve: details are missing.',
     ],
     'errors' => ['plate_with_truck' => 'Needed when you fill in truck details.', 'plate_used' => 'This plate is registered to another truck.', 'phone' => 'Enter a valid phone number with its country code.', 'phone_used' => 'This number belongs to another account.', 'national_id_used' => 'This number is registered to another driver.', 'national_id' => 'The national ID has 12 digits.'],
-    'notify' => ['title' => 'New driver waiting for approval: :name', 'open' => 'Open the file'],
+    'notify' => ['title' => 'New driver waiting for approval: :name', 'open' => 'Open the file',
+        'renewed' => 'A new photo from :name: :paper', 'renewed_hint' => 'The paper has run out or soon will. Write the new expiry date in the driver\'s file.',
+        'unread' => 'A form from WhatsApp could not be read: :phone', 'unread_hint' => 'Read the photo of the form and write the driver\'s details in the file.',
+    ],
     'whatsapp' => [
         'approved' => "Hello :name,\nYour registration with Sarh Al-Ofuq is approved. Available loads will appear in the app: :url",
         'rejected' => "Hello :name,\nWe need a correction in your details: :reason\nOpen the app, fix it and send it again: :url",
