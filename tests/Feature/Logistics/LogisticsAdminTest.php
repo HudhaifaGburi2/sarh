@@ -20,6 +20,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\ShareLinks;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -113,6 +114,25 @@ it('takes numbers typed on an Arabic keyboard', function () {
 
     // The same plate in Arabic digits is still the same plate.
     $edit(Driver::factory()->create())->assertHasFormErrors(['vehicle.plate_number', 'private.national_id']);
+});
+
+it('still names the company of its drivers after it was deleted', function () {
+    $this->actingAs(logisticsAdmin());
+    $company = Organization::factory()->carrier()->create(['name' => 'شركة نقل حُذفت']);
+    $driver = Driver::factory()->complete()->create(['organization_id' => $company->id]);
+    $company->delete();
+
+    $this->get(DriverResource::getUrl('view', ['record' => $driver]))->assertOk()->assertSee('شركة نقل حُذفت')->assertDontSee(__('logistics.fields.independent'));
+});
+
+it('restores a deleted company, which has no page until then', function () {
+    $this->actingAs(logisticsAdmin());
+    $company = tap(Organization::factory()->create())->delete();
+
+    $list = Livewire::test(ManageOrganizations::class)->filterTable('trashed', false)->assertCanSeeTableRecords([$company]);
+    expect($list->instance()->getTable()->getRecordUrl($company))->toBeNull();
+    $list->callAction(TestAction::make('restore')->table($company));
+    expect($company->refresh()->trashed())->toBeFalse();
 });
 
 it('saves a driver without a truck, and refuses a plate in use', function () {
