@@ -77,6 +77,27 @@ it('hears the answer by itself while the photo is being read', function () {
     $page->wait(4)->assertPresent('[data-certificate="again"]');
 });
 
+it('shows that the photo button waits while the step is still being sent', function () {
+    $trip = certificateTrip(Site::factory()->create(), 'سائق تجريبي أول المثال', ShipmentStatus::Assigned);
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip');
+    $page->script(<<<'JS'
+        (() => {
+            const send = window.fetch;
+            window.fetch = async (url, options) => {
+                if (String(url).endsWith('/steps')) await new Promise((resolve) => { setTimeout(resolve, 2500); });
+                return send(url, options);
+            };
+        })()
+        JS);
+    $opacity = fn (): string => $page->script("getComputedStyle(document.querySelector('[data-take-certificate]').closest('label')).opacity");
+
+    $page->click('[data-step]')->wait(0.8)->assertPresent('[data-certificate="wanted"]');
+    expect($opacity())->toBe('0.6');
+    $page->wait(3);
+    expect($opacity())->toBe('1');
+});
+
 it('shows staff what the photo and the manufacturer say, and the returned sheet', function (string $locale) {
     $admin = staff('admin');
     $admin->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP', 'name' => 'Sarh Admin'])->save();

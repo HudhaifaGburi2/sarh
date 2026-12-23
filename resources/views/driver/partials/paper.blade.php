@@ -14,7 +14,7 @@
                 <p class="text-lg text-ink-muted">{{ __('driver.paper.text') }}</p>
             </div>
             <x-icon name="file-text" :size="96" class="self-center text-teal-600" />
-            <label class="relative flex min-h-18 w-full cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 active:bg-accent-hover has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" data-take-form>
+            <label class="relative flex min-h-18 w-full cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 active:bg-accent-hover has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60" data-take-form>
                 <x-icon name="camera" :size="28" />
                 <span x-text="uploading ? @js(__('driver.photos.uploading')) : @js(__('driver.paper.take'))"></span>
                 <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="upload('{{ $form }}', $el)">
@@ -64,7 +64,7 @@
                 @endforeach
             </div>
             <x-driver.button type="submit" data-confirm>{{ __('driver.paper.confirm') }}</x-driver.button>
-            <label class="relative flex min-h-14 cursor-pointer items-center justify-center gap-s-2 rounded-sm border-[1.5px] border-border bg-surface text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+            <label class="relative flex min-h-14 cursor-pointer items-center justify-center gap-s-2 rounded-sm border-[1.5px] border-border bg-surface text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60">
                 <x-icon name="camera" :size="22" />{{ __('driver.paper.again') }}
                 <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="upload('{{ $form }}', $el)">
             </label>

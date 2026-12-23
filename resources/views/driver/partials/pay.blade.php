@@ -58,7 +58,7 @@
                         <template x-if="['wanted', 'sent'].includes(past.receipt?.state) && !isUnsent(past.tracking_no)">
                             <div class="flex flex-col gap-s-3 border-t border-border pt-s-3" x-bind:data-receipt="past.receipt.state">
                                 <p class="text-md" x-text="past.receipt.text"></p>
-                                <label class="relative flex min-h-12 cursor-pointer items-center justify-center gap-s-3 rounded-sm border-[1.5px] border-border px-s-4 text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+                                <label class="relative flex min-h-12 cursor-pointer items-center justify-center gap-s-3 rounded-sm border-[1.5px] border-border px-s-4 text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60">
                                     <x-icon name="camera" :size="22" />
                                     <span x-text="past.receipt.state === 'wanted' ? @js(__('driver.pay.receipt.button')) : @js(__('driver.pay.receipt.again'))"></span>
                                     <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="sendPaper('receipt', $el, past.tracking_no)" data-take-receipt>
