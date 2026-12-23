@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -22,6 +23,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 
 /** What drivers can choose for their points. A deleted reward stays on the requests that chose it. */
 class LoyaltyRewardResource extends Resource
@@ -58,6 +60,7 @@ class LoyaltyRewardResource extends Resource
             TextInput::make('name_en')->label(__('loyalty.fields.name_en'))->maxLength(120)->extraInputAttributes(['dir' => 'ltr']),
             Select::make('kind')->label(__('loyalty.fields.kind'))->options(RewardKind::class)->required()->native(false),
             TextInput::make('stock')->label(__('loyalty.fields.stock'))->helperText(__('loyalty.hints.stock'))->integer()->minValue(0)->maxValue(100000),
+            Hidden::make('stock_seen')->hiddenOn('create')->afterStateHydrated(fn (Hidden $component, ?LoyaltyReward $record) => $component->state($record?->stock)),
             TextInput::make('points')->label(__('loyalty.fields.points'))->integer()->minValue(1)->maxValue(1000000)->required()->live(onBlur: true)
                 ->helperText(fn (Get $get): ?string => is_numeric($get('points')) ? __('loyalty.hints.worth', ['value' => self::worth((int) $get('points'))]) : null),
             TextInput::make('cost_usd')->label(__('loyalty.fields.cost'))->helperText(__('loyalty.hints.cost'))->suffix('USD')->numeric()->step(0.01)->minValue(0)->maxValue(100000)->required(),
@@ -81,7 +84,18 @@ class LoyaltyRewardResource extends Resource
                 IconColumn::make('is_active')->label(__('loyalty.fields.is_active'))->boolean(),
             ])
             ->filters([TrashedFilter::make()])
-            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+            ->recordActions([EditAction::make()->mutateDataUsing(self::keepStock(...)), DeleteAction::make(), RestoreAction::make()]);
+    }
+
+    /**
+     * Drivers may choose it while the form is open: a number nobody touched is not written over theirs.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function keepStock(array $data): array
+    {
+        return Arr::except($data, (string) $data['stock'] === (string) $data['stock_seen'] ? ['stock', 'stock_seen'] : ['stock_seen']);
     }
 
     /** What that many points are worth, as the owner set it. */

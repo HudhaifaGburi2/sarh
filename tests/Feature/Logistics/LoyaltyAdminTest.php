@@ -130,6 +130,21 @@ it('keeps the list of rewards', function () {
     expect($reward->refresh()->trashed())->toBeTrue()->and($reward->is_active)->toBeFalse();
 });
 
+it('does not bring back what drivers chose while the office had the reward open', function () {
+    $reward = LoyaltyReward::factory()->create(['stock' => 5]);
+    $edit = TestAction::make('edit')->table($reward);
+    $page = Livewire::test(ManageLoyaltyRewards::class)->mountAction($edit);
+    $reward->decrement('stock', 2);
+    $page->fillForm(['cost_usd' => 27])->callMountedAction()->assertHasNoFormErrors();
+    expect($reward->refresh()->only('stock', 'cost_usd'))->toBe(['stock' => 3, 'cost_usd' => '27.00']);
+
+    // A number they typed is theirs.
+    $page->callAction($edit, ['stock' => 10])->assertHasNoFormErrors();
+    expect($reward->refresh()->stock)->toBe(10);
+    $page->callAction($edit, ['stock' => null])->assertHasNoFormErrors();
+    expect($reward->refresh()->stock)->toBeNull();
+});
+
 it('sets the program: opens it, changes points and levels, and adds Eid', function () {
     loyaltyProgram(false);
     Livewire::test(ListLoyaltyRequests::class)->assertSee(__('loyalty.hints.closed'));
