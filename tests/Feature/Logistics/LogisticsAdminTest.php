@@ -3,6 +3,7 @@
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
+use App\Enums\ReadingStatus;
 use App\Enums\TruckOwnership;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
@@ -104,6 +105,19 @@ it('saves a driver without a truck, and refuses a plate in use', function () {
     Livewire::test(EditDriver::class, ['record' => $driver->id])
         ->fillForm(['vehicle' => ['plate_number' => $used->plate_number, 'plate_letter' => 'x', 'plate_region_code' => '11', 'ownership' => 'driver']])
         ->call('save')->assertHasFormErrors(['vehicle.plate_number']);
+});
+
+it('shows which rows the driver changed, and keeps every row of the form', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->complete()->create();
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertDontSee(__('logistics.fields.corrected'));
+
+    $driver->readings()->create(['document' => DriverDocument::DriverForm, 'media_id' => 1, 'status' => ReadingStatus::Confirmed, 'corrected' => ['chassis_no', 'mother_name']]);
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSee(__('logistics.fields.corrected'))->assertSee(__('logistics.fields.mother_name'));
+
+    Livewire::test(EditDriver::class, ['record' => $driver->id])
+        ->fillForm(['private' => ['mother_name' => 'أم تجريبية أولى', 'residence_card_issuer' => 'مكتب المثال']])->call('save')->assertHasNoFormErrors();
+    expect($driver->privateDetails()->sole()->mother_name)->toBe('أم تجريبية أولى');
 });
 
 it('approves, sends back with a reason, suspends and deletes', function () {

@@ -170,6 +170,27 @@ Without a token, `/driver` says that registration is not open yet. For developme
 The ID numbers of drivers are encrypted with `APP_KEY`. Losing the key loses them; keep it with
 the backup password.
 
+### 1.10 Reading the paper form from a photo
+
+Without a key, drivers photograph the form and type its rows. To have it read (ADR 0010):
+
+1. Create an account with the provider and an API key for this use only, with a monthly
+   spending limit. For Claude: console.anthropic.com. PLACEHOLDER until the owner gives it.
+2. In Coolify, set `SARH_READING_API_KEY` as a secret on staging, and redeploy.
+3. On staging, register with ten real forms and compare every row with the paper. Delete those
+   drivers afterwards in Admin › Transport.
+4. Do the same in production.
+
+What to know:
+
+- The photos of the form and the licence go to the provider, outside Iraq. The driver agrees on
+  the screen first. The default model needs an account that lets the provider keep data for 30
+  days; an account with "zero data retention" must choose another in `SARH_READING_MODEL`.
+- `SARH_READING_PER_DAY` (300) stops the cost from running away. A driver can send ten a day.
+- When forms stop being read, look at the queue `papers` in Horizon and at `reason` in
+  `driver_readings`. Test the reader in the container:
+  `cd reader && /opt/reader/bin/python -m sarh_reader --check`.
+
 ## 2. Releasing
 
 ### 2.1 Staging

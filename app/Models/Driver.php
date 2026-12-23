@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +30,14 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property Carbon|null $licence_expires_on
  * @property Carbon|null $passport_expires_on
  * @property Carbon|null $consent_at
+ * @property Carbon|null $reading_consent_at
  * @property Carbon|null $submitted_at
  * @property Carbon|null $reviewed_at
  */
 #[Fillable([
     'user_id', 'organization_id', 'vehicle_id', 'full_name', 'birth_date', 'birth_place', 'governorate',
     'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available',
-    'consent_at', 'submitted_at', 'reviewed_by', 'reviewed_at',
+    'consent_at', 'reading_consent_at', 'submitted_at', 'reviewed_by', 'reviewed_at',
 ])]
 class Driver extends Model implements HasMedia
 {
@@ -56,6 +58,7 @@ class Driver extends Model implements HasMedia
             'passport_expires_on' => 'date',
             'is_available' => 'boolean',
             'consent_at' => 'datetime',
+            'reading_consent_at' => 'datetime',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
@@ -100,6 +103,12 @@ class Driver extends Model implements HasMedia
     public function privateDetails(): HasOne
     {
         return $this->hasOne(DriverPrivateDetail::class);
+    }
+
+    /** @return HasMany<DriverReading, $this> papers read from photos */
+    public function readings(): HasMany
+    {
+        return $this->hasMany(DriverReading::class);
     }
 
     /** @return BelongsToMany<Product, $this> what the driver can carry */

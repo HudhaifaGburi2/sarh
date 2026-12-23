@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Models\Driver;
 use App\Models\Organization;
@@ -12,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     openPhoneLogin();
+    fakePaperReader();
     Storage::fake(Driver::DISK);
 });
 
@@ -44,15 +44,14 @@ it('takes a driver from the first step to waiting for approval', function () {
     $this->putJson('/api/v1/me/driver/work', ['products' => [Product::first()->id], 'countries' => ['JOR', 'IRQ']])
         ->assertOk()->assertJsonPath('data.work.countries', ['IRQ', 'JOR']);
 
-    $this->postJson('/api/v1/me/driver/submit', ['consent' => true])->assertJsonValidationErrors('form');
-    foreach (DriverDocument::cases() as $document) {
-        if ($document->isRequired()) {
-            $this->postJson("/api/v1/me/driver/documents/{$document->value}", ['file' => UploadedFile::fake()->image('id.jpg', 800, 500)])
-                ->assertOk()->assertJsonPath("data.documents.{$document->value}", true);
-        }
-    }
-    $this->postJson('/api/v1/me/driver/submit', ['consent' => false])->assertJsonValidationErrors('consent');
-    $this->postJson('/api/v1/me/driver/submit', ['consent' => true])->assertOk()->assertJsonPath('data.status', 'submitted');
+    // Every detail is typed, and still the paper form is needed. The other papers are not.
+    $this->getJson('/api/v1/me')->assertJsonPath('data.missing', ['driver_form']);
+    $this->postJson('/api/v1/me/driver/submit')->assertJsonValidationErrors('form');
+    $photo = fn () => UploadedFile::fake()->image('id.jpg', 800, 500);
+    $this->postJson('/api/v1/me/driver/documents/driver_form', ['file' => $photo()])->assertJsonValidationErrors('consent');
+    expect($driver->refresh()->media()->count())->toBe(0);
+    $this->postJson('/api/v1/me/driver/documents/driver_form', ['file' => $photo(), 'consent' => '1'])->assertOk()->assertJsonPath('data.documents.driver_form', true);
+    $this->postJson('/api/v1/me/driver/submit')->assertOk()->assertJsonPath('data.status', 'submitted');
 
     expect($driver->refresh()->consent_at)->not->toBeNull()
         ->and($admin->notifications()->count())->toBe(1);
@@ -60,7 +59,10 @@ it('takes a driver from the first step to waiting for approval', function () {
     // Sent: nothing about the person or the truck changes from the phone any more.
     $this->putJson('/api/v1/me/driver/personal', personalDetails())->assertConflict();
     $this->putJson('/api/v1/me/driver/truck', truckDetails())->assertConflict();
-    $this->postJson('/api/v1/me/driver/documents/passport', ['file' => UploadedFile::fake()->image('id.jpg')])->assertConflict();
+    // A missing paper can still be added, once; what we have seen is not replaced.
+    $this->postJson('/api/v1/me/driver/documents/passport', ['file' => $photo()])->assertOk()->assertJsonPath('data.documents.passport', true);
+    $this->postJson('/api/v1/me/driver/documents/passport', ['file' => $photo()])->assertConflict();
+    $this->postJson('/api/v1/me/driver/documents/driver_form', ['file' => $photo(), 'consent' => '1'])->assertConflict();
     $this->putJson('/api/v1/me/driver/availability', ['available' => true])->assertConflict();
 });
 

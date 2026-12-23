@@ -85,6 +85,8 @@ return [
         'channel' => env('SARH_OTP_CHANNEL', 'whatsapp'),
         'minutes' => 5,
         'attempts' => 5,
+        // A driver signs in with a new code once a month (config/auth.php keeps the cookie as long).
+        'days' => 30,
         'per_hour_phone' => 5,
         // High on purpose: a mobile operator puts many drivers behind one address.
         'per_hour_ip' => 60,
@@ -97,6 +99,20 @@ return [
             // The approved authentication template ("copy code" button), in Arabic and English.
             'template' => env('SARH_WHATSAPP_OTP_TEMPLATE', 'sign_in_code'),
         ],
+    ],
+
+    // Reading a driver's paper form and licence from a photo (ADR 0010): reader/ asks the
+    // provider and checks the answer with Pydantic. Without a key the photo is
+    // kept and the driver types. Every reading costs money, hence the two daily ceilings.
+    'reading' => [
+        'provider' => env('SARH_READING_PROVIDER') ?: 'claude',
+        'key' => env('SARH_READING_API_KEY'),
+        'model' => env('SARH_READING_MODEL') ?: 'claude-opus-5-6',
+        'python' => env('SARH_READING_PYTHON') ?: '/opt/reader/bin/python',
+        // One request; the provider's library tries a second time on its own.
+        'timeout' => 45,
+        'per_day_driver' => 10,
+        'per_day_total' => (int) env('SARH_READING_PER_DAY', 300),
     ],
 
     // Countries a driver can say they go to (ISO 3166 alpha-3), in this order.

@@ -3,7 +3,7 @@
   "info": {
     "title": "Sarh Al-Ofuq API",
     "version": "1.0.0",
-    "description": "The driver app's API (ADR 0009). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST and PUT. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+    "description": "The driver app's API (ADR 0009 and 0010). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST and PUT. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
   },
   "servers": [
     {
@@ -502,7 +502,7 @@
     },
     "/me/driver/documents/{document}": {
       "post": {
-        "summary": "Step 4: one photo; a new one replaces the old",
+        "summary": "One photo. The paper form is required and is read into the file's rows; the others are optional and can be added after sending",
         "parameters": [
           {
             "name": "document",
@@ -511,6 +511,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "driver_form",
                 "national_id_front",
                 "national_id_back",
                 "driving_licence",
@@ -534,6 +535,77 @@
                     "type": "string",
                     "contentMediaType": "image/*",
                     "description": "JPEG, PNG, WebP or HEIC, up to 15 MB"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "description": "Required with the first driver_form: the driver agrees that the photos of the form and the licence are read by an AI provider"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
+    "/me/driver/readings/{document}": {
+      "put": {
+        "summary": "The driver confirms what was read from a paper, with the rows they changed",
+        "parameters": [
+          {
+            "name": "document",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "driver_form",
+                "driving_licence"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Only the changed rows: name to value"
                   }
                 }
               }
@@ -574,24 +646,6 @@
     "/me/driver/submit": {
       "post": {
         "summary": "Send the file for approval",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "consent"
-                ],
-                "properties": {
-                  "consent": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "The driver's file after the change",
@@ -717,7 +771,7 @@
     "schemas": {
       "DriverProfile": {
         "type": "object",
-        "description": "ID numbers are masked and photos are only marked as received.",
+        "description": "ID numbers are masked and photos are only marked as received. The rows of a paper just read are the exception, until the driver confirms them.",
         "properties": {
           "phone": {
             "type": "string"
@@ -762,7 +816,7 @@
             "items": {
               "type": "string"
             },
-            "description": "personal, truck, work, or a required document"
+            "description": "What stops the file from being sent: personal, truck, work or driver_form"
           },
           "personal": {
             "type": "object",
@@ -894,6 +948,60 @@
             "type": "object",
             "additionalProperties": {
               "type": "boolean"
+            }
+          },
+          "can_add": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Documents whose photo can be sent now"
+          },
+          "readings": {
+            "type": "object",
+            "description": "Papers read from photos, by document",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "queued",
+                    "check",
+                    "confirmed",
+                    "failed"
+                  ],
+                  "description": "Ask /me again every few seconds while queued"
+                },
+                "wrong_paper": {
+                  "type": "boolean"
+                },
+                "fields": {
+                  "type": "array",
+                  "description": "Every row, while the status is check",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "problem": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "Why the driver should look at it"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

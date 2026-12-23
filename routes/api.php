@@ -21,6 +21,7 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::put('me/driver/truck', [DriverController::class, 'truck'])->name('driver.truck');
     Route::put('me/driver/work', [DriverController::class, 'work'])->name('driver.work');
     Route::post('me/driver/documents/{document}', [DriverController::class, 'document'])->name('driver.document');
+    Route::put('me/driver/readings/{document}', [DriverController::class, 'reading'])->name('driver.reading');
     Route::post('me/driver/submit', [DriverController::class, 'submit'])->name('driver.submit');
     Route::put('me/driver/availability', [DriverController::class, 'availability'])->name('driver.availability');
 });

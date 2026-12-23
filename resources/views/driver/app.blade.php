@@ -8,6 +8,11 @@
     $countryNames = collect(config('sarh.driver_countries'))->mapWithKeys(fn ($code) => [$code => \App\Support\Countries::name($code)]);
     $missing = [...__('driver.steps'), ...collect($documents)->mapWithKeys(fn ($case) => [$case->value => $case->getLabel()])];
     $other = $locale === 'ar' ? 'en' : 'ar';
+    // What a photo can be asked about: every row of the form, and the licence.
+    $rows = ['full_name', 'birth_date', 'birth_place', 'governorate', 'neighbourhood', 'address', 'ration_card_no', 'national_id', 'national_id_issuer', 'civil_register',
+        'mother_name', 'wife_name', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'colour', 'model_year', 'owner_name', 'chassis_no', 'registration_no',
+        'registration_expires_on', 'phone', 'residence_address', 'residence_card_no', 'residence_card_issuer', 'licence_no', 'licence_class', 'licence_expires_on'];
+    $labels = [...collect($rows)->mapWithKeys(fn ($row) => [$row => __("logistics.fields.{$row}")]), 'governorates' => $governorates];
     $card = 'flex flex-col gap-s-4 rounded-md border border-border bg-surface p-s-5';
 @endphp
 <!DOCTYPE html>
@@ -28,7 +33,7 @@
     @endforeach
     @vite(['resources/css/app.css', 'resources/js/driver.js'])
 </head>
-<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed')]))">
+<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out')]), @js($labels))">
     @include('partials.icon-sprite')
 
     <header class="sticky top-0 z-(--z-nav) bg-navy-900 pt-[env(safe-area-inset-top)] text-sand-50">
@@ -91,7 +96,11 @@
             </form>
         </section>
 
-        {{-- Registration --}}
+        {{-- Registration: the paper form first, then what it does not say --}}
+        <template x-if="view === 'paper'">
+            @include('driver.partials.paper')
+        </template>
+
         <template x-if="view === 'step'">
             <section data-view="step" class="flex flex-col gap-s-6" x-bind:data-step="step">
                 <div class="flex flex-col gap-s-3" x-show="me.editable">
@@ -117,9 +126,9 @@
                             <x-driver.input name="address" :label="__('logistics.fields.address')" masked autocomplete="street-address" />
                             <x-driver.input name="national_id" :label="__('logistics.fields.national_id')" :hint="__('driver.hints.national_id')" masked ltr inputmode="numeric" autocomplete="off" />
                             <x-driver.input name="residence_card_no" :label="__('logistics.fields.residence_card_no')" masked optional ltr autocomplete="off" />
-                            <x-driver.input name="licence_no" :label="__('logistics.fields.licence_no')" masked ltr autocomplete="off" />
+                            <x-driver.input name="licence_no" :label="__('logistics.fields.licence_no')" masked optional ltr autocomplete="off" />
                             <x-driver.input name="licence_class" :label="__('logistics.fields.licence_class')" optional />
-                            <x-driver.input name="licence_expires_on" type="date" :label="__('logistics.fields.licence_expires_on')" />
+                            <x-driver.input name="licence_expires_on" type="date" :label="__('logistics.fields.licence_expires_on')" optional />
                             <x-driver.input name="passport_no" :label="__('logistics.fields.passport_no')" :hint="__('driver.hints.passport')" masked optional ltr autocomplete="off" />
                             <x-driver.input name="passport_expires_on" type="date" :label="__('logistics.fields.passport_expires_on')" optional />
                         </div>
@@ -201,29 +210,8 @@
 
                 <div x-show="step === 'photos'" class="flex flex-col gap-s-5">
                     <p class="text-md">{{ __('driver.photos.text') }}</p>
-                    <ul class="flex flex-col gap-s-3">
-                        @foreach ($documents as $document)
-                            <li class="flex flex-col gap-s-2 rounded-md border border-border bg-surface p-s-4" data-document="{{ $document->value }}">
-                                <div class="flex items-center gap-s-4">
-                                    <div class="min-w-0 flex-1">
-                                        <p class="text-md font-semibold">{{ $document->getLabel() }}@unless ($document->isRequired())<span class="ms-1 text-sm font-normal text-ink-muted">({{ __('driver.optional') }})</span>@endunless</p>
-                                        <p x-show="me.documents.{{ $document->value }}" class="flex items-center gap-s-1 text-sm font-semibold text-success" data-received><x-icon name="circle-check" :size="18" />{{ __('driver.photos.received') }}</p>
-                                    </div>
-                                    <label class="relative inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-s-2 rounded-sm bg-navy-900 px-s-4 text-md font-semibold text-sand-50 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-                                        <x-icon name="camera" :size="20" />
-                                        <span x-text="uploading === @js($document->value) ? @js(__('driver.photos.uploading')) : me.documents.{{ $document->value }} ? @js(__('driver.photos.again')) : @js(__('driver.photos.take'))"></span>
-                                        <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="upload(@js($document->value), $el)" aria-label="{{ $document->getLabel() }}">
-                                    </label>
-                                </div>
-                                <p class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.{{ $document->value }}"></p>
-                            </li>
-                        @endforeach
-                    </ul>
-                    <label class="flex items-start gap-s-3 text-md">
-                        <input type="checkbox" x-model="consent" class="mt-1 size-6 shrink-0 accent-teal-600" data-consent x-bind:aria-invalid="!!errors.consent">
-                        <span>{{ __('driver.consent') }}</span>
-                    </label>
-                    <p class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.consent ?? errors.form"></p>
+                    @include('driver.partials.documents')
+                    <p class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.form"></p>
                     <div x-show="me.missing.length" class="rounded-md bg-amber-100 p-s-4 text-md text-navy-900" data-missing>
                         <p class="font-semibold">{{ __('driver.incomplete') }}</p>
                         <ul class="list-disc ps-s-5">
@@ -257,6 +245,13 @@
                     <x-icon name="clock" :size="48" class="text-teal-600" />
                     <h1 tabindex="-1" class="heading text-h2 outline-none">{{ __('driver.home.submitted') }}</h1>
                     <p class="text-lg text-ink-muted">{{ __('driver.home.submitted_text') }}</p>
+                    <template x-if="canAddLater()">
+                        <div class="flex flex-col gap-s-3" data-add-later>
+                            <h2 class="text-lg font-semibold">{{ __('driver.file.papers') }}</h2>
+                            <p class="text-md">{{ __('driver.photos.text') }}</p>
+                            @include('driver.partials.documents')
+                        </div>
+                    </template>
                 </div>
 
                 <div x-show="me.status === 'rejected'" class="flex flex-col gap-s-5">
@@ -313,13 +308,15 @@
                 <h2 class="text-lg font-semibold">{{ __('driver.file.work') }}</h2>
                 <p class="text-md" x-text="me.work.countries.map((code) => @js($countryNames)[code]).join(@js(\App\Support\Locales::listSeparator($locale)))"></p>
                 <x-driver.button variant="secondary" x-on:click="openStep('work')" data-edit-work>{{ __('driver.file.edit_work') }}</x-driver.button>
+                <h2 class="text-lg font-semibold">{{ __('driver.file.papers') }}</h2>
+                @include('driver.partials.documents')
                 <p class="text-md text-ink-muted">{{ __('driver.file.change') }}</p>
             </section>
         </template>
 
         <p x-show="view === 'file' && me && !me.personal" x-cloak class="text-md">{{ __('driver.offline_start_text') }}</p>
 
-        <div x-show="me && (view === 'home' || view === 'file')" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
+        <div x-show="me && ['home', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
             <a href="{{ \App\Support\WhatsApp::link() }}" class="flex min-h-12 items-center gap-s-2 text-md font-semibold text-link"><x-icon name="whatsapp" :size="22" />{{ __('driver.file.help') }}</a>
             <button type="button" x-on:click="signOut()" class="flex min-h-12 items-center text-md font-semibold text-ink-muted" data-sign-out>{{ __('driver.file.sign_out') }}</button>
         </div>

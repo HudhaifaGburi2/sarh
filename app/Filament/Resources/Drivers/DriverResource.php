@@ -5,11 +5,13 @@ namespace App\Filament\Resources\Drivers;
 use App\Drivers\DriverProfile;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\ReadingStatus;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
 use App\Filament\Resources\Drivers\Schemas\DriverForm;
 use App\Models\Driver;
+use App\Models\DriverReading;
 use App\Models\Product;
 use App\Support\Countries;
 use App\Support\Locales;
@@ -173,6 +175,11 @@ class DriverResource extends Resource
                                 fn (string $item): string => DriverDocument::tryFrom($item)?->getLabel() ?? __("logistics.steps.{$item}"),
                                 DriverProfile::missing($record),
                             )),
+                        // Rows the driver changed after the photo was read: the ones to compare with the paper.
+                        $entry('corrected', 'corrected')->listWithLineBreaks()->placeholder(__('logistics.fields.corrected_none'))
+                            ->visible(fn (Driver $record): bool => $record->readings->contains('status', ReadingStatus::Confirmed))
+                            ->state(fn (Driver $record): array => $record->readings->flatMap(fn (DriverReading $reading): array => $reading->corrected ?? [])
+                                ->unique()->map(fn (string $row): string => __("logistics.fields.{$row}"))->values()->all()),
                         $entry('submitted_at', 'submitted_at')->dateTime('Y-m-d H:i', $tz),
                         $entry('consent_at', 'consent_at')->dateTime('Y-m-d H:i', $tz)->placeholder(__('logistics.fields.consent_none')),
                         $entry('reviewer.name', 'reviewed_by'),

@@ -11,11 +11,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A driver's ID numbers and address, encrypted with APP_KEY. Read by staff with
  * drivers.private only, and each reading is logged; the driver sees the last digits.
  */
-#[Fillable(['national_id', 'address', 'residence_card_no', 'licence_no', 'passport_no'])]
-#[Hidden(['national_id', 'national_id_hash', 'address', 'residence_card_no', 'licence_no', 'passport_no'])]
+#[Fillable(self::FIELDS)]
+#[Hidden(['national_id_hash', ...self::FIELDS])]
 class DriverPrivateDetail extends Model
 {
-    public const FIELDS = ['national_id', 'address', 'residence_card_no', 'licence_no', 'passport_no'];
+    /** What the driver app shows by its last signs. */
+    public const NUMBERS = ['national_id', 'address', 'residence_card_no', 'licence_no', 'passport_no'];
+
+    /** The other private rows of the paper form (ADR 0010). They never go back to a phone once saved. */
+    public const FORM_ROWS = ['neighbourhood', 'national_id_issuer', 'civil_register', 'mother_name', 'wife_name', 'ration_card_no', 'residence_address', 'residence_card_issuer', 'form_phone'];
+
+    public const FIELDS = [...self::NUMBERS, ...self::FORM_ROWS];
 
     protected $primaryKey = 'driver_id';
 

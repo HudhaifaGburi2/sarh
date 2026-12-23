@@ -42,3 +42,6 @@ section for the delivery step you are on before changing code.
   app (`/driver`, `resources/js/driver.js`) talks only to `/api/v1`; a new API route goes in
   `docs/api/openapi.json` too (a test compares them). Drivers' ID numbers go in
   `DriverPrivateDetail`, their photos on the private disk, and never real ones in tests.
+- Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
+  queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
+  `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.

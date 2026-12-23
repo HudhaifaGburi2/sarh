@@ -67,8 +67,11 @@ it('has the same texts in Arabic and English', function (string $file) {
 
 it('rolls the tables back', function () {
     $migration = require database_path('migrations/2026_12_23_100100_create_logistics_tables.php');
+    $readings = require database_path('migrations/2026_12_23_100300_create_driver_readings_table.php');
+    $readings->down();
     $migration->down();
     expect(Schema::hasTable('drivers'))->toBeFalse()->and(Schema::hasColumn('quote_requests', 'client_id'))->toBeTrue();
     $migration->up();
-    expect(Schema::hasTable('drivers'))->toBeTrue();
+    $readings->up();
+    expect(Schema::hasTable('driver_readings'))->toBeTrue();
 });

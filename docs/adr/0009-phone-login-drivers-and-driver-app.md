@@ -21,6 +21,8 @@ platform, so it differs from the plan in the ways below.
   all, because each costs money.
 - **One interface, `OtpChannel`**, with WhatsApp and, outside production, the log. SMS can be
   added when a provider is chosen.
+- **A new code every 30 days**, as the owner decided. The date of the last sign-in is checked on
+  the server, so an old cookie does not help.
 - **A typed phone creates nothing.** The merchant's company is made from the quotation request
   only after the code is confirmed; otherwise anyone could open an account in another's name.
 
@@ -34,10 +36,11 @@ platform, so it differs from the plan in the ways below.
 - **Photos use the media library on the private disk**, which the nightly backup already
   includes. The plan's `files` table is not needed.
 - **The trailer is a plate on the truck**, not a second vehicle.
-- **Not collected:** the mother's and wife's names and the ration card, until we know which
-  authority asks for them. *Open.*
+- **Every row of the paper form is kept**, the mother's and wife's names and the ration card
+  included, as the owner decided. ADR 0010 says how the form is read.
 - **Approval needs every detail, not every photo**: staff may have seen the papers in person.
-  The page lists what is missing. The app itself does not send a file without its photos.
+  The page lists what is missing. The app needs one photo, the paper form; the national ID,
+  licence, سنوية and passport are optional and can be added later.
 
 ## 3. The driver app
 

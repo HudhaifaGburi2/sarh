@@ -1,5 +1,6 @@
 <?php
 
+use App\Drivers\Reading\PaperReader;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Pest\Browser\ServerManager;
 use Pest\Browser\Support\Port;
+use Tests\Support\FakePaperReader;
 use Tests\Support\PlaywrightServer;
 use Tests\TestCase;
 
@@ -57,6 +59,12 @@ function openPhoneLogin(): void
     ]);
     Http::preventStrayRequests();
     Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]])]);
+}
+
+/** Photos of papers are "read" by a stand-in; the queue runs at once (phpunit.xml). */
+function fakePaperReader(): FakePaperReader
+{
+    return tap(new FakePaperReader, fn (FakePaperReader $reader) => app()->instance(PaperReader::class, $reader));
 }
 
 /** The code in the last WhatsApp message. */

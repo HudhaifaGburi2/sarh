@@ -19,6 +19,12 @@ class Media extends BaseMedia
 {
     use ClearsResponseCache;
 
+    /** Photos of drivers' papers are private: every upload would empty the site's cache. */
+    protected function isOnPublicPages(): bool
+    {
+        return $this->model_type !== (new Driver)->getMorphClass();
+    }
+
     public function caption(?string $locale = null): ?string
     {
         return $this->translatedProperty('caption', $locale);

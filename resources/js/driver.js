@@ -1,6 +1,6 @@
-// The driver app (resources/views/driver/app.blade.php): sign-in by phone, registration in
-// four steps, then the driver's own page. Talks only to /api/v1 (routes/api.php). Reasons
-// and limits: docs/adr/0009-phone-login-drivers-and-driver-app.md.
+// The driver app (resources/views/driver/app.blade.php): sign-in by phone, a photo of the paper
+// form instead of typing, then the driver's own page. Talks only to /api/v1 (routes/api.php).
+// Reasons and limits: docs/adr/0009 (the app) and 0010 (reading the papers).
 
 import Alpine from 'alpinejs';
 
@@ -8,6 +8,13 @@ const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
 const INSTALL_LATER = 'sarh.driver.install-later';
 const STEPS = ['personal', 'truck', 'work', 'photos'];
+const FORM = 'driver_form';
+/** How often to ask whether a photo has been read. */
+const ASK_AGAIN = 2500;
+/** The rows of the form shown at once; the others are one tap away. */
+const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
+const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
+const CODES = ['plate_letter', 'chassis_no', 'registration_no', 'residence_card_no', 'licence_no'];
 /** Longest side of a photo sent to us: readable, and light on mobile data. */
 const PHOTO_EDGE = 2200;
 
@@ -93,8 +100,9 @@ window.addEventListener('beforeinstallprompt', (event) => {
   window.dispatchEvent(new CustomEvent('install-ready'));
 });
 
-Alpine.data('driverApp', (texts) => ({
-  view: 'loading', // loading | offline | phone | code | step | home | file
+Alpine.data('driverApp', (texts, labels) => ({
+  labels,
+  view: 'loading', // loading | offline | phone | code | paper | step | home | file
   step: 'personal',
   me: null,
   options: null,
@@ -107,7 +115,8 @@ Alpine.data('driverApp', (texts) => ({
   code: '',
   wait: 0,
   form: {},
-  consent: false,
+  answers: {}, // by paper: what stands in the fields we ask about
+  editing: {}, // by paper: rows the driver chose to change
   uploading: null,
   install: null, // null | prompt | ios
 
@@ -121,6 +130,7 @@ Alpine.data('driverApp', (texts) => ({
   },
 
   async load() {
+    const known = localStorage.getItem(SNAPSHOT) !== null;
     try {
       this.receive(await api('GET', '/me'));
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
@@ -128,22 +138,43 @@ Alpine.data('driverApp', (texts) => ({
       if (error.status === 401 || error.status === 403) {
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
+        else if (known) this.notice = texts.signedOut;
         return;
       }
-      if (this.me) return;
+      if (this.me) {
+        this.watch();
+        return;
+      }
       this.me = recall();
       this.view = this.me ? 'home' : 'offline';
     }
   },
 
   receive({ data }) {
+    Object.entries(data.readings).forEach(([paper, { id, status, fields }]) => {
+      const before = this.reading(paper);
+      if (status !== 'check' || (before?.id === id && before.status === status)) return;
+      this.answers[paper] = Object.fromEntries(fields.map(({ name, value }) => [name, value]));
+      this.editing[paper] = [];
+    });
     this.me = data;
     remember(data);
+    this.watch();
+  },
+
+  /** While a photo is being read, asks for the answer until it is there. */
+  watch() {
+    clearTimeout(this.asking);
+    if (Object.values(this.me?.readings ?? {}).some(({ status }) => status === 'queued')) {
+      this.asking = setTimeout(() => this.load(), ASK_AGAIN);
+    }
   },
 
   forget() {
     localStorage.removeItem(SNAPSHOT);
+    clearTimeout(this.asking);
     this.me = null;
+    this.answers = {};
     this.form = {};
     this.code = '';
     this.show(this.view === 'code' ? 'code' : 'phone', true);
@@ -153,7 +184,7 @@ Alpine.data('driverApp', (texts) => ({
   show(view, replace = false) {
     this.view = view;
     this.errors = {};
-    const hash = view === 'step' ? `#${this.step}` : view === 'file' ? '#file' : '';
+    const hash = view === 'step' ? `#${this.step}` : ['file', 'paper'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
     this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
@@ -167,7 +198,14 @@ Alpine.data('driverApp', (texts) => ({
     }
     if (place === 'file' && this.me.status === 'approved') this.show('file', true);
     else if (STEPS.includes(place) && this.canOpen(place)) this.openStep(place, true);
-    else this.show('home', true);
+    else this.show(this.needsPaper() ? 'paper' : 'home', true);
+  },
+
+  /** The form comes first: no photo yet, being read, to be checked, or not read and not typed. */
+  needsPaper() {
+    if (this.me.status !== 'draft' || !this.me.documents) return false;
+    const status = this.reading(FORM)?.status;
+    return !this.me.documents[FORM] || ['queued', 'check'].includes(status) || (status === 'failed' && this.me.missing.includes('personal'));
   },
 
   canOpen(step) {
@@ -180,8 +218,12 @@ Alpine.data('driverApp', (texts) => ({
       this.notice = texts.offline;
       return;
     }
+    if (this.needsPaper() || ['queued', 'check'].includes(this.reading(FORM)?.status)) {
+      this.show('paper');
+      return;
+    }
     const missing = STEPS.find((step) => this.me.missing.includes(step));
-    this.openStep(this.me.status === 'rejected' ? 'personal' : missing ?? 'photos');
+    return this.openStep(this.me.status === 'rejected' ? 'personal' : missing ?? 'photos');
   },
 
   async openStep(step, replace = false) {
@@ -252,7 +294,7 @@ Alpine.data('driverApp', (texts) => ({
   verify() {
     return this.run(async () => {
       this.receive(await api('POST', '/auth/verify', { phone: this.sentTo, code: this.code }));
-      this.show('home', true);
+      this.show(this.needsPaper() ? 'paper' : 'home', true);
     });
   },
 
@@ -288,19 +330,83 @@ Alpine.data('driverApp', (texts) => ({
     await this.run(async () => {
       const body = new FormData();
       body.append('file', await shrink(file), 'photo.jpg');
+      if (name === FORM) body.append('consent', '1'); // the button says "I agree"
       try {
         this.receive(await api('POST', `/me/driver/documents/${name}`, body));
       } catch (error) {
         if (error instanceof ApiError && error.errors.file) error.errors = { [name]: error.errors.file };
         throw error;
       }
+      if (name === FORM && this.reading(FORM)) this.show('paper', this.view === 'paper');
+      else if (name === FORM) await this.goOn();
     });
     this.uploading = null;
   },
 
+  // ---- A paper read from a photo: we ask only about the rows that are missing or look wrong.
+  reading(paper) {
+    return this.me?.readings?.[paper];
+  },
+
+  kind(name) {
+    if (name === 'governorate') return name;
+    if (name === 'birth_date' || name.endsWith('_expires_on')) return 'date';
+    if (DIGITS.includes(name)) return 'digits';
+    return CODES.includes(name) ? 'code' : 'text';
+  },
+
+  isDate: (value) => /^\d{4}-\d{2}-\d{2}$/.test(value),
+
+  asked(paper) {
+    return (this.reading(paper)?.fields ?? []).filter(({ name, problem }) => problem || this.editing[paper]?.includes(name));
+  },
+
+  readRows(group) {
+    const asked = this.asked(FORM);
+    return (this.reading(FORM)?.fields ?? []).filter((field) => !asked.includes(field) && MAIN_ROWS.includes(field.name) === (group === 'main')
+      && (field.value || group === 'rest'));
+  },
+
+  shown({ name, value }) {
+    if (name === 'governorate') return labels.governorates[value] ?? value;
+    return value || '—';
+  },
+
+  problem({ name, problem }) {
+    return this.errors[name] ?? problem;
+  },
+
+  edit(paper, name) {
+    this.editing[paper].push(name);
+    this.$nextTick(() => document.getElementById(`q-${name}`)?.focus());
+  },
+
+  async confirmPaper(paper) {
+    const values = Object.fromEntries(this.asked(paper).map(({ name }) => [name, this.answers[paper][name]]));
+    const saved = await this.run(async () => {
+      this.receive(await api('PUT', `/me/driver/readings/${paper}`, { values }));
+      if (paper === FORM) await this.goOn();
+    });
+    if (!saved && this.reading(paper)?.status === 'check') {
+      this.editing[paper].push(...Object.keys(this.errors).filter((name) => !this.editing[paper].includes(name)));
+      this.$nextTick(() => document.querySelector('[data-question] [aria-invalid="true"]')?.focus());
+    }
+  },
+
+  /** On to what the paper does not say. */
+  async goOn() {
+    this.busy = false;
+    await this.resume();
+  },
+
+  /** After sending, while there is still room for a photo or the licence has a question. */
+  canAddLater() {
+    return !!this.me.can_add?.length || Object.keys(this.me.readings ?? {}).length > 0;
+  },
+
   submit() {
     return this.run(async () => {
-      this.receive(await api('POST', '/me/driver/submit', { consent: this.consent }));
+      this.receive(await api('POST', '/me/driver/submit'));
       this.show('home', true);
     });
   },

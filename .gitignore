@@ -25,6 +25,8 @@
 /storage/pail
 /storage/media-library
 /vendor
+__pycache__/
+/reader/.pytest_cache
 _ide_helper.php
 Homestead.json
 Homestead.yaml

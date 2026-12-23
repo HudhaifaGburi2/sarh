@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Drivers\DriverProfile;
+use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DriverProfileResource;
@@ -17,7 +18,7 @@ use Illuminate\Support\Collection;
 /** The signed-in driver's own file. No route takes a driver's id: there is only "me". */
 class DriverController extends Controller
 {
-    public function __construct(private readonly DriverProfile $profile) {}
+    public function __construct(private readonly DriverProfile $profile, private readonly DriverPapers $papers) {}
 
     public function show(Request $request): DriverProfileResource
     {
@@ -56,12 +57,24 @@ class DriverController extends Controller
 
     public function document(Request $request, DriverDocument $document): DriverProfileResource
     {
-        return $this->saved($request, fn (Driver $driver) => $this->profile->saveDocument($driver, $document, $request->file('file')));
+        return $this->saved($request, function (Driver $driver) use ($request, $document): void {
+            $this->papers->guard($driver, $document, $request->boolean('consent'));
+            $this->profile->saveDocument($driver, $document, $request->file('file'));
+            $this->papers->request($driver, $document);
+        });
+    }
+
+    /** The driver has looked at what was read from a paper: "values" holds only what they changed. */
+    public function reading(Request $request, DriverDocument $document): DriverProfileResource
+    {
+        abort_unless($document->isRead(), 404);
+
+        return $this->saved($request, fn (Driver $driver) => $this->papers->confirm($driver, $document, $request->array('values')));
     }
 
     public function submit(Request $request): DriverProfileResource
     {
-        return $this->saved($request, fn (Driver $driver) => $this->profile->submit($driver, $request->boolean('consent')));
+        return $this->saved($request, fn (Driver $driver) => $this->profile->submit($driver));
     }
 
     public function availability(Request $request): DriverProfileResource
@@ -75,7 +88,7 @@ class DriverController extends Controller
         $driver = $this->driver($request);
         $save($driver);
 
-        return new DriverProfileResource($driver->refresh()->load(['vehicle', 'organization', 'privateDetails', 'products', 'media']));
+        return new DriverProfileResource($driver->refresh()->load(DriverProfile::RELATIONS));
     }
 
     private function driver(Request $request): Driver

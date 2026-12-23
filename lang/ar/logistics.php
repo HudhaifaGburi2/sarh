@@ -9,6 +9,7 @@ return [
     'driver_status' => ['draft' => 'لم يكتمل', 'submitted' => 'بانتظار الموافقة', 'approved' => 'معتمد', 'rejected' => 'أُعيد للتصحيح', 'suspended' => 'موقوف'],
     'ownership' => ['driver' => 'ملك السائق', 'company' => 'شركة نقل', 'other' => 'شخص آخر'],
     'documents' => [
+        'driver_form' => 'استمارة المعلومات',
         'national_id_front' => 'البطاقة الوطنية، الوجه الأمامي',
         'national_id_back' => 'البطاقة الوطنية، الوجه الخلفي',
         'driving_licence' => 'إجازة السوق',
@@ -21,7 +22,7 @@ return [
         'dhi_qar' => 'ذي قار', 'karbala' => 'كربلاء', 'maysan' => 'ميسان', 'muthanna' => 'المثنى', 'najaf' => 'النجف',
         'qadisiyah' => 'القادسية', 'saladin' => 'صلاح الدين', 'wasit' => 'واسط',
     ],
-    'steps' => ['personal' => 'بيانات السائق', 'truck' => 'بيانات السيارة', 'work' => 'المنتجات والدول'],
+    'steps' => ['personal' => 'بيانات السائق', 'licence' => 'رقم إجازة السوق وتاريخ انتهائها', 'truck' => 'بيانات السيارة', 'work' => 'المنتجات والدول'],
     'expiry' => ['licence' => 'إجازة السوق', 'passport' => 'جواز السفر', 'registration' => 'السنوية'],
     'resources' => [
         'driver' => ['one' => 'سائق', 'many' => 'السواق'],
@@ -44,6 +45,9 @@ return [
         'carrier' => 'شركة النقل', 'independent' => 'سائق مستقل', 'available' => 'متاح', 'countries' => 'الدول',
         'ownership' => 'لمن السيارة', 'owner_name' => 'اسم مالك السيارة', 'plate' => 'رقم السيارة', 'plate_number' => 'رقم السيارة', 'plate_letter' => 'الحرف',
         'plate_region_code' => 'رمز المحافظة', 'trailer_plate' => 'رقم المقطورة أو الصهريج', 'make' => 'نوع السيارة', 'colour' => 'اللون', 'model_year' => 'الموديل',
+        'neighbourhood' => 'محلة / زقاق / دار', 'ration_card_no' => 'رقم البطاقة التموينية', 'national_id_issuer' => 'جهة إصدار البطاقة الوطنية', 'civil_register' => 'السجل / الصحيفة',
+        'mother_name' => 'اسم الأم الثلاثي', 'wife_name' => 'اسم الزوجة الثلاثي', 'residence_address' => 'عنوان السكن', 'residence_card_issuer' => 'جهة إصدار بطاقة السكن',
+        'form_phone' => 'رقم الهاتف في الاستمارة', 'corrected' => 'عدّله السائق بعد قراءة الصورة', 'corrected_none' => 'لا شيء',
         'chassis_no' => 'رقم الشاصي', 'registration_no' => 'رقم السنوية', 'registration_expires_on' => 'انتهاء السنوية',
         'tank_capacity' => 'سعة الصهريج (لتر)', 'is_heated' => 'الصهريج مُدفّأ', 'submitted_at' => 'أُرسل', 'reviewed_by' => 'راجعه',
         'consent_at' => 'موافقة السائق على حفظ بياناته', 'consent_none' => 'لم تُسجّل', 'reason' => 'السبب', 'missing' => 'الناقص', 'complete' => 'مكتمل', 'next_expiry' => 'أقرب انتهاء',

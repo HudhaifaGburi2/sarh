@@ -54,7 +54,8 @@ final class DriverForm
                                 $fail(__('logistics.errors.national_id_used'));
                             }
                         }),
-                    'address' => $text($field, 300),
+                    'address', 'residence_address' => $text($field, 300),
+                    'neighbourhood', 'national_id_issuer', 'residence_card_issuer', 'mother_name', 'wife_name' => $text($field, 190),
                     default => $code($field, 40),
                 }, DriverPrivateDetail::FIELDS)),
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Drivers\DriverProfile;
+use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
@@ -12,7 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * What the driver app knows about its driver. ID numbers go out masked, and photos only as
- * "received": a lost, unlocked phone must not hand over the driver's papers.
+ * "received": a lost, unlocked phone must not hand over the driver's papers. The one exception
+ * is a paper just read from a photo, shown in full until the driver confirms it (ADR 0010).
  *
  * @mixin Driver
  */
@@ -34,7 +36,7 @@ class DriverProfileResource extends JsonResource
             'available' => $driver->is_available,
             'company' => $driver->organization?->name,
             'plate' => $vehicle?->plate(),
-            'missing' => DriverProfile::missing($driver),
+            'missing' => DriverProfile::blocking($driver),
             'personal' => [
                 'full_name' => $driver->full_name,
                 'birth_date' => $driver->birth_date?->format('Y-m-d'),
@@ -44,7 +46,7 @@ class DriverProfileResource extends JsonResource
                 'licence_expires_on' => $driver->licence_expires_on?->format('Y-m-d'),
                 'passport_expires_on' => $driver->passport_expires_on?->format('Y-m-d'),
             ],
-            'masked' => collect(DriverPrivateDetail::FIELDS)
+            'masked' => collect(DriverPrivateDetail::NUMBERS)
                 ->mapWithKeys(fn (string $field): array => [$field => $field === 'address' ? (filled($private?->address) ? '••••' : null) : $private?->masked($field)]),
             'truck' => [
                 'ownership' => $vehicle?->ownership->value,
@@ -69,6 +71,8 @@ class DriverProfileResource extends JsonResource
             ],
             'documents' => collect(DriverDocument::cases())
                 ->mapWithKeys(fn (DriverDocument $document): array => [$document->value => $driver->document($document) !== null]),
+            'can_add' => collect(DriverDocument::cases())->filter(fn (DriverDocument $document): bool => DriverProfile::canAdd($driver, $document))->map->value->values(),
+            'readings' => (object) app(DriverPapers::class)->forDriver($driver),
         ];
     }
 }

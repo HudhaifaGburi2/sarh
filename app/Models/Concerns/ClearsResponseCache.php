@@ -12,7 +12,18 @@ trait ClearsResponseCache
 {
     public static function bootClearsResponseCache(): void
     {
-        static::saved(fn () => ResponseCache::clear());
-        static::deleted(fn () => ResponseCache::clear());
+        $clear = function (self $model): void {
+            if ($model->isOnPublicPages()) {
+                ResponseCache::clear();
+            }
+        };
+
+        static::saved($clear);
+        static::deleted($clear);
+    }
+
+    protected function isOnPublicPages(): bool
+    {
+        return true;
     }
 }

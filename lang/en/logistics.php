@@ -8,6 +8,7 @@ return [
     'driver_status' => ['draft' => 'Not finished', 'submitted' => 'Waiting for approval', 'approved' => 'Approved', 'rejected' => 'Sent back', 'suspended' => 'Suspended'],
     'ownership' => ['driver' => 'The driver', 'company' => 'A cargo company', 'other' => 'Someone else'],
     'documents' => [
+        'driver_form' => 'Information form',
         'national_id_front' => 'National ID, front',
         'national_id_back' => 'National ID, back',
         'driving_licence' => 'Driving licence',
@@ -20,7 +21,7 @@ return [
         'dhi_qar' => 'Dhi Qar', 'karbala' => 'Karbala', 'maysan' => 'Maysan', 'muthanna' => 'Muthanna', 'najaf' => 'Najaf',
         'qadisiyah' => 'Al-Qadisiyah', 'saladin' => 'Saladin', 'wasit' => 'Wasit',
     ],
-    'steps' => ['personal' => 'Driver details', 'truck' => 'Truck details', 'work' => 'Products and countries'],
+    'steps' => ['personal' => 'Driver details', 'licence' => 'Driving licence number and expiry', 'truck' => 'Truck details', 'work' => 'Products and countries'],
     'expiry' => ['licence' => 'Driving licence', 'passport' => 'Passport', 'registration' => 'Vehicle registration'],
     'resources' => [
         'driver' => ['one' => 'driver', 'many' => 'Drivers'],
@@ -43,6 +44,9 @@ return [
         'carrier' => 'Cargo company', 'independent' => 'Independent driver', 'available' => 'Available', 'countries' => 'Countries',
         'ownership' => 'Who owns the truck', 'owner_name' => 'Owner\'s name', 'plate' => 'Plate', 'plate_number' => 'Plate number', 'plate_letter' => 'Letter',
         'plate_region_code' => 'Governorate code', 'trailer_plate' => 'Trailer or tank plate', 'make' => 'Truck make', 'colour' => 'Colour', 'model_year' => 'Model year',
+        'neighbourhood' => 'Mahalla / street / house', 'ration_card_no' => 'Ration card number', 'national_id_issuer' => 'National ID issued by', 'civil_register' => 'Register / page',
+        'mother_name' => "Mother's name", 'wife_name' => "Wife's name", 'residence_address' => 'Residence address', 'residence_card_issuer' => 'Residence card issued by',
+        'form_phone' => 'Phone on the form', 'corrected' => 'Changed by the driver after the photo was read', 'corrected_none' => 'Nothing',
         'chassis_no' => 'Chassis number', 'registration_no' => 'Registration number', 'registration_expires_on' => 'Registration expires',
         'tank_capacity' => 'Tank capacity (litres)', 'is_heated' => 'Heated tank', 'submitted_at' => 'Sent', 'reviewed_by' => 'Reviewed by',
         'consent_at' => 'Driver\'s consent to keep the data', 'consent_none' => 'Not recorded', 'reason' => 'Reason', 'missing' => 'Missing', 'complete' => 'Complete', 'next_expiry' => 'Next expiry',

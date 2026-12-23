@@ -15,7 +15,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       mariadb:
         image: mariadb:12.3
@@ -72,6 +72,18 @@ jobs:
 
       - name: Pest
         run: vendor/bin/pest --exclude-group=browser
+
+      # Debian 12's Python, as in the image.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Paper reader
+        working-directory: reader
+        run: |
+          python -m venv /tmp/reader
+          /tmp/reader/bin/pip install --quiet -r requirements.txt pytest
+          /tmp/reader/bin/python -m pytest -q
 
       - name: Browser tests
         run: |
@@ -164,6 +176,10 @@ jobs:
           docker exec -u www-data sarh php artisan health:check --no-notification | tee health.txt
           # Every check must have run (OperationsServiceProvider registers them in the console).
           test "$(grep -c 'Running check' health.txt)" -ge 10
+
+      # The queue's user can start it, with every package in place. Nothing is sent anywhere.
+      - name: Paper reader starts
+        run: docker exec -u www-data -w /var/www/html/reader sarh /opt/reader/bin/python -m sarh_reader --check
 
       # Livewire on the image's cached routes: the quote sheet loads its form through it.
       - name: Quote form loads
