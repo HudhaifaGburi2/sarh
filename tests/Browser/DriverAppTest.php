@@ -79,7 +79,8 @@ it('registers a driver from a photo of the paper form', function (string $locale
         ->click('[data-submit]')->wait(1)->assertPresent('[data-view="home"][data-status="submitted"]')
         ->assertPresent('[data-add-later] [data-document="passport"]');
     driverScreen($page, "driver-submitted-{$locale}-mobile");
-    $page->attach('[data-add-later] [data-document="passport"] input', resource_path(SAMPLE_PHOTO))->wait(2)->assertNoJavaScriptErrors();
+    $page->attach('[data-add-later] [data-document="passport"] input', resource_path(SAMPLE_PHOTO))
+        ->assertVisible('[data-add-later] [data-document="passport"] [data-received]')->assertNoJavaScriptErrors();
 
     $driver = Driver::sole();
     expect($driver->status)->toBe(DriverStatus::Submitted)->and($driver->products)->not->toBeEmpty()
