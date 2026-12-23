@@ -52,7 +52,7 @@ final class PhoneLogin
                 'expires_at' => now()->addMinutes((int) config('sarh.phone_login.minutes')),
                 'ip_hash' => $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null,
             ]);
-        });
+        }, attempts: 3); // new phones asking at the same moment can lock each other out: the database ends one, and it goes again
 
         try {
             $this->channel->send($e164, $code, app()->getLocale());

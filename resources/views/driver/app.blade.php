@@ -124,12 +124,14 @@
                 <form x-show="step !== 'photos'" x-on:submit.prevent="saveStep()" novalidate class="flex flex-col gap-s-5">
                     <template x-if="step === 'personal'">
                         <div class="flex flex-col gap-s-5">
+                            @include('driver.partials.country')
                             <x-driver.input name="full_name" :label="__('logistics.fields.full_name')" autocomplete="name" />
                             <x-driver.input name="birth_date" type="date" :label="__('logistics.fields.birth_date')" />
                             <x-driver.input name="birth_place" :label="__('logistics.fields.birth_place')" optional />
-                            <x-driver.input name="governorate" :label="__('logistics.fields.governorate')" :options="$governorates" />
+                            <div x-show="isIraqi()"><x-driver.input name="governorate" :label="__('logistics.fields.governorate')" :options="$governorates" /></div>
                             <x-driver.input name="address" :label="__('logistics.fields.address')" masked autocomplete="street-address" />
-                            <x-driver.input name="national_id" :label="__('logistics.fields.national_id')" :hint="__('driver.hints.national_id')" masked ltr inputmode="numeric" autocomplete="off" />
+                            <x-driver.input name="national_id" :label="__('logistics.fields.national_id')" masked ltr autocomplete="off" />
+                            <p x-show="isIraqi() && !me.masked.national_id" class="-mt-s-3 text-sm text-ink-muted">{{ __('driver.hints.national_id') }}</p>
                             <x-driver.input name="residence_card_no" :label="__('logistics.fields.residence_card_no')" masked optional ltr autocomplete="off" />
                             <x-driver.input name="licence_no" :label="__('logistics.fields.licence_no')" masked optional ltr autocomplete="off" />
                             <x-driver.input name="licence_class" :label="__('logistics.fields.licence_class')" optional />
@@ -158,8 +160,9 @@
                                 </x-driver.input>
                             </div>
                             <div x-show="form.ownership === 'other'"><x-driver.input name="owner_name" :label="__('logistics.fields.owner_name')" /></div>
-                            <x-driver.input name="plate_number" :label="__('logistics.fields.plate_number')" :hint="__('driver.hints.plate')" ltr inputmode="numeric" autocomplete="off" />
-                            <div class="grid grid-cols-2 gap-s-4">
+                            <x-driver.input name="plate_number" :label="__('logistics.fields.plate_number')"  ltr autocomplete="off" />
+                            <p class="-mt-s-3 text-sm text-ink-muted" x-text="isIraqi() ? @js(__('driver.hints.plate')) : @js(__('driver.hints.plate_syria'))"></p>
+                            <div x-show="isIraqi()" class="grid grid-cols-2 gap-s-4">
                                 <x-driver.input name="plate_letter" :label="__('logistics.fields.plate_letter')" ltr maxlength="3" autocomplete="off" />
                                 <x-driver.input name="plate_region_code" :label="__('logistics.fields.plate_region_code')" ltr inputmode="numeric" maxlength="2" autocomplete="off" />
                             </div>
@@ -173,13 +176,25 @@
                             <x-driver.input name="registration_no" :label="__('logistics.fields.registration_no')" ltr autocomplete="off" />
                             <x-driver.input name="registration_expires_on" type="date" :label="__('logistics.fields.registration_expires_on')" />
                             <x-driver.input name="insurance_expires_on" type="date" :label="__('logistics.fields.insurance_expires_on')" optional />
-                            <x-driver.input name="tank_capacity_l" :label="__('logistics.fields.tank_capacity')" optional ltr inputmode="numeric" />
-                            <x-driver.input name="is_heated" :label="__('logistics.fields.is_heated')" optional :options="['1' => __('driver.yes'), '0' => __('driver.no')]" />
+                            <div x-show="isIraqi()" class="flex flex-col gap-s-5">
+                                <x-driver.input name="tank_capacity_l" :label="__('logistics.fields.tank_capacity')" optional ltr inputmode="numeric" />
+                                <x-driver.input name="is_heated" :label="__('logistics.fields.is_heated')" optional :options="['1' => __('driver.yes'), '0' => __('driver.no')]" />
+                            </div>
                         </div>
                     </template>
 
                     <template x-if="step === 'work'">
                         <div class="flex flex-col gap-s-6">
+                            <fieldset x-show="me.editable && form.body" class="flex flex-col gap-s-3" data-body>
+                                <legend class="mb-s-3 text-lg font-semibold">{{ __('driver.body') }}</legend>
+                                <div class="grid grid-cols-2 gap-s-3">
+                                    @foreach (\App\Enums\TruckBody::cases() as $case)
+                                        <label class="flex min-h-14 items-center gap-s-3 rounded-sm border-[1.5px] border-border bg-surface px-s-4 text-md font-semibold has-checked:border-teal-600 has-checked:bg-teal-100/50">
+                                            <input type="radio" name="body" value="{{ $case->value }}" x-model="form.body" class="size-5 shrink-0 accent-teal-600">{{ $case->getLabel() }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
                             <div class="flex flex-col gap-s-3" x-show="options.products.length" role="group" aria-labelledby="d-products">
                                 <h2 id="d-products" class="text-lg font-semibold">{{ __('driver.products') }}</h2>
                                 <template x-for="group in options.products" x-bind:key="group.name">

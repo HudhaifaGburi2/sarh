@@ -24,6 +24,7 @@
                 <h1 tabindex="-1" class="heading text-h2 outline-none">{{ __('driver.paper.title') }}</h1>
                 <p class="text-lg text-ink-muted">{{ __('driver.paper.text') }}</p>
             </div>
+            @include('driver.partials.country')
             <x-icon name="file-text" :size="96" class="self-center text-teal-600" />
             <label class="relative flex min-h-18 w-full cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 active:bg-accent-hover has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60" data-take-form>
                 <x-icon name="camera" :size="28" />
