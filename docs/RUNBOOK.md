@@ -146,6 +146,30 @@ Until these are set, the Deploy workflow notes that it has nothing to deploy to 
 - Sentry: a Laravel project; its DSN goes in `SENTRY_LARAVEL_DSN`.
 - securityheaders.com on `https://<domain>`: A or better.
 
+### 1.9 Switching on phone sign-in, the driver app and merchant accounts
+
+Staff can add drivers, companies and sites in Admin › Transport from the first release. The
+driver app and "My requests" need WhatsApp first:
+
+1. In Meta Business, verify the company and add a phone number to the WhatsApp Business
+   Platform. Use a number that is not the sales number. PLACEHOLDER until the owner gives it.
+2. Create a message template named `sign_in_code`, category **Authentication**, with a
+   "copy code" button, a 5-minute expiry, in Arabic (`ar`) and English (`en`). Wait until both
+   are approved.
+3. Create a system user token with `whatsapp_business_messaging`, and in Coolify set
+   `SARH_WHATSAPP_PHONE_NUMBER_ID` and `SARH_WHATSAPP_API_TOKEN` (as a secret).
+4. On staging, set `SARH_FEATURE_DRIVER_APP=true` and `SARH_FEATURE_CLIENT_PORTAL=true`,
+   redeploy, and sign in at `/driver` with a real phone. Install the app on one Android phone
+   and one iPhone.
+5. Do the same in production. To stop, set the switches back to `false`: the pages answer 404
+   and nothing is deleted.
+
+Without a token, `/driver` says that registration is not open yet. For development, set
+`SARH_OTP_CHANNEL=log`: codes go to `storage/logs`. It never works in production.
+
+The ID numbers of drivers are encrypted with `APP_KEY`. Losing the key loses them; keep it with
+the backup password.
+
 ## 2. Releasing
 
 ### 2.1 Staging

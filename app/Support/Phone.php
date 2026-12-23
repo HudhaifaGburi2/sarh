@@ -16,4 +16,31 @@ final class Phone
             return $e164;
         }
     }
+
+    /**
+     * A typed number in E.164, or null when it is not a real one. Arabic digits, spaces and a
+     * leading 00 are accepted; without a country code it is read as a number of $region.
+     */
+    public static function e164(?string $value, string $region = 'IQ'): ?string
+    {
+        $value = preg_replace('/^00/', '+', (string) preg_replace('/[^\d+]/', '', Digits::latin((string) $value)));
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            $number = new PhoneNumber($value, $region);
+
+            return $number->isValid() ? $number->formatE164() : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** "+964 ••• ••• 4567": enough to recognise a number, not to read it. */
+    public static function masked(string $e164): string
+    {
+        return substr($e164, 0, 4).' ••• ••• '.substr($e164, -4);
+    }
 }

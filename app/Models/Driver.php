@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DriverDocument;
+use App\Enums\DriverStatus;
+use App\Enums\Governorate;
+use Database\Factories\DriverFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+
+/**
+ * A driver's file. ID numbers are in DriverPrivateDetail, document photos in the media
+ * library on the private disk (App\Enums\DriverDocument).
+ *
+ * @property DriverStatus $status
+ * @property Governorate|null $governorate
+ * @property Carbon|null $birth_date
+ * @property Carbon|null $licence_expires_on
+ * @property Carbon|null $passport_expires_on
+ * @property Carbon|null $consent_at
+ * @property Carbon|null $submitted_at
+ * @property Carbon|null $reviewed_at
+ */
+#[Fillable([
+    'user_id', 'organization_id', 'vehicle_id', 'full_name', 'birth_date', 'birth_place', 'governorate',
+    'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available',
+    'consent_at', 'submitted_at', 'reviewed_by', 'reviewed_at',
+])]
+class Driver extends Model implements HasMedia
+{
+    /** @use HasFactory<DriverFactory> */
+    use HasFactory, InteractsWithMedia, LogsActivity;
+
+    public const DISK = 'local';
+
+    protected $attributes = ['status' => 'draft', 'is_available' => false];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => DriverStatus::class,
+            'governorate' => Governorate::class,
+            'birth_date' => 'date',
+            'licence_expires_on' => 'date',
+            'passport_expires_on' => 'date',
+            'is_available' => 'boolean',
+            'consent_at' => 'datetime',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    /** The decisions, never the personal details. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['status', 'rejection_reason', 'organization_id', 'vehicle_id', 'reviewed_by'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('drivers');
+    }
+
+    public function registerMediaCollections(): void
+    {
+        foreach (DriverDocument::cases() as $document) {
+            $this->addMediaCollection($document->value)->useDisk(self::DISK)->singleFile();
+        }
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Organization, $this> the cargo company; null for an independent driver */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
+    }
+
+    /** @return BelongsTo<Vehicle, $this> */
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
+    /** @return HasOne<DriverPrivateDetail, $this> */
+    public function privateDetails(): HasOne
+    {
+        return $this->hasOne(DriverPrivateDetail::class);
+    }
+
+    /** @return BelongsToMany<Product, $this> what the driver can carry */
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** @return list<string> alpha-3 codes of the countries the driver goes to */
+    public function destinations(): array
+    {
+        return DB::table('driver_destinations')->where('driver_id', $this->getKey())->pluck('country_iso3')
+            ->sortBy(fn (string $code): int => (int) array_search($code, config('sarh.driver_countries'), true))->values()->all();
+    }
+
+    /** @param array<int, string> $countries */
+    public function syncDestinations(array $countries): void
+    {
+        DB::transaction(function () use ($countries): void {
+            DB::table('driver_destinations')->where('driver_id', $this->getKey())->delete();
+            DB::table('driver_destinations')->insert(array_map(
+                fn (string $code): array => ['driver_id' => $this->getKey(), 'country_iso3' => $code],
+                array_values(array_unique($countries)),
+            ));
+        });
+    }
+
+    public function document(DriverDocument $document): ?Media
+    {
+        $media = $this->getFirstMedia($document->value);
+
+        return $media instanceof Media ? $media : null;
+    }
+
+    /**
+     * The first of the driver's papers to run out, with its date.
+     *
+     * @return array{0: string, 1: Carbon}|null
+     */
+    public function nextExpiry(): ?array
+    {
+        $dates = array_filter([
+            'licence' => $this->licence_expires_on,
+            'passport' => $this->passport_expires_on,
+            'registration' => $this->vehicle?->registration_expires_on,
+        ]);
+
+        if ($dates === []) {
+            return null;
+        }
+
+        uasort($dates, fn (Carbon $a, Carbon $b): int => $a <=> $b);
+
+        return [(string) array_key_first($dates), $dates[array_key_first($dates)]];
+    }
+}

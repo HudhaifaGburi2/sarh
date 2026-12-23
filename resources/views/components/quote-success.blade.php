@@ -44,5 +44,8 @@
             <x-button variant="ghost" size="lg" :href="route('products.index')" class="@md:flex-1">{{ __('quote.success.continue') }}</x-button>
         @endif
     </div>
+    @if (\App\Http\Controllers\AccountController::isOpen())
+        <a href="{{ route('account') }}" class="link text-sm font-semibold" data-quote-follow>{{ __('account.follow') }}</a>
+    @endif
     <button type="button" wire:click="startOver" class="link text-sm font-semibold">{{ __('quote.success.another') }}</button>
 </div>

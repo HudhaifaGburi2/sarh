@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CaptureUtm;
+use App\Http\Middleware\DriverApp;
 use App\Http\Middleware\ProtectStaging;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UseCloudflareVisitorIp;
@@ -8,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath;
@@ -21,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::middleware(['web', DriverApp::class])->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/../routes/api.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

@@ -1,0 +1,74 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+
+it('is off until its switch is on', function () {
+    $this->get('/driver')->assertNotFound();
+    $this->get('/driver/sw.js')->assertNotFound();
+    $this->postJson('/api/v1/auth/otp', ['phone' => '07700000001'])->assertNotFound();
+    $this->get('/ar/account')->assertNotFound();
+});
+
+it('serves the app in both languages without personal data or indexing', function () {
+    openPhoneLogin();
+    $this->get('/driver')->assertOk()->assertSee('lang="ar" dir="rtl"', false)->assertSee('data-send', false)->assertHeader('X-Robots-Tag', 'noindex');
+    $this->get('/driver/en')->assertOk()->assertSee('lang="en" dir="ltr"', false)->assertSee(__('driver.welcome.title', [], 'en'));
+
+    config(['sarh.phone_login.whatsapp.token' => null]);
+    $this->get('/driver')->assertOk()->assertSee('data-closed', false)->assertDontSee('data-send', false);
+});
+
+it('is installable and keeps only its own files on the phone', function () {
+    openPhoneLogin();
+    $this->get('/driver/manifest-en.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json')
+        ->assertJson(['start_url' => '/driver/en', 'scope' => '/driver', 'display' => 'standalone', 'lang' => 'en']);
+
+    $worker = $this->get('/driver/sw.js')->assertOk()->assertHeader('Service-Worker-Allowed', '/driver')->getContent();
+    preg_match('/const FILES = (\[.*\]);/', $worker, $files);
+    $files = json_decode($files[1], true);
+    expect($files)->toContain('/driver', '/driver/en');
+    foreach (array_diff($files, ['/driver', '/driver/en']) as $file) {
+        expect($file)->toStartWith('/build/')->and(is_file(public_path($file)))->toBeTrue();
+    }
+});
+
+it('finds the app and the API when routes are cached', function () {
+    Artisan::call('route:trans:cache');
+
+    try {
+        $this->tearDown();
+        $this->setUp();
+        $routes = app('router')->getRoutes();
+        expect(app()->routesAreCached())->toBeTrue()
+            ->and($routes->match(Request::create('/driver/en', 'GET'))->getName())->toBe('driver.app')
+            ->and($routes->match(Request::create('/api/v1/me', 'GET'))->getName())->toBe('api.v1.me');
+    } finally {
+        Artisan::call('route:trans:clear');
+    }
+});
+
+it('describes every API route in docs/api/openapi.json', function () {
+    $described = json_decode((string) file_get_contents(base_path('docs/api/openapi.json')), true)['paths'];
+    $documented = collect($described)->flatMap(fn (array $methods, string $path) => array_map(fn (string $method) => strtoupper($method)." /api/v1{$path}", array_values(array_intersect(array_keys($methods), ['get', 'put', 'post']))));
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'api.v1.'))
+        ->map(fn ($route) => $route->methods()[0].' /'.$route->uri());
+
+    expect($documented->sort()->values()->all())->toBe($routes->sort()->values()->all());
+});
+
+it('has the same texts in Arabic and English', function (string $file) {
+    $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/{$file}.php")));
+    expect($keys('ar'))->toEqualCanonicalizing($keys('en'));
+})->with(['account', 'driver', 'logistics']);
+
+it('rolls the tables back', function () {
+    $migration = require database_path('migrations/2026_12_23_100100_create_logistics_tables.php');
+    $migration->down();
+    expect(Schema::hasTable('drivers'))->toBeFalse()->and(Schema::hasColumn('quote_requests', 'client_id'))->toBeTrue();
+    $migration->up();
+    expect(Schema::hasTable('drivers'))->toBeTrue();
+});

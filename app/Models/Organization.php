@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrganizationStatus;
+use App\Enums\OrganizationType;
+use Database\Factories\OrganizationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A company we work with: a merchant (buys from us), a manufacturer (we load at its sites)
+ * or a carrier (a cargo company whose drivers work with us).
+ *
+ * @property OrganizationType $type
+ * @property OrganizationStatus $status
+ */
+#[Fillable(['type', 'name', 'country_iso3', 'registration_no', 'contact_name', 'contact_phone_e164', 'status', 'notes'])]
+class Organization extends Model
+{
+    /** @use HasFactory<OrganizationFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $attributes = ['status' => 'pending'];
+
+    protected function casts(): array
+    {
+        return ['type' => OrganizationType::class, 'status' => OrganizationStatus::class];
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+    }
+
+    /** @return HasMany<Site, $this> */
+    public function sites(): HasMany
+    {
+        return $this->hasMany(Site::class);
+    }
+
+    /** @return HasMany<Driver, $this> */
+    public function drivers(): HasMany
+    {
+        return $this->hasMany(Driver::class);
+    }
+
+    /** @return HasMany<QuoteRequest, $this> */
+    public function quoteRequests(): HasMany
+    {
+        return $this->hasMany(QuoteRequest::class);
+    }
+
+    /** @param Builder<Organization> $query */
+    public function scopeApproved(Builder $query, OrganizationType $type): void
+    {
+        $query->where('type', $type)->where('status', OrganizationStatus::Approved);
+    }
+}

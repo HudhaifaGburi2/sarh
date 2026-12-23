@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Keep me signed in", in minutes: 30 days (staff who tick it, and phone sign-in).
+            'remember' => 60 * 24 * 30,
         ],
     ],
 

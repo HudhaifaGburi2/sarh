@@ -1,0 +1,171 @@
+<?php
+
+use App\Enums\DriverDocument;
+use App\Enums\DriverStatus;
+use App\Enums\OrganizationType;
+use App\Enums\TruckOwnership;
+use App\Filament\Resources\Drivers\DriverResource;
+use App\Filament\Resources\Drivers\Pages\EditDriver;
+use App\Filament\Resources\Drivers\Pages\ListDrivers;
+use App\Filament\Resources\Drivers\Pages\ViewDriver;
+use App\Filament\Resources\Organizations\OrganizationResource;
+use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
+use App\Filament\Resources\Sites\Pages\ManageSites;
+use App\Filament\Resources\Sites\SiteResource;
+use App\Models\Driver;
+use App\Models\Organization;
+use App\Models\Site;
+use App\Models\User;
+use App\Models\Vehicle;
+use App\Support\ShareLinks;
+use Filament\Facades\Filament;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
+
+function logisticsAdmin(): User
+{
+    $user = staff('admin');
+    $user->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+
+    return $user;
+}
+
+beforeEach(function () {
+    Storage::fake(Driver::DISK);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+});
+
+it('opens for admins, read-only for sales, and not for editors or drivers', function () {
+    $driver = Driver::factory()->complete()->create();
+    $view = DriverResource::getUrl('view', ['record' => $driver]);
+    $edit = DriverResource::getUrl('edit', ['record' => $driver]);
+    $lists = [DriverResource::getUrl(), OrganizationResource::getUrl(), SiteResource::getUrl()];
+
+    $this->actingAs(logisticsAdmin());
+    foreach ([...$lists, $view, $edit] as $url) {
+        $this->get($url)->assertOk();
+    }
+    expect(DriverResource::getNavigationBadge())->toBe('1');
+
+    $this->actingAs(staff('sales'));
+    foreach ([...$lists, $view] as $url) {
+        $this->get($url)->assertOk();
+    }
+    $this->get($edit)->assertForbidden();
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertActionHidden('approve')->assertActionHidden('private')->assertActionHidden('delete');
+
+    foreach ([staff('editor'), $driver->user] as $user) {
+        $this->actingAs($user);
+        foreach ([...$lists, $view] as $url) {
+            $this->get($url)->assertForbidden();
+        }
+    }
+});
+
+it('adds a driver by phone and fills in the file', function () {
+    $this->actingAs($admin = logisticsAdmin());
+    $admin->update(['phone_e164' => '+9647700000009']);
+    $carrier = Organization::factory()->carrier()->create();
+
+    Livewire::test(ListDrivers::class)
+        ->callAction('add', ['full_name' => 'سائق جديد', 'phone' => '07700000009'])->assertHasFormErrors(['phone'])
+        ->setActionData(['phone' => '0770 000 0010'])->callMountedAction()->assertHasNoFormErrors();
+    $driver = Driver::sole();
+    expect($driver->user->phone_e164)->toBe('+9647700000010')->and($driver->user->password)->toBeNull();
+
+    $form = Livewire::test(EditDriver::class, ['record' => $driver->id])->fillForm([
+        'organization_id' => $carrier->id, 'birth_date' => '1980-01-01', 'governorate' => 'basra', 'licence_expires_on' => now()->addYear()->format('Y-m-d'),
+        'private' => ['national_id' => '123', 'licence_no' => 'TEST-9', 'address' => 'عنوان'],
+        'vehicle' => ['plate_number' => '91234', 'plate_letter' => 'x', 'plate_region_code' => '14', 'ownership' => TruckOwnership::Company, 'make' => 'MAN', 'registration_no' => 'R1', 'registration_expires_on' => now()->addYear()->format('Y-m-d')],
+        'countries' => ['IRQ', 'KWT'],
+    ])->call('save')->assertHasFormErrors(['private.national_id']);
+    $form->fillForm(['private' => ['national_id' => '100000000077', 'licence_no' => 'TEST-9', 'address' => 'عنوان']])->call('save')->assertHasNoFormErrors();
+
+    $driver->refresh();
+    expect($driver->vehicle->plate())->toBe('91234 · 14X')
+        ->and($driver->vehicle->organization_id)->toBe($carrier->id)
+        ->and($driver->destinations())->toBe(['IRQ', 'KWT'])
+        ->and($driver->privateDetails->national_id)->toBe('100000000077');
+
+    // Saved numbers never reach the form, and empty fields keep them.
+    Livewire::test(EditDriver::class, ['record' => $driver->id])->assertDontSee('100000000077')->call('save')->assertHasNoFormErrors();
+    expect($driver->privateDetails()->sole()->national_id)->toBe('100000000077');
+});
+
+it('saves a driver without a truck, and refuses a plate in use', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->create();
+    $used = Vehicle::factory()->create();
+
+    Livewire::test(EditDriver::class, ['record' => $driver->id])->call('save')->assertHasNoFormErrors();
+    expect($driver->refresh()->vehicle_id)->toBeNull();
+    Livewire::test(EditDriver::class, ['record' => $driver->id])
+        ->fillForm(['vehicle' => ['plate_number' => $used->plate_number, 'plate_letter' => 'x', 'plate_region_code' => '11', 'ownership' => 'driver']])
+        ->call('save')->assertHasFormErrors(['vehicle.plate_number']);
+});
+
+it('approves, sends back with a reason, suspends and deletes', function () {
+    $this->actingAs($admin = logisticsAdmin());
+    $page = fn (Driver $driver) => Livewire::test(ViewDriver::class, ['record' => $driver->id]);
+
+    $page(Driver::factory()->create())->assertActionDisabled('approve');
+
+    $driver = Driver::factory()->complete()->create();
+    $page($driver)->callAction('approve')->assertHasNoErrors();
+    expect($driver->refresh()->status)->toBe(DriverStatus::Approved)->and($driver->is_available)->toBeTrue()->and($driver->reviewed_by)->toBe($admin->id);
+
+    $page($driver)->callAction('reject', ['reason' => ''])->assertHasFormErrors(['reason']);
+    $page($driver)->callAction('reject', ['reason' => 'صورة غير واضحة']);
+    expect($driver->refresh()->status)->toBe(DriverStatus::Rejected)->and($driver->rejection_reason)->toBe('صورة غير واضحة')->and($driver->is_available)->toBeFalse();
+
+    $page($driver)->callAction('suspend', ['reason' => 'سبب']);
+    expect($driver->refresh()->user->suspended_at)->not->toBeNull();
+    $page($driver)->callAction('approve');
+    expect($driver->refresh()->user->suspended_at)->toBeNull();
+
+    $page($driver)->callAction('delete');
+    expect(Driver::find($driver->id))->toBeNull()->and(User::find($driver->user_id))->toBeNull()->and(Vehicle::find($driver->vehicle_id))->toBeNull();
+});
+
+it('logs each opening of ID numbers and document photos', function () {
+    $driver = Driver::factory()->complete()->create();
+    $driver->addMedia(UploadedFile::fake()->image('id.jpg'))->toMediaCollection(DriverDocument::Passport->value);
+    $url = route('filament.admin.driver-document', [$driver, DriverDocument::Passport]);
+
+    $this->get($url)->assertRedirect();
+    $this->actingAs($driver->user)->get($url)->assertForbidden();
+    $this->actingAs(staff('sales'))->get($url)->assertForbidden();
+    // An admin without two-factor sign-in is sent to set it up first.
+    $this->actingAs(staff('admin'))->get($url)->assertRedirect();
+
+    $this->actingAs(logisticsAdmin())->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->get(str_replace('passport', 'driving_licence', $url))->assertNotFound();
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertDontSee($driver->privateDetails->national_id)
+        ->mountAction('private')->assertMountedActionModalSee($driver->privateDetails->national_id);
+
+    expect(Activity::query()->where('log_name', 'drivers')->whereIn('event', ['viewed_document', 'viewed_private'])->count())->toBe(2)
+        ->and((string) Activity::query()->get()->toJson())->not->toContain($driver->privateDetails->national_id);
+});
+
+it('never shares a driver\'s photo through a public media link', function () {
+    $driver = Driver::factory()->create();
+    $media = $driver->addMedia(UploadedFile::fake()->image('id.jpg'))->toMediaCollection(DriverDocument::NationalIdFront->value);
+    expect($media->disk)->toBe(Driver::DISK);
+    $this->get(route('media.share', ShareLinks::encode($media->id)))->assertNotFound();
+});
+
+it('keeps companies and sites', function () {
+    $this->actingAs(logisticsAdmin());
+    Livewire::test(ManageOrganizations::class)
+        ->callAction('create', ['name' => 'مصنع تجريبي', 'type' => OrganizationType::Manufacturer->value, 'status' => 'approved', 'country_iso3' => 'IRQ', 'contact_phone_e164' => '0770 000 0011'])
+        ->assertHasNoFormErrors();
+    $factory = Organization::sole();
+    expect($factory->contact_phone_e164)->toBe('+9647700000011');
+
+    Livewire::test(ManageSites::class)
+        ->callAction('create', ['name' => 'موقع التحميل', 'type' => 'manufacturer', 'organization_id' => $factory->id, 'country_iso3' => 'IRQ', 'latitude' => '33.3', 'longitude' => '44.4'])
+        ->assertHasNoFormErrors();
+    expect(Site::sole()->mapUrl())->toContain('33.3');
+});

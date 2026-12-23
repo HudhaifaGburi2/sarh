@@ -31,7 +31,7 @@ class SitemapController
     public function robots(): Response
     {
         $lines = config('sarh.indexable')
-            ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /*/_components', '', 'Sitemap: '.url('sitemap.xml')]
+            ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /driver', 'Disallow: /api/', 'Disallow: /*/_components', '', 'Sitemap: '.url('sitemap.xml')]
             : ['User-agent: *', 'Disallow: /'];
 
         return response(implode("\n", $lines)."\n")->header('Content-Type', 'text/plain; charset=UTF-8');

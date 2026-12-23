@@ -15,7 +15,7 @@
         ['route' => 'contact', 'label' => __('site.nav.contact')],
     ];
     $locale = app()->getLocale();
-    $clientPortal = config('sarh.features.client_portal');
+    $clientPortal = \App\Http\Controllers\AccountController::isOpen();
 @endphp
 <header
     id="site-header"
@@ -46,7 +46,7 @@
         <div class="ms-auto hidden items-center gap-s-3 lg:flex">
             <x-lang-switch />
             @if ($clientPortal)
-                <a href="#" class="nav-link">{{ __('site.nav.client_login') }}</a>
+                <a href="{{ route('account') }}" class="nav-link">{{ __('site.nav.client_login') }}</a>
             @endif
             <x-button :href="route('quote.create')" size="sm" data-track="quote_open">{{ __('site.cta.request_quotation') }}</x-button>
         </div>
@@ -95,7 +95,7 @@
             <div class="flex items-center justify-between gap-s-3">
                 <x-lang-switch />
                 @if ($clientPortal)
-                    <a href="#" class="text-sm text-link">{{ __('site.nav.client_login') }}</a>
+                    <a href="{{ route('account') }}" class="inline-flex min-h-11 items-center text-sm text-link">{{ __('site.nav.client_login') }}</a>
                 @endif
             </div>
             <x-button variant="whatsapp" size="lg" :href="\App\Support\WhatsApp::link()" class="w-full" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>

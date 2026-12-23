@@ -1,14 +1,18 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\ComponentLibraryController;
+use App\Http\Controllers\Driver\DriverAppController;
 use App\Http\Controllers\MediaShareController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteOpenedController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Middleware\DriverApp;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
+use Spatie\ResponseCache\Middlewares\DoNotCacheResponse;
 
 /*
 | Public site. Every page lives under /ar (default) or /en. "/" is redirected to
@@ -39,6 +43,9 @@ Route::group([
     Route::get('legal/privacy', [PageController::class, 'show'])->defaults('page', 'privacy')->name('legal.privacy');
     Route::get('legal/terms', [PageController::class, 'show'])->defaults('page', 'terms')->name('legal.terms');
 
+    // A merchant's own requests, behind the phone sign-in (ADR 0009). Never cached.
+    Route::get('account', AccountController::class)->middleware(DoNotCacheResponse::class)->name('account');
+
     // Living design-system documentation: staff only, never indexed.
     Route::get('_components', ComponentLibraryController::class)
         ->middleware(['auth', 'can:view-component-library'])
@@ -53,6 +60,16 @@ Route::group([
 Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('sitemap-{locale}.xml', [SitemapController::class, 'locale'])->where('locale', '[a-z]{2}')->name('sitemap.locale');
 Route::get('robots.txt', [SitemapController::class, 'robots'])->name('robots');
+
+/*
+| The driver app (ADR 0009): Arabic at /driver, English at /driver/en, installable from
+| both. Its data comes from routes/api.php.
+*/
+Route::middleware(DriverApp::class)->prefix('driver')->name('driver.')->group(function (): void {
+    Route::get('sw.js', [DriverAppController::class, 'serviceWorker'])->name('sw');
+    Route::get('manifest-{locale}.webmanifest', [DriverAppController::class, 'manifest'])->whereIn('locale', ['ar', 'en'])->name('manifest');
+    Route::get('{locale?}', [DriverAppController::class, 'show'])->whereIn('locale', ['ar', 'en'])->name('app');
+});
 
 Route::get('m/{hash}', MediaShareController::class)->where('hash', '[0-9A-Za-z]{5,24}')->name('media.share');
 Route::post('quotes/{quote}/opened', QuoteOpenedController::class)

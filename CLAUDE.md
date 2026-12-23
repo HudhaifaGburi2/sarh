@@ -38,3 +38,7 @@ section for the delivery step you are on before changing code.
   on commands.
 - Feature tests on localized routes call `$this->refreshApplicationWithLocale('ar'|'en')`
   first; browser tests use explicit CSS selectors (`#id`, `[attr]`).
+- Transport (ADR 0009): drivers and merchants sign in by phone, staff never do. The driver
+  app (`/driver`, `resources/js/driver.js`) talks only to `/api/v1`; a new API route goes in
+  `docs/api/openapi.json` too (a test compares them). Drivers' ID numbers go in
+  `DriverPrivateDetail`, their photos on the private disk, and never real ones in tests.

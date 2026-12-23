@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Controllers\Admin\DriverDocumentController;
 use App\Http\Controllers\Admin\SwitchAdminLanguageController;
 use App\Http\Middleware\EnsureStaffTwoFactor;
 use App\Http\Middleware\SetAdminLocale;
@@ -72,6 +73,8 @@ class AdminPanelProvider extends PanelProvider
             // Interface language (Arabic by default), switched from the user menu.
             ->authenticatedRoutes(function (): void {
                 Route::get('language/{locale}', SwitchAdminLanguageController::class)->name('language');
+                Route::get('drivers/{driver}/documents/{document}', DriverDocumentController::class)
+                    ->middleware(EnsureStaffTwoFactor::class)->name('driver-document');
             })
             ->userMenuItems([
                 'language' => Action::make('language')

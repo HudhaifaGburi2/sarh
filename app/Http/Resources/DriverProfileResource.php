@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Drivers\DriverProfile;
+use App\Enums\DriverDocument;
+use App\Models\Driver;
+use App\Models\DriverPrivateDetail;
+use App\Support\Phone;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * What the driver app knows about its driver. ID numbers go out masked, and photos only as
+ * "received": a lost, unlocked phone must not hand over the driver's papers.
+ *
+ * @mixin Driver
+ */
+class DriverProfileResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        /** @var Driver $driver */
+        $driver = $this->resource;
+        $vehicle = $driver->vehicle;
+        $private = $driver->privateDetails;
+
+        return [
+            'phone' => Phone::international((string) $driver->user->phone_e164),
+            'status' => $driver->status->value,
+            'reason' => $driver->rejection_reason,
+            'editable' => $driver->status->isEditable(),
+            'available' => $driver->is_available,
+            'company' => $driver->organization?->name,
+            'plate' => $vehicle?->plate(),
+            'missing' => DriverProfile::missing($driver),
+            'personal' => [
+                'full_name' => $driver->full_name,
+                'birth_date' => $driver->birth_date?->format('Y-m-d'),
+                'birth_place' => $driver->birth_place,
+                'governorate' => $driver->governorate?->value,
+                'licence_class' => $driver->licence_class,
+                'licence_expires_on' => $driver->licence_expires_on?->format('Y-m-d'),
+                'passport_expires_on' => $driver->passport_expires_on?->format('Y-m-d'),
+            ],
+            'masked' => collect(DriverPrivateDetail::FIELDS)
+                ->mapWithKeys(fn (string $field): array => [$field => $field === 'address' ? (filled($private?->address) ? '••••' : null) : $private?->masked($field)]),
+            'truck' => [
+                'ownership' => $vehicle?->ownership->value,
+                'organization_id' => $vehicle?->organization_id,
+                'owner_name' => $vehicle?->owner_name,
+                'plate_number' => $vehicle?->plate_number,
+                'plate_letter' => $vehicle?->plate_letter,
+                'plate_region_code' => $vehicle?->plate_region_code,
+                'trailer_plate' => $vehicle?->trailer_plate,
+                'make' => $vehicle?->make,
+                'colour' => $vehicle?->colour,
+                'model_year' => $vehicle?->model_year,
+                'chassis_no' => $vehicle?->chassis_no,
+                'registration_no' => $vehicle?->registration_no,
+                'registration_expires_on' => $vehicle?->registration_expires_on?->format('Y-m-d'),
+                'tank_capacity_l' => $vehicle?->tank_capacity_l,
+                'is_heated' => $vehicle?->is_heated,
+            ],
+            'work' => [
+                'products' => $driver->products->modelKeys(),
+                'countries' => $driver->destinations(),
+            ],
+            'documents' => collect(DriverDocument::cases())
+                ->mapWithKeys(fn (DriverDocument $document): array => [$document->value => $driver->document($document) !== null]),
+        ];
+    }
+}
