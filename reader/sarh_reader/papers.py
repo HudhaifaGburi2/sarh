@@ -152,7 +152,7 @@ class LoadingCertificate(Paper):
     plate: Text = Field(description="رقم السيارة: the truck's plate, as written")
     region: Text = Field(description="العائدية: the governorate of the plate")
     volume: Amount = Field(description="الحجم أو الوزن باللتر: litres, as written")
-    weight: Amount = Field(description="الوزن الصافي: the net weight, as written, never the gross or the empty weight")
+    weight: Amount = Field(description="الوزن الصافي: the net weight, as written, never the total or the empty weight beside it. When the paper has only one weight, that one, whatever its label")
     product: Text = Field(description="نوع المنتوج: the product and its grade")
     consignee: Text = Field(description="جهة المرسل إليها: who receives the load")
     seals: Seals = Field(description="أرقام السيلات: every seal number, separated by commas")
