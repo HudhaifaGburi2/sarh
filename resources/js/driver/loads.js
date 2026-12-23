@@ -31,7 +31,7 @@ export default (api, texts) => ({
   kept: null, // the trip as the server last told it
   waiting: [], // what we have not received yet (outbox.js), without the photos
   trip: null, // the two together: what the screen shows
-  answered: 0, // how many times the server told us about the trip after something we sent
+  answered: 0, // how many of the things we sent the server has answered
   history: null, // trips behind them with their pay; null until we have asked
   thanks: false, // just delivered
   sure: '', // 'take' or 'leave' while we ask "are you sure?"
@@ -53,12 +53,9 @@ export default (api, texts) => ({
   async refreshWork() {
     if (!this.hasWork()) return;
     this.sendWaiting();
-    const { answered } = this;
     try {
-      const [loads, trip] = await Promise.all([api('GET', '/loads'), api('GET', '/me/trip'), this.refreshNews()]);
+      const [loads] = await Promise.all([api('GET', '/loads'), this.refreshTrip(), this.refreshNews()]);
       this.loads = loads.data;
-      // Asked before the server had a step we sent meanwhile: that answer is the newer one.
-      if (answered === this.answered) this.keepTrip(trip.data);
       this.pressed = {}; // what we now show is true, so the next press is a new one
       if (this.view === 'load') this.open = (await api('GET', `/loads/${this.open.number}`)).data;
       if (this.view === 'pay') this.history = await api('GET', '/me/trips');
@@ -70,6 +67,14 @@ export default (api, texts) => ({
       if (error.status === 401) this.forget();
       else if (this.loads === null && error.status) this.notice = texts.failed;
     }
+  },
+
+  /** The trip as it is now: what the server said before it had something we sent meanwhile is asked again. */
+  async refreshTrip() {
+    const { answered } = this;
+    const { data } = await api('GET', '/me/trip');
+    if (answered === this.answered) this.keepTrip(data);
+    else await this.refreshTrip();
   },
 
   keepTrip(trip) {
@@ -173,12 +178,12 @@ export default (api, texts) => ({
   },
 
   arrived(item, trip) {
+    this.answered++;
     this.waiting = this.waiting.filter(({ id }) => id !== item.id);
     if (item.tracking !== this.kept?.tracking_no) {
       if (this.view === 'pay') api('GET', '/me/trips').then((history) => { this.history = history; }).catch(() => {});
       return;
     }
-    this.answered++;
     if (trip.status.value !== 'delivered') {
       this.keepTrip(trip);
       return;

@@ -301,6 +301,8 @@ Admin › Transport › Driver payments lists every payment, with a total for ea
 What to know:
 
 - The driver sees their pay in the app under "My pay". For a truck of a cargo company the pay goes to the company.
+- "Record a payment" shows how the driver wants to be paid and the number to copy. If it says the driver changed it
+  lately, call them first, on the number you know. Only those who may see private details see the whole number.
 - "Last seen" is where the phone was at the driver's last step, or the last time the app was open. It is
   not live. If it is empty, the driver did not allow it.
 - `php artisan trips:forget` runs each night and deletes places 90 days after the delivery.

@@ -76,7 +76,7 @@ it('keeps what was not sent when the app is closed, and tells the driver when we
     $trip = roadOf();
     $this->actingAs($trip->driver->user);
     $page = driverAt('trip');
-    phoneOffline($page)->click('[data-step]')->wait(0.8);
+    phoneOffline($page)->click('[data-step]')->wait(0.8)->assertPresent('[data-status="at_loading"]');
 
     // Opened again with internet: sent by itself, with the time it happened.
     driverAt('trip', 'ar', $page)->wait(1)->assertPresent('[data-status="at_loading"]')->assertMissing('[data-unsent]:not([style*="none"])');
@@ -87,6 +87,30 @@ it('keeps what was not sent when the app is closed, and tells the driver when we
     app(CancelShipment::class)($trip, Origin::staff(staff('admin')), 'توقف المصنع');
     phoneOnline($page)->wait(3)->assertPresent('[data-no-trip]')->assertVisible('[data-notice]')->assertNoJavaScriptErrors();
     expect($trip->papers()->count())->toBe(0);
+});
+
+it('shows the step that was just sent, not the trip as it was asked for before', function () {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    $page = phoneOffline(driverAt('trip'))->click('[data-step]')->wait(0.8)->assertPresent('[data-status="at_loading"]');
+
+    // As when the app opens: it knows no trip yet. The trip is answered first, then the step, and the loads last.
+    $page->script(<<<'JS'
+        (() => {
+            const app = [...document.querySelectorAll('[x-data]')].map((part) => part._x_dataStack?.[0]).find((data) => data && 'waiting' in data);
+            const late = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
+            window.fetch = async (url, options) => {
+                if (options.method === 'POST') await late(400);
+                const answer = await window.realFetch(url, options);
+                if (String(url).endsWith('/loads')) await late(1500);
+                return answer;
+            };
+            app.kept = null;
+            app.refreshWork();
+        })()
+        JS);
+    $page->wait(3)->assertPresent('[data-status="at_loading"]')->assertMissing('[data-unsent]:not([style*="none"])')->assertNoJavaScriptErrors();
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
 });
 
 it('shows the news and goes to what it is about', function (string $locale) {

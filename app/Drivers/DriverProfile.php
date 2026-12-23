@@ -6,6 +6,7 @@ use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
+use App\Enums\PaymentMethod;
 use App\Enums\TruckOwnership;
 use App\Events\DriverSubmitted;
 use App\Models\Driver;
@@ -30,7 +31,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * What a driver may write in their own file, step by step (the driver app's API). Details
  * are open while the file is a draft or was sent back; after that only the products, the
- * countries and the availability change without us.
+ * countries, the availability and the way to be paid change without us.
  */
 final class DriverProfile
 {
@@ -118,6 +119,7 @@ final class DriverProfile
             'chassis_no' => ['nullable', 'regex:/^[A-Z0-9]{5,30}$/', Rule::unique('vehicles')->ignore($driver->vehicle_id)],
             'registration_no' => ['required', 'string', 'max:40'],
             'registration_expires_on' => ['required', 'date_format:Y-m-d', 'after:today'],
+            'insurance_expires_on' => ['nullable', 'date_format:Y-m-d', 'after:today'],
             'tank_capacity_l' => ['nullable', 'integer', 'min:1000', 'max:80000'],
             'is_heated' => ['nullable', 'boolean'],
         ];
@@ -204,7 +206,7 @@ final class DriverProfile
 
         return [
             ...Arr::except($personal, ['licence_no', 'licence_class', 'licence_expires_on', 'passport_no', 'passport_expires_on']),
-            ...Arr::except(self::truckRules($driver), ['ownership', 'organization_id', 'trailer_plate', 'tank_capacity_l', 'is_heated']),
+            ...Arr::except(self::truckRules($driver), ['ownership', 'organization_id', 'trailer_plate', 'insurance_expires_on', 'tank_capacity_l', 'is_heated']),
             // Many trucks belong to someone else: another name here is not a mistake.
             'owner_name' => ['nullable', 'string', 'max:160'],
             ...array_fill_keys(array_diff([...DriverPrivateDetail::FORM_ROWS, 'phone'], ['form_phone']), ['nullable', 'string', 'max:190']),
@@ -242,6 +244,43 @@ final class DriverProfile
     }
 
     /**
+     * How the driver wants to receive the pay. The number is encrypted and only its end goes back to
+     * the phone. Who drives for a cargo company is paid by that company.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function savePay(Driver $driver, array $input): void
+    {
+        DriverLocked::unless(self::choosesPay($driver));
+        $method = is_string($input['method'] ?? null) ? PaymentMethod::tryFrom($input['method']) : null;
+        // The number we hold stays when the field is empty, but only for the way it was given for.
+        $kept = $method !== null && $method === $driver->pay_method && filled($driver->privateDetails?->pay_account);
+        $data = $this->validate($input, [
+            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'account' => $method === PaymentMethod::Cash ? ['exclude'] : [$kept ? 'nullable' : 'required', 'string', ...match ($method) {
+                PaymentMethod::Card => ['regex:/^\d{16,19}$/'],
+                PaymentMethod::Bank => ['regex:/^[A-Z0-9]{6,34}$/'],
+                default => ['min:6', 'max:120'],
+            }],
+        ], $method?->isNumbered() ? ['account'] : []);
+
+        if ($kept && blank($data['account'] ?? null)) {
+            return;
+        }
+
+        DB::transaction(function () use ($driver, $method, $data): void {
+            $driver->update(['pay_method' => $method, 'pay_changed_at' => now()]);
+            $driver->privateDetails()->updateOrCreate([], [DriverPrivateDetail::PAY => $data['account'] ?? null]);
+        });
+        activity('drivers')->performedOn($driver)->causedBy($driver->user)->event('pay_changed')->withProperties(['method' => $method?->value])->log('pay_changed');
+    }
+
+    public static function choosesPay(Driver $driver): bool
+    {
+        return $driver->status !== DriverStatus::Suspended && $driver->organization_id === null;
+    }
+
+    /**
      * One photo per document: a new one replaces the old. Cleaned like catalogue photos. After
      * the file is sent, a missing photo can still be added; one we have seen is not replaced.
      *
@@ -261,6 +300,10 @@ final class DriverProfile
 
     public static function canAdd(Driver $driver, DriverDocument $document): bool
     {
+        if ($document === DriverDocument::OwnerPermission && ! $driver->drivesForOwner()) {
+            return false;
+        }
+
         return $driver->status->isEditable()
             || ($driver->status !== DriverStatus::Suspended && ! $driver->document($document));
     }
@@ -289,14 +332,16 @@ final class DriverProfile
     }
 
     /**
-     * For the reviewer: what the file lacks. The licence is a warning only: its details are not
-     * on the paper form, and its photo is optional.
+     * For the reviewer: what the file lacks. The licence and the permission of the truck's owner are
+     * warnings only: they are not on the paper form, and their photos are optional.
      *
      * @return list<string>
      */
     public static function missing(Driver $driver): array
     {
-        return [...self::blocking($driver), ...self::hasLicence($driver) ? [] : ['licence']];
+        $needsPermission = $driver->drivesForOwner() && ! $driver->document(DriverDocument::OwnerPermission);
+
+        return [...self::blocking($driver), ...self::hasLicence($driver) ? [] : ['licence'], ...$needsPermission ? [DriverDocument::OwnerPermission->value] : []];
     }
 
     /** @return list<string> what the driver must finish before sending: the three steps and the form's photo */
@@ -354,23 +399,25 @@ final class DriverProfile
     /**
      * @param  array<string, mixed>  $input
      * @param  array<string, list<mixed>>  $rules
+     * @param  list<string>  $codes  more fields to read as a code
      * @return array<string, mixed>
      */
-    private function validate(array $input, array $rules): array
+    private function validate(array $input, array $rules, array $codes = []): array
     {
-        return $this->validator($input, $rules)->validate();
+        return $this->validator($input, $rules, $codes)->validate();
     }
 
     /**
      * @param  array<string, mixed>  $input
      * @param  array<string, list<mixed>>  $rules
+     * @param  list<string>  $codes
      */
-    private function validator(array $input, array $rules): ValidatorContract
+    private function validator(array $input, array $rules, array $codes = []): ValidatorContract
     {
         foreach ($input as $key => $value) {
             if (is_string($value)) {
                 $value = trim($value);
-                $value = in_array($key, self::CODES, true) ? mb_strtoupper((string) preg_replace('/[\s\-]+/u', '', Digits::latin($value))) : $value;
+                $value = in_array($key, [...self::CODES, ...$codes], true) ? mb_strtoupper((string) preg_replace('/[\s\-]+/u', '', Digits::latin($value))) : $value;
                 $input[$key] = $value === '' ? null : $value;
             }
         }
@@ -387,6 +434,8 @@ final class DriverProfile
             'birth_date.before' => __('driver.errors.age'),
             'after' => __('driver.errors.expired'),
             'full_name.min' => __('driver.errors.full_name'),
+            'account.regex' => __('driver.errors.'.(($input['method'] ?? null) === PaymentMethod::Card->value ? 'card' : 'bank')),
+            'account.min' => __('driver.errors.collector'),
             ...array_fill_keys(['regex', 'string', 'integer', 'min', 'date_format', 'array', 'boolean', 'numeric', 'tank_capacity_l.max', 'model_year.max'], __('driver.errors.check')),
         ]);
     }

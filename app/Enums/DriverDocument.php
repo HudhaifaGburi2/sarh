@@ -14,6 +14,9 @@ enum DriverDocument: string implements HasLabel
     case DrivingLicence = 'driving_licence';
     case VehicleRegistration = 'vehicle_registration';
     case Passport = 'passport';
+    case TruckInsurance = 'truck_insurance';
+    /** تخويل: from the truck's owner, when that is neither the driver nor a partner company. */
+    case OwnerPermission = 'owner_permission';
 
     public function getLabel(): string
     {

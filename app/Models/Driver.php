@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\Governorate;
+use App\Enums\PaymentMethod;
+use App\Enums\TruckOwnership;
 use Database\Factories\DriverFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +28,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  *
  * @property DriverStatus $status
  * @property Governorate|null $governorate
+ * @property PaymentMethod|null $pay_method how the driver wants to be paid; the number is in DriverPrivateDetail
+ * @property Carbon|null $pay_changed_at
  * @property Carbon|null $birth_date
  * @property Carbon|null $licence_expires_on
  * @property Carbon|null $passport_expires_on
@@ -36,7 +40,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 #[Fillable([
     'user_id', 'organization_id', 'vehicle_id', 'full_name', 'birth_date', 'birth_place', 'governorate',
-    'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available',
+    'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available', 'pay_method', 'pay_changed_at',
     'consent_at', 'reading_consent_at', 'consent_version', 'submitted_at', 'reviewed_by', 'reviewed_at',
 ])]
 class Driver extends Model implements HasMedia
@@ -53,6 +57,8 @@ class Driver extends Model implements HasMedia
         return [
             'status' => DriverStatus::class,
             'governorate' => Governorate::class,
+            'pay_method' => PaymentMethod::class,
+            'pay_changed_at' => 'datetime',
             'birth_date' => 'date',
             'licence_expires_on' => 'date',
             'passport_expires_on' => 'date',
@@ -185,6 +191,23 @@ class Driver extends Model implements HasMedia
         return $media instanceof Media ? $media : null;
     }
 
+    /** @return array<string, Carbon|null> when each paper runs out, by its key in logistics.expiry; null when we do not know */
+    public function expiries(): array
+    {
+        return [
+            'registration' => $this->vehicle?->registration_expires_on,
+            'licence' => $this->licence_expires_on,
+            'insurance' => $this->vehicle?->insurance_expires_on,
+            'passport' => $this->passport_expires_on,
+        ];
+    }
+
+    /** The truck belongs to someone who is neither the driver nor a partner company. */
+    public function drivesForOwner(): bool
+    {
+        return $this->vehicle?->ownership === TruckOwnership::Other;
+    }
+
     /**
      * The first of the driver's papers to run out, with its date.
      *
@@ -192,11 +215,7 @@ class Driver extends Model implements HasMedia
      */
     public function nextExpiry(): ?array
     {
-        $dates = array_filter([
-            'licence' => $this->licence_expires_on,
-            'passport' => $this->passport_expires_on,
-            'registration' => $this->vehicle?->registration_expires_on,
-        ]);
+        $dates = array_filter($this->expiries());
 
         if ($dates === []) {
             return null;

@@ -21,6 +21,7 @@ enum CustomsPaperKind: string implements HasLabel
     case Passport = 'passport';
     case DrivingLicence = 'driving_licence';
     case VehicleRegistration = 'vehicle_registration';
+    case TruckInsurance = 'truck_insurance';
     case NationalId = 'national_id';
     // What came of it
     case Declaration = 'declaration';
@@ -61,6 +62,7 @@ enum CustomsPaperKind: string implements HasLabel
             self::Passport => [DriverDocument::Passport],
             self::DrivingLicence => [DriverDocument::DrivingLicence],
             self::VehicleRegistration => [DriverDocument::VehicleRegistration],
+            self::TruckInsurance => [DriverDocument::TruckInsurance],
             self::NationalId => [DriverDocument::NationalIdFront, DriverDocument::NationalIdBack],
             default => [],
         };

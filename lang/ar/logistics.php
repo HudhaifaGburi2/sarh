@@ -15,6 +15,8 @@ return [
         'driving_licence' => 'إجازة السوق',
         'vehicle_registration' => 'سنوية السيارة',
         'passport' => 'جواز السفر',
+        'truck_insurance' => 'تأمين السيارة',
+        'owner_permission' => 'تخويل من مالك السيارة',
     ],
     'governorates' => [
         'baghdad' => 'بغداد', 'basra' => 'البصرة', 'nineveh' => 'نينوى', 'erbil' => 'أربيل', 'sulaymaniyah' => 'السليمانية',
@@ -23,7 +25,7 @@ return [
         'qadisiyah' => 'القادسية', 'saladin' => 'صلاح الدين', 'wasit' => 'واسط',
     ],
     'steps' => ['personal' => 'بيانات السائق', 'licence' => 'رقم إجازة السوق وتاريخ انتهائها', 'truck' => 'بيانات السيارة', 'work' => 'المنتجات والدول'],
-    'expiry' => ['licence' => 'إجازة السوق', 'passport' => 'جواز السفر', 'registration' => 'السنوية'],
+    'expiry' => ['licence' => 'إجازة السوق', 'passport' => 'جواز السفر', 'registration' => 'السنوية', 'insurance' => 'تأمين السيارة'],
     'resources' => [
         'driver' => ['one' => 'سائق', 'many' => 'السواق'],
         'organization' => ['one' => 'شركة', 'many' => 'الشركات'],
@@ -48,7 +50,7 @@ return [
         'neighbourhood' => 'محلة / زقاق / دار', 'ration_card_no' => 'رقم البطاقة التموينية', 'national_id_issuer' => 'جهة إصدار البطاقة الوطنية', 'civil_register' => 'السجل / الصحيفة',
         'mother_name' => 'اسم الأم الثلاثي', 'wife_name' => 'اسم الزوجة الثلاثي', 'residence_address' => 'عنوان السكن', 'residence_card_issuer' => 'جهة إصدار بطاقة السكن',
         'form_phone' => 'رقم الهاتف في الاستمارة', 'corrected' => 'عدّله السائق بعد قراءة الصورة', 'corrected_none' => 'لا شيء',
-        'chassis_no' => 'رقم الشاصي', 'registration_no' => 'رقم السنوية', 'registration_expires_on' => 'انتهاء السنوية',
+        'chassis_no' => 'رقم الشاصي', 'registration_no' => 'رقم السنوية', 'registration_expires_on' => 'انتهاء السنوية', 'insurance_expires_on' => 'انتهاء التأمين', 'pay_method' => 'يريد أجرته', 'pay_account' => 'رقم البطاقة أو الحساب أو مستلم الحوالة',
         'tank_capacity' => 'سعة الصهريج (لتر)', 'is_heated' => 'الصهريج مُدفّأ', 'submitted_at' => 'أُرسل', 'reviewed_by' => 'راجعه',
         'consent_at' => 'موافقة السائق على حفظ بياناته', 'consent_none' => 'لم تُسجّل', 'reason' => 'السبب', 'missing' => 'الناقص', 'complete' => 'مكتمل', 'next_expiry' => 'أقرب انتهاء',
     ],

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Drivers\Schemas;
 
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
+use App\Enums\PaymentMethod;
 use App\Enums\TruckOwnership;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
@@ -43,6 +44,7 @@ final class DriverForm
                 $text('licence_class', 30),
                 $date('licence_expires_on'),
                 $date('passport_expires_on'),
+                Select::make('pay_method')->label(__('logistics.fields.pay_method'))->options(PaymentMethod::class),
             ]),
 
             Section::make(__('logistics.sections.private'))->description(__('logistics.sections.private_hint'))
@@ -55,6 +57,7 @@ final class DriverForm
                             }
                         }),
                     'address', 'residence_address' => $text($field, 300),
+                    DriverPrivateDetail::PAY => $text($field, 120),
                     'neighbourhood', 'national_id_issuer', 'residence_card_issuer', 'mother_name', 'wife_name' => $text($field, 190),
                     default => $code($field, 40),
                 }, DriverPrivateDetail::FIELDS)),
@@ -91,6 +94,7 @@ final class DriverForm
                         ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? mb_strtoupper($state) : null),
                     $code('registration_no', 40),
                     $date('registration_expires_on'),
+                    $date('insurance_expires_on'),
                     TextInput::make('tank_capacity_l')->label(__('logistics.fields.tank_capacity'))->integer()->minValue(1000)->maxValue(80000),
                     Select::make('is_heated')->label(__('logistics.fields.is_heated'))->boolean(__('driver.yes'), __('driver.no'))->native(false),
                 ]),

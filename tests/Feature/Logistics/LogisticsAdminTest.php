@@ -3,6 +3,7 @@
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
+use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
 use App\Enums\TruckOwnership;
 use App\Filament\Resources\Drivers\DriverResource;
@@ -128,6 +129,21 @@ it('shows which rows the driver changed, and keeps every row of the form', funct
     Livewire::test(EditDriver::class, ['record' => $driver->id])
         ->fillForm(['private' => ['mother_name' => 'أم تجريبية أولى', 'residence_card_issuer' => 'مكتب المثال']])->call('save')->assertHasNoFormErrors();
     expect($driver->privateDetails()->sole()->mother_name)->toBe('أم تجريبية أولى');
+});
+
+it('does not keep a number to pay to for another way of being paid', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create(['pay_method' => PaymentMethod::Card]);
+    $driver->privateDetails()->update(['pay_account' => encrypt('4000000000000123', false)]);
+    $save = fn (array $data) => Livewire::test(EditDriver::class, ['record' => $driver->id])->assertDontSee('4000000000000123')->fillForm($data)->call('save')->assertHasNoFormErrors();
+    $account = fn (): ?string => $driver->privateDetails()->sole()->pay_account;
+
+    $save(['full_name' => 'سائق تجريبي آخر']);
+    expect($account())->toBe('4000000000000123');
+    $save(['pay_method' => 'bank', 'private' => ['pay_account' => 'TEST000001']]);
+    expect($account())->toBe('TEST000001');
+    $save(['pay_method' => 'cash']);
+    expect($account())->toBeNull()->and($driver->refresh()->pay_method)->toBe(PaymentMethod::Cash)->and($driver->privateDetails()->sole()->national_id)->not->toBeNull();
 });
 
 it('approves, sends back with a reason, suspends and deletes', function () {

@@ -6,6 +6,7 @@ use App\Drivers\DriverProfile;
 use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\PaymentMethod;
 use App\Loyalty\Points;
 use App\Loyalty\Program;
 use App\Models\Driver;
@@ -43,6 +44,10 @@ class DriverProfileResource extends JsonResource
             'plate' => $vehicle?->plate(),
             'missing' => DriverProfile::blocking($driver),
             'loyalty' => $this->loyalty($driver),
+            // null for who drives for a company: the company is paid. A name is no use to the driver without its beginning.
+            'pay' => DriverProfile::choosesPay($driver) ? [
+                'method' => $driver->pay_method?->value, 'label' => $driver->pay_method?->getLabel(), 'account' => $driver->pay_method === PaymentMethod::Transfer ? $private?->pay_account : $private?->masked(DriverPrivateDetail::PAY),
+            ] : null,
             'personal' => [
                 'full_name' => $driver->full_name,
                 'birth_date' => $driver->birth_date?->format('Y-m-d'),
@@ -68,6 +73,7 @@ class DriverProfileResource extends JsonResource
                 'chassis_no' => $vehicle?->chassis_no,
                 'registration_no' => $vehicle?->registration_no,
                 'registration_expires_on' => $vehicle?->registration_expires_on?->format('Y-m-d'),
+                'insurance_expires_on' => $vehicle?->insurance_expires_on?->format('Y-m-d'),
                 'tank_capacity_l' => $vehicle?->tank_capacity_l,
                 'is_heated' => $vehicle?->is_heated,
             ],

@@ -172,6 +172,7 @@
                             <x-driver.input name="chassis_no" :label="__('logistics.fields.chassis_no')" optional ltr autocomplete="off" />
                             <x-driver.input name="registration_no" :label="__('logistics.fields.registration_no')" ltr autocomplete="off" />
                             <x-driver.input name="registration_expires_on" type="date" :label="__('logistics.fields.registration_expires_on')" />
+                            <x-driver.input name="insurance_expires_on" type="date" :label="__('logistics.fields.insurance_expires_on')" optional />
                             <x-driver.input name="tank_capacity_l" :label="__('logistics.fields.tank_capacity')" optional ltr inputmode="numeric" />
                             <x-driver.input name="is_heated" :label="__('logistics.fields.is_heated')" optional :options="['1' => __('driver.yes'), '0' => __('driver.no')]" />
                         </div>
@@ -332,7 +333,7 @@
                 </dl>
                 <h2 class="text-lg font-semibold">{{ __('driver.file.expiries') }}</h2>
                 <dl class="{{ $card }} text-md">
-                    @foreach (['personal.licence_expires_on' => 'licence', 'truck.registration_expires_on' => 'registration', 'personal.passport_expires_on' => 'passport'] as $field => $paper)
+                    @foreach (['personal.licence_expires_on' => 'licence', 'truck.registration_expires_on' => 'registration', 'truck.insurance_expires_on' => 'insurance', 'personal.passport_expires_on' => 'passport'] as $field => $paper)
                         <div class="flex justify-between gap-s-4" x-show="me.{{ $field }}"><dt>{{ __('logistics.expiry.'.$paper) }}</dt><dd class="font-semibold"><bdi dir="ltr" x-text="me.{{ $field }}"></bdi></dd></div>
                     @endforeach
                 </dl>

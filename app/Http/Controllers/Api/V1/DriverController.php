@@ -82,6 +82,11 @@ class DriverController extends Controller
         return $this->saved($request, fn (Driver $driver) => $this->profile->setAvailability($driver, $request->boolean('available')));
     }
 
+    public function pay(Request $request): DriverProfileResource
+    {
+        return $this->saved($request, fn (Driver $driver) => $this->profile->savePay($driver, $request->all()));
+    }
+
     /** @param callable(Driver): void $save */
     private function saved(Request $request, callable $save): DriverProfileResource
     {

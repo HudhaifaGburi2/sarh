@@ -21,7 +21,10 @@ class DriverPrivateDetail extends Model
     /** The other private rows of the paper form (ADR 0010). They never go back to a phone once saved. */
     public const FORM_ROWS = ['neighbourhood', 'national_id_issuer', 'civil_register', 'mother_name', 'wife_name', 'ration_card_no', 'residence_address', 'residence_card_issuer', 'form_phone'];
 
-    public const FIELDS = [...self::NUMBERS, ...self::FORM_ROWS];
+    /** The card, the account, or who collects the transfer: what PaymentMethod needs. The driver sees the end of a number, and a name in full. */
+    public const PAY = 'pay_account';
+
+    public const FIELDS = [...self::NUMBERS, ...self::FORM_ROWS, self::PAY];
 
     protected $primaryKey = 'driver_id';
 

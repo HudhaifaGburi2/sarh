@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
+
 it('sends the root URL to the Arabic home page', function () {
     $this->get('/')->assertRedirect('/ar');
 });
@@ -29,4 +32,13 @@ it('uses the Arabic lockup on /ar and the English lockup on /en', function (stri
 
 it('returns 404 for a locale we do not support', function () {
     $this->get('/fr/about')->assertNotFound();
+});
+
+it('says what is wrong with a form in Arabic too', function () {
+    $keys = fn (string $file): array => array_keys(Arr::dot(Arr::except(require $file, 'custom')));
+    expect($keys(lang_path('ar/validation.php')))->toEqualCanonicalizing($keys(base_path('vendor/laravel/framework/src/Illuminate/Translation/lang/en/validation.php')));
+
+    app()->setLocale('ar');
+    $errors = Validator::make(['weight' => 'x', 'name' => str_repeat('x', 9)], ['weight' => 'numeric', 'name' => 'max:5', 'day' => 'required'], attributes: ['weight' => 'الوزن', 'name' => 'الاسم', 'day' => 'اليوم'])->errors()->all();
+    expect($errors)->toBe(['يجب أن يكون «الوزن» رقماً.', 'يجب ألا يزيد طول «الاسم» على 5 حرفاً.', 'هذا الحقل مطلوب: «اليوم».']);
 });
