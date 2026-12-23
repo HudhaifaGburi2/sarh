@@ -135,9 +135,19 @@ it('reads dates and times however Excel kept them', function (mixed $date, mixed
     'date cells' => [new DateTimeImmutable('2027-03-10'), new DateTimeImmutable('2027-03-10 14:30'), '10 11:30'],
     'plain numbers' => [46456, 0.6041666667, '10 11:30'],
     'a time cell' => ['10-3-2027', new DateTimeImmutable('1899-12-30 14:30'), '10 11:30'],
+    'a time cell of a Mac' => ['10-3-2027', new DateTimeImmutable('1904-01-01 14:30'), '10 11:30'],
     'text' => ['10.3.2027', '2:30 م', '10 11:30'],
     'after midnight' => ['2027-03-10', '2027-03-10 00:15', '09 21:15'],
 ]);
+
+it('reads the rest of the file when a year is mistyped in the time of leaving', function (string $left) {
+    [$wrong, $right] = [truckAt($this->site), truckAt($this->site)];
+    $sheet = importRows($this->site, [Columns::headings(), filledRow($wrong, ['left_at' => $left]), filledRow($right, ['certificate_no' => 'B-2', 'left_at' => '14:30'])]);
+
+    expect(told($sheet))->toBe(['2 confirmed', '3 confirmed'])
+        ->and($wrong->certificate()->sole()->left_at)->toBeNull()->and($wrong->refresh()->status)->toBe(ShipmentStatus::Loaded)
+        ->and($right->refresh()->status)->toBe(ShipmentStatus::Departed);
+})->with(['0227-03-10 14:30', '10/3/2207 14:30', '10/3/1927 14:30']);
 
 it('judges every row alone and says what is wrong with it', function () {
     [$good, $odd, $twice] = [truckAt($this->site), truckAt($this->site), truckAt($this->site)];

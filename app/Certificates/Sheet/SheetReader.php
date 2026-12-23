@@ -195,9 +195,9 @@ final class SheetReader
         $value = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
 
         return trim(match (true) {
-            // A time without a day counts from Excel's first one.
+            // A time without a day counts from Excel's first one: in 1899, or 1904 in files from a Mac.
             $value instanceof DateTimeInterface => $value->format(match (true) {
-                (int) $value->format('Y') < 1901 => 'H:i',
+                (int) $value->format('Y') < 1905 => 'H:i',
                 $value->format('H:i') === '00:00' => 'Y-m-d',
                 default => 'Y-m-d H:i',
             }),

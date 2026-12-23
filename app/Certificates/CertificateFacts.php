@@ -11,6 +11,9 @@ use Throwable;
 /** What a certificate says, whoever says it: the manufacturer's row, our staff, or a photo. */
 final readonly class CertificateFacts
 {
+    /** No truck leaves so many days before or after its certificate: a mistyped year. */
+    private const LEAVES_WITHIN_DAYS = 60;
+
     /**
      * @param  string|null  $issuedOn  Y-m-d
      * @param  list<string>  $seals
@@ -93,7 +96,9 @@ final readonly class CertificateFacts
         };
 
         try {
-            return CarbonImmutable::createFromFormat('!Y-m-d H:i', sprintf('%s %02d:%s', $date, $hour, $m[2]), (string) config('sarh.display_timezone'))->utc();
+            $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', sprintf('%s %02d:%s', $date, $hour, $m[2]), (string) config('sarh.display_timezone'))->utc();
+
+            return abs($at->diffInDays($day ?? now())) <= self::LEAVES_WITHIN_DAYS ? $at : null;
         } catch (Throwable) {
             return null;
         }
