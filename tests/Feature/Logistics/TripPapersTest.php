@@ -19,6 +19,8 @@ use App\Models\LoadingCertificate;
 use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\User;
+use App\Shipments\ConfirmDelivery;
+use App\Shipments\MoveShipment;
 use App\Shipments\Papers\SendPaper;
 use App\Shipments\Papers\TripPapers;
 use App\Support\Origin;
@@ -140,6 +142,19 @@ it('hands the photo to a person when nobody may or can read it', function (Closu
     'too many today' => [fn () => config(['sarh.reading.per_day_total' => 0]), 'limit reached'],
     'provider down' => [fn ($trip, $reader) => $reader->failure = new PaperNotRead('overloaded'), 'overloaded'],
 ]);
+
+it('leaves the certificate of a closed trip alone when its photo is read late', function () {
+    Queue::fake();
+    $officer = Origin::staff(staff('admin'));
+    $trip = consentingTrip(ShipmentStatus::Arrived);
+    $certificate = giveCertificate($trip);
+    $paper = sendCertificate($trip, $officer);
+    app(ConfirmDelivery::class)($trip, $officer, 33900, true);
+    app(MoveShipment::class)($trip, ShipmentStatus::Closed, $officer);
+    Queue::pushed(ReadShipmentPaper::class)->each(fn (ReadShipmentPaper $job) => app()->call([$job, 'handle']));
+
+    expect($paper->refresh()->status)->toBe(ReadingStatus::Check)->and($certificate->refresh()->isConfirmed())->toBeTrue();
+});
 
 it('gives a photo whose reading was lost to a person', function () {
     Queue::fake();
