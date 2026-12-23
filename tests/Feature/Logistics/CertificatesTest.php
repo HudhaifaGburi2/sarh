@@ -210,3 +210,12 @@ it('reads numbers, dates and times as they are written', function () {
 it('knows a driver by two names', function (string $written, bool $same) {
     expect(PersonName::alike($written, 'سائق تجريبي أول المثال'))->toBe($same);
 })->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);
+
+it('understands a certificate that has no litres and no seals, with kilograms beside the word ton', function () {
+    $trip = loadingTrip(data: ['planned_kg' => 24500]);
+    $trip->product->update(['grade_code' => '60/70']);
+    $facts = CertificateFacts::fromText('90417', '2027-03-10', 'سائق تجريبي اول', $trip->vehicle->plate_number.'_81', 'اسفلت مركب 60/70', null, null, '24310 طن', null, null);
+    $certificate = app(RecordCertificate::class)($trip, $facts, CertificateBasis::Staff, officer());
+
+    expect(problemsOf($certificate))->toBe([])->and($certificate->isConfirmed())->toBeTrue()->and($certificate->net_kg)->toBe(24310);
+});

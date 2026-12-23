@@ -5,11 +5,13 @@ namespace App\Filament\Resources\Loads\Pages;
 use App\Customs\OpenClearance;
 use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Loads\LoadResource;
+use App\Loads\RunLoad;
 use App\Models\Load;
 use App\Models\Shipment;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** @property Load $record */
 class EditLoad extends EditRecord
 {
     protected static string $resource = LoadResource::class;
@@ -24,8 +26,11 @@ class EditLoad extends EditRecord
     {
         /** @var Load $load */
         $load = $this->getRecord();
+        // Asked first: unscheduling saves the load again.
+        $hasNewBorder = $load->border && $load->wasChanged('border_site_id');
+        app(RunLoad::class)->unschedule($load);
 
-        if ($load->border && $load->wasChanged('border_site_id')) {
+        if ($hasNewBorder) {
             $load->shipments()->live()->whereNull('border_site_id')->with(['loadingSite', 'destination'])->get()
                 ->reject(fn (Shipment $trip): bool => $trip->status->isAfter(ShipmentStatus::CustomsCleared) || ! $trip->crossesBorder())
                 ->each(fn (Shipment $trip) => app(OpenClearance::class)($trip, $load->border, ViewLoad::by()));

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CertificateStatus;
 use App\Enums\DriverStatus;
 use App\Enums\PaperState;
 use App\Enums\PaymentMethod;
@@ -14,13 +15,16 @@ use App\Enums\Source;
 use App\Events\DeliveryConfirmed;
 use App\Events\DriverPaid;
 use App\Events\ShipmentPaperRead;
+use App\Merchants\MerchantOrders;
 use App\Models\Driver;
 use App\Models\DriverPayment;
+use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\ShipmentLocation;
 use App\Models\ShipmentPaper;
 use App\Models\User;
+use App\Shipments\CancelShipment;
 use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Shipments\Papers\SendPaper;
@@ -154,6 +158,23 @@ it('knows no shortage where no certificate said what was loaded', function () {
     expect(app(ConfirmDelivery::class)($trip, accounts(), 33000, null)->shortageKg())->toBeNull();
 });
 
+it('counts only a confirmed certificate as what was loaded', function () {
+    openPhoneLogin();
+    $order = Order::factory()->create();
+    $trip = roadTrip(with: ['order_id' => $order->id]);
+    // The photo was read as 43 tons, and nobody has looked at it yet.
+    $trip->certificate->update(['status' => CertificateStatus::NeedsReview, 'net_kg' => 43000]);
+    app(MoveShipment::class)($trip, ShipmentStatus::Delivered, accounts());
+    expect(MerchantOrders::progress($order->load('shipments.certificate'))['delivered'])->toBe(34000);
+    $this->actingAs($trip->driver->user)->getJson('/api/v1/me/trips', ['Accept-Language' => 'en'])->assertJsonPath('data.0.weight', '34 t');
+
+    $trip = app(ConfirmDelivery::class)($trip, accounts(), 34000, true);
+    expect($trip->shortageKg())->toBeNull()->and($trip->shortagePercent())->toBe(0.0)
+        ->and($trip->events()->get()->last()->note)->toBe('34 طن · السيلات سليمة');
+    $trip->certificate->update(['status' => CertificateStatus::Confirmed, 'net_kg' => 34100]);
+    expect($trip->refresh()->shortageKg())->toBe(100);
+});
+
 it('pays a driver in parts, never more than the fee', function () {
     Event::fake([DriverPaid::class]);
     $trip = roadTrip(ShipmentStatus::InTransit);
@@ -209,6 +230,17 @@ it('owes nothing for a trip that was cancelled, or that has no fee', function ()
     expect(roadTrip(ShipmentStatus::Cancelled)->payState())->toBe(PayState::None)
         ->and(roadTrip(ShipmentStatus::Delivered, ['driver_fee' => null])->payState())->toBe(PayState::None)
         ->and(Shipment::query()->payDue()->count())->toBe(0);
+});
+
+it('does not say that the rest of an advance is still to come once the trip is cancelled', function () {
+    openPhoneLogin();
+    $trip = roadTrip(ShipmentStatus::InTransit);
+    payFor($trip, '250');
+    app(CancelShipment::class)($trip, accounts(), 'عطل');
+
+    expect($trip->refresh()->owed())->toBe('0.00')->and($trip->payState())->toBe(PayState::Part);
+    $this->actingAs($trip->driver->user)->getJson('/api/v1/me/trips', ['Accept-Language' => 'ar'])->assertOk()
+        ->assertJsonPath('data.0.pay.paid', '250 دولار')->assertJsonPath('data.0.pay.left', null)->assertJsonPath('owed', []);
 });
 
 it('has a database that refuses to pay more than the fee', function () {

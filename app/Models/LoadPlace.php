@@ -64,6 +64,12 @@ class LoadPlace extends Model
         $query->whereIn('status', PlaceStatus::live());
     }
 
+    /** The trip of this place is over, so the driver is free again. The place stays theirs: a driver has one on a load. */
+    public function isDone(): bool
+    {
+        return $this->status === PlaceStatus::Taken && $this->shipment?->isDelivered();
+    }
+
     /** The place is kept for this driver right now. */
     public function isOfferOpen(): bool
     {

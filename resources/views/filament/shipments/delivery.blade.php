@@ -19,7 +19,7 @@
         default => 'not_yet',
     };
     $rows = $state !== 'confirmed' ? [] : array_filter([
-        'loaded_kg' => $trip->certificate?->net_kg ? Weight::label($trip->certificate->net_kg) : null,
+        'loaded_kg' => $trip->loadedKg() ? Weight::label($trip->loadedKg()) : null,
         'received_kg' => $trip->received_kg === null ? __('shipments.delivery.not_weighed') : Weight::label($trip->received_kg),
         'shortage' => match (true) {
             $shortage === null || $shortage === 0 => null,

@@ -6,6 +6,7 @@ use App\Enums\ShipmentStatus;
 use App\Filament\Pages\ManageLogisticsSettings;
 use App\Filament\Resources\DriverPayments\DriverPaymentResource;
 use App\Filament\Resources\DriverPayments\Pages\ListDriverPayments;
+use App\Filament\Resources\Shipments\Pages\CreateShipment;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Filament\Resources\Shipments\ShipmentResource;
@@ -14,8 +15,10 @@ use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\User;
 use App\Settings\LogisticsSettings;
+use App\Shipments\CancelShipment;
 use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
+use App\Shipments\Pay\ChangeFee;
 use App\Shipments\Pay\PayDriver;
 use App\Support\Origin;
 use Filament\Actions\Testing\TestAction;
@@ -95,7 +98,7 @@ it('records payments, voids one and changes the fee', function () {
         ->toBe(['amount' => '1000.00', 'currency' => 'USD', 'method' => PaymentMethod::Transfer, 'reference' => 'TR-9', 'created_by' => $this->admin->id]);
 
     // More than is left, or no amount at all, does not get through.
-    foreach (['300', '-5', '0', 'abc', '1.234'] as $amount) {
+    foreach (['300', '-5', '0', 'abc', '1.234', '2,50'] as $amount) {
         shipmentPage($trip)->callAction(inSection('pay_pay', 'pay'), ['amount' => $amount, 'method' => PaymentMethod::Cash->value, 'paid_on' => now()->toDateString()]);
     }
     expect(DriverPayment::query()->count())->toBe(1);
@@ -106,6 +109,26 @@ it('records payments, voids one and changes the fee', function () {
     shipmentPage($trip)->callAction(inSection('pay_void', 'pay'), ['payment' => $payment->id, 'reason' => 'خطأ'])->assertHasNoFormErrors()->assertSee('خطأ');
     expect($payment->refresh()->isVoid())->toBeTrue()->and($trip->refresh()->driver_paid)->toBe('0.00');
     shipmentPage($trip)->assertActionDoesNotExist(inSection('pay_void', 'pay'));
+});
+
+it('does not offer the whole fee for a trip that was cancelled', function () {
+    $trip = arrivedTrip(ShipmentStatus::InTransit);
+    app(PayDriver::class)($trip, '250', PaymentMethod::Cash, now(), Origin::staff($this->admin));
+    app(CancelShipment::class)($trip, Origin::staff($this->admin), 'عطل');
+
+    shipmentPage($trip)->assertDontSee('1,000 USD')->mountAction(inSection('pay_pay', 'pay'))->assertSchemaStateSet(['amount' => null])
+        ->assertMountedActionModalDontSee('1,000 USD')->assertMountedActionModalDontSee(__('pay.hints.advance'));
+});
+
+it('does not write dollars as dinars when the fee\'s currency changed behind an open form', function () {
+    $trip = arrivedTrip(ShipmentStatus::Delivered);
+    $page = shipmentPage($trip)->mountAction(inSection('pay_pay', 'pay'));
+    app(ChangeFee::class)($trip, '1500000', 'IQD', Origin::staff($this->admin), 'بالدينار');
+    $page->callMountedAction()->assertNotified(__('refusals.other_currency', ['currency' => 'IQD']));
+    expect(DriverPayment::query()->count())->toBe(0);
+
+    shipmentPage($trip)->mountAction(inSection('pay_pay', 'pay'))->callMountedAction()->assertHasNoFormErrors();
+    expect($trip->payments()->sole()->only('amount', 'currency'))->toBe(['amount' => '1500000.00', 'currency' => 'IQD']);
 });
 
 it('offers the way the driver wants to be paid, in full only for who may see it', function () {
@@ -180,3 +203,13 @@ it('keeps the shortage that is allowed as a setting', function () {
     Livewire::test(ManageLogisticsSettings::class)->fillForm(['shortage_percent' => 0.25])->call('save')->assertHasNoFormErrors();
     expect(app(LogisticsSettings::class)->refresh()->shortage_percent)->toBe(0.25);
 });
+
+it('saves the fee of a new shipment as it was typed, and refuses what can be read in two ways', function (string $typed, ?string $saved) {
+    $trip = Shipment::factory()->make();
+    $page = Livewire::test(CreateShipment::class)->fillForm([
+        ...$trip->only('product_id', 'loading_site_id', 'destination_site_id'), 'planned_kg' => '34', 'planned_loading_on' => now()->addDays(3)->toDateString(), 'driver_fee' => $typed,
+    ])->call('create');
+
+    $saved === null ? $page->assertHasFormErrors(['driver_fee']) : $page->assertHasNoFormErrors();
+    expect(Shipment::query()->first()?->driver_fee)->toBe($saved);
+})->with([['1.250', null], ['12,50', null], ['0.005', null], ['-1', null], ['100000001', null], ['١٬٢٥٠٫٥', '1250.50'], ['1,250', '1250.00'], ['0', '0.00']]);
