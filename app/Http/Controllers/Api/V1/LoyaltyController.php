@@ -44,7 +44,7 @@ class LoyaltyController extends Controller
 
     private function member(Request $request): Driver
     {
-        abort_unless($this->program->isOpen(), 404);
+        abort_unless($this->program->isOpen(), 404, __('loyalty.app.closed'));
 
         return $this->approved($request);
     }

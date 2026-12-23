@@ -235,7 +235,8 @@ it('takes an invitation only from a driver who has just begun', function () {
 it('shows a driver nothing of it until the owner opens the program', function () {
     $driver = member();
     $this->actingAs($driver->user)->getJson('/api/v1/me/loyalty')->assertNotFound();
-    $this->postJson('/api/v1/me/loyalty/requests', ['reward' => LoyaltyReward::factory()->create()->id])->assertNotFound();
+    $this->postJson('/api/v1/me/loyalty/requests', ['reward' => LoyaltyReward::factory()->create()->id], ['Accept-Language' => 'ar'])
+        ->assertNotFound()->assertJsonPath('message', 'البرنامج متوقف الآن، ونقاطك محفوظة. عندك سؤال عن مكافأة؟ راسلنا.');
     $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.loyalty', null);
 
     loyaltyProgram();

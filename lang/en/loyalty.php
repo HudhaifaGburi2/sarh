@@ -26,6 +26,7 @@ return [
         'sure' => 'We take :points from your balance and contact you to hand over the reward.', 'yes' => 'Yes, I want it', 'no' => 'Back', 'chosen' => 'We have your choice. We will contact you soon.',
         'status' => ['requested' => 'We are looking at it', 'approved' => 'Approved, we will contact you', 'given' => 'You have it', 'refused' => 'Not possible, your points are back', 'cancelled' => 'You called it off, your points are back'],
         'not_yet' => 'Drivers of the higher levels go some minutes ahead. Each trip you finish brings you closer.',
+        'closed' => 'The program is paused now, and your points are kept. A question about a reward? Message us.',
         'requests' => 'What you chose', 'cancel' => 'Call off and return the points',
         'earn' => 'How to earn points', 'history' => 'Your points so far', 'no_history' => 'Your points are counted when your first trip is closed.',
         'invite' => 'Invite a driver you know', 'invite_text' => 'Send them the link. When they finish a first trip with us, we add :points for you.', 'invite_button' => 'Send on WhatsApp', 'invite_message' => 'I drive with Sarh Al-Ofuq. Register with this link:',
