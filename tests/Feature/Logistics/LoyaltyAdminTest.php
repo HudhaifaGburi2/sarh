@@ -179,3 +179,12 @@ it('offers early access on a load while the program is open', function () {
     loyaltyProgram(false);
     Livewire::test(CreateLoad::class)->assertFormFieldHidden('early_access');
 });
+
+it('says that nothing was done when the request was settled while its window was open', function (): void {
+    $request = chosenReward();
+    $list = Livewire::test(ListLoyaltyRequests::class)->mountAction(TestAction::make('approve')->table($request));
+    app(SettleReward::class)->refuse($request, Origin::staff($this->office), 'رُفض من زميل');
+
+    $list->callMountedAction()->assertNotified(__('admin.actions.stale'));
+    expect($request->refresh()->status)->toBe(RewardStatus::Refused);
+});

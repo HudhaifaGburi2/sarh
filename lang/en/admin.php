@@ -90,6 +90,7 @@ return [
     ],
 
     'actions' => [
+        'stale' => 'Nothing was done: this changed before you pressed the button. Look at the page and try again.',
         'view_on_site' => 'View on site',
         'publish' => 'Publish',
         'unpublish' => 'Unpublish',

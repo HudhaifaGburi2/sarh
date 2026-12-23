@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Filament\Support\StaleAction;
 use App\Http\Controllers\Admin\CustomsFileController;
 use App\Http\Controllers\Admin\DriverDocumentController;
 use App\Http\Controllers\Admin\ShipmentPaperController;
@@ -41,11 +42,12 @@ use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
-    /** Arabic pages would write ١٬٢٣٤ in numeric() columns, beside the 1,234 of everything else. */
     public function boot(): void
     {
+        // Arabic pages would write ١٬٢٣٤ in numeric() columns, beside the 1,234 of everything else.
         Table::configureUsing(fn (Table $table): Table => $table->defaultNumberLocale('en'));
         Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultNumberLocale('en'));
+        StaleAction::listen();
     }
 
     public function panel(Panel $panel): Panel

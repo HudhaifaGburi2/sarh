@@ -283,3 +283,16 @@ it('changes how long things wait', function () {
     expect(app(LogisticsSettings::class)->refresh()->toArray())->toMatchArray(['offer_minutes' => 45, 'late_cancel_hours' => 12, 'show_full_hours' => 24]);
     Livewire::test(CreateLoad::class)->assertSchemaStateSet(['show_full_hours' => 24]);
 });
+
+it('says that nothing was done when a colleague was faster', function () {
+    transportAdmin();
+    $load = Load::factory()->create();
+    $page = Livewire::test(ViewLoad::class, ['record' => $load->id])->mountAction('publish');
+    $load->forceFill(['status' => LoadStatus::Cancelled])->save();
+
+    $page->callMountedAction()->assertNotified(__('admin.actions.stale'));
+    expect($load->refresh()->status)->toBe(LoadStatus::Cancelled);
+
+    // Not after a button that worked.
+    Livewire::test(ViewLoad::class, ['record' => Load::factory()->create()->id])->callAction('publish')->assertNotNotified(__('admin.actions.stale'));
+});
