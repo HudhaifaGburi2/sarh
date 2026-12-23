@@ -15,7 +15,7 @@
                         <p x-show="reading('{{ $name }}')?.status === 'queued'" class="text-sm text-ink-muted" role="status">{{ __('driver.paper.reading_short') }}</p>
                     @endif
                 </div>
-                <label x-show="me.can_add.includes('{{ $name }}')" class="relative inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-s-2 rounded-sm bg-navy-900 px-s-4 text-md font-semibold text-sand-50 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+                <label x-show="me.can_add.includes('{{ $name }}')" class="relative inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-s-2 rounded-sm bg-navy-900 px-s-4 text-md font-semibold text-sand-50 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60">
                     <x-icon name="camera" :size="20" />
                     <span x-text="uploading === '{{ $name }}' ? @js(__('driver.photos.uploading')) : me.documents.{{ $name }} ? @js(__('driver.photos.again')) : @js(__('driver.photos.take'))"></span>
                     <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="upload('{{ $name }}', $el)" aria-label="{{ $document->getLabel() }}">

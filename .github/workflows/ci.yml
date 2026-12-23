@@ -15,7 +15,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     services:
       mariadb:
         image: mariadb:12.3
@@ -36,33 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, exif, gd, imagick, intl, mbstring, pdo_mysql, redis, zip
-          coverage: none
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Cache Composer packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.composer/cache/files
-          key: composer-${{ hashFiles('composer.lock') }}
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y --no-install-recommends jpegoptim
-          cp .env.example .env
-          composer install --no-interaction --no-progress --prefer-dist
-          php artisan key:generate
-          npm ci
-
-      - name: Build assets
-        run: npm run build
+      - uses: ./.github/actions/setup
 
       - name: Pint
         run: vendor/bin/pint --test
@@ -85,23 +59,54 @@ jobs:
           /tmp/reader/bin/pip install --quiet -r requirements.txt pytest
           /tmp/reader/bin/python -m pytest -q
 
-      - name: Browser tests
+      - name: Audit dependencies
         run: |
-          npx playwright install --with-deps chromium
-          vendor/bin/pest --group=browser
+          composer audit
+          npm audit --audit-level=high
+
+  # Side by side, each a quarter of the test files: together they are most of the time.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      mariadb:
+        image: mariadb:12.3
+        env:
+          MARIADB_DATABASE: sarh_alofuq_test
+          MARIADB_USER: sarh
+          MARIADB_PASSWORD: ci-only
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      # phpunit.xml selects the sarh_alofuq_test database; these reach the service above.
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: sarh
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: vendor/bin/pest --group=browser --shard=${{ matrix.part }}/4
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: tests/Browser/Screenshots
           if-no-files-found: ignore
-
-      - name: Audit dependencies
-        run: |
-          composer audit
-          npm audit --audit-level=high
 
   # The image Coolify builds (Dockerfile): it must boot, migrate, serve and back up.
   image:

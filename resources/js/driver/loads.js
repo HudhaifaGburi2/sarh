@@ -303,18 +303,30 @@ export default (api, texts) => ({
    * Where the truck is. In nobody's way: no place, no permission or no network is no error.
    * With a step that still waits it is kept beside it; else it follows on its own.
    */
-  sendPlace(tracking, step = null) {
+  sendPlace(tracking, id = null) {
     this.placeSent = Date.now();
     navigator.geolocation?.getCurrentPosition(
       async ({ coords, timestamp }) => {
         const place = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
-        const item = step && (await outbox.kept(this.me?.key)).find(({ id }) => id === step);
-        if (item?.kind === 'step' && !this.sending) await outbox.keep({ ...item, place });
+        const item = id && await this.stillWaiting(id);
+        if (item?.kind === 'step') await outbox.keep({ ...item, place });
         else api('POST', `/me/trips/${tracking}/position`, { ...place, at: new Date(timestamp).toISOString() }).catch(() => {});
       },
       () => {},
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 },
     );
+  },
+
+  /**
+   * What is still on the phone once nothing is on its way. A place must not overtake the step
+   * that begins the trip: before it the server keeps no place.
+   */
+  async stillWaiting(id) {
+    for (;;) {
+      await this.sending?.catch(() => {});
+      const item = (await outbox.kept(this.me?.key)).find((other) => other.id === id);
+      if (!item || !this.sending) return item;
+    }
   },
 
   /** Between two steps, only when the driver has allowed it before: this never asks. */

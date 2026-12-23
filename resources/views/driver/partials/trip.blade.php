@@ -27,7 +27,7 @@
                 <div class="{{ $card }}" x-bind:data-certificate="trip.certificate.state">
                     <p class="flex items-start gap-s-3 text-md" role="status"><x-icon name="file-text" :size="24" class="mt-1 shrink-0 text-teal-600" /><span x-text="trip.certificate.text"></span></p>
                     <template x-if="['wanted', 'again', 'optional', 'sent'].includes(trip.certificate.state)">
-                        <label class="relative flex cursor-pointer items-center justify-center gap-s-3 rounded-sm px-s-5 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                        <label class="relative flex cursor-pointer items-center justify-center gap-s-3 rounded-sm px-s-5 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-disabled:opacity-60"
                             x-bind:class="['wanted', 'again'].includes(trip.certificate.state) ? 'min-h-18 bg-accent text-lg text-navy-900 active:bg-accent-hover' : 'min-h-12 border-[1.5px] border-border text-md'">
                             <x-icon name="camera" :size="26" />
                             <span x-text="uploading === 'certificate' ? @js(__('driver.photos.uploading')) : ['wanted', 'optional'].includes(trip.certificate.state) ? @js(__('driver.trip.certificate.button')) : @js(__('driver.trip.certificate.again_button'))"></span>
@@ -61,7 +61,7 @@
             <template x-if="trip.receipt?.state === 'wanted'">
                 <div class="{{ $card }}" data-receipt>
                     <p class="flex items-start gap-s-3 text-md"><x-icon name="file-text" :size="24" class="mt-1 shrink-0 text-teal-600" />{{ __('driver.trip.receipt.title') }}</p>
-                    <label class="relative flex min-h-18 cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus active:bg-accent-hover">
+                    <label class="relative flex min-h-18 cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus active:bg-accent-hover has-disabled:opacity-60">
                         <x-icon name="camera" :size="26" />
                         <span x-text="uploading === 'receipt' ? @js(__('driver.photos.uploading')) : @js(__('driver.trip.receipt.button'))"></span>
                         <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="sendPaper('receipt', $el)" data-take-receipt>

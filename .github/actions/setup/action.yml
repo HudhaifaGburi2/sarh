@@ -1,0 +1,35 @@
+name: Set up the app
+description: PHP, Node, their packages, a key and the built assets, for every job that runs tests
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        extensions: bcmath, exif, gd, imagick, intl, mbstring, pdo_mysql, redis, zip
+        coverage: none
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+
+    - name: Cache Composer packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.composer/cache/files
+        key: composer-${{ hashFiles('composer.lock') }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        sudo apt-get install -y --no-install-recommends jpegoptim
+        cp .env.example .env
+        composer install --no-interaction --no-progress --prefer-dist
+        php artisan key:generate
+        npm ci
+
+    - name: Build assets
+      shell: bash
+      run: npm run build
