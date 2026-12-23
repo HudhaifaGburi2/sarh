@@ -96,6 +96,20 @@ it('greets a merchant with their orders, not with the drivers\' form', function 
     expect(Driver::query()->whereRelation('user', 'phone_e164', '+'.BUYER)->exists())->toBeFalse();
 });
 
+it('still knows a merchant who only looked at the driver app', function () {
+    boughtTruck(buyer());
+    $person = User::query()->where('phone_e164', '+'.BUYER)->sole();
+    $this->actingAs($person)->getJson('/api/v1/me')->assertSuccessful();
+
+    writes('السلام عليكم', BUYER);
+    expect(botAnswer()['text'])->toContain(__('bot.buyer.which', locale: 'ar'));
+
+    // With something in the file they are a driver who registers.
+    $person->driver->update(['full_name' => 'سائق وتاجر']);
+    writes('السلام عليكم', BUYER);
+    expect(botAnswer()['text'])->not->toContain(__('bot.buyer.which', locale: 'ar'));
+});
+
 it('never shows another company\'s truck', function () {
     boughtTruck(buyer());
     $other = boughtTruck(Organization::factory()->create(['type' => OrganizationType::Merchant]), ShipmentStatus::Arrived);
