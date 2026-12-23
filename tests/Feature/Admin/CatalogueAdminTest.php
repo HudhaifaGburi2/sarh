@@ -57,6 +57,14 @@ it('lets sales look at the catalogue but not change it', function () {
     $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
 });
 
+it('opens a grade whose category was deleted', function () {
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create();
+    $product->category->delete();
+
+    $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertOk();
+});
+
 it('publishes from the list for editors, never for sales', function (string $list, string $model, string $column) {
     $record = $model::factory()->create([$column => true]);
 

@@ -34,6 +34,8 @@ class EditProduct extends EditRecord
 
                     return $record instanceof Product ? $record->publicUrl($this->activeLocale ?? Locales::SOURCE) : null;
                 })
+                // Without its category, deleted by mistake perhaps, a grade has no page.
+                ->visible(fn (Product $record): bool => $record->category !== null)
                 ->openUrlInNewTab(),
             DeleteAction::make(),
             ForceDeleteAction::make(),
