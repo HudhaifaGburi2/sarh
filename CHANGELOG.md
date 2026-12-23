@@ -435,6 +435,26 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Review of the driver rewards before the owner's own trial:
+  - A driver never pays more points for a reward than the screen showed, and hears when a reward was changed or removed.
+  - When the office closes the loyalty program, drivers read that it is paused and that their points are kept.
+  - Editing a reward no longer brings back stock that drivers have already chosen.
+  - Approving a request that the driver has just called off now says so.
+  - The loyalty pages use the same digits everywhere, and explain a correction of zero or a wrong Eid date.
+  - The invitation card is hidden while an invitation earns no points.
+- Review of customs:
+  - A truck with two customs files no longer causes an error on the test site when it reaches the border.
+  - A broker no longer sees the number of the سنوية after the file is cleared, as the privacy page promises.
+  - Staff can cancel a customs file that was opened at the wrong crossing, and open it again (`docs/RUNBOOK.md` 1.18).
+  - Adding the crossing to a load later also opens the files of the trucks already taken.
+  - The office is told to withdraw a declaration when a trip is cancelled after it was cleared.
+  - The usual clearing time counts from the declaration, also when customs asked for something.
+  - Declaration and paper numbers typed in Arabic digits are found by search.
+  - A broker reads it when a truck was declared meanwhile with another number, and goes back to the list when a
+    file was taken away.
+  - The Excel sheet no longer says that a بوجر is included when it has no photo.
+  - Sales staff can download a customs file, without the driver's papers.
+  - The savings box says what it waits for, and shows a loss correctly in Arabic.
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office
