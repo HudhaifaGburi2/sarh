@@ -3,7 +3,7 @@
 @php($shortage = $trip->shortageKg())
 <div class="flex flex-col gap-s-6" data-account-page="truck">
     <a href="{{ route('account.page', [$company, 'orders']) }}" wire:navigate class="link inline-flex min-h-11 items-center gap-s-2 self-start text-sm font-semibold">
-        <x-icon name="arrow-right" :size="18" class="ltr:rotate-180" />{{ __('partners.truck.back') }}
+        <x-icon name="arrow-right" :size="18" class="rotate-180" />{{ __('partners.truck.back') }}
     </a>
     <div class="flex flex-wrap items-center gap-s-3">
         <h2 class="heading heading-sub text-h4">{{ $trip->product->localized('name')->text }} · <bdi dir="ltr">{{ $trip->tracking_no }}</bdi></h2>
