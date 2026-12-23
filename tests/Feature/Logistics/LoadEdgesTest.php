@@ -7,6 +7,7 @@ use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Loads\AcceptLoad;
 use App\Loads\RunLoad;
 use App\Models\Load;
+use App\Models\Organization;
 use App\Models\User;
 use App\Support\Origin;
 use Filament\Facades\Filament;
@@ -61,4 +62,15 @@ it('makes a scheduled load a draft again when its time is taken away', function 
     expect($load->refresh()->status)->toBe(LoadStatus::Draft);
     Livewire::test(ViewLoad::class, ['record' => $load->id])->callAction('publish');
     expect($load->refresh()->status)->toBe(LoadStatus::Open);
+});
+
+it('does not take the driver of a deleted company for an independent one', function () {
+    $load = Load::factory()->open()->create();
+    $company = Organization::factory()->carrier()->create();
+    $driver = driverFor($load, ['organization_id' => $company->id]);
+    $company->delete();
+
+    expect(refusal(fn () => app(AcceptLoad::class)($load, $driver->refresh(), asDriver($driver))))->toBe(Refusal::NotApproved);
+    $company->restore();
+    expect(refusal(fn () => app(AcceptLoad::class)($load, $driver->refresh(), asDriver($driver))))->toBeNull();
 });

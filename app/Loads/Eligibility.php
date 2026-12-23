@@ -53,7 +53,7 @@ final class Eligibility
     {
         $driver->loadMissing(['vehicle', 'organization']);
 
-        if ($driver->status !== DriverStatus::Approved || ($driver->organization && $driver->organization->status !== OrganizationStatus::Approved)) {
+        if ($driver->status !== DriverStatus::Approved || ($driver->organization_id && $driver->organization?->status !== OrganizationStatus::Approved)) {
             return new Refused(Refusal::NotApproved);
         }
         if (! $driver->vehicle) {
