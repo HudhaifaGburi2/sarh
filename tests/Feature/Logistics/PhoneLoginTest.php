@@ -38,6 +38,20 @@ it('sends a code on WhatsApp and signs the driver in with it', function () {
         ->and($user->isStaff())->toBeFalse();
 });
 
+it('remembers a phone after its session has ended, and never opens it with a password', function () {
+    $user = User::factory()->create(['email' => 'driver@example.test', 'password' => null, 'phone_e164' => PHONE]);
+    $this->postJson('/api/v1/auth/otp', ['phone' => PHONE])->assertAccepted();
+    $cookie = $this->postJson('/api/v1/auth/verify', ['phone' => PHONE, 'code' => sentCode()])->assertSuccessful()->getCookie(auth('web')->getRecallerName());
+
+    $this->flushSession();
+    app('auth')->forgetGuards();
+    $this->withCookie($cookie->getName(), $cookie->getValue())->withCredentials()->getJson('/api/v1/me')->assertSuccessful();
+    $this->assertAuthenticatedAs($user);
+
+    app('auth')->forgetGuards();
+    expect(auth('web')->validate(['email' => 'driver@example.test', 'password' => '']))->toBeFalse();
+});
+
 it('accepts a code once, for five minutes and five attempts', function () {
     $ask = function (): string {
         $this->postJson('/api/v1/auth/otp', ['phone' => PHONE])->assertAccepted();
