@@ -1,9 +1,12 @@
 <?php
 
+use App\Certificates\CertificateFacts;
+use App\Certificates\RecordCertificate;
 use App\Certificates\Sheet\Columns;
 use App\Certificates\Sheet\ImportSheet;
 use App\Certificates\Sheet\SheetForSite;
 use App\Certificates\Sheet\SheetNotRead;
+use App\Certificates\VoidCertificate;
 use App\Enums\CertificateBasis;
 use App\Enums\DriverStatus;
 use App\Enums\ShipmentStatus;
@@ -230,6 +233,20 @@ it('puts the time of leaving on the next day when the truck came in the evening'
     // In Baghdad: came at 22:00 and left at 00:30; came at 08:00; told us at 11:05 what was at 11:00.
     ['10 19:00:00', '00:30', '10 21:30'], ['10 05:00:00', '11:00', '10 08:00'], ['10 08:05:00', '11:00', '10 08:00'],
 ]);
+
+it('does not undo what our staff did when the same file comes again', function () {
+    [$corrected, $voided] = [truckAt($this->site), truckAt($this->site)];
+    $rows = [Columns::headings(), filledRow($corrected, ['weight' => 20000]), filledRow($voided, ['certificate_no' => 'B-2'])];
+    importRows($this->site, $rows);
+    $staff = Origin::staff(User::factory()->create());
+    app(RecordCertificate::class)($corrected, new CertificateFacts(number: 'B-1', issuedOn: '2027-03-10', netKg: 21000), CertificateBasis::Staff, $staff);
+    app(VoidCertificate::class)($voided->certificate()->sole(), $staff, 'كُتب لشحنة أخرى');
+
+    expect(told(importRows($this->site, $rows)))->toBe(['2 unchanged', '3 refused sheet.why.voided'])
+        ->and($corrected->certificate()->sole()->net_kg)->toBe(21000)->and($voided->certificate()->exists())->toBeFalse()
+        // A row that was put right counts.
+        ->and(told(importRows($this->site, [Columns::headings(), filledRow($voided, ['certificate_no' => 'B-3'])])))->toBe(['2 confirmed']);
+});
 
 it('judges every row alone and says what is wrong with it', function () {
     [$good, $odd, $twice] = [truckAt($this->site), truckAt($this->site), truckAt($this->site)];

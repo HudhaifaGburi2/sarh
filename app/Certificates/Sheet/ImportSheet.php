@@ -74,6 +74,16 @@ final class ImportSheet
             return $said('refused', null, "sheet.why.{$trip}");
         }
 
+        // This very row came before, and our staff corrected it or took it back since: an old file does not undo that.
+        $before = LoadingCertificate::query()->where('shipment_id', $trip->id)->latest('id')->first();
+
+        if ($before && $before->raw == $row['raw'] && $before->status === CertificateStatus::Void) {
+            return $said('refused', $trip, 'sheet.why.voided');
+        }
+        if ($before && $before->raw == $row['raw'] && $before->status === CertificateStatus::NeedsReview && $before->basis === CertificateBasis::Staff) {
+            return $said('unchanged', $trip);
+        }
+
         $known = $trip->certificate()->value('status') === CertificateStatus::Confirmed;
         $facts = CertificateFacts::fromText(
             $number, $cell['issued_on'] ?? null, $cell['driver_name'] ?? null, $cell['plate'] ?? null, $cell['product'] ?? null, $cell['consignee'] ?? null,
