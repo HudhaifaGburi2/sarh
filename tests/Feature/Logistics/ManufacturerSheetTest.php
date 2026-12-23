@@ -142,6 +142,13 @@ it('reads dates and times however Excel kept them', function (mixed $date, mixed
     'after midnight' => ['2027-03-10', '2027-03-10 00:15', '09 21:15'],
 ]);
 
+it('knows a column by the names and the letters people here use', function (string $heading, ?string $column) {
+    expect(Columns::named($heading))->toBe($column);
+})->with([
+    ['رقم السیارة', 'plate'], ['تاریخ البوجر', 'issued_on'], ['رقـم بوجر', 'certificate_no'], ["رقم\nالبوجر", 'certificate_no'], ['التأريخ', 'issued_on'], ['الوزن بالكغم', 'weight'],
+    ['الوزن الصافي (كغم)', 'weight'], ['الكمية باللتر', 'volume'], ['رقم الختم', 'seal'], ['الأختام', 'seal'], ['عدد السيلات', null], ['مختوم من', null], ['الوزن الفارغ', null],
+]);
+
 it('takes one of two columns for the same thing, and the net weight before the gross', function (array $headings, array $cells) {
     $trip = truckAt($this->site);
     $sheet = importRows($this->site, [

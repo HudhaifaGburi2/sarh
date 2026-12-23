@@ -228,4 +228,4 @@ it('sees through signs that nobody sees in a number', function () {
 
 it('knows a driver by two names', function (string $written, bool $same) {
     expect(PersonName::alike($written, 'سائق تجريبي أول المثال'))->toBe($same);
-})->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);
+})->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق تجریبی', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);

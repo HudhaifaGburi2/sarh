@@ -17,13 +17,13 @@ final class Columns
 
     /** Other headings seen or likely for the same column, besides our own. When a file has two of them, the first here counts. */
     private const ALSO = [
-        'certificate_no' => ['البوجر', 'بوجر', 'رقم الشهادة', 'رقم الوصل', 'certificate number', 'certificate no'],
-        'issued_on' => ['التاريخ', 'تاريخ', 'تاريخ التحميل', 'date', 'certificate date'],
+        'certificate_no' => ['رقم بوجر', 'البوجر', 'بوجر', 'رقم الشهادة', 'رقم الوصل', 'certificate number', 'certificate no'],
+        'issued_on' => ['التاريخ', 'تأريخ', 'تاريخ', 'تاريخ التحميل', 'date', 'certificate date'],
         'driver_name' => ['السائق', 'اسم السايق', 'driver', 'driver name'],
-        'plate' => ['السيارة', 'رقم العجلة', 'رقم المركبة', 'رقم الشاحنة', 'truck number', 'plate', 'plate number'],
+        'plate' => ['السيارة', 'رقم اللوحة', 'رقم العجلة', 'رقم المركبة', 'رقم الشاحنة', 'truck number', 'plate', 'plate number'],
         'region' => ['عائدية', 'المحافظة', 'عائدية السيارة'],
-        'volume' => ['وزن باللتر', 'الوزن باللتر', 'الوزن بالتر', 'اللترات', 'لتر', 'الحجم', 'الحجم باللتر', 'litres', 'liters', 'volume'],
-        'weight' => ['الوزن الصافي', 'net weight', 'الوزن بالطن', 'الوزن بالكيلو', 'وزن بالكيلو', 'الوزن', 'طن', 'tons', 'weight'],
+        'volume' => ['وزن باللتر', 'الوزن باللتر', 'الوزن بالتر', 'اللترات', 'لتر', 'الكمية باللتر', 'الكمية بالتر', 'الحجم', 'الحجم باللتر', 'litres', 'liters', 'volume'],
+        'weight' => ['الوزن الصافي', 'net weight', 'الوزن بالطن', 'الوزن بالكيلو', 'وزن بالكيلو', 'الوزن بالكغم', 'وزن بالكغم', 'الوزن كغم', 'الوزن طن', 'الوزن الصافي بالطن', 'الوزن الصافي بالكغم', 'الوزن الصافي طن', 'الوزن الصافي كغم', 'الوزن', 'طن', 'tons', 'weight'],
         'product' => ['نوع المنتج', 'المنتوج', 'المنتج', 'المادة', 'نوع المادة', 'product'],
         'consignee' => ['الجهة المرسل اليها', 'المرسل اليه', 'الجهة', 'جهة الارسال', 'consignee'],
         'left_at' => ['المغادرة', 'وقت الخروج', 'ساعة المغادرة', 'left at'],
@@ -66,8 +66,8 @@ final class Columns
         if ($heading === '') {
             return null;
         }
-        // One column with all numbers, or one for each seal.
-        if (preg_match('/سيل|seal/u', $heading)) {
+        // One column with all numbers, or one for each seal. How many there are is no number of a seal.
+        if (! str_contains($heading, 'عدد') && preg_match('/سيل|اختام|(^| )(ال)?ختم( |$)|seal/u', $heading)) {
             return ['seal', 0];
         }
 
