@@ -38,7 +38,7 @@ platform, so it differs from the plan in the ways below.
 - **The trailer is a plate on the truck**, not a second vehicle.
 - **Every row of the paper form is kept**, the mother's and wife's names and the ration card
   included, as the owner decided. ADR 0010 says how the form is read.
-- **Approval needs every detail, not every photo**: staff may have seen the papers in person.
+- **Approval needs the details of the paper form, not every photo**: staff may have seen the papers in person.
   The page lists what is missing. The app needs one photo, the paper form; the national ID,
   licence, سنوية and passport are optional and can be added later.
 

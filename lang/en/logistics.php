@@ -55,6 +55,7 @@ return [
     'actions' => [
         'add_driver' => 'Add driver', 'add_driver_hint' => 'The driver signs in later with this number and finishes the file, or you do.',
         'approve' => 'Approve', 'approve_hint' => 'Have you checked the numbers against the document photos? The driver becomes available once approved.',
+        'approve_no_licence' => 'The driving licence number and expiry are not in the file. Have you checked the other numbers against the form? The driver becomes available once approved.',
         'reject' => 'Send back', 'reason_hint' => 'The driver reads this reason in the app.',
         'suspend' => 'Suspend', 'message' => 'Message on WhatsApp', 'private' => 'Show ID numbers', 'private_logged' => 'Each time these numbers are opened is logged with your name.',
         'delete_hint' => 'The driver\'s file and document photos are deleted for good.', 'done' => 'Saved', 'approve_missing' => 'Cannot approve: details are missing.',

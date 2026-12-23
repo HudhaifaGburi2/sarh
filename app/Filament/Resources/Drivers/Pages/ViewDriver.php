@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Drivers\Pages;
 
+use App\Drivers\DriverProfile;
 use App\Drivers\ReviewDriver;
 use App\Enums\DriverStatus;
 use App\Filament\Resources\Drivers\DriverResource;
@@ -31,7 +32,8 @@ class ViewDriver extends ViewRecord
                 ->visible(fn (Driver $record): bool => $record->status !== DriverStatus::Approved)
                 ->disabled(fn (Driver $record): bool => ! ReviewDriver::canApprove($record))
                 ->tooltip(fn (Driver $record): ?string => ReviewDriver::canApprove($record) ? null : __('logistics.actions.approve_missing'))
-                ->requiresConfirmation()->modalDescription(__('logistics.actions.approve_hint'))
+                ->requiresConfirmation()
+                ->modalDescription(fn (Driver $record): string => __(DriverProfile::hasLicence($record) ? 'logistics.actions.approve_hint' : 'logistics.actions.approve_no_licence'))
                 ->action(fn (Driver $record) => $this->decided($record, fn (ReviewDriver $review, User $staff) => $review->approve($record, $staff))),
             $this->withReason('reject', Heroicon::OutlinedArrowUturnLeft, 'warning')
                 ->visible(fn (Driver $record): bool => in_array($record->status, [DriverStatus::Submitted, DriverStatus::Approved], true)),

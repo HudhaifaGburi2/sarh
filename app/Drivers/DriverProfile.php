@@ -186,7 +186,7 @@ final class DriverProfile
     public static function lacksLicence(Driver $driver, DriverDocument $paper): bool
     {
         return $paper === DriverDocument::DrivingLicence && $driver->status !== DriverStatus::Suspended
-            && in_array('licence', self::missingDetails($driver), true);
+            && ! self::hasLicence($driver);
     }
 
     /** @return array<string, list<mixed>> */
@@ -303,11 +303,18 @@ final class DriverProfile
     }
 
     /**
-     * For the reviewer: the details the file lacks, and the paper form.
+     * For the reviewer: what the file lacks. The licence is a warning only: its details are not
+     * on the paper form, and its photo is optional.
      *
      * @return list<string>
      */
     public static function missing(Driver $driver): array
+    {
+        return [...self::blocking($driver), ...self::hasLicence($driver) ? [] : ['licence']];
+    }
+
+    /** @return list<string> what the driver must finish before sending: the three steps and the form's photo */
+    public static function blocking(Driver $driver): array
     {
         $missing = self::missingDetails($driver);
 
@@ -320,13 +327,12 @@ final class DriverProfile
         return $missing;
     }
 
-    /** @return list<string> what the driver must finish before sending: the form's photo and three steps. The licence can follow */
-    public static function blocking(Driver $driver): array
+    public static function hasLicence(Driver $driver): bool
     {
-        return array_values(array_diff(self::missing($driver), ['licence']));
+        return $driver->licence_expires_on !== null && filled($driver->privateDetails?->licence_no);
     }
 
-    /** @return list<string> personal, licence, truck or work: what is left to fill in */
+    /** @return list<string> personal, truck or work: what is left to fill in. Staff cannot approve before */
     public static function missingDetails(Driver $driver): array
     {
         $private = $driver->privateDetails;
@@ -334,7 +340,6 @@ final class DriverProfile
         return array_keys(array_filter([
             'personal' => blank($driver->full_name) || ! $driver->birth_date || ! $driver->governorate
                 || blank($private?->national_id) || blank($private->address),
-            'licence' => ! $driver->licence_expires_on || blank($private?->licence_no),
             'truck' => ! $driver->vehicle || ! $driver->vehicle->registration_expires_on || blank($driver->vehicle->registration_no),
             'work' => $driver->destinations() === [],
         ]));

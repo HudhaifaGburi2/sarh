@@ -18,8 +18,9 @@ Sign in, photograph the form, correct what is asked, choose products and countri
 - **An owner who is not the driver is not a mistake.** The owner row decides whose truck it is:
   the driver's, a partner cargo company's (same name) or someone else's.
 - **The phone on the form is stored as written**; the number confirmed by code is the account.
-- **The licence's photo is read too**, because its number and expiry date are not on the form
-  and approval needs them. Without doubts it asks nothing. *Open.*
+- **The licence's photo is read too**, because its number and expiry date are not on the form.
+  Without doubts it asks nothing. Staff can approve without them; the page warns that they are
+  missing. *Open.*
 - **The four optional photos can be added after sending**, until each has one. The driver cannot
   replace what staff may already have seen.
 
