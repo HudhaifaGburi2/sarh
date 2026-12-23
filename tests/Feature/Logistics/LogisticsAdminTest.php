@@ -1,10 +1,12 @@
 <?php
 
+use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
+use App\Enums\ShipmentStatus;
 use App\Enums\TruckOwnership;
 use App\Events\DriverSubmitted;
 use App\Filament\Resources\Drivers\DriverResource;
@@ -184,6 +186,22 @@ it('does not keep a number to pay to for another way of being paid', function ()
     expect($account())->toBe('TEST000001');
     $save(['pay_method' => 'cash']);
     expect($account())->toBeNull()->and($driver->refresh()->pay_method)->toBe(PaymentMethod::Cash)->and($driver->privateDetails()->sole()->national_id)->not->toBeNull();
+});
+
+it('does not send back a driver who is on a trip', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = borderTrip()->driver;
+
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->callAction('reject', ['reason' => 'السنوية غير واضحة'])
+        ->assertNotified(__('refusals.staff.busy'));
+    expect($driver->refresh()->status)->toBe(DriverStatus::Approved)->and($driver->rejection_reason)->toBeNull();
+
+    // Stopping them at once is another matter. Sent back afterwards, they can sign in to correct the file.
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->callAction('suspend', ['reason' => 'سبب']);
+    expect($driver->refresh()->status)->toBe(DriverStatus::Suspended);
+    $driver->shipments()->update(['status' => ShipmentStatus::Cancelled]);
+    app(ReviewDriver::class)->reject($driver, staff('admin'), 'سبب');
+    expect($driver->refresh()->status)->toBe(DriverStatus::Rejected)->and($driver->user->suspended_at)->toBeNull();
 });
 
 it('approves, sends back with a reason, suspends and deletes', function () {
