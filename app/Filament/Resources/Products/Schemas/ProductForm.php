@@ -117,7 +117,7 @@ class ProductForm
             ])->all();
 
         return [
-            Repeater::make('specs')->label(__('admin.fields.specs'))
+            Repeater::make('specs')->label(__('admin.fields.specs'))->defaultItems(0)
                 ->relationship()
                 ->orderColumn('sort')
                 ->helperText(__('admin.hints.value'))

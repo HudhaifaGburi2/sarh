@@ -292,3 +292,14 @@ it('takes a country code typed in small letters', function () {
 
     Livewire::test(ManageMarkets::class)->callAction('create', ['name' => 'سوق', 'country_iso3' => 'zmb'])->assertHasActionErrors(['country_iso3']);
 });
+
+it('creates a product without specs, with no blank row to delete first', function () {
+    $this->actingAs(staff('editor'));
+
+    Livewire::test(CreateProduct::class)
+        ->fillForm(['category_id' => ProductCategory::factory()->create()->id, 'name' => 'كبريت', 'slug' => 'plain', 'summary' => 'ملخص'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Product::query()->where('slug', 'plain')->firstOrFail()->specs()->count())->toBe(0);
+});
