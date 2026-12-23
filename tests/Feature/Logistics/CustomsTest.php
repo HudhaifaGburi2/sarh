@@ -121,6 +121,14 @@ it('goes through its steps and keeps what customs said', function () {
         ->and($clearance->shipment->events()->where('type', ShipmentEventType::Customs)->pluck('note')->all())->toContain('الكمرك يطلب شيئاً · شهادة المنشأ غير واضحة', 'رُفضت · رقم السيارة خطأ', 'خلصت');
 });
 
+it('keeps numbers typed with Arabic digits in Latin ones, so that they are found', function () {
+    $clearance = app(MoveClearance::class)->submit(customsFile(), $this->office, 'ت-٠٠١٢٣');
+    expect($clearance->declaration_no)->toBe('ت-00123')
+        ->and(app(UpdateClearance::class)($clearance, $this->office, ['declaration_no' => '٠٤٥'])->declaration_no)->toBe('045')
+        ->and(app(MoveClearance::class)->clear($clearance, $this->office, '٠٤٦')->declaration_no)->toBe('046')
+        ->and(app(AddPaper::class)($clearance, CustomsPaperKind::Invoice, pdf(), $this->office, '٠٠٧')->number)->toBe('007');
+});
+
 it('takes a step only once for one press of a button', function () {
     $clearance = customsFile();
     $by = new Origin(User::factory()->create(), Source::Company, 'one-press');

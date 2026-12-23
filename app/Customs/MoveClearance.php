@@ -9,6 +9,7 @@ use App\Events\ClearanceMoved;
 use App\Models\CustomsClearance;
 use App\Models\Shipment;
 use App\Shipments\Journal;
+use App\Support\Digits;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -23,7 +24,7 @@ final class MoveClearance
     /** Declared to customs, for the first time or again. @throws Refused */
     public function submit(CustomsClearance $clearance, Origin $by, string $declarationNo): CustomsClearance
     {
-        return $this->move($clearance, ClearanceStatus::Submitted, $by, $declarationNo, ['declaration_no' => trim($declarationNo), 'remark' => null, 'cleared_at' => null]);
+        return $this->move($clearance, ClearanceStatus::Submitted, $by, $declarationNo, ['declaration_no' => Digits::latin(trim($declarationNo)), 'remark' => null, 'cleared_at' => null]);
     }
 
     /** Customs ask for something. @throws Refused */
@@ -42,7 +43,7 @@ final class MoveClearance
     public function clear(CustomsClearance $clearance, Origin $by, ?string $declarationNo = null, ?string $feeUsd = null): CustomsClearance
     {
         return $this->move($clearance, ClearanceStatus::Cleared, $by, null, [
-            'remark' => null, 'cleared_at' => $by->at, ...filled($declarationNo) ? ['declaration_no' => trim($declarationNo)] : [], ...$feeUsd !== null ? ['fee_usd' => $feeUsd] : [],
+            'remark' => null, 'cleared_at' => $by->at, ...filled($declarationNo) ? ['declaration_no' => Digits::latin(trim($declarationNo))] : [], ...$feeUsd !== null ? ['fee_usd' => $feeUsd] : [],
         ]);
     }
 
