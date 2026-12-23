@@ -178,7 +178,7 @@ it('tells of a payment and of a changed fee, and nothing of a cargo company\'s m
     app(PayDriver::class)($trip, '500', PaymentMethod::Cash, now(), $accounts);
     app(ChangeFee::class)($trip, '1300', 'USD', $accounts, 'انتظار عند الحدود');
     expect(newsOf($trip->driver))->toEqualCanonicalizing(['paid', 'fee_changed'])
-        ->and($trip->driver->user->notifications()->pluck('data')->map(fn (array $data) => collect($data)->except('at')->all())->toJson())->not->toContain('500')->not->toContain('1300')->not->toContain('1,300');
+        ->and($trip->driver->user->notifications()->pluck('data')->map(fn (array $data) => collect($data)->except('told')->all())->toJson())->not->toContain('500')->not->toContain('1300')->not->toContain('1,300');
 
     $company = Shipment::factory()->driven(ShipmentStatus::Delivered)->create(['driver_fee' => 1250, 'carrier_id' => Organization::factory()->carrier()]);
     app(PayDriver::class)($company, '500', PaymentMethod::Cash, now(), $accounts);
