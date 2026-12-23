@@ -8,8 +8,15 @@ use App\Models\User;
 use App\PhoneLogin\LogOtpChannel;
 use App\PhoneLogin\OtpChannel;
 use App\PhoneLogin\WhatsAppOtpChannel;
+use App\WhatsApp\Bot\Bot;
+use App\WhatsApp\Bot\Registration;
+use App\WhatsApp\Cloud\CloudApi;
+use App\WhatsApp\Cloud\Simulator;
+use App\WhatsApp\Gateway;
+use App\WhatsApp\Messenger;
 use App\WhatsApp\WaMeChannel;
 use App\WhatsApp\WhatsAppChannel;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -33,7 +40,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WhatsAppChannel::class, WaMeChannel::class);
 
         // How sign-in codes reach drivers and merchants (ADR 0009).
-        $this->app->bind(OtpChannel::class, fn (): OtpChannel => config('sarh.phone_login.channel') === 'log' ? new LogOtpChannel : new WhatsAppOtpChannel);
+        $this->app->bind(OtpChannel::class, fn (): OtpChannel => config('sarh.phone_login.channel') === 'log' ? new LogOtpChannel : app(WhatsAppOtpChannel::class));
+
+        // Meta's Cloud API, or the simulator outside production (ADR 0011).
+        $this->app->bind(Gateway::class, fn (): Gateway => Simulator::isOn() ? new Simulator : new CloudApi);
+        $this->app->bind(Bot::class, fn (Application $app): Bot => new Bot($app->make(Messenger::class), [$app->make(Registration::class)]));
 
         // Who reads a driver's paper from a photo (ADR 0010).
         $this->app->bind(PaperReader::class, PythonPaperReader::class);

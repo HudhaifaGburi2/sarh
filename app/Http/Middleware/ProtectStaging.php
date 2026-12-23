@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The staging site asks for a password (user "sarh", SARH_STAGING_PASSWORD) on every page
- * except /up, which Coolify's health check calls. Off while the password is empty.
+ * except /up, which Coolify's health check calls, and Meta's signed deliveries. Off while the password is empty.
  */
 class ProtectStaging
 {
@@ -18,7 +18,7 @@ class ProtectStaging
     {
         $password = (string) config('sarh.staging_password');
 
-        if ($password === '' || $request->is('up')) {
+        if ($password === '' || $request->is('up', 'webhooks/whatsapp')) {
             return $next($request);
         }
 

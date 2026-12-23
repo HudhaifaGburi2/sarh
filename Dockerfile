@@ -17,8 +17,9 @@ ARG MARIADB_VERSION
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
+# redis is pinned: 6.4.0 asks about a new serializer that install-php-extensions answers wrongly.
 # mariadb-client comes from MariaDB's own signed repository: Debian 12 ships 10.11.
-RUN install-php-extensions bcmath exif gd imagick intl opcache pcntl pdo_mysql redis zip \
+RUN install-php-extensions bcmath exif gd imagick intl opcache pcntl pdo_mysql redis-6.3.0 zip \
     && curl -fsSL https://supplychain.mariadb.com/mariadb-keyring-2019.gpg -o /usr/share/keyrings/mariadb-keyring.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/mariadb-keyring.gpg] https://dlm.mariadb.com/repo/mariadb-server/${MARIADB_VERSION}/repo/debian bookworm main" \
         > /etc/apt/sources.list.d/mariadb.list \

@@ -18,7 +18,7 @@ it('serves the app in both languages without personal data or indexing', functio
     $this->get('/driver')->assertOk()->assertSee('lang="ar" dir="rtl"', false)->assertSee('data-send', false)->assertHeader('X-Robots-Tag', 'noindex');
     $this->get('/driver/en')->assertOk()->assertSee('lang="en" dir="ltr"', false)->assertSee(__('driver.welcome.title', [], 'en'));
 
-    config(['sarh.phone_login.whatsapp.token' => null]);
+    config(['sarh.whatsapp.token' => null]);
     $this->get('/driver')->assertOk()->assertSee('data-closed', false)->assertDontSee('data-send', false);
 });
 

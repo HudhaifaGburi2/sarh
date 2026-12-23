@@ -109,7 +109,7 @@ it('says so when WhatsApp refuses the message', function () {
 });
 
 it('stays closed without a ready channel, and never logs codes in production', function () {
-    config(['sarh.phone_login.whatsapp.token' => null]);
+    config(['sarh.whatsapp.token' => null]);
     $this->postJson('/api/v1/auth/otp', ['phone' => PHONE])->assertJsonValidationErrors('phone');
 
     config(['sarh.phone_login.channel' => 'log']);
