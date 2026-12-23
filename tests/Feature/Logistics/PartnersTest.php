@@ -543,6 +543,14 @@ it('says so when a truck got its certificate from someone else meanwhile', funct
     expect($trip->certificate()->sole()->certificate_no)->toBe('B-1');
 });
 
+it('refuses a time that no clock shows', function (string $time) {
+    [$company, , $trip] = manufacturerTruck();
+    asPartner($company);
+    Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
+        ->set('form.number', 'B-1')->set('form.weight', '34')->set('form.left_at', $time)->call('save')->assertHasErrors('form.left_at');
+    expect(LoadingCertificate::count())->toBe(0);
+})->with(['25:70', '٢٤:٠٠', '9:75']);
+
 it('refuses what is not a date, a weight, a volume or a time', function () {
     [$company, , $trip] = manufacturerTruck();
     asPartner($company);
