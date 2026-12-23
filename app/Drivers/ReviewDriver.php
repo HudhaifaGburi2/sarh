@@ -3,8 +3,10 @@
 namespace App\Drivers;
 
 use App\Enums\DriverStatus;
+use App\Enums\Refusal;
 use App\Models\Driver;
 use App\Models\User;
+use App\Support\Refused;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,9 +38,17 @@ final class ReviewDriver
         $driver->user->forceFill(['suspended_at' => now(), 'remember_token' => Str::random(60)])->save();
     }
 
-    /** Removes the file, its photos and, when nothing else uses them, the truck and the account. */
+    /**
+     * Removes the file, its photos and, when nothing else uses them, the truck and the account.
+     *
+     * @throws Refused for a driver who has been on a load: their trips are part of our books
+     */
     public function delete(Driver $driver): void
     {
+        if ($driver->shipments()->exists() || $driver->places()->exists()) {
+            throw new Refused(Refusal::HasTrips);
+        }
+
         DB::transaction(function () use ($driver): void {
             $user = $driver->user;
             $vehicle = $driver->vehicle;

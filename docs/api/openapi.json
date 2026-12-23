@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sarh Al-Ofuq API",
-    "version": "1.0.0",
-    "description": "The driver app's API (ADR 0009 and 0010). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST and PUT. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+    "version": "1.1.0",
+    "description": "The driver app's API (ADR 0009, 0010 and 0012). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
   },
   "servers": [
     {
@@ -719,6 +719,309 @@
           }
         }
       }
+    },
+    "/loads": {
+      "get": {
+        "summary": "The loads that suit the driver, and those they have a place on (approved drivers)",
+        "responses": {
+          "200": {
+            "description": "Open loads first; full ones stay for the hours set in the admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Load"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/loads/{number}": {
+      "get": {
+        "summary": "One load, with the reason when the driver cannot take it",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The load",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/loads/{number}/place": {
+      "post": {
+        "summary": "Take a place, or accept the one offered",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/number"
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Trip"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Give the place back, stop waiting, or turn down an offer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/number"
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The load after it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/loads/{number}/wait": {
+      "post": {
+        "summary": "Join the waiting list of a full load",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/number"
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The load, with the place in the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Load"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/me/trip": {
+      "get": {
+        "summary": "The trip the driver is on",
+        "responses": {
+          "200": {
+            "description": "The trip, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Trip"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/me/trips/{tracking}/steps": {
+      "post": {
+        "summary": "Report a step of the trip",
+        "parameters": [
+          {
+            "name": "tracking",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "step"
+                ],
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "at_loading",
+                      "at_border",
+                      "in_transit",
+                      "arrived"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When it happened, for a step reported later"
+                  },
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  },
+                  "accuracy": {
+                    "type": "number",
+                    "description": "Metres"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The trip after it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Trip"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -738,7 +1041,7 @@
         "description": "The account is suspended; it is signed out"
       },
       "404": {
-        "description": "Unknown document, or the app is switched off"
+        "description": "Unknown document, load or trip, or the app is switched off"
       },
       "409": {
         "description": "The file is locked: sent, approved or suspended"
@@ -761,6 +1064,25 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      },
+      "refused": {
+        "description": "A rule says no: the reason for programs, and the message for the driver",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "example": "already_taken"
+                },
+                "message": {
+                  "type": "string"
                 }
               }
             }
@@ -1005,6 +1327,318 @@
             }
           }
         }
+      },
+      "Load": {
+        "type": "object",
+        "description": "An announcement. The customer and the names of the sites are not in it: those come with the trip.",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "The short number drivers know it by, from 101"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "full",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "product": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "Town and country"
+          },
+          "to": {
+            "type": "string",
+            "description": "Town and country"
+          },
+          "dates": {
+            "type": "string"
+          },
+          "trucks_needed": {
+            "type": "integer"
+          },
+          "trucks_free": {
+            "type": "integer"
+          },
+          "weight": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One truck's load"
+          },
+          "total": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pay": {
+            "$ref": "#/components/schemas/Pay"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "place": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The driver's own place on this load",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "offered",
+                  "expired",
+                  "taken"
+                ]
+              },
+              "position": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Place in the waiting list, from 1"
+              },
+              "answer_by": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When an offered place goes to the next driver"
+              }
+            }
+          },
+          "refusal": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Only when one load is asked for: why this driver cannot take it now, or null",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Pay": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "IQD"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "1,250 USD"
+          }
+        }
+      },
+      "Trip": {
+        "type": "object",
+        "properties": {
+          "tracking_no": {
+            "type": "string",
+            "example": "SH-261223-K7QM"
+          },
+          "load": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "product": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "string"
+          },
+          "loading_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pay": {
+            "$ref": "#/components/schemas/Pay"
+          },
+          "plate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string",
+                "description": "Town and country"
+              },
+              "contact": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "map": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              }
+            }
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "place": {
+                "type": "string",
+                "description": "Town and country"
+              },
+              "contact": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "map": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              }
+            }
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "next": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "description": "The step the driver can report now"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "done",
+                    "skipped",
+                    "now",
+                    "todo"
+                  ]
+                }
+              }
+            }
+          },
+          "can_leave": {
+            "type": "boolean"
+          },
+          "leaving_is_late": {
+            "type": "boolean",
+            "description": "Leaving now counts as a late cancellation"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "number": {
+        "name": "number",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "description": "One value for each press of a button. Sent again with the same value, the request is not done twice."
       }
     }
   }

@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Settings;
+
+use Spatie\LaravelSettings\Settings;
+
+/** How loads are run, edited in the admin (Settings › Loads and trips). */
+class LogisticsSettings extends Settings
+{
+    /** A full announcement stays on the drivers' screen this long; each load can have its own. */
+    public int $show_full_hours;
+
+    /** How long a place that came free is kept for the first driver waiting. */
+    public int $offer_minutes;
+
+    /** Giving up a place later than this many hours before loading counts as a late cancellation. */
+    public int $late_cancel_hours;
+
+    public static function group(): string
+    {
+        return 'logistics';
+    }
+}

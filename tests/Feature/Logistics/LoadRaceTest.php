@@ -1,0 +1,70 @@
+<?php
+
+use App\Enums\LoadStatus;
+use App\Enums\PlaceStatus;
+use App\Models\Load;
+use App\Models\Shipment;
+use Illuminate\Contracts\Process\InvokedProcess;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
+
+/*
+ * Many drivers press at the same second. Each press is a real process with its own database
+ * connection, so the data is really committed here and the next test migrates again.
+ */
+
+beforeEach(fn () => DB::commit());
+afterEach(fn () => RefreshDatabaseState::$migrated = false);
+
+/**
+ * @param  list<array{0: Load, 1: list<int>}>  $presses  a load and driver ids, for each process
+ * @return list<string>
+ */
+function pressTogether(array $presses, string $key = '-'): array
+{
+    $env = ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'QUEUE_CONNECTION' => 'null', 'CACHE_STORE' => 'array'];
+    $start = (string) (microtime(true) + 2.5);
+
+    return collect($presses)
+        ->map(fn (array $press): InvokedProcess => Process::env($env)->path(base_path())->timeout(60)
+            ->start([PHP_BINARY, 'tests/Support/take-place.php', (string) $press[0]->id, $start, $key, ...array_map(strval(...), $press[1])]))
+        ->flatMap(function (InvokedProcess $process): array {
+            $result = $process->wait();
+            expect($result->exitCode())->toBe(0, $result->errorOutput().$result->output());
+
+            return explode("\n", trim($result->output()));
+        })->all();
+}
+
+it('gives five places to thirty drivers who press together', function () {
+    $load = Load::factory()->open(5)->create();
+    $drivers = array_map(fn (): int => driverFor($load)->id, range(1, 30));
+
+    $answers = array_count_values(pressTogether(array_map(fn (array $ids): array => [$load, $ids], array_chunk($drivers, 3))));
+
+    expect($answers)->toEqualCanonicalizing(['taken' => 5, 'full' => 25])
+        ->and($load->refresh()->only('trucks_taken', 'status'))->toBe(['trucks_taken' => 5, 'status' => LoadStatus::Filled])
+        ->and($load->places()->where('status', PlaceStatus::Taken)->distinct()->count('driver_id'))->toBe(5)
+        ->and(Shipment::query()->live()->count())->toBe(5);
+});
+
+it('does a tap that arrives five times at once only once', function () {
+    $load = Load::factory()->open(5)->create();
+    $driver = driverFor($load);
+
+    expect(pressTogether(array_fill(0, 5, [$load, [$driver->id]]), 'same-tap'))->toBe(array_fill(0, 5, 'taken'))
+        ->and($load->refresh()->trucks_taken)->toBe(1)
+        ->and(Shipment::query()->count())->toBe(1);
+});
+
+it('gives one driver one trip when two loads are taken at once', function () {
+    [$first, $second] = Load::factory()->open(5)->count(2)->create()->all();
+    $driver = driverFor($first);
+    $driver->products()->attach($second->product_id);
+
+    // Two loads, so two locks: only the database's own rule stands between them.
+    expect(pressTogether([[$first, [$driver->id]], [$second, [$driver->id]]]))->toEqualCanonicalizing(['taken', 'busy'])
+        ->and(Shipment::query()->count())->toBe(1)
+        ->and((int) Load::query()->sum('trucks_taken'))->toBe(1);
+});

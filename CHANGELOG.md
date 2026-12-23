@@ -7,6 +7,23 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 11: orders, load announcements and shipments, phase 2a of the transport platform.
+  See ADR 0012 and `docs/RUNBOOK.md` 1.12.
+  - Admin › Transport › Loads: announce a product, a route and a number of trucks, now or at a set
+    time, to every suitable driver or to chosen ones. Copy the text for the drivers' WhatsApp group,
+    add a driver by hand, change the number of trucks, close, cancel or repeat a load.
+  - The driver app shows the loads that suit the driver. They take one with two taps, or wait when it
+    is full. A place that comes free is offered to the next in the list for 30 minutes. A shared
+    link opens its load, also after signing in.
+  - "My trip" in the app: one button for the next step, whom to call and the map at both ends, and
+    the stages of the trip. It opens without internet.
+  - Admin › Transport › Shipments and Orders: every truck with its history, and how much of an order
+    has a truck. An order can be made from a won quotation request.
+  - Admin › Settings › Loads and trips: the time to answer an offer, what counts as a late
+    cancellation, and how long a full load stays visible.
+  - Seven new addresses in the API, with `Idempotency-Key` so that a repeated press is done once.
+- A merchant whose company staff already entered is attached to it at the first sign-in.
+
 - Delivery step 9: drivers, companies and merchant accounts, phase 1 of the transport
   platform. See ADR 0009 and `docs/RUNBOOK.md` 1.9. Everything public is off until
   `SARH_FEATURE_DRIVER_APP` and `SARH_FEATURE_CLIENT_PORTAL` are on.

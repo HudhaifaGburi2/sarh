@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Enums;
+
+/** Why a rule said no. The code is for the doors (app, bot, admin); the text is in the refusals language file. */
+enum Refusal: string
+{
+    // The load
+    case Full = 'full';
+    case Closed = 'closed';
+    case NotForDriver = 'not_for_driver';
+    // The driver
+    case NotApproved = 'not_approved';
+    case NotAvailable = 'not_available';
+    case WrongProduct = 'wrong_product';
+    case WrongCountry = 'wrong_country';
+    case NoTruck = 'no_truck';
+    case ExpiredDocument = 'expired_document';
+    case Busy = 'busy';
+    case TruckBusy = 'truck_busy';
+    // The trip
+    case WrongStep = 'wrong_step';
+    case TooLate = 'too_late';
+    // Staff
+    case BelowTaken = 'below_taken';
+    case HasTrips = 'has_trips';
+    // The same key used for something else
+    case KeyUsed = 'key_used';
+}

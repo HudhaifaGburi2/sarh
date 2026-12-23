@@ -2,15 +2,21 @@
 
 namespace App\Filament\Support;
 
+use App\Enums\Incoterm;
+use App\Enums\OrganizationType;
 use App\Enums\QuoteStatus;
+use App\Filament\Resources\Orders\OrderResource;
+use App\Models\Organization;
 use App\Models\QuoteRequest;
 use App\Models\User;
+use App\Orders\OrderFromQuote;
 use App\Quotes\QuoteExport;
 use App\WhatsApp\WhatsAppChannel;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -69,6 +75,31 @@ final class QuoteActions
                 Notification::make()->title(__('quote.admin.actions.assign_done'))->success()->send();
             })
             ->authorize('update');
+    }
+
+    /** The customer agreed: an order is made from the request, with their company when we do not know it yet. */
+    public static function order(): Action
+    {
+        return Action::make('order')
+            ->label(fn (QuoteRequest $record): string => __($record->orders->isEmpty() ? 'loads.actions.to_order' : 'loads.fields.order'))
+            ->icon(Heroicon::OutlinedClipboardDocumentCheck)
+            ->color('gray')
+            ->visible(fn (QuoteRequest $record): bool => $record->orders->isEmpty() ? OrderResource::canCreate() : OrderResource::canViewAny())
+            ->url(fn (QuoteRequest $record): ?string => ($order = $record->orders->first()) ? OrderResource::getUrl('view', ['record' => $order]) : null)
+            ->fillForm(fn (QuoteRequest $record): array => [
+                'merchant_id' => OrderFromQuote::knownMerchant($record)?->id, 'product_id' => $record->product_id, 'quantity_kg' => (int) round((float) $record->quantity_mt * 1000), 'incoterm' => $record->incoterm,
+            ])
+            ->schema([
+                Select::make('merchant_id')->label(__('loads.fields.merchant'))->searchable()->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_merchant', ['name' => $record->company]))
+                    ->options(fn (): array => Organization::query()->where('type', OrganizationType::Merchant)->orderBy('name')->pluck('name', 'id')->all()),
+                LogisticsFields::product()->required(),
+                TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
+                LogisticsFields::site('destination_site_id', __('loads.fields.destination'))
+                    ->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_place', ['place' => implode(' · ', array_filter([$record->destination_port ?: $record->city, $record->countryName()]))])),
+                Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
+                TextInput::make('contract_reference')->label(__('loads.fields.contract_reference'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr']),
+            ])
+            ->action(fn (QuoteRequest $record, array $data, OrderFromQuote $make) => redirect(OrderResource::getUrl('view', ['record' => $make($record, $data)])));
     }
 
     public static function statusBulk(): BulkAction

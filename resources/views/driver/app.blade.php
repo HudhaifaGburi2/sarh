@@ -33,7 +33,7 @@
     @endforeach
     @vite(['resources/css/app.css', 'resources/js/driver.js'])
 </head>
-<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out')]), @js($labels))">
+<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB']), @js($labels))">
     @include('partials.icon-sprite')
 
     <header class="sticky top-0 z-(--z-nav) bg-navy-900 pt-[env(safe-area-inset-top)] text-sand-50">
@@ -47,7 +47,7 @@
     </header>
 
     <main class="mx-auto flex max-w-xl flex-col gap-s-6 px-s-5 pt-s-6 pb-32">
-        <p x-show="notice" x-cloak x-text="notice" role="alert" class="rounded-sm bg-danger/10 p-s-4 text-md font-semibold text-danger" data-notice></p>
+        <p x-show="notice" x-cloak x-text="notice" role="alert" class="rounded-sm border-s-4 border-danger bg-surface p-s-4 text-md font-semibold text-danger" data-notice></p>
 
         <div x-show="view === 'loading'" class="flex justify-center py-s-9 text-teal-600" role="status">
             <x-icon name="loader-circle" :size="36" class="animate-spin motion-reduce:animate-none" :label="__('driver.loading')" />
@@ -279,14 +279,18 @@
                                 <span class="absolute start-1 top-1 size-7 rounded-pill bg-white transition-[inset-inline-start] duration-(--dur-2) group-aria-checked:start-8"></span>
                             </span>
                         </button>
-                        <h1 tabindex="-1" class="heading text-h3 outline-none">{{ __('driver.home.loads') }}</h1>
-                        <div class="flex flex-col items-center gap-s-3 rounded-md border border-dashed border-border px-s-5 py-s-8 text-center">
-                            <x-icon name="truck" :size="44" class="text-teal-600" />
-                            <p class="text-md text-ink-muted">{{ __('driver.home.loads_empty') }}</p>
-                        </div>
+                        @include('driver.partials.loads')
                     </div>
                 </template>
             </section>
+        </template>
+
+        <template x-if="view === 'load' && open.product">
+            @include('driver.partials.load')
+        </template>
+
+        <template x-if="view === 'trip'">
+            @include('driver.partials.trip')
         </template>
 
         {{-- My file --}}
@@ -316,17 +320,17 @@
 
         <p x-show="view === 'file' && me && !me.personal" x-cloak class="text-md">{{ __('driver.offline_start_text') }}</p>
 
-        <div x-show="me && ['home', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
+        <div x-show="me && ['home', 'load', 'trip', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
             <a href="{{ \App\Support\WhatsApp::link() }}" class="flex min-h-12 items-center gap-s-2 text-md font-semibold text-link"><x-icon name="whatsapp" :size="22" />{{ __('driver.file.help') }}</a>
             <button type="button" x-on:click="signOut()" class="flex min-h-12 items-center text-md font-semibold text-ink-muted" data-sign-out>{{ __('driver.file.sign_out') }}</button>
         </div>
     </main>
 
-    <nav x-show="me?.status === 'approved' && (view === 'home' || view === 'file')" x-cloak aria-label="{{ __('driver.app_name') }}"
+    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
         class="fixed inset-x-0 bottom-0 z-(--z-nav) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div class="mx-auto grid max-w-xl grid-cols-2">
-            @foreach (['home' => 'truck', 'file' => 'user'] as $tab => $icon)
-                <button type="button" x-on:click="show(@js($tab))" x-bind:aria-current="view === @js($tab) ? 'page' : null" data-tab="{{ $tab }}"
+        <div class="mx-auto grid max-w-xl grid-cols-3">
+            @foreach (['home' => 'truck', 'trip' => 'route', 'file' => 'user'] as $tab => $icon)
+                <button type="button" x-on:click="show(@js($tab))" x-bind:aria-current="view === @js($tab) @if ($tab === 'home') || view === 'load' @endif ? 'page' : null" data-tab="{{ $tab }}"
                     class="flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-semibold text-ink-muted aria-[current=page]:text-teal-700"><x-icon :name="$icon" :size="24" />{{ __('driver.tabs.'.$tab) }}</button>
             @endforeach
         </div>

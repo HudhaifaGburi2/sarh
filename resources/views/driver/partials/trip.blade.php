@@ -1,0 +1,76 @@
+{{-- The driver's trip: one big button for the next step, then the road, the places and the stages. --}}
+<section data-view="trip" class="flex flex-col gap-s-5" x-bind:data-status="trip?.status.value">
+    <template x-if="!trip">
+        <div class="flex flex-col items-center gap-s-4 py-s-7 text-center" data-no-trip>
+            <x-icon name="route" :size="48" class="text-teal-600" />
+            <h1 tabindex="-1" class="heading text-h3 outline-none">{{ __('driver.trip.none') }}</h1>
+            <p class="text-md text-ink-muted">{{ __('driver.trip.none_text') }}</p>
+            <x-driver.button variant="secondary" x-on:click="show('home')">{{ __('driver.trip.see_loads') }}</x-driver.button>
+        </div>
+    </template>
+
+    <template x-if="trip">
+        <div class="flex flex-col gap-s-5">
+            <div class="flex flex-col gap-s-2">
+                <p class="text-md text-ink-muted"><span x-text="trip.product"></span> · <bdi dir="ltr" x-text="trip.tracking_no" data-tracking></bdi></p>
+                <h1 tabindex="-1" class="heading text-h2 outline-none" x-text="trip.status.label" data-trip-status></h1>
+            </div>
+
+            <x-driver.button x-show="trip.next" x-on:click="report()" class="min-h-18 text-lg" data-step><x-icon name="check" :size="26" /><span x-text="trip.next?.label"></span></x-driver.button>
+            <p x-show="trip.status.value === 'at_loading'" class="rounded-md bg-surface p-s-5 text-md" data-wait-loading>{{ __('driver.trip.wait_loading') }}</p>
+            <p x-show="trip.status.value === 'arrived'" class="rounded-md bg-surface p-s-5 text-md">{{ __('driver.trip.wait_delivery') }}</p>
+
+            @foreach (['from' => 'loading', 'to' => 'delivery'] as $end => $title)
+                <div class="{{ $card }}" data-site="{{ $end }}">
+                    <div class="flex items-start gap-s-3">
+                        <x-icon :name="$end === 'from' ? 'truck' : 'map-pin'" :size="24" class="mt-1 shrink-0 text-teal-600" />
+                        <div class="min-w-0">
+                            <p class="text-sm text-ink-muted">{{ __('driver.trip.'.$title) }}@if ($end === 'from') · <span x-text="trip.loading_on"></span>@endif</p>
+                            <p class="text-lg font-semibold" x-text="trip.{{ $end }}.name"></p>
+                            <p class="text-md" x-text="trip.{{ $end }}.place"></p>
+                            <p x-show="trip.{{ $end }}.contact" class="text-md text-ink-muted">{{ __('driver.trip.contact') }}: <span x-text="trip.{{ $end }}.contact"></span></p>
+                        </div>
+                    </div>
+                    <div class="flex gap-s-3" x-show="trip.{{ $end }}.phone || trip.{{ $end }}.map">
+                        <a x-show="trip.{{ $end }}.phone" x-bind:href="`tel:${trip.{{ $end }}.phone?.replaceAll(' ', '')}`" class="flex min-h-12 flex-1 items-center justify-center gap-s-2 rounded-sm border-[1.5px] border-border text-md font-semibold"><x-icon name="phone" :size="20" />{{ __('driver.trip.call') }}</a>
+                        <a x-show="trip.{{ $end }}.map" x-bind:href="trip.{{ $end }}.map" target="_blank" rel="noopener" class="flex min-h-12 flex-1 items-center justify-center gap-s-2 rounded-sm border-[1.5px] border-border text-md font-semibold"><x-icon name="map-pin" :size="20" />{{ __('driver.trip.map') }}</a>
+                    </div>
+                </div>
+            @endforeach
+
+            <dl class="{{ $card }} text-md">
+                <div class="flex justify-between gap-s-4"><dt>{{ __('driver.load.weight') }}</dt><dd class="font-semibold" x-text="trip.weight"></dd></div>
+                <div class="flex justify-between gap-s-4" x-show="trip.pay"><dt>{{ __('driver.load.pay') }}</dt><dd class="font-semibold" x-text="trip.pay?.text"></dd></div>
+                <div class="flex justify-between gap-s-4" x-show="trip.plate"><dt>{{ __('driver.file.truck') }}</dt><dd class="font-semibold"><bdi dir="ltr" x-text="trip.plate"></bdi></dd></div>
+            </dl>
+
+            <h2 class="text-lg font-semibold">{{ __('driver.trip.progress') }}</h2>
+            <ol class="{{ $card }}" data-stages>
+                <template x-for="stage in trip.stages" x-bind:key="stage.value">
+                    <li class="flex items-start gap-s-3" x-bind:data-stage="stage.value" x-bind:data-state="stage.state">
+                        <span aria-hidden="true" class="mt-1 flex size-6 shrink-0 items-center justify-center rounded-pill border-2"
+                            x-bind:class="{ done: 'border-success bg-success text-white', now: 'border-teal-600 bg-teal-600 text-white', skipped: 'border-border bg-sand-200', todo: 'border-border' }[stage.state]"><x-icon name="check" :size="14" x-show="['done', 'now'].includes(stage.state)" /></span>
+                        <span>
+                            <span class="block text-md" x-bind:class="stage.state === 'now' ? 'font-semibold' : stage.state === 'todo' && 'text-ink-muted'" x-text="stage.label"></span>
+                            <span class="block text-sm text-ink-muted" x-show="stage.at"><bdi x-text="stage.at && moment(stage.at)"></bdi></span>
+                            <span class="block text-sm text-ink-muted" x-show="stage.state === 'skipped'">{{ __('driver.trip.skipped') }}</span>
+                        </span>
+                    </li>
+                </template>
+            </ol>
+
+            <template x-if="trip.can_leave">
+                <div>
+                    <button type="button" x-show="sure !== 'leave'" x-on:click="sure = 'leave'" class="flex min-h-12 w-full items-center justify-center text-md font-semibold text-danger" data-leave>{{ __('driver.trip.leave') }}</button>
+                    <div x-show="sure === 'leave'" class="{{ $card }}" role="group" aria-labelledby="d-leave" data-sure>
+                        <p id="d-leave" class="text-lg font-semibold">{{ __('driver.trip.leave_sure') }}</p>
+                        <p class="text-md">{{ __('driver.trip.leave_text') }}</p>
+                        <p x-show="trip.leaving_is_late" class="text-md font-semibold text-danger" data-late>{{ __('driver.trip.leave_late') }}</p>
+                        <x-driver.button variant="ghost" x-on:click="leaveTrip()" data-yes>{{ __('driver.trip.leave_yes') }}</x-driver.button>
+                        <x-driver.button variant="secondary" x-on:click="sure = ''">{{ __('driver.back') }}</x-driver.button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </template>
+</section>

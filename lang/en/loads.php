@@ -1,0 +1,56 @@
+<?php
+
+return [
+    'number' => 'Load :number',
+    'tons' => ':tons t',
+    'dates' => ':from to :to',
+    'town' => ':city, :country',
+    'status' => ['draft' => 'Draft', 'scheduled' => 'Scheduled', 'open' => 'Open', 'filled' => 'Full', 'closed' => 'Closed', 'cancelled' => 'Cancelled'],
+    'audience' => ['all' => 'All drivers it suits', 'chosen' => 'Chosen drivers'],
+    'place_status' => ['waiting' => 'Waiting', 'offered' => 'Offered a place', 'taken' => 'Took the load', 'left' => 'Left', 'expired' => 'No answer', 'removed' => 'Removed by us', 'no_show' => 'Did not come'],
+    'order_status' => ['requested' => 'Requested', 'confirmed' => 'Confirmed', 'in_progress' => 'In progress', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
+    'group' => [
+        'title' => 'Load :number · :product · to :to',
+        'total' => 'Total quantity: :tons',
+        'loading' => 'Loading from :from, :dates',
+        'trucks' => '{1} One truck needed|[2,*] :count trucks needed',
+        'link' => 'Details and booking:',
+    ],
+    'resources' => ['load' => ['one' => 'load', 'many' => 'Loads'], 'order' => ['one' => 'order', 'many' => 'Orders']],
+    'sections' => [
+        'what' => 'Cargo and road', 'trucks' => 'Trucks and pay', 'when' => 'Dates', 'who' => 'Who sees it',
+        'places' => 'Drivers on this load', 'status' => 'Status', 'order' => 'Order', 'progress' => 'Progress',
+    ],
+    'fields' => [
+        'tons_short' => 't',
+        'number' => 'Number', 'reference' => 'Reference', 'order' => 'Order', 'order_none' => 'Our own stock', 'product' => 'Product', 'loading_site' => 'Loading site', 'destination' => 'Destination', 'route' => 'Road',
+        'total_quantity' => 'Total quantity (t)', 'show_total_quantity' => 'Show the total quantity to drivers',
+        'trucks_needed' => 'Trucks needed', 'places' => 'Places', 'planned_kg' => 'Load per truck (t)', 'driver_fee' => 'Driver\'s pay', 'currency' => 'Currency',
+        'loading_from' => 'Loading from', 'loading_to' => 'Loading to', 'loading' => 'Loading', 'publish_at' => 'Announce at', 'closes_at' => 'Bookings close at',
+        'show_full_hours' => 'Hours it stays visible once full', 'audience' => 'Who sees it', 'drivers' => 'Drivers', 'note' => 'Note to drivers', 'status' => 'Status',
+        'driver' => 'Driver', 'plate' => 'Truck', 'since' => 'Since', 'offer_until' => 'Answer due by', 'reason' => 'Reason', 'late' => 'Late cancellation', 'trip' => 'Shipment', 'opened_at' => 'Announced', 'created_by' => 'Created by',
+        'merchant' => 'Merchant', 'new_merchant' => ':name (new company from the request)', 'new_place' => ':place (new site from the request)', 'quote' => 'Quotation request', 'contract_reference' => 'Contract number', 'quantity' => 'Quantity (t)', 'incoterm' => 'Delivery term', 'notes' => 'Internal notes',
+        'arranged' => 'Transport arranged', 'left' => 'Not arranged yet', 'trucks_moving' => 'Trucks on the road', 'group_text' => 'Text for the drivers\' group', 'free' => ':free of :needed free',
+    ],
+    'hints' => [
+        'trucks_needed' => 'For this round only. You can raise it at any time.', 'publish_at' => 'Leave empty to announce as soon as you press “Announce”.', 'closes_at' => 'Optional. After it no places are given, even if not full.',
+        'driver_fee' => 'Only approved drivers see it. It is not in the group text.', 'drivers' => 'Only these drivers see this load.', 'group_text' => 'Copy it to the drivers\' WhatsApp group.',
+        'no_order' => 'Leave empty when moving our own stock.', 'show_full_hours' => 'It is marked “Full”. Zero hides it at once.',
+    ],
+    'actions' => [
+        'publish' => 'Announce', 'publish_confirm' => 'Drivers it suits see the load now, or at the time you set.', 'close' => 'Close bookings', 'close_confirm' => 'No more places are given. Trips already taken go on.',
+        'reopen' => 'Open again', 'cancel' => 'Cancel the load', 'cancel_confirm' => 'Drivers who have not loaded lose their place and see the reason. Loaded trucks finish their trip.',
+        'set_trucks' => 'Change the number of trucks', 'next_round' => 'New round', 'next_round_hint' => 'The same load with new dates and trucks. Saved as a draft for you to check.',
+        'add_driver' => 'Add a driver', 'add_driver_hint' => 'For a driver you agreed with by phone. The same rules apply, except what they chose in the app.',
+        'remove' => 'Take the place back', 'no_show' => 'Did not come', 'no_show_confirm' => 'The place ends and counts as a late cancellation. It is offered to the next driver waiting.', 'excuse' => 'Accept the excuse', 'announce' => 'Announce a load for this order', 'to_order' => 'Turn into an order',
+        'share' => 'Share on WhatsApp', 'done' => 'Done',
+    ],
+    'settings' => [
+        'title' => 'Loads and trips', 'saved' => 'Saved', 'loads' => 'Loads',
+        'offer_minutes' => 'Time to answer when a place comes free (minutes)', 'offer_minutes_hint' => 'For the first driver waiting; then the next one is asked. At night the time starts at 7 in the morning.',
+        'late_cancel_hours' => 'Late cancellation: less than this before loading (hours)', 'show_full_hours' => 'A full load stays visible for (hours)', 'show_full_hours_hint' => 'For each new load. You can change it on the load itself.',
+    ],
+    'notify' => ['filled' => 'Load :number is full', 'left' => ':name gave up load :number', 'left_body' => 'Free now: :free of :needed', 'open' => 'Open the load'],
+    'places_empty' => 'Nobody has taken it yet',
+    'errors' => ['tons' => 'Write the weight in tons, like 34.5', 'window' => 'It must be on or after the first loading day.', 'same_site' => 'The destination is the loading site.', 'past' => 'This day has passed.'],
+];

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DriverController;
+use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\TripController;
 use App\Http\Middleware\EnsurePhoneUser;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +26,13 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::put('me/driver/readings/{document}', [DriverController::class, 'reading'])->name('driver.reading');
     Route::post('me/driver/submit', [DriverController::class, 'submit'])->name('driver.submit');
     Route::put('me/driver/availability', [DriverController::class, 'availability'])->name('driver.availability');
+
+    // Loads and trips (ADR 0012).
+    Route::get('loads', [LoadController::class, 'index'])->name('loads');
+    Route::get('loads/{number}', [LoadController::class, 'show'])->whereNumber('number')->name('loads.show');
+    Route::post('loads/{number}/place', [LoadController::class, 'take'])->whereNumber('number')->name('loads.take');
+    Route::delete('loads/{number}/place', [LoadController::class, 'leave'])->whereNumber('number')->name('loads.leave');
+    Route::post('loads/{number}/wait', [LoadController::class, 'wait'])->whereNumber('number')->name('loads.wait');
+    Route::get('me/trip', [TripController::class, 'current'])->name('trip');
+    Route::post('me/trips/{tracking}/steps', [TripController::class, 'step'])->name('trip.step');
 });

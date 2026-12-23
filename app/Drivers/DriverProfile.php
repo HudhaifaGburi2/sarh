@@ -70,7 +70,7 @@ final class DriverProfile
             // A number already saved is shown masked; leaving the field empty keeps it.
             'national_id' => [$kept('national_id'), 'nullable', 'regex:/^\d{12}$/', self::nationalIdIsNew($driver)],
             'residence_card_no' => ['nullable', 'string', 'max:40'],
-            // The licence can come later, as a photo. Approval waits for it.
+            // The licence can come later, as a photo. It never holds up sending or approval.
             'licence_no' => ['nullable', 'string', 'max:40'],
             'licence_class' => ['nullable', 'string', 'max:30'],
             'licence_expires_on' => ['nullable', 'date_format:Y-m-d', 'after:today'],

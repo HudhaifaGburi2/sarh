@@ -115,6 +115,9 @@ return [
         'per_day_total' => (int) env('SARH_READING_PER_DAY', 300),
     ],
 
+    // Drivers are not asked for an answer, or sent new loads, between these hours in Baghdad.
+    'quiet_hours' => [22, 7],
+
     // Countries a driver can say they go to (ISO 3166 alpha-3), in this order.
     'driver_countries' => ['IRQ', 'JOR', 'SYR', 'TUR', 'KWT', 'SAU', 'LBN'],
 

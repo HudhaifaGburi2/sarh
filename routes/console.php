@@ -19,6 +19,9 @@ Schedule::command(ScheduleCheckHeartbeatCommand::class)->everyMinute();
 Schedule::command(RunHealthChecksCommand::class)->everyMinute()->onOneServer();
 Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 
+// Loads open and close on time, and a place nobody answered for goes to the next driver (ADR 0012).
+Schedule::command('loads:tick')->everyMinute()->onOneServer()->withoutOverlapping(5);
+
 // Backups: the database and the uploaded files, encrypted, off the server (config/backup.php).
 Schedule::command('backup:clean')->dailyAt('01:30')->timezone($tz)->onOneServer();
 Schedule::command('backup:run')->dailyAt('02:00')->timezone($tz)->onOneServer()->withoutOverlapping(120);

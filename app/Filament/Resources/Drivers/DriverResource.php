@@ -10,6 +10,7 @@ use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
 use App\Filament\Resources\Drivers\Schemas\DriverForm;
+use App\Filament\Resources\Shipments\RelationManagers\ShipmentsRelationManager;
 use App\Models\Driver;
 use App\Models\DriverReading;
 use App\Models\Product;
@@ -164,6 +165,8 @@ class DriverResource extends Resource
                             ->state(fn (Driver $record): array => $record->products->map(fn (Product $product): string => $product->localized('name')->text)->all()),
                         $entry('countries', 'countries')
                             ->state(fn (Driver $record): string => implode(Locales::listSeparator(app()->getLocale()), array_map(Countries::name(...), $record->destinations()))),
+                        $entry('trips_late', 'trips_late')->color(fn (int $state): string => $state ? 'warning' : 'gray')
+                            ->state(fn (Driver $record): int => $record->places()->where('is_late', true)->count()),
                     ]),
                 ])->columnSpan(['lg' => 2]),
                 Group::make([
@@ -198,6 +201,11 @@ class DriverResource extends Resource
                 ])->columnSpan(['lg' => 1]),
             ]),
         ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [ShipmentsRelationManager::class];
     }
 
     public static function getPages(): array
