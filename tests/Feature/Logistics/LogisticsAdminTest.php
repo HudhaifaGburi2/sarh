@@ -16,6 +16,7 @@ use App\Filament\Resources\Sites\Pages\ManageSites;
 use App\Filament\Resources\Sites\SiteResource;
 use App\Models\Driver;
 use App\Models\Organization;
+use App\Models\Product;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -83,6 +84,8 @@ it('adds a driver by phone and fills in the file', function () {
         'vehicle' => ['plate_number' => '91234', 'plate_letter' => 'x', 'plate_region_code' => '14', 'ownership' => TruckOwnership::Company, 'make' => 'MAN', 'registration_no' => 'R1', 'registration_expires_on' => now()->addYear()->format('Y-m-d')],
         'countries' => ['IRQ', 'KWT'],
     ])->call('save')->assertHasFormErrors(['private.national_id']);
+    $form->fillForm(['birth_date' => now()->subYears(5)->toDateString()])->call('save')->assertSee(__('driver.errors.age'))->assertDontSee('-18 years');
+    $form->fillForm(['birth_date' => '1980-01-01']);
     $form->fillForm(['private' => ['national_id' => '100000000077', 'licence_no' => 'TEST-9', 'address' => 'عنوان']])->call('save')->assertHasNoFormErrors();
 
     $driver->refresh();
@@ -208,4 +211,15 @@ it('keeps companies and sites', function () {
         ->callAction('create', ['name' => 'موقع التحميل', 'type' => 'manufacturer', 'organization_id' => $factory->id, 'country_iso3' => 'IRQ', 'latitude' => '33.3', 'longitude' => '44.4'])
         ->assertHasNoFormErrors();
     expect(Site::sole()->mapUrl())->toContain('33.3');
+});
+
+it('finds a product by its name in the forms of drivers and sites', function () {
+    $this->actingAs(logisticsAdmin());
+    $sulfur = Product::factory()->create(['name' => ['ar' => 'كبريت حبيبي', 'en' => 'Granular sulfur'], 'slug' => 'granular']);
+    Product::factory()->create(['name' => ['ar' => 'بيتومين', 'en' => 'Bitumen']]);
+    app()->setLocale('ar');
+
+    $page = Livewire::test(EditDriver::class, ['record' => Driver::factory()->create()->id])->instance();
+    $select = $page->getSchema('form')->getFlatFields()['products'];
+    expect($select->getSearchResults('كبريت'))->toBe([$sulfur->id => 'كبريت حبيبي']);
 });

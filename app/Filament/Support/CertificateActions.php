@@ -69,7 +69,8 @@ final class CertificateActions
                             }
                         }),
                     TagsInput::make('seals')->label(__('certificates.fields.seals'))->helperText(__('certificates.hints.seals'))->placeholder('')->splitKeys(['Tab', ' ', ','])->columnSpanFull(),
-                    DateTimePicker::make('left_at')->label(__('certificates.fields.left_at'))->helperText(__('certificates.hints.left_at'))->seconds(false)->timezone($tz)->beforeOrEqual('now'),
+                    DateTimePicker::make('left_at')->label(__('certificates.fields.left_at'))->helperText(__('certificates.hints.left_at'))->seconds(false)->timezone($tz)->beforeOrEqual('now')
+                        ->validationMessages(['before_or_equal' => __('certificates.problem.left_future')]),
                 ]),
             ])
             ->action(function (Shipment $record, array $data, RecordCertificate $save): void {

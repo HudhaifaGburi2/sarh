@@ -24,6 +24,17 @@ final class LogisticsFields
             ->options(fn (): array => Product::query()->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
     }
 
+    /** The products a driver carries or a site has. The relationship itself could be searched by slug only. */
+    public static function products(): Select
+    {
+        $label = fn (Product $product): string => $product->localized('name')->text;
+
+        return Select::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->multiple()->preload()
+            ->getOptionLabelFromRecordUsing($label)
+            ->getSearchResultsUsing(fn (string $search): array => Product::query()->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $label($product)])
+                ->filter(fn (string $name): bool => mb_stripos($name, trim($search)) !== false)->all());
+    }
+
     /**
      * Places as "name · town, country".
      *
