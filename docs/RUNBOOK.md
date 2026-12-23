@@ -203,18 +203,23 @@ With WhatsApp (after 1.9; the number and the token are the same):
    Settings › Basic), `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text) and
    `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`, the first two as secrets. The token also needs
    `whatsapp_business_management`. Redeploy.
-2. Meta app › WhatsApp › Configuration: callback URL `https://<domain>/webhooks/whatsapp`, the
-   same verify token, and subscribe to the field `messages`.
-3. In the container, `php artisan whatsapp:templates` sends the templates for approval in Arabic
+2. Meta app › Use cases › Customize › Configuration (or WhatsApp › Configuration): callback URL
+   `https://<domain>/webhooks/whatsapp`, the same verify token, and subscribe to the field
+   `messages`. Then run `php artisan whatsapp:connect` in the container: it subscribes our
+   account, and points it at the server it runs on.
+3. Publish the app (Publish › Go live). Until then Meta sends only test messages. App settings ›
+   Basic must be complete: name, contact e-mail, icon, category, privacy policy
+   `https://<domain>/en/legal/privacy` and terms `https://<domain>/en/legal/terms`.
+4. In the container, `php artisan whatsapp:templates` sends the templates for approval in Arabic
    and English (`--show` only prints them). Wait until Meta approves them. The bot answers
    without them; they are for news after a day of silence.
-4. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person.
+5. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person.
    PLACEHOLDER until the owner gives it; the sales number is used while it is empty.
-5. Write to the number from a real phone, register with a real form, approve it in Admin.
+6. Write to the number from a real phone, register with a real form, approve it in Admin.
 
 What to know:
 
-- One Meta app has one callback address, so staging and production need separate apps or numbers.
+- One number delivers to one server: the last one where `whatsapp:connect` ran.
 - Admin › Transport › Driver chats shows who asked for a person and what the month cost. The cost
   is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
 - When the bot is silent, look at the queue `whatsapp` in Horizon and at `error` in
