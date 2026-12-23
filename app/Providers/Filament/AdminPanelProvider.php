@@ -64,7 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
-                'gray' => Color::hex(BrandTokens::get('navy-500')),
+                // Shades of the token itself: hex() keeps its hue only and makes a bright blue that is hard to read.
+                'gray' => Color::generateV3Palette(BrandTokens::get('navy-500')),
                 'info' => Color::hex(BrandTokens::get('teal-600')),
                 'success' => Color::hex(BrandTokens::get('success')),
                 'warning' => Color::hex(BrandTokens::get('amber-600')),
