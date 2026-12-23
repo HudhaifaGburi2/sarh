@@ -142,6 +142,28 @@ it('opens on a phone with no room left', function () {
     expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
 });
 
+it('opens the page the phone keeps when ours does not arrive whole', function (string $answer, string $shown) {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    // The service worker's own function, with an answer we choose.
+    $page = driverAt('')->script(<<<JS
+        (async () => {
+            const code = await (await window.fetch('/driver/sw.js')).text();
+            const worker = { addEventListener() {}, location };
+            const caches = { match: async () => new Response('kept') };
+            const fetch = async (request, { signal } = {}) => {$answer};
+            const page = new Function('self', 'caches', 'fetch', code.replace('PAGE_WAIT = 4000', 'PAGE_WAIT = 300') + '; return page;')(worker, caches, fetch);
+            return Promise.race([page(new Request('/driver')).then((response) => response.text()), new Promise((done) => { setTimeout(() => done('nothing'), 2000); })]);
+        })()
+        JS);
+    expect($page)->toBe($shown);
+})->with([
+    'whole' => ['new Response("new")', 'new'],
+    'cut off halfway' => ['new Response(new ReadableStream({ start(body) { body.enqueue(new TextEncoder().encode("<html>")); signal.onabort = () => body.error(signal.reason); } }))', 'kept'],
+    'no server behind the proxy' => ['new Response("404 page not found", { status: 404 })', 'kept'],
+    'a password asked for' => ['new Response("Staging", { status: 401 })', 'Staging'],
+]);
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);
