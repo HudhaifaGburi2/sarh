@@ -79,7 +79,7 @@ class Trucks extends CompanyPage
             'form.weight' => ['required', 'string', 'max:20', fn (string $a, string $value, Closure $fail) => Quantity::kg($value) ?: $fail($wrong('weight'))],
             'form.volume' => ['nullable', 'string', 'max:20', fn (string $a, string $value, Closure $fail) => $value === '' || Quantity::litres($value) ?: $fail($wrong('volume'))],
             'form.seals' => ['nullable', 'string', 'max:300'],
-            'form.left_at' => ['nullable', 'string', fn (string $a, string $value, Closure $fail) => $value === '' || preg_match('/^\d{1,2}:\d{2}$/', Digits::latin($value)) ?: $fail($wrong('time'))],
+            'form.left_at' => ['nullable', 'string', fn (string $a, string $value, Closure $fail) => $value === '' || preg_match('/^(?:(?:[01]?\d|2[0-3]):[0-5]\d|24:00)$/', Digits::latin($value)) ?: $fail($wrong('time'))],
         ], ['required' => __('partners.truck.required')]);
 
         $facts = CertificateFacts::fromText($this->form['number'], $this->form['issued_on'], null, null, null, null,

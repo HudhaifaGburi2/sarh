@@ -246,6 +246,11 @@ it('reads the time of leaving however it stands in the cell', function (string $
     ['14:30:00', '10 14:30'], ['00:30 11/3/2027', '11 00:30'], ['11/3/2027م 08:30', '11 08:30'], ["\u{202B}2:30 م\u{202C}", '10 14:30'],
 ]);
 
+it('takes no time that is on no clock', function () {
+    $left = fn (string $written) => CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, $written)->leftAt?->toDateTimeString();
+    expect([$left('25:30'), $left('14:75'), $left('24:00')])->toBe([null, null, '2027-03-10 21:00:00']);
+});
+
 it('sees through signs that nobody sees in a number', function () {
     $facts = CertificateFacts::fromText("\u{202A}B-77\u{202C}", null, null, null, null, null, null, null, "\u{2066}11\u{2069} \u{FEFF}12", null);
     expect($facts->number)->toBe('B-77')->and($facts->seals)->toBe(['11', '12']);

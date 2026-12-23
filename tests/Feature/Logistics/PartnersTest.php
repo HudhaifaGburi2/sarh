@@ -515,6 +515,8 @@ it('refuses what is not a date, a weight, a volume or a time', function () {
     Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
         ->set('form', ['number' => 'B-1', 'issued_on' => 'أمس', 'weight' => '500', 'volume' => 'كثير', 'seals' => '', 'left_at' => 'الظهر'])
         ->call('save')->assertHasErrors(['form.issued_on', 'form.weight', 'form.volume', 'form.left_at']);
+    Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
+        ->set('form.number', 'B-1')->set('form.weight', '34')->set('form.left_at', '25:99')->call('save')->assertHasErrors(['form.left_at']);
     expect(LoadingCertificate::count())->toBe(0);
 });
 

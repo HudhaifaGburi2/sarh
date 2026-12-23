@@ -114,6 +114,11 @@ final readonly class CertificateFacts
             default => (int) $hour,
         };
 
+        // "24:00" ends the day. "25:99" is a mistake, not two o'clock tomorrow.
+        if ($minutes > 59 || $hour > 23 && "{$hour}:{$minutes}" !== '24:00') {
+            return null;
+        }
+
         try {
             $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', sprintf('%s %02d:%s', $date, $hour, $minutes), (string) config('sarh.display_timezone'))->utc();
 
