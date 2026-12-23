@@ -61,6 +61,21 @@ it('keeps the steps of a driver we have stopped, and says why the app is closed'
     expect($this->trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
 });
 
+it('gives up on a line that hangs and sends again', function () {
+    $page = driverAt('trip');
+    // Half a minute is long for a test: here time runs out sooner.
+    $page->script('(() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (time) => real(time / 30); window.realFetch = window.fetch; window.fetch = (url, { signal }) => new Promise((resolve, reject) => { signal?.addEventListener("abort", () => reject(signal.reason)); }); })()');
+    $page->click('[data-step]')->wait(2)->assertPresent('[data-status="at_loading"]')->assertVisible('[data-unsent]');
+    phoneOnline($page)->wait(2)->assertMissing('[data-unsent]:not([style*="none"])');
+    expect($this->trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+});
+
+it('shows the trip it knows when the app is opened on a line that hangs', function () {
+    $page = driverAt('trip');
+    $page->script('(() => { const app = '.DRIVER_APP.'; window.fetch = () => new Promise(() => {}); app.me = null; app.view = "loading"; app.load(); })()');
+    $page->wait(1)->assertScript(DRIVER_APP.'.view', 'loading')->wait(4)->assertVisible('[data-view="trip"]')->assertPresent('[data-status="assigned"]')->assertNoJavaScriptErrors();
+});
+
 it('keeps a step on the phone also after the browser closed the store', function () {
     $page = phoneOffline(driverAt('trip'));
     $page->script('(() => { const real = IDBDatabase.prototype.transaction; let closed = null; IDBDatabase.prototype.transaction = function (...given) { closed ??= this; if (closed === this) throw new DOMException("closing", "InvalidStateError"); return real.apply(this, given); }; })()');
