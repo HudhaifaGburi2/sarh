@@ -36,7 +36,7 @@ final class TonPay
         $hasChanged = $shipment->driver_fee === null || bccomp($fee, $shipment->driver_fee, 2) !== 0;
         $shipment->update(['driver_fee' => $fee]);
         PayDriver::settle($shipment);
-        Journal::write($shipment, ShipmentEventType::Fee, $by, ['note' => sprintf('%s = %s × %s كغم', Money::text($fee, $shipment->driver_fee_currency), Money::text($shipment->driver_rate, $shipment->driver_fee_currency), number_format($kg))]);
+        Journal::write($shipment, ShipmentEventType::Fee, $by, ['note' => sprintf('%s = %s × %s كغم', Money::isolated($fee, $shipment->driver_fee_currency), Money::isolated($shipment->driver_rate, $shipment->driver_fee_currency), number_format($kg))]);
 
         // The first weight only settles what the driver knew was an estimate.
         if ($isCorrection && $hasChanged) {

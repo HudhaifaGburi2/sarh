@@ -18,7 +18,7 @@
         <x-filament::badge :color="$state->getColor()">{{ $state->getLabel() }}</x-filament::badge>
     </div>
     @if ($trip->driver_rate !== null)
-        <p data-by-ton="{{ $trip->isFeeEstimated() ? 'estimate' : 'weighed' }}"><bdi dir="ltr">{{ $trip->feeText() }}</bdi>@if ($trip->isFeeEstimated())<br><span style="opacity: .75;">{{ __('pay.hints.estimate') }}</span>@endif</p>
+        <p data-by-ton="{{ $trip->isFeeEstimated() ? 'estimate' : 'weighed' }}">{{ $trip->feeText() }}@if ($trip->isFeeEstimated())<br><span style="opacity: .75;">{{ __('pay.hints.estimate') }}</span>@endif</p>
     @endif
     @if (bccomp($trip->unpaid(), '0', 2) < 0)
         <p data-overpaid style="font-weight: 600; color: var(--danger-700);">{{ __('pay.hints.overpaid', ['amount' => \App\Support\Money::text(bcsub('0', $trip->unpaid(), 2), $trip->driver_fee_currency)]) }}</p>

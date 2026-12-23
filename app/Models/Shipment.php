@@ -211,9 +211,9 @@ class Shipment extends Model
     /** For our staff: "1,250 USD", or "30 USD × t = 1,020 USD". */
     public function feeText(): string
     {
-        $fee = Money::text($this->driver_fee, $this->driver_fee_currency);
+        $fee = Money::isolated($this->driver_fee, $this->driver_fee_currency);
 
-        return $this->driver_rate === null ? $fee : Money::text($this->driver_rate, $this->driver_fee_currency).' '.__('pay.per_ton').($this->isFeeEstimated() ? ' ≈ ' : ' = ').$fee;
+        return $this->driver_rate === null ? $fee : Money::isolated($this->driver_rate, $this->driver_fee_currency).' '.__('pay.per_ton').($this->isFeeEstimated() ? ' ≈ ' : ' = ').$fee;
     }
 
     /** @return numeric-string what is left of the fee */

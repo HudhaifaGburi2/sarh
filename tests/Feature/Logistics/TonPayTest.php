@@ -71,7 +71,7 @@ it('gives the trip the price of the load, and an estimate from the plan', functi
     expect($trip->only('driver_rate', 'driver_fee'))->toBe(['driver_rate' => '30.00', 'driver_fee' => '1020.00'])->and($trip->isFeeEstimated())->toBeTrue();
     scaled($trip, 33950);
     expect($trip->refresh()->driver_fee)->toBe('1018.50')->and($trip->isFeeEstimated())->toBeFalse()
-        ->and($trip->events()->where('type', ShipmentEventType::Fee)->sole()->note)->toBe('1,018.50 USD = 30 USD × 33,950 كغم');
+        ->and($trip->events()->where('type', ShipmentEventType::Fee)->sole()->note)->toBe("\u{2066}1,018.50 USD\u{2069} = \u{2066}30 USD\u{2069} × 33,950 كغم");
     $this->getJson('/api/v1/me/trip', ['Accept-Language' => 'ar'])->assertJsonPath('data.pay.text', '1,018.50 دولار (30 دولار للطن)');
 });
 
