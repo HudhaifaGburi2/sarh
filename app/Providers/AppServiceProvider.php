@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WhatsAppChannel::class, WaMeChannel::class);
 
         // How sign-in codes reach drivers and merchants (ADR 0009).
-        $this->app->bind(OtpChannel::class, config('sarh.phone_login.channel') === 'log' ? LogOtpChannel::class : WhatsAppOtpChannel::class);
+        $this->app->bind(OtpChannel::class, fn (): OtpChannel => config('sarh.phone_login.channel') === 'log' ? new LogOtpChannel : new WhatsAppOtpChannel);
     }
 
     public function boot(): void
