@@ -5,6 +5,7 @@ use App\Http\Middleware\DriverApp;
 use App\Http\Middleware\ProtectStaging;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UseCloudflareVisitorIp;
+use App\Http\Middleware\WhatsAppWebhook;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            // No session and no CSRF token: Meta signs what it sends (App\Http\Middleware\WhatsAppWebhook).
+            Route::middleware(WhatsAppWebhook::class)->group(__DIR__.'/../routes/webhooks.php');
             Route::middleware(['web', DriverApp::class])->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/../routes/api.php');
         },
     )

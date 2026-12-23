@@ -1,0 +1,213 @@
+<?php
+
+use App\Enums\MessageStatus;
+use App\Http\Middleware\ProtectStaging;
+use App\Jobs\AnswerWhatsApp;
+use App\Jobs\SendWhatsAppMessage;
+use App\Models\WhatsAppConversation;
+use App\Models\WhatsAppMessage;
+use App\WhatsApp\Bot\Bot;
+use App\WhatsApp\BotHealthCheck;
+use App\WhatsApp\Costs;
+use App\WhatsApp\Messenger;
+use App\WhatsApp\Reply;
+use App\WhatsApp\Template;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Spatie\Health\Enums\Status;
+
+beforeEach(function () {
+    openWhatsAppBot();
+});
+
+function chat(): WhatsAppConversation
+{
+    return WhatsAppConversation::query()->firstOrCreate(['phone_e164' => '+9647700000001'], ['last_inbound_at' => now()]);
+}
+
+function metaReports(string $id, string $status, array $more = []): void
+{
+    webhook(['statuses' => [['id' => $id, 'status' => $status, 'timestamp' => (string) now()->timestamp, ...$more]]])->assertOk();
+}
+
+function metaAnswers(callable $answer): void
+{
+    Http::swap(new Factory);
+    Http::fake(['graph.facebook.com/*' => $answer]);
+}
+
+it('is closed until its switch is on', function () {
+    config(['sarh.features.whatsapp_bot' => false]);
+    writes('هلا')->assertNotFound();
+    $this->get('/webhooks/whatsapp')->assertNotFound();
+});
+
+it('accepts only what Meta signed', function (?string $secret) {
+    webhook(['messages' => [['id' => 'wamid.x', 'from' => '9647700000001', 'type' => 'text', 'text' => ['body' => 'هلا']]]], secret: $secret)->assertForbidden();
+    expect(WhatsAppMessage::query()->count())->toBe(0);
+})->with(['wrong', '']);
+
+it('accepts nothing without a secret', function () {
+    config(['sarh.whatsapp.app_secret' => null]);
+    webhook([], secret: '')->assertForbidden();
+});
+
+it('proves the address to Meta', function () {
+    $this->get('/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=test-verify&hub.challenge=12345')->assertOk()->assertSeeText('12345');
+    $this->get('/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=1')->assertForbidden();
+    config(['sarh.whatsapp.verify_token' => null]);
+    $this->get('/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=&hub.challenge=1')->assertForbidden();
+});
+
+it('is open to Meta on the staging site too', function () {
+    config(['sarh.staging_password' => 'secret']);
+    $this->get('/ar')->assertUnauthorized();
+    writes('هلا')->assertOk();
+    expect(class_exists(ProtectStaging::class))->toBeTrue();
+});
+
+it('answers a message once, however often it is delivered', function () {
+    foreach (range(1, 3) as $i) {
+        fromWhatsApp(['type' => 'text', 'text' => ['body' => 'هلا']], id: 'wamid.same')->assertOk();
+    }
+    expect(botSaid())->toHaveCount(1)->and(WhatsAppMessage::query()->where('direction', 'in')->count())->toBe(1);
+});
+
+it('leaves out other numbers, reactions and empty deliveries', function () {
+    webhook(['messages' => [['id' => 'wamid.x', 'from' => '9647700000001', 'type' => 'text', 'text' => ['body' => 'هلا']]]], number: '2000')->assertOk();
+    fromWhatsApp(['type' => 'reaction', 'reaction' => ['emoji' => '👍']])->assertOk();
+    webhook([])->assertOk();
+    $this->call('POST', '/webhooks/whatsapp', server: ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', 'not json', 'test-secret')], content: 'not json')->assertOk();
+    expect(botSaid())->toBe([])->and(WhatsAppConversation::query()->count())->toBe(0);
+});
+
+it('answers in the order the driver wrote', function () {
+    Queue::fake();
+    fromWhatsApp(['type' => 'text', 'text' => ['body' => 'second'], 'timestamp' => (string) now()->timestamp]);
+    fromWhatsApp(['type' => 'text', 'text' => ['body' => 'first'], 'timestamp' => (string) now()->subMinute()->timestamp]);
+    Queue::assertPushedOn('whatsapp', AnswerWhatsApp::class);
+    (new AnswerWhatsApp(chat()))->handle(app(Bot::class));
+
+    expect(WhatsAppMessage::query()->where('direction', 'in')->pluck('status')->unique()->all())->toBe([MessageStatus::Handled])
+        ->and(chat()->last_inbound_at->timestamp)->toBe(now()->timestamp);
+});
+
+it('keeps what was said encrypted, and forgets it after 90 days', function () {
+    writes('كلام خاص');
+    expect((string) json_encode(DB::table('message_log')->get(), JSON_UNESCAPED_UNICODE))->not->toContain('كلام خاص')->not->toContain('صرح');
+    $this->travel(91)->days();
+    WhatsAppMessage::forgetOldTexts();
+    expect(DB::table('message_log')->whereNotNull('body')->count())->toBe(0)->and(DB::table('message_log')->count())->toBe(2);
+    $this->travel(14)->months();
+    $this->artisan('model:prune')->assertSuccessful();
+    expect(DB::table('message_log')->count())->toBe(0);
+});
+
+it('tries again when Meta is busy, and gives up when it refuses', function (callable $answer, MessageStatus $status) {
+    metaAnswers($answer);
+    Queue::fake();
+    $message = app(Messenger::class)->reply(chat(), Reply::text('x'));
+    $job = (new SendWhatsAppMessage($message))->withFakeQueueInteractions();
+    app()->call([$job, 'handle']);
+    expect($message->refresh())->status->toBe($status)->attempts->toBe(1)->error->not->toContain('9647700000001');
+    $status === MessageStatus::Queued ? $job->assertReleased(5) : $job->assertNotReleased();
+})->with([
+    'too fast' => [fn () => Http::response(['error' => ['code' => 130429, 'message' => '9647700000001']], 400), MessageStatus::Queued],
+    'server error' => [fn () => Http::response('', 503), MessageStatus::Queued],
+    'no connection' => [fn () => throw new ConnectionException('9647700000001'), MessageStatus::Queued],
+    'refused' => [fn () => Http::response(['error' => ['code' => 131047, 'message' => '9647700000001']], 400), MessageStatus::Failed],
+]);
+
+it('gives up after five tries', function () {
+    metaAnswers(fn () => Http::response('', 503));
+    Queue::fake();
+    $message = app(Messenger::class)->reply(chat(), Reply::text('x'));
+    $message->update(['attempts' => 4]);
+    app()->call([(new SendWhatsAppMessage($message))->withFakeQueueInteractions(), 'handle']);
+    expect($message->refresh()->status)->toBe(MessageStatus::Failed);
+});
+
+it('sends a message once when two workers take it', function () {
+    Queue::fake();
+    $message = app(Messenger::class)->reply(chat(), Reply::text('x'));
+    foreach ([1, 2] as $worker) {
+        app()->call([new SendWhatsAppMessage(WhatsAppMessage::query()->findOrFail($message->id)), 'handle']);
+    }
+    expect(botSaid())->toHaveCount(1);
+});
+
+it('follows a message to the driver\'s phone, in any order', function () {
+    writes('هلا');
+    $message = WhatsAppMessage::query()->where('direction', 'out')->sole();
+    $id = (string) $message->provider_message_id;
+    metaReports($id, 'read');
+    metaReports($id, 'delivered');
+    metaReports($id, 'sent', ['pricing' => ['category' => 'utility']]);
+    expect($message->refresh())->status->toBe(MessageStatus::Read)->delivered_at->not->toBeNull()->read_at->not->toBeNull()->category->toBe('utility');
+    metaReports('wamid.unknown', 'delivered');
+    metaReports($id, 'deleted');
+    expect($message->refresh()->status)->toBe(MessageStatus::Read);
+});
+
+it('notes why a message did not arrive', function () {
+    writes('هلا');
+    $message = WhatsAppMessage::query()->where('direction', 'out')->sole();
+    metaReports((string) $message->provider_message_id, 'failed', ['errors' => [['code' => 131026]]]);
+    expect($message->refresh())->status->toBe(MessageStatus::Failed)->error->toBe('Meta: 131026')->and(Costs::month()['failed'])->toBe(1);
+});
+
+it('counts the month\'s cost, with the free replies first', function () {
+    config(['sarh.whatsapp.free_replies' => 2, 'sarh.whatsapp.prices' => ['service' => 0.01, 'utility' => 0.02, 'marketing' => 0.03]]);
+    $save = fn (string $category, int $count, bool $delivered = true) => collect(range(1, $count))->each(fn () => chat()->messages()->create(['direction' => 'out', 'kind' => 'text', 'category' => $category, 'status' => MessageStatus::Delivered, 'sent_at' => now(), 'delivered_at' => $delivered ? now() : null]));
+    $save('service', 5);
+    $save('utility', 4);
+    $save('marketing', 10, false);
+    expect(Costs::month())->toMatchArray(['sent' => 19, 'delivered' => 9, 'usd' => 0.11]);
+    expect(Costs::month(now()->subMonths(2)))->toMatchArray(['sent' => 0, 'usd' => 0.0]);
+});
+
+it('picks up what a dead worker left', function () {
+    Queue::fake();
+    writes('هلا');
+    $lost = app(Messenger::class)->reply(chat(), Reply::text('lost'));
+    $half = app(Messenger::class)->reply(chat(), Reply::text('half'));
+    $half->update(['status' => MessageStatus::Sending, 'attempts' => 1]);
+    $this->artisan('whatsapp:retry')->assertSuccessful();
+    Queue::assertPushedTimes(SendWhatsAppMessage::class, 2);
+
+    $this->travel(13)->minutes();
+    expect((new BotHealthCheck)->run()->status)->toEqual(Status::failed());
+    $this->artisan('whatsapp:retry')->assertSuccessful();
+    Queue::assertPushedTimes(SendWhatsAppMessage::class, 4);
+    Queue::assertPushedTimes(AnswerWhatsApp::class, 2);
+    expect($half->refresh()->status)->toBe(MessageStatus::Queued);
+
+    // Not again a minute later, and not a day later.
+    $this->artisan('whatsapp:retry');
+    Queue::assertPushedTimes(SendWhatsAppMessage::class, 4);
+    $this->travel(2)->days();
+    $this->artisan('whatsapp:retry');
+    Queue::assertPushedTimes(SendWhatsAppMessage::class, 4);
+});
+
+it('tells the health panel when the bot cannot speak', function () {
+    expect((new BotHealthCheck)->run()->status)->toEqual(Status::ok());
+    config(['sarh.whatsapp.token' => null]);
+    expect((new BotHealthCheck)->run()->status)->toEqual(Status::failed());
+});
+
+it('shows Meta the templates in both languages', function () {
+    $this->artisan('whatsapp:templates', ['--show' => true])->expectsOutputToContain('driver_approved (ar, utility)')->assertSuccessful();
+    Http::assertNothingSent();
+    $this->artisan('whatsapp:templates')->assertFailed();
+
+    config(['sarh.whatsapp.business_account_id' => '555']);
+    metaAnswers(fn () => Http::response(['status' => 'PENDING']));
+    $this->artisan('whatsapp:templates')->expectsOutputToContain('PENDING')->assertSuccessful();
+    Http::assertSentCount(count(Template::cases()) * 2);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/555/message_templates') && $request['name'] === 'driver_sent_back' && $request['language'] === 'ar'
+        && count($request['components'][0]['example']['body_text'][0]) === 2 && $request['components'][1]['buttons'][0]['type'] === 'QUICK_REPLY');
+});

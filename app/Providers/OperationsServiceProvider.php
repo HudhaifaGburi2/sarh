@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\WhatsApp\BotHealthCheck;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -73,6 +74,10 @@ class OperationsServiceProvider extends ServiceProvider
             // Config and events are cached on start; routes use route:trans:cache (ADR 0001).
             OptimizedAppCheck::new()->checkConfig()->checkEvents(),
         ];
+
+        if (config('sarh.features.whatsapp_bot')) {
+            $checks[] = BotHealthCheck::new()->name('WhatsApp');
+        }
 
         // Last night's backup, on every disk it goes to (config/backup.php).
         foreach (config('backup.backup.destination.disks') as $disk) {

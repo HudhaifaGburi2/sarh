@@ -191,6 +191,38 @@ What to know:
   `driver_readings`. Test the reader in the container:
   `cd reader && /opt/reader/bin/python -m sarh_reader --check`.
 
+### 1.11 Switching on the drivers' WhatsApp bot
+
+First try it without WhatsApp: on staging set `SARH_FEATURE_WHATSAPP_BOT=true` and
+`SARH_WHATSAPP_GATEWAY=simulator`, redeploy, and open Admin › Transport › Try the bot. It runs
+the same code as the real chat and sends nothing. Sign-in codes stay closed meanwhile.
+
+With WhatsApp (after 1.9; the number and the token are the same):
+
+1. In Coolify, clear `SARH_WHATSAPP_GATEWAY`. Set `SARH_WHATSAPP_APP_SECRET` (Meta app ›
+   Settings › Basic), `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text) and
+   `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`, the first two as secrets. The token also needs
+   `whatsapp_business_management`. Redeploy.
+2. Meta app › WhatsApp › Configuration: callback URL `https://<domain>/webhooks/whatsapp`, the
+   same verify token, and subscribe to the field `messages`.
+3. In the container, `php artisan whatsapp:templates` sends the templates for approval in Arabic
+   and English (`--show` only prints them). Wait until Meta approves them. The bot answers
+   without them; they are for news after a day of silence.
+4. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person.
+   PLACEHOLDER until the owner gives it; the sales number is used while it is empty.
+5. Write to the number from a real phone, register with a real form, approve it in Admin.
+
+What to know:
+
+- One Meta app has one callback address, so staging and production need separate apps or numbers.
+- Admin › Transport › Driver chats shows who asked for a person and what the month cost. The cost
+  is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
+- When the bot is silent, look at the queue `whatsapp` in Horizon and at `error` in
+  `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`
+  means the 24 hours had passed, `190` in an error that the token expired.
+- A changed template text needs a new approval. To stop, set the switch to `false`: Meta's
+  deliveries get 404 and nothing is deleted.
+
 ## 2. Releasing
 
 ### 2.1 Staging

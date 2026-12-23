@@ -1,6 +1,7 @@
 <?php
 
 use App\Drivers\Reading\PaperReader;
+use App\Models\Driver;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -8,9 +9,13 @@ use Database\Seeders\DemoCatalogueSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Pest\Browser\ServerManager;
 use Pest\Browser\Support\Port;
 use Tests\Support\FakePaperReader;
@@ -54,8 +59,8 @@ function openPhoneLogin(): void
         'sarh.features.driver_app' => true,
         'sarh.features.client_portal' => true,
         'sarh.phone_login.channel' => 'whatsapp',
-        'sarh.phone_login.whatsapp.phone_number_id' => '1000',
-        'sarh.phone_login.whatsapp.token' => 'test-token',
+        'sarh.whatsapp.phone_number_id' => '1000',
+        'sarh.whatsapp.token' => 'test-token',
     ]);
     Http::preventStrayRequests();
     Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.test']]])]);
@@ -119,4 +124,88 @@ function fakeMediaDisk(): void
 
     Route::get('__test-storage/{path}', fn (string $path) => Storage::disk('media')->response($path))
         ->where('path', '.*');
+}
+
+/** The drivers' bot switched on, with Meta's API and the paper reader played by stand-ins. */
+function openWhatsAppBot(): FakePaperReader
+{
+    openPhoneLogin();
+    config(['sarh.features.whatsapp_bot' => true, 'sarh.whatsapp.app_secret' => 'test-secret', 'sarh.whatsapp.verify_token' => 'test-verify']);
+    Storage::fake(Driver::DISK);
+    test()->botHeard = 0;
+    Http::swap(new Factory);
+    Http::preventStrayRequests();
+    Http::fake([
+        'graph.facebook.com/*/messages' => fn () => Http::response(['messages' => [['id' => 'wamid.out.'.Str::ulid()]]]),
+        'graph.facebook.com/*/photo-*' => Http::response(['url' => 'https://lookaside.fbsbx.com/photo', 'file_size' => 1000]),
+        'lookaside.fbsbx.com/*' => fn () => Http::response((string) UploadedFile::fake()->image('paper.jpg', 900, 1200)->getContent()),
+    ]);
+
+    return fakePaperReader();
+}
+
+/**
+ * Meta delivers something from a driver's phone, signed like the real thing.
+ *
+ * @param  array<string, mixed>  $message
+ */
+function fromWhatsApp(array $message, string $phone = '9647700000001', ?string $id = null): TestResponse
+{
+    $sender = $phone === '' ? [] : ['from' => $phone];
+
+    return webhook(['messages' => [[...$sender, 'id' => $id ?? 'wamid.in.'.Str::ulid(), 'timestamp' => (string) now()->timestamp, ...$message]]]);
+}
+
+/** @param array<string, mixed> $value */
+function webhook(array $value, string $number = '1000', ?string $secret = 'test-secret'): TestResponse
+{
+    $body = (string) json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'messages', 'value' => ['metadata' => ['phone_number_id' => $number], ...$value]]]]]]);
+
+    return test()->call('POST', '/webhooks/whatsapp', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, (string) $secret)], content: $body);
+}
+
+function writes(string $text, string $phone = '9647700000001'): TestResponse
+{
+    return fromWhatsApp(['type' => 'text', 'text' => ['body' => $text]], $phone);
+}
+
+function taps(string $button, string $phone = '9647700000001'): TestResponse
+{
+    return fromWhatsApp(['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => $button, 'title' => '…']]], $phone);
+}
+
+function sendsPhoto(string $phone = '9647700000001'): TestResponse
+{
+    return fromWhatsApp(['type' => 'image', 'image' => ['id' => 'photo-1', 'mime_type' => 'image/jpeg']], $phone);
+}
+
+/**
+ * What the bot sent since the last call, as text and button ids.
+ *
+ * @return list<array{text: string, buttons: list<string>, raw: array<string, mixed>}>
+ */
+function botSaid(): array
+{
+    $sent = Http::recorded(fn ($request) => str_ends_with($request->url(), '/messages') && isset($request->data()['type']))->map(fn (array $pair) => $pair[0]->data())->values()->all();
+    $new = array_slice($sent, test()->botHeard);
+    test()->botHeard = count($sent);
+
+    return array_map(function (array $message): array {
+        $action = $message['interactive']['action'] ?? [];
+
+        return [
+            'text' => $message['interactive']['body']['text'] ?? $message['text']['body'] ?? $message['image']['caption'] ?? $message['template']['name'] ?? '',
+            'buttons' => [...array_column(array_column($action['buttons'] ?? [], 'reply'), 'id'), ...array_column($action['sections'][0]['rows'] ?? [], 'id')],
+            'raw' => $message,
+        ];
+    }, $new);
+}
+
+/** The bot's only answer to what was just sent. @return array{text: string, buttons: list<string>, raw: array<string, mixed>} */
+function botAnswer(): array
+{
+    $said = botSaid();
+    expect($said)->toHaveCount(1);
+
+    return $said[0];
 }

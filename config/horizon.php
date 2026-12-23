@@ -99,6 +99,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:whatsapp' => 60,
     ],
 
     /*
@@ -215,6 +216,19 @@ return [
             'timeout' => 600,
             'nice' => 0,
         ],
+        // The WhatsApp bot: a driver waits for the answer, so nothing else is in front of it.
+        'whatsapp' => [
+            'connection' => 'redis',
+            'queue' => ['whatsapp'],
+            'balance' => false,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 192,
+            'tries' => 5,
+            'timeout' => 90,
+            'nice' => 0,
+        ],
         // Drivers wait for these on their phones (App\Jobs\ReadDriverPaper): never behind photos.
         'papers' => [
             'connection' => 'redis',
@@ -241,6 +255,9 @@ return [
             'papers' => [
                 'maxProcesses' => 2,
             ],
+            'whatsapp' => [
+                'maxProcesses' => 3,
+            ],
         ],
 
         'local' => [
@@ -248,6 +265,7 @@ return [
                 'maxProcesses' => 2,
             ],
             'papers' => [],
+            'whatsapp' => [],
         ],
     ],
 

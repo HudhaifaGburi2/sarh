@@ -7,6 +7,19 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 10: the drivers' WhatsApp bot, first part. See ADR 0011 and `docs/RUNBOOK.md`
+  1.11. Off until `SARH_FEATURE_WHATSAPP_BOT` is on.
+  - Registration in the chat: the driver sends a photo of the paper form, corrects only what is
+    unclear, taps what they carry and where, and hears when they are approved or what to
+    correct. The four optional papers can follow. The app and the chat share one file.
+  - "Talk to staff" opens a chat with the company's own WhatsApp number, set in Admin ›
+    Settings › WhatsApp bot. Voice messages and three unclear messages lead there too.
+  - Admin › Transport › Driver chats: who writes, who waits for a person, and an estimate of the
+    month's cost. "Try the bot" plays the driver without WhatsApp, outside production.
+  - Every message is saved before it is sent or answered, once, encrypted, and its text is
+    forgotten after 90 days. A message lost with a worker is picked up within minutes.
+  - `php artisan whatsapp:templates` sends the message templates to Meta for approval.
+
 - Delivery step 9: drivers, companies and merchant accounts, phase 1 of the transport
   platform. See ADR 0009 and `docs/RUNBOOK.md` 1.9. Everything public is off until
   `SARH_FEATURE_DRIVER_APP` and `SARH_FEATURE_CLIENT_PORTAL` are on.
