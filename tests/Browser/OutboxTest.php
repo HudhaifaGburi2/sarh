@@ -43,3 +43,12 @@ it('keeps a step on the phone also after the browser closed the store', function
     driverAt('trip', 'ar', $page)->wait(1);
     expect($this->trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
 });
+
+it('sends the steps in the order they were pressed, also when the phone put its clock back', function () {
+    $page = phoneOffline(driverAt('trip'))->click('[data-step]')->wait(0.8);
+    $page->script('(() => { const Real = Date; const slow = () => Real.now() - 3 * 36e5; window.Date = class extends Real { constructor(...given) { given.length ? super(...given) : super(slow()); } static now() { return slow(); } }; })()');
+    $page->attach('[data-take-certificate]', resource_path('images/source/placeholder-horizon.jpg'))->wait(1.5)->click('[data-step]')->wait(0.8);
+    $order = $page->script(DRIVER_APP.'.waiting.map(({ name }) => name)');
+    phoneOnline($page)->wait(3);
+    expect($order)->toBe(['at_loading', 'certificate', 'at_border'])->and($this->trip->refresh()->status)->toBe(ShipmentStatus::AtBorder);
+});

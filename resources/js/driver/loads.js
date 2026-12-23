@@ -124,7 +124,7 @@ export default (api, texts) => ({
     this.busy = true;
     this.errors = {};
     this.notice = '';
-    const item = { id: newKey(), owner: this.me.key, order: Date.now(), at: new Date().toISOString(), tracking, kind, name };
+    const item = { id: newKey(), owner: this.me.key, order: Math.max(Date.now(), ...this.waiting.map(({ order }) => order + 1)), at: new Date().toISOString(), tracking, kind, name };
     if (file) item.file = await shrink(file);
     await outbox.keep(item);
     if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
