@@ -15,7 +15,7 @@ final class Columns
     /** What the manufacturer fills in; the other columns we send filled. */
     public const THEIRS = ['certificate_no', 'issued_on', 'volume', 'weight', 'seal', 'left_at'];
 
-    /** Other headings seen or likely for the same column, besides our own. */
+    /** Other headings seen or likely for the same column, besides our own. When a file has two of them, the first here counts. */
     private const ALSO = [
         'certificate_no' => ['البوجر', 'بوجر', 'رقم الشهادة', 'رقم الوصل', 'certificate number', 'certificate no'],
         'issued_on' => ['التاريخ', 'تاريخ', 'تاريخ التحميل', 'date', 'certificate date'],
@@ -23,7 +23,7 @@ final class Columns
         'plate' => ['السيارة', 'رقم العجلة', 'رقم المركبة', 'رقم الشاحنة', 'truck number', 'plate', 'plate number'],
         'region' => ['عائدية', 'المحافظة', 'عائدية السيارة'],
         'volume' => ['وزن باللتر', 'الوزن باللتر', 'الوزن بالتر', 'اللترات', 'لتر', 'الحجم', 'الحجم باللتر', 'litres', 'liters', 'volume'],
-        'weight' => ['الوزن بالطن', 'الوزن', 'الوزن الصافي', 'طن', 'الوزن بالكيلو', 'وزن بالكيلو', 'tons', 'net weight', 'weight'],
+        'weight' => ['الوزن الصافي', 'net weight', 'الوزن بالطن', 'الوزن بالكيلو', 'وزن بالكيلو', 'الوزن', 'طن', 'tons', 'weight'],
         'product' => ['نوع المنتج', 'المنتوج', 'المنتج', 'المادة', 'نوع المادة', 'product'],
         'consignee' => ['الجهة المرسل اليها', 'المرسل اليه', 'الجهة', 'جهة الارسال', 'consignee'],
         'left_at' => ['المغادرة', 'وقت الخروج', 'ساعة المغادرة', 'left at'],
@@ -47,6 +47,20 @@ final class Columns
     /** The column a heading stands for, or null for one of their own. */
     public static function named(string $heading): ?string
     {
+        return self::find($heading)[0] ?? null;
+    }
+
+    /** Which of two headings for the same column counts: the lower one, and net weight before any other. */
+    public static function rank(string $heading): int
+    {
+        [$key, $place] = self::find($heading) ?? [null, PHP_INT_MAX];
+
+        return $key === 'weight' && preg_match('/صافي|net/u', PersonName::plain($heading)) ? -1 : $place;
+    }
+
+    /** @return array{string, int}|null the column, and the heading's place among its names */
+    private static function find(string $heading): ?array
+    {
         $heading = PersonName::plain($heading);
 
         if ($heading === '') {
@@ -54,12 +68,14 @@ final class Columns
         }
         // One column with all numbers, or one for each seal.
         if (preg_match('/سيل|seal/u', $heading)) {
-            return 'seal';
+            return ['seal', 0];
         }
 
         foreach (__('certificates.sheet.columns', [], 'ar') as $key => $ours) {
-            if (in_array($heading, array_map(PersonName::plain(...), [$ours, ...self::ALSO[$key] ?? []]), true)) {
-                return $key;
+            $place = array_search($heading, array_map(PersonName::plain(...), [$ours, ...self::ALSO[$key] ?? []]), true);
+
+            if ($place !== false) {
+                return [$key, (int) $place];
             }
         }
 

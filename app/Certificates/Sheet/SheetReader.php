@@ -154,7 +154,7 @@ final class SheetReader
      */
     private static function named(array $cells, array $columns, array $headings): array
     {
-        $named = $raw = [];
+        $named = $raw = $ranks = [];
 
         foreach ($cells as $i => $text) {
             if ($text === '') {
@@ -165,7 +165,14 @@ final class SheetReader
 
             if ($column = $columns[$i] ?? null) {
                 $text = self::moment($column, $text);
-                $named[$column] = isset($named[$column]) ? "{$named[$column]} {$text}" : $text;
+                $rank = Columns::rank($headings[$i] ?? '');
+
+                // Seals have several columns. Of two for the same thing, tons and kilograms or gross and net, one counts.
+                if ($column === 'seal') {
+                    $named[$column] = trim(($named[$column] ?? '')." {$text}");
+                } elseif ($rank < ($ranks[$column] ?? PHP_INT_MAX) || ! isset($named[$column])) {
+                    [$named[$column], $ranks[$column]] = [$text, $rank];
+                }
             }
         }
 

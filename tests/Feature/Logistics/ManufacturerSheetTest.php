@@ -140,6 +140,28 @@ it('reads dates and times however Excel kept them', function (mixed $date, mixed
     'after midnight' => ['2027-03-10', '2027-03-10 00:15', '09 21:15'],
 ]);
 
+it('takes one of two columns for the same thing, and the net weight before the gross', function (array $headings, array $cells) {
+    $trip = truckAt($this->site);
+    $sheet = importRows($this->site, [
+        ['رقم البوجر', 'تاريخ البوجر', 'رقم السيارة', 'وزن بالطن', ...$headings],
+        ['B-1', '10/03/2027', $trip->vehicle->plate_number, 34.81, ...$cells],
+    ]);
+
+    expect(told($sheet))->toBe(['2 confirmed'])
+        ->and($trip->certificate()->sole()->only('certificate_no', 'net_kg'))->toBe(['certificate_no' => 'B-1', 'net_kg' => 34810])
+        ->and($trip->certificate()->sole()->raw[$headings[0]])->toBe((string) $cells[0]);
+})->with([
+    'tons and kilograms' => [['الوزن بالكيلو'], [34810]], 'gross before net' => [['الوزن'], [48.2]], 'two dates' => [['تاريخ التحميل'], ['9/3/2027']],
+    'the certificate and a receipt' => [['رقم الوصل'], ['99']], 'the truck twice' => [['رقم الشاحنة'], ['99999']],
+]);
+
+it('takes the net weight although the gross is named as our own column', function () {
+    $trip = truckAt($this->site);
+    importRows($this->site, [['رقم البوجر', 'التاريخ', 'رقم السيارة', 'وزن بالطن', 'الوزن الصافي'], ['B-1', '10/03/2027', $trip->vehicle->plate_number, 48.2, 34.81]]);
+
+    expect($trip->certificate()->sole()->net_kg)->toBe(34810);
+});
+
 it('reads the rest of the file when a year is mistyped in the time of leaving', function (string $left) {
     [$wrong, $right] = [truckAt($this->site), truckAt($this->site)];
     $sheet = importRows($this->site, [Columns::headings(), filledRow($wrong, ['left_at' => $left]), filledRow($right, ['certificate_no' => 'B-2', 'left_at' => '14:30'])]);
