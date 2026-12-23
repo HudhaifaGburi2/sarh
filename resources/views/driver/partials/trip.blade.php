@@ -16,6 +16,12 @@
                 <h1 tabindex="-1" class="heading text-h2 outline-none" x-text="trip.status.label" data-trip-status></h1>
             </div>
 
+            <p x-show="isUnsent(trip.tracking_no)" class="flex items-start gap-s-3 rounded-md bg-amber-100 p-s-4 text-md font-semibold text-navy-900" role="status" data-unsent><x-icon name="hourglass" :size="22" class="mt-1 shrink-0" />{{ __('driver.trip.unsent') }}</p>
+
+            <template x-if="trip.over">
+                <p class="flex items-center gap-s-3 rounded-md bg-teal-100 p-s-5 text-lg font-semibold text-navy-900" data-over><x-icon name="circle-check" :size="28" class="shrink-0 text-teal-700" />{{ __('driver.pay.delivered') }}</p>
+            </template>
+
             {{-- بوجر: first in line while the trip waits for it, one line of news afterwards. --}}
             <template x-if="trip.certificate">
                 <div class="{{ $card }}" x-bind:data-certificate="trip.certificate.state">
@@ -86,6 +92,7 @@
                         <span>
                             <span class="block text-md" x-bind:class="stage.state === 'now' ? 'font-semibold' : stage.state === 'todo' && 'text-ink-muted'" x-text="stage.label"></span>
                             <span class="block text-sm text-ink-muted" x-show="stage.at"><bdi x-text="stage.at && moment(stage.at)"></bdi></span>
+                            <span class="block text-sm font-semibold text-accent-ink" x-show="stage.unsent">{{ __('driver.trip.stage_unsent') }}</span>
                             <span class="block text-sm text-ink-muted" x-show="stage.state === 'skipped'">{{ __('driver.trip.skipped') }}</span>
                         </span>
                     </li>

@@ -4,6 +4,7 @@ namespace App\Shipments\Pay;
 
 use App\Enums\Refusal;
 use App\Enums\ShipmentEventType;
+use App\Events\FeeChanged;
 use App\Models\Shipment;
 use App\Shipments\Journal;
 use App\Support\Money;
@@ -33,6 +34,7 @@ final class ChangeFee
             $shipment->update(['driver_fee' => $fee, 'driver_fee_currency' => $currency]);
             PayDriver::settle($shipment);
             Journal::write($shipment, ShipmentEventType::Fee, $by, ['note' => mb_substr(implode(' ← ', array_filter([Money::text($fee, $currency), $before])).'. '.$reason, 0, 500)]);
+            FeeChanged::dispatch($shipment);
 
             return $shipment;
         });

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DriverController;
 use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\TripController;
 use App\Http\Middleware\EnsurePhoneUser;
 use Illuminate\Support\Facades\Route;
@@ -38,4 +39,10 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::post('me/trips/{tracking}/steps', [TripController::class, 'step'])->name('trip.step');
     Route::post('me/trips/{tracking}/papers/{paper}', [TripController::class, 'paper'])->middleware('throttle:40,60,photos')->name('trip.paper');
     Route::post('me/trips/{tracking}/position', [TripController::class, 'locate'])->middleware('throttle:60,60,positions')->name('trip.position');
+
+    // News, and notifications on the phone (ADR 0015).
+    Route::get('me/news', [NewsController::class, 'index'])->name('news');
+    Route::post('me/news/read', [NewsController::class, 'read'])->name('news.read');
+    Route::post('me/push', [NewsController::class, 'subscribe'])->name('push.subscribe');
+    Route::delete('me/push', [NewsController::class, 'unsubscribe'])->name('push.unsubscribe');
 });

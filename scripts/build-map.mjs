@@ -20,6 +20,10 @@ const maps = {
   iraq: { west: 37.5, east: 50.5, south: 28.5, north: 38.5, width: 640, digits: 0, keep: 0.5 },
 };
 
+// The admin's truck map (resources/js/truck-map.js) draws the borders itself, as longitude and
+// latitude, so it shows something when the map pictures do not load.
+const trucks = { west: 25, east: 66, south: 12, north: 43, keep: 0.05 };
+
 const rad = (deg) => (deg * Math.PI) / 180;
 const mercatorY = (lat) => Math.log(Math.tan(Math.PI / 4 + rad(lat) / 2));
 
@@ -57,3 +61,15 @@ for (const [name, box] of Object.entries(maps)) {
   const kb = (JSON.stringify(paths).length / 1024).toFixed(1);
   console.log(`${name}: ${Object.keys(paths).length} countries, ${box.width}×${height}, ${kb} KB of paths`);
 }
+
+const outline = simplify(world, quantile(world, trucks.keep));
+const isNear = ({ geometry }) => {
+  const points = geometry.coordinates.flat(geometry.type === 'Polygon' ? 1 : 2);
+  return points.some(([x, y]) => x > trucks.west && x < trucks.east && y > trucks.south && y < trucks.north);
+};
+const round = (value) => (Array.isArray(value) ? value.map(round) : Math.round(value * 100) / 100);
+const near = feature(outline, outline.objects.countries).features.filter(isNear)
+  .map(({ geometry }) => ({ type: 'Feature', properties: {}, geometry: { type: geometry.type, coordinates: round(geometry.coordinates) } }));
+const text = JSON.stringify({ type: 'FeatureCollection', features: near });
+writeFileSync('resources/data/maps/trucks.json', text);
+console.log(`trucks: ${near.length} countries, ${(text.length / 1024).toFixed(1)} KB`);

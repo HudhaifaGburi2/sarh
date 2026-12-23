@@ -39,6 +39,17 @@ final class TripRules
         };
     }
 
+    /** @return list<ShipmentStatus> every button of this road, from the first to the last */
+    public static function buttons(Shipment $shipment): array
+    {
+        return [
+            ShipmentStatus::AtLoading,
+            ...$shipment->needsCertificate() ? [] : [ShipmentStatus::Loaded],
+            ...$shipment->crossesBorder() ? [ShipmentStatus::AtBorder, ShipmentStatus::InTransit] : [],
+            ShipmentStatus::Arrived,
+        ];
+    }
+
     /** By its status, or because the certificate was photographed and only waits to be confirmed. */
     public static function isLoaded(Shipment $shipment): bool
     {

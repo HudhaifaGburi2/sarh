@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property numeric-string|null $driver_fee
  * @property numeric-string $driver_paid
  * @property Carbon|null $driver_paid_at
+ * @property Carbon|null $late_told_at
  */
 #[Fillable([
     'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'driver_id', 'vehicle_id',
@@ -62,6 +63,7 @@ class Shipment extends Model
             'delivery_confirmed_at' => 'datetime',
             'driver_paid' => 'decimal:2',
             'driver_paid_at' => 'datetime',
+            'late_told_at' => 'datetime',
         ];
     }
 

@@ -54,7 +54,8 @@
                             </template>
                             <div class="flex justify-between gap-s-4" x-show="past.pay.left"><dt>{{ __('driver.pay.left') }}</dt><dd class="font-semibold" x-text="past.pay.left"></dd></div>
                         </dl>
-                        <template x-if="['wanted', 'sent'].includes(past.receipt?.state)">
+                        <p x-show="isUnsent(past.tracking_no)" class="text-md font-semibold text-accent-ink" data-unsent>{{ __('driver.pay.unsent') }}</p>
+                        <template x-if="['wanted', 'sent'].includes(past.receipt?.state) && !isUnsent(past.tracking_no)">
                             <div class="flex flex-col gap-s-3 border-t border-border pt-s-3" x-bind:data-receipt="past.receipt.state">
                                 <p class="text-md" x-text="past.receipt.text"></p>
                                 <label class="relative flex min-h-12 cursor-pointer items-center justify-center gap-s-3 rounded-sm border-[1.5px] border-border px-s-4 text-md font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">

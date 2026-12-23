@@ -1,12 +1,15 @@
 // The loads a driver can take and the trip they are on: part of the driver app (../driver.js).
 // Rules live on the server (App\Loads, App\Shipments); here are only screens and buttons.
 
+import * as outbox from './outbox.js';
 import { shrink } from './photo.js';
 
 /** The trip is kept on the phone: the driver needs its address and numbers without internet. */
 const TRIP = 'sarh.driver.trip';
 const REFRESH = 60000;
 const ASK_AGAIN = 3000;
+/** The driver goes on after this long; the sending goes on too. */
+const PATIENCE = 8000;
 /** While the app is open on a trip: not oftener than this. After a step always. */
 const PLACE_AGAIN = 15 * 60000;
 const LINK = /^#load-(\d+)$/;
@@ -24,7 +27,10 @@ const saved = () => {
 export default (api, texts) => ({
   loads: null, // null until we have asked
   open: {}, // the load on the screen
-  trip: null,
+  kept: null, // the trip as the server last told it
+  waiting: [], // what we have not received yet (outbox.js), without the photos
+  trip: null, // the two together: what the screen shows
+  answered: 0, // how many times the server told us about the trip after something we sent
   history: null, // trips behind them with their pay; null until we have asked
   thanks: false, // just delivered
   sure: '', // 'take' or 'leave' while we ask "are you sure?"
@@ -35,7 +41,7 @@ export default (api, texts) => ({
     this.wanted = LINK.test(location.hash) ? location.hash : '';
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.load(); });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && this.online && !this.busy && ['home', 'load', 'trip', 'pay'].includes(this.view)) this.refreshWork();
+      if (document.visibilityState === 'visible' && !this.busy && ['home', 'load', 'trip', 'pay', 'news'].includes(this.view)) this.refreshWork();
     }, REFRESH);
   },
 
@@ -45,13 +51,17 @@ export default (api, texts) => ({
 
   async refreshWork() {
     if (!this.hasWork()) return;
+    this.sendWaiting();
+    const { answered } = this;
     try {
-      const [loads, trip] = await Promise.all([api('GET', '/loads'), api('GET', '/me/trip')]);
+      const [loads, trip] = await Promise.all([api('GET', '/loads'), api('GET', '/me/trip'), this.refreshNews()]);
       this.loads = loads.data;
-      this.keepTrip(trip.data);
+      // Asked before the server had a step we sent meanwhile: that answer is the newer one.
+      if (answered === this.answered) this.keepTrip(trip.data);
       this.pressed = {}; // what we now show is true, so the next press is a new one
       if (this.view === 'load') this.open = (await api('GET', `/loads/${this.open.number}`)).data;
       if (this.view === 'pay') this.history = await api('GET', '/me/trips');
+      if (this.view === 'news') this.readNews();
       this.sayWhere();
     } catch (error) {
       if (error.status === 401) this.forget();
@@ -60,7 +70,8 @@ export default (api, texts) => ({
   },
 
   keepTrip(trip) {
-    this.trip = trip;
+    this.kept = trip;
+    this.putTogether();
     if (trip) localStorage.setItem(TRIP, JSON.stringify(trip));
     else localStorage.removeItem(TRIP);
     this.watchTrip();
@@ -73,12 +84,115 @@ export default (api, texts) => ({
     this.askingTrip = setTimeout(() => (this.busy ? this.watchTrip() : this.refreshWork()), ASK_AGAIN);
   },
 
-  recallTrip() {
-    this.trip = saved();
+  async recallTrip() {
+    this.kept = saved();
+    await this.recallWaiting();
   },
 
-  forgetWork() {
+  async recallWaiting() {
+    this.waiting = (await outbox.kept(this.me?.key)).map(({ file, ...item }) => item);
+    this.putTogether();
+  },
+
+  putTogether() {
+    this.trip = this.kept && this.waiting.filter(({ tracking }) => tracking === this.kept.tracking_no)
+      .reduce((trip, item) => outbox.ahead(trip, item, texts.paper), { ...this.kept });
+  },
+
+  isUnsent(tracking) {
+    return this.waiting.some((item) => item.tracking === tracking);
+  },
+
+  /** A step or a photo: kept on the phone first, then sent. Without internet the driver goes on, and it is sent later. */
+  async act(kind, name, { tracking = this.trip.tracking_no, file } = {}) {
+    if (this.busy) return;
+    this.busy = true;
+    this.errors = {};
+    this.notice = '';
+    const item = { id: newKey(), owner: this.me.key, order: Date.now(), at: new Date().toISOString(), tracking, kind, name };
+    if (file) item.file = await shrink(file);
+    await outbox.keep(item);
+    if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
+    await this.recallWaiting();
+    await Promise.race([this.sendWaiting(), new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]);
+    if (this.waiting.length) this.askForSync();
+    window.scrollTo(0, 0);
+    this.busy = false;
+  },
+
+  /** One after the other, and only one round at a time. */
+  sendWaiting() {
+    if (!this.hasWork()) return;
+    this.sending ??= this.sendAll().finally(() => { this.sending = null; });
+    return this.sending;
+  },
+
+  async sendAll() {
+    let refused = null;
+    // Read again each time: another step, or where the truck was, may have been added.
+    for (let [item] = await outbox.kept(this.me?.key); item; [item] = await outbox.kept(this.me?.key)) {
+      const { id } = item;
+      try {
+        const { data } = await this.sendOne(item);
+        await outbox.forget(id);
+        this.arrived(item, data);
+      } catch (error) {
+        if (!(error.status >= 400 && error.status < 500) || [401, 419, 429].includes(error.status)) {
+          if (error.status === 401) this.forget();
+          break;
+        }
+        // Refused: it will never be right, and the driver hears why.
+        await outbox.forget(id);
+        refused ??= error;
+      }
+    }
+    if (!refused || !this.me) return;
+    await this.recallWaiting();
+    this.errors = refused.errors;
+    this.notice = refused.errors.file ? '' : refused.message || texts.failed;
+    this.load();
+  },
+
+  sendOne({ id, kind, name, tracking, at, file, place = {} }) {
+    const headers = { 'Idempotency-Key': id };
+    if (kind === 'step') return api('POST', `/me/trips/${tracking}/steps`, { step: name, at, ...place }, headers);
+    const body = new FormData();
+    body.append('file', file, 'photo.jpg');
+    body.append('at', at);
+    return api('POST', `/me/trips/${tracking}/papers/${name}`, body, headers);
+  },
+
+  arrived(item, trip) {
+    this.waiting = this.waiting.filter(({ id }) => id !== item.id);
+    if (item.tracking !== this.kept?.tracking_no) {
+      if (this.view === 'pay') api('GET', '/me/trips').then((history) => { this.history = history; }).catch(() => {});
+      return;
+    }
+    this.answered++;
+    if (trip.status.value !== 'delivered') {
+      this.keepTrip(trip);
+      return;
+    }
+    // The trip is over: on to the pay, where a missing or poor receipt can still be sent.
     this.keepTrip(null);
+    if (this.view === 'trip') {
+      this.openTab('pay', true);
+      this.thanks = true;
+    }
+  },
+
+  /** Android wakes the service worker when the internet is back; the others send when the app opens. */
+  askForSync() {
+    navigator.serviceWorker?.ready.then(({ sync }) => sync?.register(`outbox-${document.documentElement.lang}`)).catch(() => {});
+  },
+
+  /** The phone keeps what was not sent: it goes out when the same driver signs in again. */
+  forgetWork() {
+    this.waiting = [];
+    this.keepTrip(null);
+    this.news = [];
+    this.unread = 0;
+    this.push = null;
     this.loads = null;
     this.history = null;
     this.open = {};
@@ -87,7 +201,7 @@ export default (api, texts) => ({
   async openTab(tab, replace = false) {
     this.thanks = false;
     this.show(tab, replace);
-    if (tab === 'pay') await this.refreshWork();
+    if (['pay', 'news'].includes(tab)) await this.refreshWork();
   },
 
   /** A shared link opens its load, also after signing in. */
@@ -121,11 +235,11 @@ export default (api, texts) => ({
   },
 
   /** One press is one request, also when its answer is lost and the driver presses again. */
-  async press(method, path, body) {
-    const press = `${method} ${path} ${body?.step ?? ''}`;
+  async press(method, path) {
+    const press = `${method} ${path}`;
     this.pressed[press] ??= newKey();
     try {
-      const { data } = await api(method, path, body, { 'Idempotency-Key': this.pressed[press] });
+      const { data } = await api(method, path, null, { 'Idempotency-Key': this.pressed[press] });
       delete this.pressed[press];
       return data;
     } catch (error) {
@@ -158,38 +272,27 @@ export default (api, texts) => ({
   },
 
   report() {
-    return this.run(async () => {
-      const { tracking_no: tracking, next } = this.trip;
-      this.keepTrip(await this.press('POST', `/me/trips/${tracking}/steps`, { step: next.value, at: new Date().toISOString() }));
-      window.scrollTo(0, 0);
-      this.sendPlace(tracking);
-    });
+    return this.act('step', this.trip.next.value);
   },
 
   async deliveredWithoutReceipt() {
-    const { tracking_no: tracking } = this.trip;
-    await this.run(async () => {
-      await this.press('POST', `/me/trips/${tracking}/steps`, { step: 'delivered', at: new Date().toISOString() });
-      this.delivered(tracking);
-    });
+    await this.act('step', 'delivered');
     this.sure = '';
   },
 
-  /** The trip is over: on to the pay, where a missing or poor receipt can still be sent. */
-  delivered(tracking) {
-    this.sendPlace(tracking);
-    this.keepTrip(null);
-    this.openTab('pay', true);
-    this.thanks = true;
-  },
-
-  /** Where the truck is. In nobody's way: no place, no permission or no network is no error. */
-  sendPlace(tracking) {
+  /**
+   * Where the truck is. In nobody's way: no place, no permission or no network is no error.
+   * With a step that still waits it is kept beside it; else it follows on its own.
+   */
+  sendPlace(tracking, step = null) {
     this.placeSent = Date.now();
     navigator.geolocation?.getCurrentPosition(
-      ({ coords, timestamp }) => api('POST', `/me/trips/${tracking}/position`, {
-        latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, at: new Date(timestamp).toISOString(),
-      }).catch(() => {}),
+      async ({ coords, timestamp }) => {
+        const place = { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy };
+        const item = step && (await outbox.kept(this.me?.key)).find(({ id }) => id === step);
+        if (item?.kind === 'step' && !this.sending) await outbox.keep({ ...item, place });
+        else api('POST', `/me/trips/${tracking}/position`, { ...place, at: new Date(timestamp).toISOString() }).catch(() => {});
+      },
       () => {},
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 },
     );
@@ -197,9 +300,9 @@ export default (api, texts) => ({
 
   /** Between two steps, only when the driver has allowed it before: this never asks. */
   async sayWhere() {
-    if (!this.trip?.locate || Date.now() - (this.placeSent ?? 0) < PLACE_AGAIN) return;
+    if (!this.kept?.locate || Date.now() - (this.placeSent ?? 0) < PLACE_AGAIN) return;
     const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
-    if (permission?.state === 'granted' && this.trip) this.sendPlace(this.trip.tracking_no);
+    if (permission?.state === 'granted' && this.kept) this.sendPlace(this.kept.tracking_no);
   },
 
   /** بوجر at the loading site, which is read afterwards, or the customer's receipt, which ends the trip. */
@@ -208,16 +311,7 @@ export default (api, texts) => ({
     input.value = '';
     if (!file || this.busy) return;
     this.uploading = paper;
-    await this.run(async () => {
-      const body = new FormData();
-      body.append('file', await shrink(file), 'photo.jpg');
-      body.append('at', new Date().toISOString());
-      const trip = await this.press('POST', `/me/trips/${tracking}/papers/${paper}`, body);
-      if (tracking !== this.trip?.tracking_no) this.history = await api('GET', '/me/trips');
-      else if (paper === 'receipt') this.delivered(tracking);
-      else this.keepTrip(trip);
-      if (tracking === this.trip?.tracking_no) window.scrollTo(0, 0);
-    });
+    await this.act('paper', paper, { tracking, file });
     this.uploading = null;
   },
 

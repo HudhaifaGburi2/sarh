@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 16: news on the driver's phone, trips without internet, late trucks and a map, phase 2c-2 of
+  the transport platform. See ADR 0015 and `docs/RUNBOOK.md` 1.15.
+  - The app has a list of news with a bell, and the phone rings for it when the driver allows that: new loads,
+    a place that came free, a trip given or cancelled, a certificate to photograph again, payments. Never at
+    night. It needs a key pair (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`).
+  - Steps and photos of a trip work without internet. They are kept on the phone and sent in order
+    when it is back.
+  - Drivers are told 30, 14 and 3 days before their licence, سنوية or passport ends.
+  - Admin › Transport: a tab and a bell for late trucks, and a map of where each truck was last seen.
 - Delivery step 15: the trip's papers, the truck's place and the pay in the drivers' WhatsApp bot. See ADR 0011.
   - The driver photographs the بوجر in the chat and drives on; the chat asks again when the photo shows
     something else. The photo of the receipt ends the trip, "I have no receipt" too, and the photo can still

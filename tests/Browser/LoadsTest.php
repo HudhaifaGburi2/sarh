@@ -110,11 +110,12 @@ it('keeps the trip for reading without internet, and gives it back when the driv
     app(AcceptLoad::class)($load, $driver, asDriver($driver));
 
     $page = driverAt('trip')->assertPresent('[data-view="trip"][data-status="assigned"]');
-    $page->script('navigator.serviceWorker.ready.then(() => { const real = window.fetch; window.fetch = () => Promise.reject(new TypeError("offline")); window.back = () => { window.fetch = real; }; })');
+    phoneOffline($page);
+    $page->assertScript('JSON.parse(localStorage.getItem("sarh.driver.trip")).from.phone.length > 5', true);
 
-    // The answer is lost: nothing changes on the screen, and pressing again later works.
-    $page->click('[data-step]')->wait(0.8)->assertPresent('[data-status="assigned"]')->assertSee(__('driver.offline_action', locale: 'ar'));
-    $page->assertScript('JSON.parse(localStorage.getItem("sarh.driver.trip")).from.phone.length > 5', true)->script('window.back()');
+    // What needs an answer waits for the internet; a step of the trip does not (NewsTest).
+    $page->click('[data-leave]')->wait(0.3)->click('[data-sure] [data-yes]')->wait(0.8)->assertPresent('[data-status="assigned"]')->assertSee(__('driver.offline_action', locale: 'ar'));
+    phoneOnline($page)->wait(1);
 
     $page->click('[data-leave]')->wait(0.3)->assertVisible('[data-sure]');
     driverScreen($page, 'driver-trip-leave-ar-mobile');

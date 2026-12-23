@@ -306,6 +306,31 @@ What to know:
 - `php artisan trips:forget` runs each night and deletes places 90 days after the delivery.
 - The shortage limit (0.5%) is in Admin › Settings › Loads and trips.
 
+### 1.15 Notifications on drivers' phones, and late trucks
+
+Notifications are off until the server has a key pair. Make it once, on any computer with the code:
+
+```
+php artisan webpush:vapid --show
+```
+
+Put both values in Coolify as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` and deploy. Keep them: with a new pair
+every driver's phone stays silent until they open the app again. Staging needs a pair of its own.
+
+- The driver is asked in the app and says yes twice, to us and to the phone. On an iPhone the app must be
+  on the home screen first.
+- To try it: sign in to the app on your own phone as a test driver, allow notifications, and give that
+  driver a trip in the admin.
+- `php artisan drivers:remind` runs each morning at 09:15 and tells drivers whose papers end within 30, 14 or
+  3 days.
+
+Late trucks: Admin › Transport › Shipments › **Late**, and a bell for each new one. After you called the
+driver, write a note on the shipment: it leaves the list for a day. How long a truck may be silent
+(24 hours) is in Admin › Settings › Loads and trips.
+
+Admin › Transport › Truck map shows where each truck was last seen. Its pictures come from OpenStreetMap
+(`SARH_MAP_TILES`). If they do not load, the borders and the trucks still show.
+
 ## 2. Releasing
 
 ### 2.1 Staging

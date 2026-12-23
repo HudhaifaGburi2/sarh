@@ -29,6 +29,8 @@ class DriverProfileResource extends JsonResource
         $private = $driver->privateDetails;
 
         return [
+            // Whose steps wait on this phone (outbox.js): says nothing about the driver.
+            'key' => substr(hash_hmac('sha256', "driver:{$driver->id}", (string) config('app.key')), 0, 16),
             'phone' => Phone::international((string) $driver->user->phone_e164),
             'status' => $driver->status->value,
             'reason' => $driver->rejection_reason,
