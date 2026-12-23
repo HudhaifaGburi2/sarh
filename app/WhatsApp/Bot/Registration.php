@@ -60,7 +60,7 @@ final class Registration implements Flow
         return match (true) {
             $reading?->status === ReadingStatus::Queued && ! $reading->isStuck() => Reply::text(__('bot.reading')),
             $reading?->status === ReadingStatus::Check => $this->check($chat, $driver),
-            $reading !== null && $reading->status !== ReadingStatus::Confirmed => $this->notRead($chat, $reading),
+            $reading !== null && $reading->status !== ReadingStatus::Confirmed => $this->notRead($chat, $driver, $reading),
             $driver->status === DriverStatus::Rejected => $this->sentBack($driver),
             default => $this->rest($chat, $driver),
         };
@@ -69,7 +69,7 @@ final class Registration implements Flow
     public function input(Chat $chat, Incoming $incoming): Reply|false|null
     {
         if ($incoming->type === 'photo') {
-            return $this->photo($chat, (string) $incoming->mediaId, $incoming->id);
+            return $this->photo($chat, $incoming);
         }
 
         $field = $chat->get('fix');
@@ -84,6 +84,15 @@ final class Registration implements Flow
             $chat->put('fix', null);
 
             return false;
+        }
+
+        // Not an answer: they want a person, or came back to the chat.
+        if (in_array($incoming->plain(), (array) __('bot.words.human'), true)) {
+            return false;
+        }
+
+        if (in_array($incoming->plain(), (array) __('bot.words.hello'), true)) {
+            return $this->ask($chat, $driver, [$field => $this->doubts($driver)[$field] ?? null]);
         }
 
         return $this->correct($chat, $driver, $field, mb_substr($incoming->text, 0, 190));
@@ -104,14 +113,14 @@ final class Registration implements Flow
         $checking = $this->reading($driver)?->status === ReadingStatus::Check && $driver->status->isEditable();
 
         return match (true) {
-            $action === 'papers' => $this->askPaper($driver),
-            $action === 'paper' => $this->paper($chat, $driver, DriverDocument::tryFrom($value)),
-            $action === 'skip' => $this->skip($chat, $driver),
+            $action === 'papers' => $this->askPaper($chat, $driver, $value),
+            $action === 'paper' => $this->paper($chat, $driver, ...explode(':', $value, 2)),
+            $action === 'skip' => $this->skip($chat, $driver, $value),
             // Loads and trips have something to say to an approved driver.
             $driver->status === DriverStatus::Approved => false,
-            $action === 'fix' && $value === '' && $driver->status === DriverStatus::Rejected && ! $checking => $this->askForm(__('bot.send_form_again')),
+            $action === 'fix' && $value === '' && $driver->status === DriverStatus::Rejected && ! $checking => $this->askAgain($chat),
             $checking && $action === 'right' => $this->confirm($chat, $driver),
-            $checking && $action === 'wrong' => $this->rows($driver, max(0, (int) $value)),
+            $checking && $action === 'wrong' => $this->rows($chat, $driver, max(0, (int) $value)),
             $checking && $action === 'type' => $this->ask($chat, $driver, $this->doubts($driver)),
             $checking && $action === 'fix' && array_key_exists($value, $this->values($driver)) => $this->ask($chat, $driver, [$value => null]),
             $checking && $action === 'keep' && array_key_exists($value, $this->values($driver)) => $this->correct($chat, $driver, $value, $this->values($driver)[$value]),
@@ -123,25 +132,44 @@ final class Registration implements Flow
         };
     }
 
-    private function skip(Chat $chat, Driver $driver): Reply|false
+    private function skip(Chat $chat, Driver $driver, string $key): Reply|false
     {
-        $this->forgetPhoto($chat);
+        $chat->forgetPhoto($key);
+        $chat->put('paper', null);
 
         return $driver->status === DriverStatus::Approved ? false : $this->current($chat);
     }
 
     // The form ------------------------------------------------------------------
 
-    /** The photo stays whatever happened. Without a reader today, staff read it. */
-    private function notRead(Chat $chat, DriverReading $reading): Reply
+    /** The photo stays whatever happened. A new one is asked for only when that can help; otherwise staff read it. */
+    private function notRead(Chat $chat, Driver $driver, DriverReading $reading): Reply
     {
-        if (in_array($reading->reason, ['not set up', 'limit reached'], true)) {
-            $chat->conversation->update(['needs_person_at' => now()]);
-
-            return Reply::text(__('bot.read_by_staff'))->buttons(['human' => __('bot.buttons.human')]);
+        if (! $reading->needsStaff()) {
+            return $this->askForm(__($reading->reason === DriverReading::NOT_THIS_PAPER ? 'bot.not_the_form' : 'bot.not_read'));
         }
 
-        return $this->askForm(__($reading->reason === 'not_this_paper' ? 'bot.not_the_form' : 'bot.not_read'));
+        $missing = DriverProfile::blocking($driver);
+
+        // Staff have written the rows into the file.
+        if (array_diff($missing, ['work']) === []) {
+            return $this->rest($chat, $driver);
+        }
+
+        if (! $chat->conversation->needs_person_at) {
+            $chat->conversation->update(['needs_person_at' => now()]);
+        }
+
+        // Meanwhile the driver answers what is not on the form.
+        return in_array('work', $missing, true) ? $this->askWork($chat)->after(__('bot.read_by_staff'))
+            : Reply::text(__('bot.read_by_staff'))->buttons(['human' => __('bot.buttons.human')]);
+    }
+
+    private function askAgain(Chat $chat): Reply
+    {
+        $chat->put('paper', null);
+
+        return $this->askForm(__('bot.send_form_again'));
     }
 
     private function askForm(string $text): Reply
@@ -150,7 +178,7 @@ final class Registration implements Flow
             ->buttons(['reg.blank' => __('bot.buttons.no_form'), 'human' => __('bot.buttons.human'), 'buy.quote' => __('bot.buttons.buyer')]);
     }
 
-    private function photo(Chat $chat, string $mediaId, string $messageId): ?Reply
+    private function photo(Chat $chat, Incoming $incoming): ?Reply
     {
         $driver = $chat->openFile();
 
@@ -163,28 +191,45 @@ final class Registration implements Flow
         }
 
         // The driver named the paper first.
-        $named = DriverDocument::tryFrom((string) $chat->get('paper'));
-
-        if ($named) {
+        if ($named = $chat->expected()) {
             $chat->put('paper', null);
-            $chat->put('photo', $mediaId);
 
-            return $this->paper($chat, $driver, $named);
+            return $this->paper($chat, $driver, $named->value, $chat->keepPhoto($incoming));
         }
 
-        // After the form is sent, a photo is one of the optional papers: ask which.
-        if (! $driver->status->isEditable() || $this->reading($driver)?->status === ReadingStatus::Confirmed && $driver->status === DriverStatus::Draft) {
-            $chat->put('photo', $mediaId);
-
-            return $this->askPaper($driver);
+        if (! $this->wantsForm($driver)) {
+            return $this->askPaper($chat, $driver, $chat->keepPhoto($incoming), $incoming->id);
         }
 
+        $this->photos->busy($incoming->id);
+
+        return $this->form($chat, $driver, (string) $incoming->mediaId);
+    }
+
+    /** The next photo is the form. Otherwise it is one of the optional papers, or the form again: ask which. */
+    private function wantsForm(Driver $driver): bool
+    {
+        $reading = $this->reading($driver);
+
+        // Drivers send all their papers at once: only the first photo is the form.
+        if (! $driver->status->isEditable() || ($reading?->status === ReadingStatus::Queued && ! $reading->isStuck())) {
+            return false;
+        }
+
+        return match (true) {
+            // Sent back: the corrected form is what we asked for.
+            $driver->status === DriverStatus::Rejected, $reading === null => true,
+            $reading->status === ReadingStatus::Check => count($this->doubts($driver)) >= self::MANY,
+            default => $reading->status !== ReadingStatus::Confirmed && ! $reading->needsStaff(),
+        };
+    }
+
+    /** The welcome message says what sending the photo agrees to. */
+    private function form(Chat $chat, Driver $driver, string $mediaId): ?Reply
+    {
         $chat->put('fix', null);
 
-        $this->photos->busy($messageId);
-
-        // The welcome message says what sending the photo agrees to.
-        return $this->save($chat, $driver, self::FORM, $mediaId, function () use ($chat, $driver): ?Reply {
+        return $this->save($driver, self::FORM, $mediaId, function () use ($chat, $driver): ?Reply {
             $chat->put('reading', true);
             $this->papers->request($driver, self::FORM);
 
@@ -194,7 +239,7 @@ final class Registration implements Flow
     }
 
     /** @param callable(): ?Reply $then */
-    private function save(Chat $chat, Driver $driver, DriverDocument $paper, string $mediaId, callable $then): ?Reply
+    private function save(Driver $driver, DriverDocument $paper, string $mediaId, callable $then): ?Reply
     {
         return $this->photos->bring($mediaId, function (string $path) use ($driver, $paper): void {
             $this->papers->guard($driver, $paper, true);
@@ -234,9 +279,11 @@ final class Registration implements Flow
         $chat->put('fix', $field);
         $value = $this->values($driver)[$field] ?? '';
         $rule = $this->errors($driver)[$field] ?? null;
+        $isTaken = ($doubts[$field] ?? null) === __('driver.errors.taken');
         $lines = [
             '*'.$this->label($field).'*',
-            $doubts[$field] ?? '',
+            // The app's sentences speak of a list and of WhatsApp; here is neither.
+            $isTaken ? __('bot.taken') : ($field === 'governorate' && filled($doubts[$field] ?? '') ? __('bot.which_governorate') : $doubts[$field] ?? ''),
             $value === '' ? '' : __('bot.written', ['value' => $this->show($field, $value)]),
             __(str_ends_with($field, '_date') || str_ends_with($field, '_on') ? 'bot.write_date' : 'bot.write_right'),
         ];
@@ -289,8 +336,10 @@ final class Registration implements Flow
     }
 
     /** All rows of the form to choose from, nine at a time. */
-    private function rows(Driver $driver, int $page): Reply
+    private function rows(Chat $chat, Driver $driver, int $page): Reply
     {
+        // A text now is no answer to the question before.
+        $chat->put('fix', null);
         $all = collect($this->values($driver));
         $rows = $all->slice($page * 9, 9)->mapWithKeys(fn (string $value, string $field): array => ["reg.fix:{$field}" => [$this->label($field), $this->show($field, $value)]]);
 
@@ -340,11 +389,16 @@ final class Registration implements Flow
         }
 
         if ($missing !== []) {
-            return $chat->get('carry') === null && $this->categories() !== [] ? $this->askCarries() : $this->askGoes();
+            return $this->askWork($chat);
         }
 
         // Filled in with the app: only the driver sends it.
         return Reply::text(__('bot.ready'))->buttons(['reg.send' => __('bot.buttons.send'), 'human' => __('bot.buttons.human')]);
+    }
+
+    private function askWork(Chat $chat): Reply
+    {
+        return $chat->get('carry') === null && $this->categories() !== [] ? $this->askCarries() : $this->askGoes();
     }
 
     private function askCarries(): Reply
@@ -399,47 +453,85 @@ final class Registration implements Flow
 
     // The optional papers ---------------------------------------------------------
 
-    private function askPaper(Driver $driver): Reply
+    /** @param string $key of the photo they sent, or empty: they choose first and send it next */
+    private function askPaper(Chat $chat, Driver $driver, string $key = '', string $messageId = ''): Reply
     {
-        $papers = collect(DriverDocument::cases())
-            ->reject(fn (DriverDocument $paper): bool => $paper->isRequired() || ! DriverProfile::canAdd($driver, $paper) || $driver->document($paper) !== null)
-            ->mapWithKeys(fn (DriverDocument $paper): array => ["reg.paper:{$paper->value}" => [__("bot.papers.{$paper->value}"), $paper->getLabel()]]);
+        $isWaiting = $chat->photo($key) !== null;
+        $end = $isWaiting ? ":{$key}" : '';
 
-        return $papers->isEmpty() ? Reply::text(__('bot.papers_done'))
-            : Reply::text(__('bot.which_paper'))->list(__('bot.buttons.choose'), [...$papers->all(), 'reg.skip' => __('bot.buttons.not_now')]);
+        $papers = collect(DriverDocument::cases())
+            ->filter(fn (DriverDocument $paper): bool => $paper->isRequired() ? $isWaiting && $driver->status->isEditable()
+                : DriverProfile::canAdd($driver, $paper) && ($driver->document($paper) === null || DriverProfile::isEnding($driver, $paper)))
+            // The form again comes last: it is the rare one.
+            ->sortBy(fn (DriverDocument $paper): int => (int) $paper->isRequired())
+            ->mapWithKeys(fn (DriverDocument $paper): array => ["reg.paper:{$paper->value}{$end}" => [__("bot.papers.{$paper->value}"), $paper->getLabel()]]);
+
+        if ($papers->isEmpty()) {
+            $chat->forgetPhoto($key);
+
+            return Reply::text(__('bot.papers_done'))->buttons([...$this->toTrip($driver), 'human' => __('bot.buttons.human')]);
+        }
+
+        return Reply::text(__($isWaiting ? 'bot.which_paper' : 'bot.choose_paper'))->to($messageId)
+            ->list(__('bot.buttons.choose'), [...$papers->all(), "reg.skip{$end}" => __('bot.buttons.not_now')]);
     }
 
-    private function paper(Chat $chat, Driver $driver, ?DriverDocument $paper): ?Reply
+    private function paper(Chat $chat, Driver $driver, string $name, string $key = ''): ?Reply
     {
-        if (! $paper || $paper->isRequired() || ! DriverProfile::canAdd($driver, $paper)) {
+        $paper = DriverDocument::tryFrom($name);
+        $isForm = $paper === self::FORM;
+
+        if (! $paper || ($isForm && ($key === '' || ! $driver->status->isEditable()))) {
             return $this->current($chat);
         }
 
-        $photo = $chat->get('photo');
+        $photo = $chat->photo($key);
+
+        // Tapped twice, or a photo from so long ago that we have dropped it.
+        if ($key !== '' && $photo === null) {
+            return match (true) {
+                $isForm => $this->current($chat),
+                $driver->document($paper) !== null => $this->saved($driver, $paper),
+                default => Reply::text(__('bot.photo_again')),
+            };
+        }
+
+        if (! $isForm && ! DriverProfile::canAdd($driver, $paper)) {
+            return $this->current($chat);
+        }
 
         // The paper was named before the photo.
-        if (! is_string($photo)) {
-            $chat->put('paper', $paper->value);
+        if ($photo === null) {
+            $chat->expect($paper);
 
             return Reply::text(__('bot.send_paper', ['paper' => $paper->getLabel()]));
         }
 
-        $this->forgetPhoto($chat);
-
-        return $this->save($chat, $driver, $paper, $photo, function () use ($chat, $driver, $paper): Reply {
+        $isEnding = DriverProfile::isEnding($driver, $paper);
+        $reply = $isForm ? $this->form($chat, $driver, $photo) : $this->save($driver, $paper, $photo, function () use ($chat, $driver, $paper, $isEnding): Reply {
             $this->papers->request($driver, $paper);
             $driver = $chat->refresh()->driver() ?? $driver;
 
-            return $driver->status === DriverStatus::Draft ? $this->current($chat)
-                : Reply::text(__('bot.paper_saved', ['paper' => $paper->getLabel()]))->buttons(['reg.papers' => __('bot.buttons.papers')]);
+            return $driver->status->isEditable() ? $this->current($chat)->after(__('bot.paper_saved', ['paper' => $paper->getLabel()])) : $this->saved($driver, $paper, $isEnding);
         });
+        // Only now: when Meta was busy, the same tap is handled again.
+        $chat->forgetPhoto($key);
+
+        return $reply;
     }
 
-    private function forgetPhoto(Chat $chat): Chat
+    private function saved(Driver $driver, DriverDocument $paper, bool $isNewDate = false): Reply
     {
-        $chat->put('photo', null);
+        return Reply::text(__($isNewDate ? 'bot.paper_renewed' : 'bot.paper_saved', ['paper' => $paper->getLabel()]))
+            ->buttons([...$this->toTrip($driver), 'reg.papers' => __('bot.buttons.papers')]);
+    }
 
-        return $chat;
+    /** @return array<string, string> someone on the road goes back to their trip with one tap */
+    private function toTrip(Driver $driver): array
+    {
+        $trip = $driver->status === DriverStatus::Approved ? $driver->liveTrip() : null;
+
+        return $trip ? ["trip.show:{$trip->tracking_no}" => __('bot.buttons.my_trip')] : [];
     }
 
     // What was read ---------------------------------------------------------------

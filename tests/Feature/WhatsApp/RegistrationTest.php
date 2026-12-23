@@ -23,6 +23,12 @@ function theDriver(): Driver
     return Driver::query()->sole();
 }
 
+/** Theirs, where the test has made another. */
+function chatDriver(): Driver
+{
+    return Driver::query()->whereRelation('user', 'phone_e164', '+9647700000001')->sole();
+}
+
 /** From the first word to a file that waits for staff. */
 function registers(): void
 {
@@ -104,8 +110,11 @@ it('asks for a better photo when many rows are unclear, or lets the driver type'
     taps('reg.keep:full_name');
     expect(botAnswer())->buttons->toContain('reg.keep:make');
 
+    // Few doubts are left, so a photo may be anything: also a better one of the form.
     $this->reader->problems = [];
     sendsPhoto();
+    expect(botAnswer())->text->toBe(__('bot.which_paper'))->buttons->toContain('reg.paper:driver_form:'.photoKey());
+    taps('reg.paper:driver_form:'.photoKey());
     expect(botAnswer())->text->toStartWith(__('bot.check'));
 });
 
@@ -141,14 +150,119 @@ it('says what is wrong with the photo', function (Closure $break, string $says) 
     expect(botAnswer())->text->toStartWith(__('bot.check'));
 })->with([
     'not the form' => [fn ($reader) => $reader->found = false, 'bot.not_the_form'],
-    'not read' => [fn ($reader) => $reader->failure = new PaperNotRead('test'), 'bot.not_read'],
-    'no provider' => [fn ($reader) => $reader->ready = false, 'bot.read_by_staff'],
+    'nothing to read' => [fn ($reader) => $reader->failure = new PaperNotRead('no usable answer: refusal'), 'bot.not_read'],
 ]);
 
-it('shows staff the forms that a person must read', function () {
-    $this->reader->ready = false;
+it('gives the form to staff when a new photo would not help, and goes on with the rest', function (Closure $break) {
+    demoCatalogue();
+    $staff = staff();
+    $break($this->reader);
     sendsPhoto();
-    expect(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull();
+    expect($said = botAnswer())->text->toBe(__('bot.read_by_staff')."\n\n".__('bot.carries'))
+        ->and(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull()
+        ->and($staff->notifications()->sole()->data['title'])->toContain('+9647700000001');
+
+    taps('reg.carry:all');
+    expect(botAnswer()['text'])->toEndWith(__('bot.goes'));
+    taps('reg.go:in');
+    expect(botAnswer()['text'])->toBe(__('bot.read_by_staff'))->and(theDriver()->status)->toBe(DriverStatus::Draft);
+
+    // Staff write what is on the photo; the driver only sends it.
+    $full = Driver::factory()->complete(DriverStatus::Draft)->create();
+    chatDriver()->update([...$full->only(['full_name', 'birth_date', 'governorate']), 'vehicle_id' => $full->vehicle_id]);
+    chatDriver()->privateDetails()->updateOrCreate([], ['national_id' => '100000009999', 'address' => 'بغداد']);
+    writes('شنو صار');
+    expect(botAnswer()['text'])->toBe(__('bot.ready'));
+    taps('reg.send');
+    expect(chatDriver()->status)->toBe(DriverStatus::Submitted);
+})->with([
+    'no provider' => [fn ($reader) => $reader->ready = false],
+    'key refused' => [fn ($reader) => $reader->failure = new PaperNotRead('key refused (401)')],
+    'provider down' => [fn ($reader) => $reader->failure = new PaperNotRead('provider not reachable')],
+]);
+
+it('keeps every photo of an album and takes each for what the driver says', function () {
+    registers();
+    foreach (['photo-1', 'photo-2', 'photo-3'] as $photo) {
+        fromWhatsApp(['type' => 'image', 'image' => ['id' => $photo, 'mime_type' => 'image/jpeg']], id: "wamid.{$photo}");
+    }
+    $asked = botSaid();
+    expect($asked)->toHaveCount(3)->and(array_map(fn ($said) => $said['raw']['context']['message_id'], $asked))->toBe(['wamid.photo-1', 'wamid.photo-2', 'wamid.photo-3']);
+
+    taps('reg.paper:passport:'.photoKey('photo-3'));
+    taps('reg.paper:national_id_front:'.photoKey('photo-1'));
+    taps('reg.skip:'.photoKey('photo-2'));
+    botSaid();
+    expect(theDriver()->document(DriverDocument::Passport))->not->toBeNull()
+        ->and(theDriver()->document(DriverDocument::NationalIdFront))->not->toBeNull()
+        ->and(WhatsAppConversation::query()->sole()->state)->toBeNull();
+
+    // The same tap again, and one for a photo that is gone.
+    taps('reg.paper:passport:'.photoKey('photo-3'));
+    expect(botAnswer()['text'])->toBe(__('bot.paper_saved', ['paper' => __('logistics.documents.passport')]));
+    taps('reg.paper:truck_insurance:'.photoKey('photo-2'));
+    expect(botAnswer()['text'])->toBe(__('bot.photo_again'));
+});
+
+it('asks what the second photo is while the form is being read or checked', function () {
+    sendsPhoto();
+    botSaid();
+    sendsPhoto(photo: 'photo-2');
+    expect(botAnswer())->text->toBe(__('bot.which_paper'))->buttons->toContain('reg.paper:driver_form:'.photoKey('photo-2'));
+    taps('reg.paper:driving_licence:'.photoKey('photo-2'));
+    expect(botAnswer()['text'])->toStartWith(__('bot.paper_saved', ['paper' => __('logistics.documents.driving_licence')]))->toContain(__('bot.check'));
+
+    theDriver()->readings()->where('document', DriverDocument::DriverForm)->update(['status' => 'queued', 'values' => null]);
+    sendsPhoto(photo: 'photo-3');
+    expect(botAnswer()['text'])->toBe(__('bot.which_paper'));
+});
+
+it('forgets the paper the driver named an hour ago', function () {
+    registers();
+    taps('reg.paper:passport');
+    $this->travel(2)->hours();
+    botSaid();
+    sendsPhoto();
+    expect(botAnswer()['text'])->toBe(__('bot.which_paper'))->and(theDriver()->document(DriverDocument::Passport))->toBeNull();
+});
+
+it('takes a new photo of a paper that has run out, and tells staff', function () {
+    $staff = staff();
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $driver->user->update(['phone_e164' => '+9647700000001']);
+    $photo = UploadedFile::fake()->image('paper.jpg')->getContent();
+    $driver->addMediaFromString($photo)->usingFileName('paper.jpg')->toMediaCollection('vehicle_registration');
+    $driver->vehicle->update(['registration_expires_on' => now()->addMonths(3)]);
+    taps('reg.papers');
+    expect(botAnswer()['buttons'])->not->toContain('reg.paper:vehicle_registration');
+
+    $this->travel(4)->months();
+    taps('reg.papers');
+    expect(botAnswer()['buttons'])->toContain('reg.paper:vehicle_registration');
+    taps('reg.paper:vehicle_registration');
+    sendsPhoto();
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.paper_renewed', ['paper' => __('logistics.documents.vehicle_registration')]))
+        ->and($staff->notifications()->sole()->data['title'])->toContain($driver->full_name);
+
+    // Once: the photo is of the new paper now.
+    taps('reg.papers');
+    expect(botAnswer()['buttons'])->not->toContain('reg.paper:vehicle_registration');
+});
+
+it('hears a person asked for, a greeting and a load while a question is open', function () {
+    $this->reader->change = ['governorate' => 'هناك', 'address' => ''];
+    sendsPhoto();
+    expect(botAnswer()['text'])->toContain(__('bot.which_governorate'))->not->toContain('governorate');
+    writes('كوكب آخر');
+    expect(botAnswer()['text'])->toContain(__('bot.which_governorate'))->not->toContain('governorate');
+    writes('السلام عليكم');
+    expect(botAnswer()['text'])->toContain(__('bot.rows.governorate'));
+    writes('أريد النقلة 125');
+    expect(botAnswer()['text'])->toContain(__('bot.loads.register_first'), __('bot.rows.governorate'));
+    writes('موظف');
+    expect(botAnswer()['text'])->toContain(__('bot.help.asked'));
+    writes('بغداد');
+    expect(theDriver()->readings()->sole()->values['governorate'])->toBe('baghdad');
 });
 
 it('asks for the photo again when it cannot be opened', function () {
@@ -173,7 +287,7 @@ it('sends the token only to Meta when it fetches a photo', function () {
 it('sends a driver whose numbers are already with us to a person', function () {
     Driver::factory()->complete(DriverStatus::Approved)->create()->privateDetails->update(['national_id' => '100000000001']);
     sendsPhoto();
-    botSaid();
+    expect(botAnswer())->text->toContain(__('bot.taken'))->buttons->toBe(['human']);
     writes('100000000001');
     expect(botAnswer())->text->toContain(__('bot.help.taken'));
 });
@@ -193,14 +307,14 @@ it('takes the optional papers now, later or never', function () {
 
     // Photographed first, then named.
     sendsPhoto();
-    expect(botAnswer())->text->toBe(__('bot.which_paper'))->buttons->not->toContain('reg.paper:driving_licence');
-    taps('reg.paper:passport');
+    expect(botAnswer())->text->toBe(__('bot.which_paper'))->buttons->not->toContain('reg.paper:driving_licence:'.photoKey());
+    taps('reg.paper:passport:'.photoKey());
     botSaid();
     expect(theDriver()->document(DriverDocument::Passport))->not->toBeNull()->and(theDriver()->status)->toBe(DriverStatus::Submitted);
 
     sendsPhoto();
     botSaid();
-    taps('reg.skip');
+    taps('reg.skip:'.photoKey());
     expect(botAnswer())->text->toBe(__('bot.submitted_wait'));
     expect(WhatsAppConversation::query()->sole()->state)->toBeNull();
 });
@@ -228,7 +342,7 @@ it('tells the driver they were approved: a reply within a day, a template after 
     $said = botAnswer();
     $message = WhatsAppMessage::query()->latest('id')->first();
 
-    expect($said['raw']['type'])->toBe($kind)->and($message->category)->toBe($category)->and($message->body)->toContain('سائق تجريبي أول المثال');
+    expect($said['raw']['type'])->toBe($kind)->and($kind === 'template' ? $said['raw']['template']['components'][1]['parameters'][0]['payload'] : $said['buttons'][0])->toBe('load.list')->and($message->category)->toBe($category)->and($message->body)->toContain('سائق تجريبي أول المثال');
     event(new DriverReviewed($driver->refresh()));
     expect(botSaid())->toBe([]);
 })->with([[1, 'interactive', 'service'], [30, 'template', 'utility']]);

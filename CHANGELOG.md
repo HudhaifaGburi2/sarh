@@ -48,6 +48,18 @@ All notable changes to this project are recorded here. The format follows
   - Fixed: a driver who hides their phone number heard nothing until a template was approved. The bot now asks
     for the number with WhatsApp's own button.
   - Fixed: on the test site Meta could not fetch the photo of a receipt.
+- WhatsApp: what a trial of every driver conversation showed. See ADR 0011.
+  - Several photos sent at once are each asked about, under the photo itself, and none is lost. While the form is
+    being read or checked, another photo is no longer taken for a new form.
+  - A form that no new photo can help (no reader, no credit, a provider that is down) goes to staff with a
+    notification, and the driver goes on with the other questions meanwhile.
+  - A driver can send the new photo of a paper that has run out or will within 30 days, in the chat and in the app.
+    Staff are told to write the new date. Before, an expired سنوية stopped the driver's loads with no way out.
+  - "I have no receipt" asks before it ends the trip.
+  - A request for a person stays on the staff's list until they mark it as done.
+  - The list of loads has pages, and says which place is kept for the driver. The message of an approval has a button.
+  - A driver who only waited for a load is no longer told that their trip was cancelled.
+  - While a question is open, a word for staff, a greeting and the link of a load are understood.
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.
