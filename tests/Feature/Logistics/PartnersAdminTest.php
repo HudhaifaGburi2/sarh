@@ -8,6 +8,7 @@ use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Organizations\Pages\ViewOrganization;
 use App\Filament\Resources\Organizations\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
+use App\Merchants\MerchantAccount;
 use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\User;
@@ -60,6 +61,20 @@ it('takes a person off the company', function () {
     $this->company->users()->attach($person);
     people($this->company)->callAction(TestAction::make('remove')->table($person))->assertNotified();
     expect($this->company->users()->count())->toBe(0)->and(User::query()->whereKey($person->id)->exists())->toBeTrue();
+});
+
+it('keeps a merchant\'s contact out once they are taken off', function () {
+    $phone = '+9647700000014';
+    $merchant = Organization::factory()->create(['contact_phone_e164' => $phone]);
+    $person = User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => $phone]);
+    $person->forceFill(['phone_verified_at' => now()])->save();
+    // Their phone is the company's contact, so the account opened by itself.
+    expect(MerchantAccount::claim($person)?->is($merchant))->toBeTrue();
+
+    people($merchant)->callAction(TestAction::make('remove')->table($person))->assertNotified();
+    expect(MerchantAccount::claim($person->refresh()))->toBeNull()->and(Partners::of($person))->toHaveCount(0)
+        ->and(MerchantAccount::isExpected($phone))->toBeFalse()->and($merchant->refresh()->contact_phone_e164)->toBeNull()
+        ->and(Activity::query()->where('log_name', 'partners')->sole()->properties['contact_phone_e164'])->toBe($phone);
 });
 
 it('never gives a company to our staff, whatever phone they have', function () {

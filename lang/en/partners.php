@@ -55,7 +55,7 @@ return [
     ],
     'people' => [
         'title' => 'Who can open the company\'s account', 'count' => 'People', 'name' => 'Name', 'phone' => 'Phone', 'last_login' => 'Last sign-in', 'never' => 'Has not signed in yet', 'invite' => 'Add a person', 'invite_text' => 'They sign in on the website with their phone and a code sent on WhatsApp, and see only this company.',
-        'send' => 'Send the invitation on WhatsApp', 'remove' => 'Remove', 'remove_text' => 'They can no longer open the company\'s account.', 'invited' => ':name was added. Send them the invitation on WhatsApp.', 'removed' => 'Removed', 'none' => 'Nobody yet',
+        'send' => 'Send the invitation on WhatsApp', 'remove' => 'Remove', 'remove_text' => 'They can no longer open the company\'s account. If their number is the contact phone of a merchant, it is removed from the company.', 'invited' => ':name was added. Send them the invitation on WhatsApp.', 'removed' => 'Removed', 'none' => 'Nobody yet',
         'not_possible' => 'This number belongs to our staff or to a suspended account.', 'message' => "Hello :name,\nWe opened an account for “:company” on the Sarh Al-Ofuq website. Sign in with this phone number, and the code arrives on WhatsApp:\n:url",
     ],
     'expected' => ['action' => 'Expected arrival', 'day' => 'Day', 'hint' => 'The merchant sees it. Leave it empty to work it out from earlier trips on the same road.', 'usual' => ':day, the usual time'],
