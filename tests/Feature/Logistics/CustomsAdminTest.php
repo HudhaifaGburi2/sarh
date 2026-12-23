@@ -19,6 +19,7 @@ use App\Filament\Resources\CustomsClearances\Pages\ListCustomsClearances;
 use App\Filament\Resources\CustomsClearances\Pages\ViewCustomsClearance;
 use App\Filament\Resources\CustomsClearances\Widgets\CustomsStats;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
+use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
@@ -277,4 +278,16 @@ it('cancels a file at a wrong crossing, and opens it again', function () {
     app(CancelShipment::class)($trip, $this->by, 'تأجلت الطلبية');
     expect($wrong->refresh()->status)->toBe(ClearanceStatus::Cancelled)
         ->and(refusal(fn () => app(OpenClearance::class)($trip, $trip->border, $this->by)))->toBe(Refusal::WrongStep);
+});
+
+it('opens the files of trucks that were taken before the load got its border', function () {
+    $border = borderTrip()->border;
+    $load = Load::factory()->open(4)->create();
+    $waiting = Shipment::factory()->driven(ShipmentStatus::AtLoading)->create(['load_id' => $load->id]);
+    $across = Shipment::factory()->driven(ShipmentStatus::InTransit)->create(['load_id' => $load->id]);
+    $own = borderTrip(with: ['load_id' => $load->id, 'border_site_id' => Site::factory()->create(['type' => SiteType::Border])->id]);
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['border_site_id' => $border->id])->call('save')->assertHasNoFormErrors();
+
+    expect($waiting->refresh()->border_site_id)->toBe($border->id)->and($waiting->clearances()->sole()->border_site_id)->toBe($border->id)
+        ->and($across->clearances()->count())->toBe(0)->and($own->clearances()->count())->toBe(0);
 });

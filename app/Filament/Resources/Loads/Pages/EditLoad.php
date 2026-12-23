@@ -2,7 +2,11 @@
 
 namespace App\Filament\Resources\Loads\Pages;
 
+use App\Customs\OpenClearance;
+use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Loads\LoadResource;
+use App\Models\Load;
+use App\Models\Shipment;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -13,6 +17,19 @@ class EditLoad extends EditRecord
     protected function getHeaderActions(): array
     {
         return [ViewAction::make()];
+    }
+
+    /** The border was chosen after trucks had been taken: those that have none and are on this side of it get their file too. */
+    protected function afterSave(): void
+    {
+        /** @var Load $load */
+        $load = $this->getRecord();
+
+        if ($load->border && $load->wasChanged('border_site_id')) {
+            $load->shipments()->live()->whereNull('border_site_id')->with(['loadingSite', 'destination'])->get()
+                ->reject(fn (Shipment $trip): bool => $trip->status->isAfter(ShipmentStatus::CustomsCleared) || ! $trip->crossesBorder())
+                ->each(fn (Shipment $trip) => app(OpenClearance::class)($trip, $load->border, ViewLoad::by()));
+        }
     }
 
     protected function getRedirectUrl(): string
