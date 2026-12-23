@@ -163,6 +163,7 @@ return [
             'from' => 'From',
             'until' => 'Until',
             'note' => 'Note',
+            'written_at' => 'Written',
             'note_optional' => 'Note for the team (optional)',
             'author' => 'Author',
         ],

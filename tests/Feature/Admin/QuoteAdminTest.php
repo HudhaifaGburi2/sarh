@@ -191,3 +191,10 @@ it('finds a request by the customer\'s phone as people write it', function () {
         Livewire::test(ListQuoteRequests::class)->searchTable($typed)->assertCanSeeTableRecords([$quote])->assertCanNotSeeTableRecords([$other]);
     }
 });
+
+it('has an Arabic heading over every column of the notes', function () {
+    app()->setLocale('ar');
+    $this->actingAs(staff('sales'));
+    Livewire::test(NotesRelationManager::class, ['ownerRecord' => QuoteRequest::factory()->create(), 'pageClass' => ViewQuoteRequest::class])
+        ->assertSee(__('quote.admin.fields.written_at'))->assertDontSee('Created at');
+});
