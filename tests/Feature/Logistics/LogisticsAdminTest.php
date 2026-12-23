@@ -223,3 +223,23 @@ it('finds a product by its name in the forms of drivers and sites', function () 
     $select = $page->getSchema('form')->getFlatFields()['products'];
     expect($select->getSearchResults('كبريت'))->toBe([$sulfur->id => 'كبريت حبيبي']);
 });
+
+it('finds drivers and companies by a phone number as people write it', function (string $typed) {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->create();
+    $driver->user->update(['phone_e164' => '+9647701234567']);
+    $company = Organization::factory()->create(['contact_phone_e164' => '+9647701234567']);
+    [$otherDriver, $otherCompany] = [Driver::factory()->create(), Organization::factory()->create(['contact_phone_e164' => '+9647809999999'])];
+
+    Livewire::test(ListDrivers::class)->searchTable($typed)->assertCanSeeTableRecords([$driver])->assertCanNotSeeTableRecords([$otherDriver]);
+    Livewire::test(ManageOrganizations::class)->searchTable($typed)->assertCanSeeTableRecords([$company])->assertCanNotSeeTableRecords([$otherCompany]);
+})->with(['0770 123 4567', '٠٧٧٠١٢٣٤٥٦٧', '+964 770 123 4567']);
+
+it('writes numbers in Arabic with the same digits as everywhere else', function () {
+    $this->actingAs(logisticsAdmin());
+    app()->setLocale('ar');
+    $driver = Driver::factory()->complete()->create();
+    $driver->vehicle->update(['tank_capacity_l' => 36000]);
+
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSee('36,000')->assertDontSee('٣٦');
+});

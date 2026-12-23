@@ -100,7 +100,9 @@ class DriverResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('full_name')->label(__('logistics.fields.full_name'))->searchable()->sortable()->weight('medium')->placeholder('—'),
-                TextColumn::make('user.phone_e164')->label(__('logistics.fields.phone'))->searchable()->copyable()->extraAttributes(['dir' => 'ltr']),
+                TextColumn::make('user.phone_e164')->label(__('logistics.fields.phone'))->copyable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('user', fn (Builder $user) => $user->where('phone_e164', 'like', Phone::pattern($search))))
+                    ->extraAttributes(['dir' => 'ltr']),
                 TextColumn::make('status')->label(__('logistics.fields.status'))->badge()->sortable(),
                 TextColumn::make('vehicle.plate_number')->label(__('logistics.fields.plate'))->searchable()->placeholder('—')
                     ->formatStateUsing(fn (Driver $record): string => (string) $record->vehicle?->plate())->extraAttributes(['dir' => 'ltr']),

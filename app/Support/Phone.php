@@ -38,6 +38,14 @@ final class Phone
         }
     }
 
+    /** What to look for with LIKE in saved numbers: 0770… and ٠٧٧٠… find +964770…. Words are left as they are. */
+    public static function pattern(string $typed): string
+    {
+        $latin = Digits::latin($typed);
+
+        return '%'.(preg_match('/^[\d\s+()-]+$/', $latin) ? ltrim((string) preg_replace('/\D/', '', $latin), '0') : $typed).'%';
+    }
+
     /** "+964 ••• ••• 4567": enough to recognise a number, not to read it. */
     public static function masked(string $e164): string
     {

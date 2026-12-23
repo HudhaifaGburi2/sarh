@@ -181,3 +181,13 @@ it('keeps the sales settings to owners and admins', function () {
     $this->actingAs(quoteAdmin('owner'));
     $this->get(ManageSalesSettings::getUrl())->assertOk()->assertSee('{reference}');
 });
+
+it('finds a request by the customer\'s phone as people write it', function () {
+    $this->actingAs(staff('sales'));
+    $quote = QuoteRequest::factory()->create(['phone_e164' => '+9647701234567', 'company' => 'شركة أولى']);
+    $other = QuoteRequest::factory()->create(['company' => 'شركة ثانية']);
+
+    foreach (['0770 123 4567', '٠٧٧٠١٢٣٤٥٦٧', 'أولى'] as $typed) {
+        Livewire::test(ListQuoteRequests::class)->searchTable($typed)->assertCanSeeTableRecords([$quote])->assertCanNotSeeTableRecords([$other]);
+    }
+});

@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Site;
 use App\Support\Countries;
 use App\Support\Money;
+use App\Support\Phone;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 
@@ -59,7 +60,7 @@ final class LogisticsFields
         return Select::make($name)->label(__('loads.fields.driver'))->searchable()
             ->getSearchResultsUsing(fn (string $search): array => Driver::query()->with(['user', 'vehicle'])->where('status', DriverStatus::Approved)
                 ->where(fn ($any) => $any->where('full_name', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('phone_e164', 'like', '%'.ltrim($search, '0+').'%'))
+                    ->orWhereHas('user', fn ($user) => $user->where('phone_e164', 'like', Phone::pattern($search)))
                     ->orWhereHas('vehicle', fn ($vehicle) => $vehicle->where('plate_number', 'like', "%{$search}%")))
                 ->orderBy('full_name')->limit(30)->get()->mapWithKeys(fn (Driver $driver): array => [$driver->id => self::driverLabel($driver)])->all())
             ->getOptionLabelUsing(fn (mixed $value): ?string => ($driver = Driver::query()->with('vehicle')->find($value)) ? self::driverLabel($driver) : null);
