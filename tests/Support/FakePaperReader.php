@@ -6,6 +6,8 @@ use App\Drivers\Reading\PaperNotRead;
 use App\Drivers\Reading\PaperReader;
 use App\Drivers\Reading\PaperReading;
 use App\Enums\DriverDocument;
+use App\Enums\ShipmentPaperKind;
+use BackedEnum;
 
 /** Answers like reader/ does, without Python or a provider. Every value is invented. */
 final class FakePaperReader implements PaperReader
@@ -30,7 +32,7 @@ final class FakePaperReader implements PaperReader
         return $this->ready;
     }
 
-    public function read(DriverDocument $paper, string $path, string $mimeType): PaperReading
+    public function read(BackedEnum $paper, string $path, string $mimeType): PaperReading
     {
         $this->asked[] = $paper->value;
 
@@ -38,7 +40,11 @@ final class FakePaperReader implements PaperReader
             throw $this->failure;
         }
 
-        $values = $paper === DriverDocument::DrivingLicence ? self::licence() : self::form();
+        $values = match ($paper) {
+            DriverDocument::DrivingLicence => self::licence(),
+            ShipmentPaperKind::Certificate => self::certificate(),
+            default => self::form(),
+        };
 
         return new PaperReading($this->found, [...$values, ...array_intersect_key($this->change, $values)], array_intersect_key($this->problems, $values), 'test-model', 10, 20);
     }
@@ -53,6 +59,15 @@ final class FakePaperReader implements PaperReader
             'plate_number' => '90001', 'plate_letter' => 'X', 'plate_region_code' => '11', 'make' => 'فولفو', 'colour' => 'أبيض', 'model_year' => '2001',
             'owner_name' => 'مالك تجريبي ثان', 'chassis_no' => 'TEST0000000000001', 'registration_no' => '0000009', 'registration_expires_on' => now()->addYear()->format('Y-m-d'),
             'phone' => '07700000009', 'residence_address' => 'البصرة', 'residence_card_no' => '00001', 'residence_card_issuer' => 'مكتب المثال',
+        ];
+    }
+
+    /** @return array<string, string> without the names on it, which depend on the trip */
+    public static function certificate(): array
+    {
+        return [
+            'certificate_no' => 'P-7001', 'issued_on' => now('Asia/Baghdad')->format('Y-m-d'), 'driver_name' => '', 'plate' => '', 'region' => '',
+            'volume' => '33,000 لتر', 'weight' => '34.0 طن', 'product' => '', 'consignee' => '', 'seals' => '5001 5002 5003 5004', 'left_at' => '',
         ];
     }
 

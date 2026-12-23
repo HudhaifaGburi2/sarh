@@ -267,9 +267,9 @@ it('plans a truck, gives it to a driver, and moves it by hand', function () {
     Livewire::test(CreateShipment::class)->fillForm([...$data, 'driver_id' => $driver->id])->call('create')->assertNotified(__('refusals.staff.busy'));
     expect(Shipment::count())->toBe(1);
 
-    $page->callAction('move', ['status' => 'loaded', 'note' => 'اتصل السائق']);
+    $page->callAction('move', ['status' => 'at_loading', 'note' => 'اتصل السائق']);
     $page->callAction('note', ['note' => 'تأخير عند المنفذ'])->assertSee('تأخير عند المنفذ')->assertSee('اتصل السائق');
-    expect($trip->refresh()->status)->toBe(ShipmentStatus::Loaded)->and($trip->events()->count())->toBe(4);
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading)->and($trip->events()->count())->toBe(4);
     $page->callAction('cancel', ['reason' => 'عطل']);
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Cancelled);
     $page->assertActionHidden('move')->assertActionHidden('cancel');

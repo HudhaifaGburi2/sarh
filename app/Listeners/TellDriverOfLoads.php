@@ -84,8 +84,8 @@ class TellDriverOfLoads implements ShouldQueue
         $trip = $event->shipment;
         $to = $event->event->to_status;
 
-        // Staff may have moved it on again before this ran.
-        if (! $trip->driver || $trip->status !== $to) {
+        // Staff may have moved it on again before this ran, and the driver's own step is no news.
+        if (! $trip->driver || $trip->status !== $to || $event->event->user_id === $trip->driver->user_id) {
             return;
         }
 

@@ -4,6 +4,7 @@
 
 import Alpine from 'alpinejs';
 import work from './driver/loads.js';
+import { shrink } from './driver/photo.js';
 
 const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
@@ -16,8 +17,6 @@ const ASK_AGAIN = 2500;
 const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
 const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
 const CODES = ['plate_letter', 'chassis_no', 'registration_no', 'residence_card_no', 'licence_no'];
-/** Longest side of a photo sent to us: readable, and light on mobile data. */
-const PHOTO_EDGE = 2200;
 
 class ApiError extends Error {
   constructor(status, body = {}) {
@@ -62,22 +61,6 @@ async function api(method, path, body, headers) {
     if (error.status !== 419) throw error;
     await send('GET', '/me').catch(() => {});
     return send(method, path, body, headers);
-  }
-}
-
-/** Shrinks a photo on the phone. Anything the browser cannot read is sent as it is. */
-async function shrink(file) {
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
-    return blob && blob.size < file.size ? blob : file;
-  } catch {
-    return file;
   }
 }
 

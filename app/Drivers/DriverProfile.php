@@ -15,7 +15,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\Digits;
-use App\Support\Images\ImageSanitizer;
+use App\Support\PaperPhoto;
 use App\Support\PersonName;
 use Closure;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
@@ -249,26 +249,8 @@ final class DriverProfile
      */
     public function saveDocument(Driver $driver, DriverDocument $document, UploadedFile|string|null $file): void
     {
-        // Not an HTTP upload, so PHP cannot vouch for it (the last argument); the rules below still do.
-        $file = is_string($file) ? new UploadedFile($file, basename($file), null, null, true) : $file;
         DriverLocked::unless(self::canAdd($driver, $document));
-        $this->validate(['file' => $file], ['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:15360']]);
-
-        /** @var UploadedFile $file */
-        $path = tempnam(sys_get_temp_dir(), 'driver-doc');
-        $source = $path.'.'.strtolower($file->guessExtension() ?: 'jpg');
-        copy($file->getRealPath(), $source);
-
-        try {
-            $final = ImageSanitizer::available() ? app(ImageSanitizer::class)->sanitize($source)->path : $source;
-        } catch (\Throwable $e) {
-            @unlink($source);
-            report($e);
-
-            throw ValidationException::withMessages(['file' => __('driver.errors.file')]);
-        } finally {
-            @unlink($path);
-        }
+        $final = PaperPhoto::clean($file);
 
         $driver->addMedia($final)
             ->usingName($document->value)
@@ -405,10 +387,6 @@ final class DriverProfile
             'birth_date.before' => __('driver.errors.age'),
             'after' => __('driver.errors.expired'),
             'full_name.min' => __('driver.errors.full_name'),
-            'file.max' => __('driver.errors.file_size'),
-            'file' => __('driver.errors.file'),
-            'mimes' => __('driver.errors.file'),
-            'uploaded' => __('driver.errors.file_size'),
             ...array_fill_keys(['regex', 'string', 'integer', 'min', 'date_format', 'array', 'boolean', 'numeric', 'tank_capacity_l.max', 'model_year.max'], __('driver.errors.check')),
         ]);
     }

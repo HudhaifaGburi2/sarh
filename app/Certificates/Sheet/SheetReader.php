@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Certificates\Sheet;
+
+use DateInterval;
+use DateTimeInterface;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\XLSX\Options;
+use OpenSpout\Reader\XLSX\Reader;
+use Throwable;
+use ZipArchive;
+
+/** Reads a returned sheet: finds the row of headings, then gives each row under it as text. */
+final class SheetReader
+{
+    public const MAX_ROWS = 1000;
+
+    private const MAX_COLUMNS = 60;
+
+    /** Bytes. A thousand full rows are under one million. */
+    private const MAX_UNPACKED = 50_000_000;
+
+    /** A title, a logo or a date may stand above the headings. */
+    private const HEADINGS_WITHIN = 15;
+
+    /** So many blank rows after another are the end: a stray mark far below must not be waited for. */
+    private const BLANK_ROWS = 200;
+
+    /**
+     * @return list<array{line: int, cells: array<string, string>, raw: array<string, string>}>
+     *
+     * @throws SheetNotRead
+     */
+    public static function read(string $path): array
+    {
+        // With the blank rows, so that a row has the same number here as in Excel.
+        $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
+
+        try {
+            self::assertSize($path);
+            $reader->open($path);
+
+            foreach ($reader->getSheetIterator() as $sheet) {
+                if (($rows = self::rows($sheet->getRowIterator())) !== null) {
+                    return $rows;
+                }
+            }
+        } catch (SheetNotRead $e) {
+            throw $e;
+        } catch (Throwable) {
+            // Not an Excel file, a protected one, or a damaged one.
+            throw new SheetNotRead('format');
+        } finally {
+            $reader->close();
+        }
+
+        throw new SheetNotRead('columns');
+    }
+
+    /**
+     * An Excel file is a zip, and a small one can unpack to more than the server holds.
+     *
+     * @throws SheetNotRead
+     */
+    private static function assertSize(string $path): void
+    {
+        $zip = new ZipArchive;
+        $size = 0;
+
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw new SheetNotRead('format');
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $size += $zip->statIndex($i)['size'] ?? 0;
+        }
+        $zip->close();
+
+        if ($size > self::MAX_UNPACKED) {
+            throw new SheetNotRead('format');
+        }
+    }
+
+    /**
+     * @param  iterable<int, Row>  $lines
+     * @return list<array{line: int, cells: array<string, string>, raw: array<string, string>}>|null null when this page has no headings of ours
+     */
+    private static function rows(iterable $lines): ?array
+    {
+        $columns = null;
+        $headings = [];
+        $rows = [];
+        $blank = 0;
+
+        foreach ($lines as $line => $row) {
+            $cells = array_map(self::text(...), array_slice($row->cells, 0, self::MAX_COLUMNS));
+
+            if ($columns === null) {
+                $found = array_map(Columns::named(...), $cells);
+
+                if (in_array('certificate_no', $found, true) && count(array_unique(array_filter($found))) >= 3) {
+                    [$columns, $headings] = [self::spread($found, $cells), $cells];
+                } elseif ($line >= self::HEADINGS_WITHIN) {
+                    return null;
+                }
+
+                continue;
+            }
+
+            if (implode('', $cells) === '') {
+                if (++$blank >= self::BLANK_ROWS) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $blank = 0;
+
+            if (count($rows) >= self::MAX_ROWS) {
+                throw new SheetNotRead('rows', self::MAX_ROWS);
+            }
+
+            $rows[] = ['line' => $line, ...self::named($cells, $columns, $headings)];
+        }
+
+        return $columns === null ? null : $rows;
+    }
+
+    /**
+     * "Seals" is often one heading over several columns: the ones without a heading after it are seals too.
+     *
+     * @param  array<int, string|null>  $found
+     * @param  array<int, string>  $headings
+     * @return array<int, string|null>
+     */
+    private static function spread(array $found, array $headings): array
+    {
+        foreach ($found as $i => $column) {
+            if ($column === null && $headings[$i] === '' && ($found[$i - 1] ?? null) === 'seal') {
+                $found[$i] = 'seal';
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param  array<int, string>  $cells
+     * @param  array<int, string|null>  $columns
+     * @param  array<int, string>  $headings
+     * @return array{cells: array<string, string>, raw: array<string, string>}
+     */
+    private static function named(array $cells, array $columns, array $headings): array
+    {
+        $named = $raw = [];
+
+        foreach ($cells as $i => $text) {
+            if ($text === '') {
+                continue;
+            }
+
+            $raw[($headings[$i] ?? '') ?: ($columns[$i] ?? null ? "{$columns[$i]} {$i}" : "# {$i}")] = mb_substr($text, 0, 190);
+
+            if ($column = $columns[$i] ?? null) {
+                $text = self::moment($column, $text);
+                $named[$column] = isset($named[$column]) ? "{$named[$column]} {$text}" : $text;
+            }
+        }
+
+        return ['cells' => $named, 'raw' => $raw];
+    }
+
+    /** A date in a cell without a date's format is Excel's count of days since 1900; a time is a part of a day. */
+    private static function moment(string $column, string $text): string
+    {
+        if (! in_array($column, ['issued_on', 'left_at'], true) || ! is_numeric($text)) {
+            return $text;
+        }
+
+        $count = (float) $text;
+        $time = gmdate('H:i', (int) round(fmod($count, 1) * 86400));
+
+        return match (true) {
+            $count > 0 && $count < 1 => $time,
+            // 2009 to 2064: anything else is a number that got into this column.
+            $count >= 40000 && $count < 60000 => gmdate('Y-m-d', ((int) $count - 25569) * 86400).($time === '00:00' ? '' : " {$time}"),
+            default => $text,
+        };
+    }
+
+    private static function text(Cell $cell): string
+    {
+        $value = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
+
+        return trim(match (true) {
+            // A time without a day counts from Excel's first one.
+            $value instanceof DateTimeInterface => $value->format(match (true) {
+                (int) $value->format('Y') < 1901 => 'H:i',
+                $value->format('H:i') === '00:00' => 'Y-m-d',
+                default => 'Y-m-d H:i',
+            }),
+            $value instanceof DateInterval => $value->format('%H:%I'),
+            is_float($value) => rtrim(rtrim(number_format($value, 5, '.', ''), '0'), '.'),
+            default => (string) $value,
+        });
+    }
+}

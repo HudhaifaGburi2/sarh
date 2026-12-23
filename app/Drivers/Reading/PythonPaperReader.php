@@ -2,7 +2,7 @@
 
 namespace App\Drivers\Reading;
 
-use App\Enums\DriverDocument;
+use BackedEnum;
 use Illuminate\Support\Facades\Process;
 use Throwable;
 
@@ -14,7 +14,7 @@ final class PythonPaperReader implements PaperReader
         return filled(config('sarh.reading.key'));
     }
 
-    public function read(DriverDocument $paper, string $path, string $mimeType): PaperReading
+    public function read(BackedEnum $paper, string $path, string $mimeType): PaperReading
     {
         $timeout = (int) config('sarh.reading.timeout');
 

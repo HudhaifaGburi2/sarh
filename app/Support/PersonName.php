@@ -15,6 +15,14 @@ final class PersonName
             && (count($one) === count($other) || $common >= 3);
     }
 
+    /** Looser than same(): two names in common, in any place. Lists leave out the father or the last name. */
+    public static function alike(string $one, string $other): bool
+    {
+        [$one, $other] = [self::words($one), self::words($other)];
+
+        return count(array_intersect(array_unique($one), $other)) >= min(2, count($one), count($other));
+    }
+
     /** One spelling for searching and comparing; never shown. */
     public static function plain(string $name): string
     {

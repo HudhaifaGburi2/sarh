@@ -16,6 +16,9 @@ class LogisticsSettings extends Settings
     /** Giving up a place later than this many hours before loading counts as a late cancellation. */
     public int $late_cancel_hours;
 
+    /** A loaded weight further than this from the planned one is looked at by a person. */
+    public int $weight_far_percent;
+
     public static function group(): string
     {
         return 'logistics';

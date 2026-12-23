@@ -10,6 +10,7 @@ use App\Events\LoadCancelled;
 use App\Events\LoadOpened;
 use App\Models\Load;
 use App\Models\LoadPlace;
+use App\Shipments\TripRules;
 use App\Support\Origin;
 use App\Support\Refused;
 use Closure;
@@ -74,10 +75,10 @@ final class RunLoad
             }
 
             $wasPrivate = $load->status->isPrivate();
-            $places = $load->places()->live()->with('shipment')->orderBy('id')->lockForUpdate()->get();
+            $places = $load->places()->live()->with(['shipment.loadingSite', 'shipment.papers', 'shipment.certificate'])->orderBy('id')->lockForUpdate()->get();
 
             foreach ($places as $place) {
-                if ($place->status !== PlaceStatus::Taken || $place->shipment->status->isBeforeLoading()) {
+                if ($place->status !== PlaceStatus::Taken || ! TripRules::isLoaded($place->shipment)) {
                     $this->leave->release($load, $place, PlaceStatus::Removed, $by, $reason);
                 }
             }

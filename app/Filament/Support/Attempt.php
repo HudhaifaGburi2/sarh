@@ -18,16 +18,28 @@ final class Attempt
      */
     public static function run(Closure $do, ?string $done = null): mixed
     {
+        $result = self::quietly($do);
+        Notification::make()->title($done ?? __('loads.actions.done'))->success()->send();
+
+        return $result;
+    }
+
+    /**
+     * For a button that says itself how it went.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $do
+     * @return T
+     */
+    public static function quietly(Closure $do): mixed
+    {
         try {
-            $result = $do();
+            return $do();
         } catch (Refused $refused) {
             Notification::make()->title($refused->forStaff())->danger()->send();
 
             throw new Halt;
         }
-
-        Notification::make()->title($done ?? __('loads.actions.done'))->success()->send();
-
-        return $result;
     }
 }

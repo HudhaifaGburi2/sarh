@@ -22,7 +22,7 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::put('me/driver/personal', [DriverController::class, 'personal'])->name('driver.personal');
     Route::put('me/driver/truck', [DriverController::class, 'truck'])->name('driver.truck');
     Route::put('me/driver/work', [DriverController::class, 'work'])->name('driver.work');
-    Route::post('me/driver/documents/{document}', [DriverController::class, 'document'])->name('driver.document');
+    Route::post('me/driver/documents/{document}', [DriverController::class, 'document'])->middleware('throttle:40,60,photos')->name('driver.document');
     Route::put('me/driver/readings/{document}', [DriverController::class, 'reading'])->name('driver.reading');
     Route::post('me/driver/submit', [DriverController::class, 'submit'])->name('driver.submit');
     Route::put('me/driver/availability', [DriverController::class, 'availability'])->name('driver.availability');
@@ -35,4 +35,5 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::post('loads/{number}/wait', [LoadController::class, 'wait'])->whereNumber('number')->name('loads.wait');
     Route::get('me/trip', [TripController::class, 'current'])->name('trip');
     Route::post('me/trips/{tracking}/steps', [TripController::class, 'step'])->name('trip.step');
+    Route::post('me/trips/{tracking}/papers/{paper}', [TripController::class, 'paper'])->middleware('throttle:40,60,photos')->name('trip.paper');
 });

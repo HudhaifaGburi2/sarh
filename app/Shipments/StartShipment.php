@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\Refusal;
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
+use App\Events\ShipmentMoved;
 use App\Loads\Eligibility;
 use App\Models\Driver;
 use App\Models\Load;
@@ -51,7 +52,14 @@ final class StartShipment
                 $this->assertFree($shipment, $driver, $by);
             }
 
-            return $this->create($shipment->getAttributes(), $driver, $by);
+            $shipment = $this->create($shipment->getAttributes(), $driver, $by);
+
+            // Given to a driver at once: they hear of it as when it is given later.
+            if ($driver) {
+                ShipmentMoved::dispatch($shipment, $shipment->events()->firstOrFail());
+            }
+
+            return $shipment;
         });
     }
 

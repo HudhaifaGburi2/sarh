@@ -31,6 +31,12 @@ final readonly class Origin
         return $this->at->isBefore($time) ? new self($this->user, $this->source, $this->key, $time) : $this;
     }
 
+    /** For a step that belongs to a bigger action, which already holds the key. */
+    public function step(?CarbonInterface $at = null): self
+    {
+        return new self($this->user, $this->source, null, $at ?? $this->at);
+    }
+
     public static function staff(User $user): self
     {
         return new self($user, Source::Admin);

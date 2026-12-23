@@ -63,12 +63,15 @@ it('describes every API route in docs/api/openapi.json', function () {
 it('has the same texts in Arabic and English', function (string $file) {
     $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/{$file}.php")));
     expect($keys('ar'))->toEqualCanonicalizing($keys('en'));
-})->with(['account', 'driver', 'loads', 'logistics', 'refusals', 'shipments']);
+})->with(['account', 'certificates', 'driver', 'loads', 'logistics', 'refusals', 'shipments']);
 
 it('rolls the tables back', function () {
     $migration = require database_path('migrations/2026_12_23_100100_create_logistics_tables.php');
     $readings = require database_path('migrations/2026_12_23_100300_create_driver_readings_table.php');
     $loads = require database_path('migrations/2026_12_23_200000_create_loads_and_shipments_tables.php');
+    $certificates = require database_path('migrations/2026_12_24_100000_create_loading_certificates_tables.php');
+    $certificates->down();
+    expect(Schema::hasColumn('products', 'density_min'))->toBeFalse();
     $loads->down();
     $readings->down();
     $migration->down();
@@ -76,5 +79,6 @@ it('rolls the tables back', function () {
     $migration->up();
     $readings->up();
     $loads->up();
-    expect(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue();
+    $certificates->up();
+    expect(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();
 });

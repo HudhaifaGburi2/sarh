@@ -21,6 +21,10 @@ enum Refusal: string
     // The trip
     case WrongStep = 'wrong_step';
     case TooLate = 'too_late';
+    // The manufacturer's certificate, البوجر
+    case NeedsCertificate = 'needs_certificate';
+    case CertificateDone = 'certificate_done';
+    case CertificateBlocked = 'certificate_blocked';
     // Staff
     case BelowTaken = 'below_taken';
     case HasTrips = 'has_trips';

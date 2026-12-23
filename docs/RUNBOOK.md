@@ -247,8 +247,8 @@ Staff can do all of this before the driver app is on; drivers see it once it is 
 2. Admin › Transport › Loads › New: product, route, trucks, pay, dates. Save, check, then
    "Announce", or give a time and it opens by itself.
 3. "Share" opens WhatsApp with the text for the drivers' group. The pay is not in it.
-4. Follow the drivers on the load's page and the trips in Shipments. When a truck is loaded or
-   delivered, set it there.
+4. Follow the drivers on the load's page and the trips in Shipments. "Loaded" comes with the بوجر
+   (1.13). When a truck is delivered, set it there.
 
 What to know:
 
@@ -258,6 +258,31 @@ What to know:
 - A driver does not see a load: check the product and countries in their file, "available", the
   dates of their papers, and who the load is for.
 - The times (30 minutes, 24 hours, 48 hours) are in Admin › Settings › Loads and trips.
+
+### 1.13 بوجر and the manufacturers' Excel files
+
+Before the first truck: Admin › Transport › Sites, set the type of each loading place. A
+"manufacturer" gives a بوجر, a port or a store does not. In Admin › Products, enter the density
+range of the liquid products, or weight and litres are not compared.
+
+Each day:
+
+1. Admin › Transport › Loading certificates › "Download a sheet for a site": every truck that waits
+   there. Send it to the manufacturer. They fill in the tinted columns.
+2. "Upload a returned sheet". The next page says what became of each row. Rows in green are
+   done. The same file can be uploaded again after a correction.
+3. The number beside Loading certificates in the menu is how many wait for a person. Open one: what the
+   manufacturer wrote stands beside what was read from the driver's photo, and above it what does not
+   fit. Then confirm it, review it to correct a value, or void it when it belongs to another truck.
+
+What to know:
+
+- Without `SARH_READING_API_KEY` the photos still arrive. Each waits for a person who types it in.
+- `php artisan trips:tick` runs every 5 minutes (in the scheduler): it hands a photo whose reading was
+  lost to a person.
+- How far the weight may be off (15%) is in Admin › Settings › Loads and trips.
+- Try the first file of each manufacturer on staging. If a column is not recognised it shows under
+  "Other columns in the manufacturer's file" on the shipment: tell the developer its heading (`Columns::ALSO`).
 
 ## 2. Releasing
 

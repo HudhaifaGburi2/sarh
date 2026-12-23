@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sarh Al-Ofuq API",
-    "version": "1.1.0",
-    "description": "The driver app's API (ADR 0009, 0010 and 0012). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+    "version": "1.2.0",
+    "description": "The driver app's API (ADR 0009, 0010, 0012 and 0013). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
   },
   "servers": [
     {
@@ -967,10 +967,12 @@
                     "type": "string",
                     "enum": [
                       "at_loading",
+                      "loaded",
                       "at_border",
                       "in_transit",
                       "arrived"
-                    ]
+                    ],
+                    "description": "\"loaded\" only where the site gives no loading certificate"
                   },
                   "at": {
                     "type": "string",
@@ -986,6 +988,89 @@
                   "accuracy": {
                     "type": "number",
                     "description": "Metres"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The trip after it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Trip"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/me/trips/{tracking}/papers/{paper}": {
+      "post": {
+        "summary": "Send a photo of a paper of the trip",
+        "description": "The driver goes on at once; the photo is read afterwards. Sending the loading certificate (بوجر) lets the trip go on from the loading site.",
+        "parameters": [
+          {
+            "name": "tracking",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paper",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "certificate"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "JPEG, PNG, WebP or HEIC, up to 15 MB"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 }
               }
@@ -1580,6 +1665,29 @@
               }
             },
             "description": "The step the driver can report now"
+          },
+          "certificate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the driver has to do about the loading certificate",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "wanted",
+                  "again",
+                  "reading",
+                  "sent",
+                  "optional",
+                  "confirmed"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
           },
           "stages": {
             "type": "array",

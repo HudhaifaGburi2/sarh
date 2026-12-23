@@ -96,7 +96,7 @@ return [
         'contact' => 'Contact: :name',
         'status' => 'Status: :status',
         'wait' => ['at_loading' => 'When loading is done, we tell you here.', 'arrived' => 'Glad you arrived safely. We record the delivery after unloading.'],
-        'steps' => ['at_loading' => 'At the loading site', 'at_border' => 'At the border', 'in_transit' => 'Crossed the border', 'arrived' => 'At the customer'],
+        'steps' => ['at_loading' => 'At the loading site', 'loaded' => 'I am loaded', 'at_border' => 'At the border', 'in_transit' => 'Crossed the border', 'arrived' => 'At the customer'],
         'saved' => 'Saved ✅',
         'given' => 'You have a load 👇',
         'loaded' => 'Loading confirmed ✅ Safe trip.',

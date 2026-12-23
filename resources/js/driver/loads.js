@@ -1,9 +1,12 @@
 // The loads a driver can take and the trip they are on: part of the driver app (../driver.js).
 // Rules live on the server (App\Loads, App\Shipments); here are only screens and buttons.
 
+import { shrink } from './photo.js';
+
 /** The trip is kept on the phone: the driver needs its address and numbers without internet. */
 const TRIP = 'sarh.driver.trip';
 const REFRESH = 60000;
+const ASK_AGAIN = 3000;
 const LINK = /^#load-(\d+)$/;
 
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -54,6 +57,14 @@ export default (api, texts) => ({
     this.trip = trip;
     if (trip) localStorage.setItem(TRIP, JSON.stringify(trip));
     else localStorage.removeItem(TRIP);
+    this.watchTrip();
+  },
+
+  /** While the photo of بوجر is being read: the driver may have to take it again, and should hear it before driving off. */
+  watchTrip() {
+    clearTimeout(this.askingTrip);
+    if (this.trip?.certificate?.state !== 'reading') return;
+    this.askingTrip = setTimeout(() => (this.busy ? this.watchTrip() : this.refreshWork()), ASK_AGAIN);
   },
 
   recallTrip() {
@@ -139,6 +150,22 @@ export default (api, texts) => ({
       this.keepTrip(await this.press('POST', `/me/trips/${tracking}/steps`, { step: next.value, at: new Date().toISOString() }));
       window.scrollTo(0, 0);
     });
+  },
+
+  /** بوجر, photographed at the loading site. It is read afterwards; the driver does not wait. */
+  async sendPaper(paper, input) {
+    const file = input.files[0];
+    input.value = '';
+    if (!file || this.busy) return;
+    this.uploading = paper;
+    await this.run(async () => {
+      const body = new FormData();
+      body.append('file', await shrink(file), 'photo.jpg');
+      body.append('at', new Date().toISOString());
+      this.keepTrip(await this.press('POST', `/me/trips/${this.trip.tracking_no}/papers/${paper}`, body));
+      window.scrollTo(0, 0);
+    });
+    this.uploading = null;
   },
 
   async leaveTrip() {

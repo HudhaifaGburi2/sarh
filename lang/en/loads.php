@@ -49,6 +49,7 @@ return [
         'title' => 'Loads and trips', 'saved' => 'Saved', 'loads' => 'Loads',
         'offer_minutes' => 'Time to answer when a place comes free (minutes)', 'offer_minutes_hint' => 'For the first driver waiting; then the next one is asked. At night the time starts at 7 in the morning.',
         'late_cancel_hours' => 'Late cancellation: less than this before loading (hours)', 'show_full_hours' => 'A full load stays visible for (hours)', 'show_full_hours_hint' => 'For each new load. You can change it on the load itself.',
+        'trips' => 'Trips', 'weight_far_percent' => 'Difference in weight that needs a look (%)', 'weight_far_percent_hint' => 'Between the certificate and the planned load.',
     ],
     'notify' => ['filled' => 'Load :number is full', 'left' => ':name gave up load :number', 'left_body' => 'Free now: :free of :needed', 'open' => 'Open the load'],
     'places_empty' => 'Nobody has taken it yet',

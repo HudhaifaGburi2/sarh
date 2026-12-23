@@ -14,6 +14,9 @@ return [
     'truck_busy' => 'This truck is on another trip that is not finished yet.',
     'wrong_step' => 'This step is not possible now. The trip is: :status.',
     'too_late' => 'A trip cannot be cancelled after loading. Write to us on WhatsApp.',
+    'needs_certificate' => 'Photograph the loading certificate first.',
+    'certificate_done' => 'Certificate :number is confirmed for this trip.',
+    'certificate_blocked' => 'The certificate cannot be confirmed: :problem',
     'below_taken' => ':count places are given out. The number cannot be lower.',
     'has_trips' => 'This driver has trips on record and cannot be deleted. Suspend them instead.',
     'staff' => [
@@ -22,6 +25,8 @@ return [
         'no_truck' => 'There is no truck in the driver\'s file.',
         'expired_document' => 'This driver\'s :paper ran out on :date.',
         'busy' => 'The driver has a trip that is not finished yet.',
+        'needs_certificate' => 'Enter and confirm the loading certificate first.',
+        'certificate_done' => 'Certificate :number is confirmed for this shipment and says something else. Void it first if it is wrong.',
         'too_late' => 'This trip is over, so it cannot be cancelled.',
     ],
     'key_used' => 'This was already sent. Refresh the page and try again.',

@@ -2,16 +2,18 @@
 
 namespace App\Shipments;
 
+use App\Enums\PaperState;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
 use App\Models\Shipment;
+use App\Shipments\Papers\TripPapers;
 use App\Support\Origin;
 use App\Support\Refused;
 
 /**
  * The trip's state machine. It only goes forward. A driver may skip a step they forgot to
- * report (it then shows as "not reported"), but nobody drives on from loading before the truck
- * is loaded.
+ * report (it then shows as "not reported"), but nobody drives on from a manufacturer before
+ * the certificate (بوجر) is at least photographed, and only a confirmed one means "loaded".
  */
 final class TripRules
 {
@@ -23,13 +25,24 @@ final class TripRules
     /** The one button the driver sees, or null when the next step is not theirs to press. */
     public static function next(Shipment $shipment): ?ShipmentStatus
     {
+        $onTheRoad = $shipment->crossesBorder() ? ShipmentStatus::AtBorder : ShipmentStatus::Arrived;
+
         return match ($shipment->status) {
             ShipmentStatus::Assigned => ShipmentStatus::AtLoading,
-            ShipmentStatus::Loaded, ShipmentStatus::Departed => $shipment->crossesBorder() ? ShipmentStatus::AtBorder : ShipmentStatus::Arrived,
+            // A port or a store gives no certificate: the driver says it is loaded.
+            ShipmentStatus::AtLoading => $shipment->needsCertificate() ? (self::isLoaded($shipment) ? $onTheRoad : null) : ShipmentStatus::Loaded,
+            ShipmentStatus::Loaded, ShipmentStatus::Departed => $onTheRoad,
             ShipmentStatus::AtBorder, ShipmentStatus::CustomsCleared => ShipmentStatus::InTransit,
             ShipmentStatus::InTransit => ShipmentStatus::Arrived,
             default => null,
         };
+    }
+
+    /** By its status, or because the certificate was photographed and only waits to be confirmed. */
+    public static function isLoaded(Shipment $shipment): bool
+    {
+        return ! $shipment->status->isBeforeLoading()
+            || in_array(TripPapers::certificate($shipment), [PaperState::Reading, PaperState::Sent, PaperState::Confirmed, PaperState::Optional], true);
     }
 
     /** @return list<ShipmentStatus> where staff can move it by hand */
@@ -59,14 +72,17 @@ final class TripRules
     private static function refusal(Shipment $shipment, ShipmentStatus $to, bool $staff): ?Refusal
     {
         $from = $shipment->status;
+        $needsPaper = $shipment->needsCertificate();
+        $certificate = $needsPaper && $shipment->certificate?->isConfirmed() ? $shipment->certificate : null;
 
         return match (true) {
             // Cancelling has its own action, and a trip begins when a driver is assigned.
             $to === ShipmentStatus::Cancelled, ! $from->isLive() && ! ($from === ShipmentStatus::Delivered && $to === ShipmentStatus::Closed) => Refusal::WrongStep,
             $to === ShipmentStatus::Closed && $from !== ShipmentStatus::Delivered => Refusal::WrongStep,
-            ! $staff && ! in_array($to, self::BY_DRIVER, true) => Refusal::WrongStep,
+            in_array($to, [ShipmentStatus::Loaded, ShipmentStatus::Closed], true) && $needsPaper && ! $certificate => Refusal::NeedsCertificate,
+            ! $staff && ! in_array($to, self::BY_DRIVER, true) && $to !== ShipmentStatus::Loaded && ! ($to === ShipmentStatus::Departed && $certificate?->left_at) => Refusal::WrongStep,
             in_array($to, self::AT_BORDER, true) && ! $shipment->crossesBorder() => Refusal::WrongStep,
-            $to->isAfter(ShipmentStatus::Loaded) && $from->isBeforeLoading() => Refusal::WrongStep,
+            $to->isAfter(ShipmentStatus::Loaded) && ! self::isLoaded($shipment) => $needsPaper ? Refusal::NeedsCertificate : Refusal::WrongStep,
             default => null,
         };
     }

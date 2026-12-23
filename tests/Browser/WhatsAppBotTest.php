@@ -16,8 +16,6 @@ use App\Models\Load;
 use App\Models\Shipment;
 use App\Models\Site;
 use App\Settings\BotSettings;
-use App\Shipments\MoveShipment;
-use App\Support\Origin;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -82,7 +80,7 @@ it('takes a load and drives it in the test chat', function (string $locale) {
     $trip = Shipment::query()->sole();
     $page->assertPresent("[data-button=\"trip.at_loading:{$trip->tracking_no}\"]")->screenshot(true, "bot-trip-{$locale}-mobile");
     $page->click("[data-button=\"trip.at_loading:{$trip->tracking_no}\"]")->wait(1);
-    app(MoveShipment::class)($trip, ShipmentStatus::Loaded, Origin::staff(auth()->user()));
+    giveCertificate($trip);
     // The news of it came by itself.
     $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->click("[data-button=\"trip.at_border:{$trip->tracking_no}\"]")->wait(1)
         ->assertPresent("[data-button=\"trip.in_transit:{$trip->tracking_no}\"]")->assertNoJavaScriptErrors();

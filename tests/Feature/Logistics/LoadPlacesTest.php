@@ -25,7 +25,6 @@ use App\Models\LoadPlace;
 use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\User;
-use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -253,7 +252,7 @@ it('keeps a driver from giving up a loaded truck, and lets staff do it', functio
     $load = Load::factory()->open(1)->create();
     $place = accept($load, driverFor($load));
     $staff = Origin::staff(User::factory()->create());
-    app(MoveShipment::class)($place->shipment, ShipmentStatus::Loaded, $staff);
+    giveCertificate($place->shipment);
 
     expect(refusal(fn () => leave($place)))->toBe(Refusal::TooLate)->and($place->refresh()->status)->toBe(PlaceStatus::Taken);
     expect(app(LeaveLoad::class)($place, $staff)->status)->toBe(PlaceStatus::Removed)
@@ -312,7 +311,7 @@ it('cancels a load: trucks not loaded are free again, loaded ones go on', functi
     $load = Load::factory()->open(2)->create();
     [$loaded, $empty] = [accept($load, driverFor($load)), accept($load, driverFor($load))];
     $waiting = waitFor($load, driverFor($load));
-    app(MoveShipment::class)($loaded->shipment, ShipmentStatus::Loaded, $staff);
+    giveCertificate($loaded->shipment);
 
     app(RunLoad::class)->cancel($load, $staff, 'ألغى الزبون الطلب');
 

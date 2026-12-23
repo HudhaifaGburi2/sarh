@@ -1,6 +1,6 @@
 # Paper reader
 
-Reads a photo of a driver's paper with an AI provider and checks every value with Pydantic.
+Reads a photo of a driver's paper, or of a trip's بوجر, with an AI provider and checks every value with Pydantic.
 Laravel's queue runs it (`app/Drivers/Reading/PythonPaperReader.php`): one JSON request on
 standard input, one JSON answer on standard output, no port and no service of its own. Why:
 `docs/adr/0010-reading-drivers-papers.md`.

@@ -9,7 +9,6 @@ use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
-use App\Enums\Source;
 use App\Filament\Pages\ManageLogisticsSettings;
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -25,7 +24,6 @@ use App\Models\Shipment;
 use App\Models\Site;
 use App\PhoneLogin\OtpChannel;
 use App\Shipments\MoveShipment;
-use App\Support\Origin;
 use Tests\Support\ArrayOtpChannel;
 
 beforeEach(function () {
@@ -46,15 +44,6 @@ function announce(int $trucks, array $with = []): Load
         'product_id' => Product::query()->where('slug', '60-70')->value('id') ?? Product::query()->value('id'),
         'loading_site_id' => $places['from']->id, 'destination_site_id' => $places['to']->id, ...$with,
     ]);
-}
-
-/** Opens the app at a place in it, from cold. The browser plugin drops the part after #, so the page sets it. */
-function driverAt(string $hash, string $locale = 'ar', mixed $page = null): mixed
-{
-    $page ??= visit(driverPath($locale))->resize(390, 844);
-    $page->script("location.hash = '{$hash}'; location.reload()");
-
-    return $page->wait(2);
 }
 
 it('takes a driver from the announcement to the customer', function (string $locale) {
@@ -98,9 +87,9 @@ it('takes a driver from the announcement to the customer', function (string $loc
     expect($shipment->load_id)->toBe($load->id);
 
     // One button at a time, to the customer.
-    $page->click('[data-step]')->wait(1.2)->assertPresent('[data-status="at_loading"]')->assertVisible('[data-wait-loading]')->assertMissing('[data-step]');
-    app(MoveShipment::class)($shipment->refresh(), ShipmentStatus::Loaded, new Origin(staff(), Source::Admin));
-    driverAt('trip', $locale, $page)->assertPresent('[data-status="loaded"]')
+    $page->click('[data-step]')->wait(1.2)->assertPresent('[data-status="at_loading"]')->assertPresent('[data-certificate="wanted"]')->assertMissing('[data-step]');
+    giveCertificate($shipment);
+    driverAt('trip', $locale, $page)->assertPresent('[data-status="loaded"]')->assertPresent('[data-certificate="optional"]')
         ->click('[data-step]')->wait(1.2)->assertPresent('[data-status="at_border"]')
         ->click('[data-step]')->wait(1.2)->assertPresent('[data-status="in_transit"]');
     driverScreen($page, "driver-trip-moving-{$locale}-mobile");
@@ -167,7 +156,7 @@ it('runs the loads in the admin', function (string $locale) {
     $shipment = $load->shipments()->first();
     $move = app(MoveShipment::class);
     $move($shipment, ShipmentStatus::AtLoading, asDriver($shipment->driver));
-    $move($shipment->refresh(), ShipmentStatus::Loaded, new Origin($admin, Source::Admin));
+    giveCertificate($shipment);
 
     $this->actingAs($admin);
     visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);

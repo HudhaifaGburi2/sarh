@@ -10,6 +10,7 @@ use App\Enums\DriverStatus;
 use App\Enums\LoadAudience;
 use App\Enums\PlaceStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\SiteType;
 use App\Enums\Source;
 use App\Events\PlaceOffered;
 use App\Listeners\TellDriverOfLoads;
@@ -82,8 +83,8 @@ it('takes a load from the link in the group and drives it to the customer', func
     expect(botAnswer())->text->toStartWith(__('bot.trip.saved'))->toContain(__('bot.trip.wait.at_loading'))
         ->buttons->toBe(["trip.leave:{$trip->tracking_no}", 'human']);
 
-    // Staff confirm the loading: the driver hears it with the next button.
-    app(MoveShipment::class)($trip, ShipmentStatus::Loaded, boss());
+    // The certificate is confirmed: the driver hears it with the next button.
+    giveCertificate($trip);
     expect(botAnswer())->text->toStartWith(__('bot.trip.loaded'))->toContain($load->destination->name)->buttons->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
 
     foreach (['at_border' => 'in_transit', 'in_transit' => 'arrived'] as $step => $next) {
@@ -97,6 +98,19 @@ it('takes a load from the link in the group and drives it to the customer', func
     app(MoveShipment::class)($trip, ShipmentStatus::Delivered, boss());
     expect(botAnswer())->text->toBe(__('bot.trip.delivered', ['number' => $load->id]));
     expect($trip->events()->where('source', Source::WhatsApp)->count())->toBe(5)->and($driver->liveTrip())->toBeNull();
+});
+
+it('lets the driver say that the truck is loaded where no certificate is given', function () {
+    $load = Load::factory()->open()->create();
+    $load->loadingSite->update(['type' => SiteType::Port]);
+    chatting($load);
+    taps("load.take:{$load->id}");
+    $trip = Shipment::query()->sole();
+    botSaid();
+    taps("trip.at_loading:{$trip->tracking_no}");
+    expect(botAnswer()['buttons'])->toBe(["trip.loaded:{$trip->tracking_no}", "trip.leave:{$trip->tracking_no}", 'human']);
+    taps("trip.loaded:{$trip->tracking_no}");
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::Loaded)->and(botAnswer()['buttons'])->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
 });
 
 it('understands the number however it is written', function (string $text, bool $understood) {
@@ -309,7 +323,7 @@ it('does not cancel or skip steps after loading', function () {
     $trip = Shipment::query()->sole();
     taps("trip.arrived:{$trip->tracking_no}");
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Assigned);
-    app(MoveShipment::class)($trip, ShipmentStatus::Loaded, boss());
+    giveCertificate($trip);
     botSaid();
     taps("trip.drop:{$trip->tracking_no}");
     expect(botAnswer()['text'])->toStartWith(__('refusals.too_late'))->and($trip->refresh()->status)->toBe(ShipmentStatus::Loaded);

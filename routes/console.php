@@ -23,6 +23,9 @@ Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 // Loads open and close on time, and a place nobody answered for goes to the next driver (ADR 0012).
 Schedule::command('loads:tick')->everyMinute()->onOneServer()->withoutOverlapping(5);
 
+// A certificate photo whose reading was lost goes to a person (ADR 0013).
+Schedule::command('trips:tick')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
+
 // Backups: the database and the uploaded files, encrypted, off the server (config/backup.php).
 Schedule::command('backup:clean')->dailyAt('01:30')->timezone($tz)->onOneServer();
 Schedule::command('backup:run')->dailyAt('02:00')->timezone($tz)->onOneServer()->withoutOverlapping(120);
