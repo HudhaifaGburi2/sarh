@@ -21,8 +21,10 @@ use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -39,6 +41,13 @@ use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
+    /** Arabic pages would write ١٬٢٣٤ in numeric() columns, beside the 1,234 of everything else. */
+    public function boot(): void
+    {
+        Table::configureUsing(fn (Table $table): Table => $table->defaultNumberLocale('en'));
+        Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultNumberLocale('en'));
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
