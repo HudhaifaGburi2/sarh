@@ -383,6 +383,17 @@ it('lets the broker declare, ask and clear, and tells the driver', function () {
         ->and($trip->events()->where('type', ShipmentEventType::Customs)->reorder('id', 'desc')->first()->source)->toBe(Source::Company);
 });
 
+it('takes the broker back to the list when the file was taken away while its page was open', function () {
+    $broker = broker();
+    $clearance = customsFile(broker: $broker);
+    asPartner($broker);
+    $page = Livewire::test(Clearance::class, ['company' => $broker, 'clearance' => $clearance->id])->assertOk();
+    app(UpdateClearance::class)($clearance, $this->office, ['broker_id' => broker()->id]);
+
+    $page->call('choose', 'submit')->assertStatus(302);
+    expect($clearance->refresh()->status)->toBe(ClearanceStatus::Collecting);
+});
+
 it('never tells the broker what clearing cost before', function () {
     customsSettings(['usual_usd' => '7777.00']);
     $broker = broker();
