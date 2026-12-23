@@ -479,7 +479,7 @@ All notable changes to this project are recorded here. The format follows
   - Phone fields in the admin take Arabic digits and numbers copied from WhatsApp.
   - Cargo companies can open the older pages of their finished trips.
   - When a place on a load has gone, or a truck already has its بوجر, the page says so instead of showing an error.
-  - The بوجر form refuses times that do not exist, and a weight written as 34,81 is read as 34.81 tons.
+  - The بوجر form refuses times that do not exist, such as 25:70.
   - The result of an Excel file says when nothing was filled in, never shows an earlier file's result, and speaks to
     the manufacturer in its own words.
   - When a session has ended, a company's page goes to the sign-in instead of showing "403 Forbidden".

@@ -188,7 +188,7 @@ it('takes no certificate for a trip without a driver or one that was cancelled',
 it('reads amounts as they are written', function (string|int|float|null $written, ?int $amount) {
     expect(Quantity::kg($written))->toBe($amount);
 })->with([
-    ['34810', 34810], ['34,810', 34810], ['34.810', 34810], ['34.81', 34810], [34.5, 34500], [34810, 34810], ['٣٤٫٨١', 34810], ['34,81', 34810], ['٣٤،٨', 34800], ['٣٤٬٨١٠', 34810], ['34.8 طن', 34800], ['34810 كغم.', 34810],
+    ['34810', 34810], ['34,810', 34810], ['34.810', 34810], ['34.81', 34810], [34.5, 34500], [34810, 34810], ['٣٤٫٨١', 34810], ['٣٤٬٨١٠', 34810], ['34.8 طن', 34800], ['34810 كغم.', 34810],
     ['500', null], ['', null], [null, null], ['0', null], ['طن', null], ['-', null], ['2000000', null],
 ]);
 

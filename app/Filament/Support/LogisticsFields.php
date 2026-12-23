@@ -8,6 +8,7 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Shipment;
 use App\Models\Site;
 use App\Support\Countries;
 use App\Support\Digits;
