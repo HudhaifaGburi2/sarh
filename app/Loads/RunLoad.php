@@ -13,6 +13,7 @@ use App\Models\LoadPlace;
 use App\Support\Origin;
 use App\Support\Refused;
 use Closure;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** What staff, and the schedule, do with a load: draft › scheduled › open › filled › closed, or cancelled. */
@@ -123,30 +124,39 @@ final class RunLoad
         });
     }
 
-    /** Every minute: opens and closes on time, and passes on places nobody answered for. */
+    /** Every minute: opens and closes on time, passes on places nobody answered for, and offers free ones. */
     public function tick(): void
     {
-        Load::query()->where('status', LoadStatus::Scheduled)->where('publish_at', '<=', now())->pluck('id')
-            ->each(fn (int $id) => $this->change($id, function (Load $load): void {
-                if ($load->status === LoadStatus::Scheduled) {
-                    $load->isOver() ? $load->forceFill(['status' => LoadStatus::Closed])->save() : $this->open($load);
-                }
-            }));
+        $this->each(Load::query()->where('status', LoadStatus::Scheduled)->where('publish_at', '<=', now())->pluck('id'), function (Load $load): void {
+            if ($load->status === LoadStatus::Scheduled) {
+                $load->isOver() ? $load->forceFill(['status' => LoadStatus::Closed])->save() : $this->open($load);
+            }
+        });
 
-        Load::query()->whereIn('status', [LoadStatus::Open, LoadStatus::Filled])
-            ->where(fn ($any) => $any->where('closes_at', '<=', now())->orWhere('loading_to', '<', Load::today()))->pluck('id')
-            ->each(fn (int $id) => $this->change($id, function (Load $load): void {
-                if ($load->status->isRunning() && $load->isOver()) {
-                    $this->shut($load);
-                }
-            }));
+        $running = Load::query()->whereIn('status', [LoadStatus::Open, LoadStatus::Filled]);
+        $this->each((clone $running)->where(fn ($any) => $any->where('closes_at', '<=', now())->orWhere('loading_to', '<', Load::today()))->pluck('id'), function (Load $load): void {
+            if ($load->status->isRunning() && $load->isOver()) {
+                $this->shut($load);
+            }
+        });
 
-        LoadPlace::query()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->distinct()->pluck('load_id')
-            ->each(fn (int $id) => $this->change($id, function (Load $load): void {
-                $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->lockForUpdate()->get()
-                    ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
-                ($this->offer)($load);
-            }));
+        // Also a driver who was busy when a place came free and is free now.
+        $this->each($running->whereHas('places', fn ($place) => $place->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered]))->pluck('id'), function (Load $load): void {
+            $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->lockForUpdate()->get()
+                ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
+            ($this->offer)($load);
+        });
+    }
+
+    /**
+     * One load that fails is reported and does not hold up the others.
+     *
+     * @param  Collection<int, int>  $ids
+     * @param  Closure(Load): void  $do
+     */
+    private function each(Collection $ids, Closure $do): void
+    {
+        $ids->each(fn (int $id) => rescue(fn () => $this->change($id, $do)));
     }
 
     private function open(Load $load): void

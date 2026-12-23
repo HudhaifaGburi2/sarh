@@ -47,7 +47,8 @@ or a page.
 - When a load is full, a driver may wait. A place that comes free is **offered** to the first in the
   list who can take it now, for 30 minutes, then to the next. An offer made after 22:00 runs from
   07:00. *Open: 30 minutes.*
-- A waiting driver who is on another trip keeps their turn, and is passed over until free.
+- A waiting driver who is on another trip keeps their turn. They are passed over until they are
+  free, and asked within a minute if a place is still open then.
 - A driver who let an offer pass is told so, and may wait again behind the others.
 - A cancellation less than 24 hours before loading, and not coming, are counted on the driver's
   page. Staff can excuse one. Nothing is done with the count yet. *Open: 24 hours.*

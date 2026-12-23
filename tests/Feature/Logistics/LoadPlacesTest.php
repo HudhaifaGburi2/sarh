@@ -187,6 +187,21 @@ it('offers a free place to the first driver waiting, then to the next', function
         ->and($load->refresh()->only('status', 'trucks_taken'))->toBe(['status' => LoadStatus::Filled, 'trucks_taken' => 1]);
 });
 
+it('asks a waiting driver as soon as they are free again, and one broken load does not hold up the others', function () {
+    [$broken, $load] = Load::factory()->open(1)->count(2)->create();
+    $holders = [accept($broken, driverFor($broken)), accept($load, driverFor($load))];
+    [$other, $busy] = [waitFor($broken, driverFor($broken)), waitFor($load, driverFor($load))];
+    collect([$other, $busy])->each(fn (LoadPlace $place) => $place->driver->update(['is_available' => false]));
+    array_map(leave(...), $holders);
+    expect($busy->refresh()->status)->toBe(PlaceStatus::Waiting);
+
+    collect([$other, $busy])->each(fn (LoadPlace $place) => $place->driver->update(['is_available' => true]));
+    LoadPlace::updating(fn (LoadPlace $place) => $place->load_id === $broken->id ? throw new RuntimeException('broken') : null);
+    app(RunLoad::class)->tick();
+
+    expect($busy->refresh()->status)->toBe(PlaceStatus::Offered)->and($other->refresh()->status)->toBe(PlaceStatus::Waiting);
+});
+
 it('passes on an offer that is declined, and offers a free place at once to a driver who waits', function () {
     $load = Load::factory()->open(1)->create();
     $holder = accept($load, driverFor($load));
