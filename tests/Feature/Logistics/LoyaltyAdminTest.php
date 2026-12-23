@@ -94,11 +94,11 @@ it('approves, hands over and refuses rewards', function () {
     expect($other->refresh()->status)->toBe(RewardStatus::Refused)->and(Points::of($other->driver))->toBe(150);
 });
 
-it('changes nothing when the driver called it off meanwhile', function () {
+it('changes nothing when the driver called it off meanwhile, and says so', function () {
     $request = chosenReward();
     $list = Livewire::test(ListLoyaltyRequests::class)->mountAction(TestAction::make('approve')->table($request));
     app(SettleReward::class)->cancel($request, asDriver($request->driver));
-    $list->callMountedAction();
+    $list->callMountedAction()->assertNotified(__('refusals.reward_settled', ['status' => RewardStatus::Cancelled->getLabel()]));
     expect($request->refresh()->status)->toBe(RewardStatus::Cancelled)->and($request->handled_by)->toBeNull();
 });
 

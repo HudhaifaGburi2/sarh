@@ -76,17 +76,21 @@ class LoyaltyRequestResource extends Resource
                 TextColumn::make('handler.name')->label(__('loyalty.fields.handled_by'))->placeholder('—')->toggleable(),
             ])
             ->recordActions([
-                self::settle('approve', Heroicon::OutlinedCheck, 'success', 'approved')->visible(fn (LoyaltyRequest $record): bool => $record->status === RewardStatus::Requested),
-                self::settle('give', Heroicon::OutlinedGift, 'primary', 'given')->visible(fn (LoyaltyRequest $record): bool => $record->status === RewardStatus::Approved),
-                self::settle('refuse', Heroicon::OutlinedXMark, 'danger', 'refused', true)->visible(fn (LoyaltyRequest $record): bool => $record->status->isOpen()),
+                self::settle('approve', Heroicon::OutlinedCheck, 'success', 'approved', [RewardStatus::Requested]),
+                self::settle('give', Heroicon::OutlinedGift, 'primary', 'given', [RewardStatus::Approved]),
+                self::settle('refuse', Heroicon::OutlinedXMark, 'danger', 'refused', RewardStatus::open(), true),
             ]);
     }
 
-    private static function settle(string $name, Heroicon $icon, string $color, string $done, bool $needsReason = false): Action
+    /** @param list<RewardStatus> $from */
+    private static function settle(string $name, Heroicon $icon, string $color, string $done, array $from, bool $needsReason = false): Action
     {
         return Action::make($name)->label(__("loyalty.actions.{$name}"))->icon($icon)->color($color)->authorize('update')
             ->modalHeading(__("loyalty.actions.{$name}"))->modalDescription(__("loyalty.hints.{$name}"))->modalWidth('md')
             ->schema([Textarea::make('note')->label(__($needsReason ? 'loyalty.fields.reason' : 'loyalty.fields.note'))->rows(2)->maxLength(250)->required($needsReason)])
+            // Once its form is open it stays, so that a request settled meanwhile is refused aloud instead of vanishing.
+            ->visible(fn (LoyaltyRequest $record, ListRecords $livewire): bool => in_array($record->status, $from, true)
+                || collect($livewire->mountedActions)->contains(fn (array $open): bool => $open['name'] === $name && (string) ($open['context']['recordKey'] ?? '') === (string) $record->id))
             ->after(fn (ListRecords $livewire) => $livewire->dispatch('reward-settled'))
             ->action(function (LoyaltyRequest $record, array $data, SettleReward $settle) use ($name, $done): void {
                 /** @var User $staff */
