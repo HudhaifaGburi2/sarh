@@ -89,6 +89,22 @@ it('keeps what was not sent when the app is closed, and tells the driver when we
     expect($trip->papers()->count())->toBe(0);
 });
 
+it('keeps a step when something else answers in our place', function (string $answer) {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip');
+    // The sign-in page of a café's Wi-Fi, a proxy without its server, or an answer cut off on the way.
+    $page->script("(() => { window.realFetch = window.fetch; window.fetch = async () => {$answer}; })()");
+    $page->click('[data-step]')->wait(1)->assertPresent('[data-status="at_loading"]')->assertVisible('[data-unsent]');
+
+    phoneOnline($page)->wait(2)->assertMissing('[data-unsent]:not([style*="none"])')->assertNoJavaScriptErrors();
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+})->with([
+    'a page' => 'new Response("<html>Wi-Fi</html>", { headers: { "Content-Type": "text/html" } })',
+    'not found' => 'new Response("404 page not found", { status: 404 })',
+    'half an answer' => 'new Response("{\"data\":", { headers: { "Content-Type": "application/json" } })',
+]);
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);

@@ -50,7 +50,11 @@ async function send(method, path, body, headers = {}) {
     throw new ApiError(0);
   }
 
-  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  // Our API always answers in JSON. Anything else is a Wi-Fi's sign-in page, a proxy without its server or an answer
+  // cut off: we were not reached. Only a photo too big for the web server is refused before it gets to us.
+  if (data === null && response.status !== 413) throw new ApiError(0);
   if (!response.ok) throw new ApiError(response.status, data ?? {});
   return data;
 }
