@@ -10,6 +10,7 @@ use App\Models\Load;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Origin;
+use App\Support\Weight;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 
@@ -74,3 +75,10 @@ it('does not take the driver of a deleted company for an independent one', funct
     $company->restore();
     expect(refusal(fn () => app(AcceptLoad::class)($load, $driver->refresh(), asDriver($driver))))->toBeNull();
 });
+
+it('does not read a comma before a decimal as thousands', function (string $typed, ?int $kg) {
+    expect(Weight::kg($typed))->toBe($kg);
+})->with([
+    ['1,000', 1000000], ['١٬٠٠٠', 1000000], ['12,500.5', 12500500], ['1,250,000', 1250000000], ['34.5', 34500], ['٣٤٫٥', 34500], [' 1 000 ', 1000000],
+    ['34,5', null], ['٣٤،٥', null], ['12,50', null], ['1,00,000', null], [',5', null], ['كثير', null], ['', null],
+]);

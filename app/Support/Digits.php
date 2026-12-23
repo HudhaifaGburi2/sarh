@@ -16,11 +16,14 @@ final class Digits
         return strtr($value, self::MAP);
     }
 
-    /** "5,000" or "٥٬٠٠٠" to "5000"; anything else is returned trimmed, for the validator to refuse. */
+    /**
+     * "5,000" or "٥٬٠٠٠" to "5000"; anything else is returned trimmed, for the validator to refuse.
+     * That goes for "34,5" too: read as 345 it would be ten times what was meant.
+     */
     public static function number(string $value): string
     {
-        $value = str_replace([',', ' ', "\u{00A0}"], '', self::latin(trim($value)));
+        $value = str_replace([' ', "\u{00A0}"], '', self::latin(trim($value)));
 
-        return $value;
+        return preg_match('/^-?\d{1,3}(,\d{3})+(\.\d*)?$/', $value) ? str_replace(',', '', $value) : $value;
     }
 }
