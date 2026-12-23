@@ -23,14 +23,17 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Vite as ViteTags;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
@@ -71,6 +74,8 @@ class AdminPanelProvider extends PanelProvider
                 'warning' => Color::hex(BrandTokens::get('amber-600')),
                 'danger' => Color::hex(BrandTokens::get('danger')),
             ])
+            // Arabic digits in number fields.
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): HtmlString => app(ViteTags::class)('resources/js/admin.js'))
             // Content is edited one language at a time, Arabic first; the choice is remembered.
             ->plugin(SpatieTranslatablePlugin::make()->defaultLocales(['ar', 'en'])->persist())
             // Interface language (Arabic by default), switched from the user menu.
