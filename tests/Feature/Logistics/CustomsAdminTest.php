@@ -4,7 +4,9 @@
 
 use App\Customs\AddPaper;
 use App\Customs\MoveClearance;
+use App\Customs\OpenClearance;
 use App\Enums\ClearanceStatus;
+use App\Enums\CustomsDirection;
 use App\Enums\CustomsPaperKind;
 use App\Enums\DriverDocument;
 use App\Enums\ShipmentStatus;
@@ -226,4 +228,15 @@ it('rings the office for a truck at the border whose file is not ready, once cus
     app(MoveShipment::class)($late->refresh(), ShipmentStatus::AtBorder, $this->by);
     expect($bells())->toContain(__('customs.notify.at_border', ['tracking' => $late->tracking_no], 'ar'))
         ->and(CustomsClearance::query()->open()->count())->toBe(2);
+});
+
+it('rings the office for each file of a truck that has two at the border', function () {
+    $trip = borderTrip(ShipmentStatus::AtLoading);
+    giveCertificate($trip);
+    customsFile($trip);
+    app(OpenClearance::class)($trip, $trip->border, $this->by, CustomsDirection::Transit);
+    app(MoveShipment::class)($trip->refresh(), ShipmentStatus::AtBorder, $this->by);
+
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder)
+        ->and($this->office->notifications()->get()->where('data.title', __('customs.notify.at_border', ['tracking' => $trip->tracking_no], 'ar')))->toHaveCount(2);
 });

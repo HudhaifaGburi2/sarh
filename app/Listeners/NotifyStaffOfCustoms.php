@@ -33,7 +33,7 @@ class NotifyStaffOfCustoms implements ShouldQueue
             return;
         }
 
-        $event->shipment->clearances()->whereIn('status', [ClearanceStatus::Collecting, ClearanceStatus::Query, ClearanceStatus::Rejected])->with(Pack::RELATIONS)->get()
+        $event->shipment->clearances()->whereIn('status', [ClearanceStatus::Collecting, ClearanceStatus::Query, ClearanceStatus::Rejected])->with(['border', ...Pack::RELATIONS])->get()
             ->each(function (CustomsClearance $clearance): void {
                 $missing = (new Pack($clearance))->missing()->map(fn (PackItem $item): string => $item->kind->label('ar'))->implode('، ');
                 $this->send($clearance, 'at_border', implode(' · ', array_filter([$clearance->status->label('ar'), $missing ? __('customs.notify.missing', ['papers' => $missing], 'ar') : null])), 'danger');
