@@ -222,7 +222,6 @@ function pastTrips(Driver $driver, int $count, int $monthsAgo = 1): void
     Shipment::factory()->count($count)->driven(ShipmentStatus::Closed, $driver)->create(['closed_at' => now()->subMonths($monthsAgo)]);
 }
 
-/** The address of the driver app. */
 /** A border crossing, and a truck that leaves the country there. */
 function borderTrip(ShipmentStatus $status = ShipmentStatus::Loaded, array $with = [], ?Driver $driver = null): Shipment
 {
@@ -270,6 +269,7 @@ function driverPhoto(Driver $driver, DriverDocument $document): void
     $driver->unsetRelation('media');
 }
 
+/** The address of the driver app. */
 function driverPath(string $locale): string
 {
     return $locale === 'ar' ? '/driver' : '/driver/en';

@@ -40,7 +40,10 @@ platform, so it differs from the plan in the ways below.
   included, as the owner decided. ADR 0010 says how the form is read.
 - **Approval needs the details of the paper form, not every photo**: staff may have seen the papers in person.
   The page lists what is missing. The app needs one photo, the paper form; the national ID,
-  licence, سنوية and passport are optional and can be added later.
+  licence, سنوية and passport are optional and can be added later. So are the truck's insurance, and for
+  a truck that belongs to someone else the owner's written permission. Staff see a warning when that
+  permission is missing. A date that was given and has passed (سنوية, licence, insurance, and the passport
+  for loads abroad) keeps the driver from new loads until it is renewed. A date we never got does not.
 
 ## 3. The driver app
 

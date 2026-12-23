@@ -101,6 +101,7 @@ it('says why a driver cannot take a load', function (Closure $spoil, Refusal $re
     'no truck' => [fn (Driver $d) => $d->update(['vehicle_id' => null]), Refusal::NoTruck],
     'سنوية runs out before loading' => [fn (Driver $d) => $d->vehicle->update(['registration_expires_on' => now()->addDays(2)]), Refusal::ExpiredDocument],
     'licence ran out' => [fn (Driver $d) => $d->update(['licence_expires_on' => now()->subDay()]), Refusal::ExpiredDocument],
+    'insurance ran out' => [fn (Driver $d) => $d->vehicle->update(['insurance_expires_on' => now()->subDay()]), Refusal::ExpiredDocument],
     'passport ran out' => [fn (Driver $d) => $d->update(['passport_expires_on' => now()->addDay()]), Refusal::ExpiredDocument],
     'on a trip' => [fn (Driver $d) => Shipment::factory()->driven(driver: $d)->create(), Refusal::Busy],
     'truck on a trip' => [fn (Driver $d) => Shipment::factory()->driven(driver: Driver::factory()->complete(DriverStatus::Approved)->create(['vehicle_id' => $d->vehicle_id]))->create(), Refusal::TruckBusy],

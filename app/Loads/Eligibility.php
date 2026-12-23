@@ -61,13 +61,8 @@ final class Eligibility
         }
 
         // Only the سنوية has to be known; the other papers count when we have their dates.
-        $papers = [
-            'registration' => $driver->vehicle->registration_expires_on,
-            'licence' => $driver->licence_expires_on,
-            'passport' => $abroad ? $driver->passport_expires_on : null,
-        ];
-        foreach ($papers as $paper => $expires) {
-            if ($expires?->lt($day)) {
+        foreach ($driver->expiries() as $paper => $expires) {
+            if ($expires?->lt($day) && ($abroad || $paper !== 'passport')) {
                 return new Refused(Refusal::ExpiredDocument, ['paper' => __("logistics.expiry.{$paper}"), 'date' => $expires->format('Y-m-d')]);
             }
         }

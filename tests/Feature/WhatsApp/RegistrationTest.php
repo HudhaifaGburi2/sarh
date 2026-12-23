@@ -181,7 +181,8 @@ it('sends a driver whose numbers are already with us to a person', function () {
 it('takes the optional papers now, later or never', function () {
     registers();
     taps('reg.papers');
-    expect($papers = botAnswer())->buttons->toBe(['reg.paper:national_id_front', 'reg.paper:national_id_back', 'reg.paper:driving_licence', 'reg.paper:vehicle_registration', 'reg.paper:passport', 'reg.skip']);
+    // The truck on the form belongs to someone else, so the owner's permission is one of them.
+    expect($papers = botAnswer())->buttons->toBe(['reg.paper:national_id_front', 'reg.paper:national_id_back', 'reg.paper:driving_licence', 'reg.paper:vehicle_registration', 'reg.paper:passport', 'reg.paper:truck_insurance', 'reg.paper:owner_permission', 'reg.skip']);
 
     // Named first, then photographed.
     taps('reg.paper:driving_licence');

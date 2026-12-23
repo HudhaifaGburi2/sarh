@@ -6,7 +6,7 @@ return [
     'paper' => [
         'invoice' => 'Commercial invoice', 'packing_list' => 'Packing list', 'origin' => 'Certificate of origin', 'export_permit' => 'Export permit', 'quality' => 'Inspection certificate', 'contract' => 'Contract',
         'waybill' => 'Waybill', 'authorisation' => 'Broker\'s authorisation', 'certificate' => 'Loading certificate (بوجر)', 'passport' => 'Driver\'s passport', 'driving_licence' => 'Driving licence', 'vehicle_registration' => 'Vehicle registration',
-        'national_id' => 'National ID', 'declaration' => 'Customs declaration', 'other' => 'Another paper',
+        'truck_insurance' => 'Truck insurance', 'national_id' => 'National ID', 'declaration' => 'Customs declaration', 'other' => 'Another paper',
     ],
     'fields' => [
         'shipment' => 'Shipment', 'trip' => 'The truck now', 'border' => 'Border crossing', 'broker' => 'Broker', 'broker_id' => 'Broker', 'ourselves' => 'We do it ourselves', 'papers' => 'Papers', 'status' => 'Customs file', 'remark' => 'What customs said',

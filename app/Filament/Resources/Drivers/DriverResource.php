@@ -121,7 +121,7 @@ class DriverResource extends Resource
                     $query->where(fn (Builder $any) => $any
                         ->where('licence_expires_on', '<', $limit)
                         ->orWhere('passport_expires_on', '<', $limit)
-                        ->orWhereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('registration_expires_on', '<', $limit)));
+                        ->orWhereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('registration_expires_on', '<', $limit)->orWhere('insurance_expires_on', '<', $limit)));
                 }),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()]);
@@ -146,6 +146,7 @@ class DriverResource extends Resource
                         $entry('licence_class', 'licence_class'),
                         $date('licence_expires_on', 'licence_expires_on'),
                         $date('passport_expires_on', 'passport_expires_on'),
+                        $entry('pay_method', 'pay_method')->visible(fn (Driver $record): bool => $record->organization_id === null),
                     ]),
                     Section::make(__('logistics.sections.truck'))->columns(2)->schema([
                         $entry('vehicle.plate_number', 'plate')->formatStateUsing(fn (Driver $record): string => (string) $record->vehicle?->plate())->extraAttributes(['dir' => 'ltr']),
@@ -158,6 +159,7 @@ class DriverResource extends Resource
                         $entry('vehicle.chassis_no', 'chassis_no'),
                         $entry('vehicle.registration_no', 'registration_no'),
                         $date('vehicle.registration_expires_on', 'registration_expires_on'),
+                        $date('vehicle.insurance_expires_on', 'insurance_expires_on'),
                         $entry('vehicle.tank_capacity_l', 'tank_capacity')->numeric(),
                         $entry('vehicle.is_heated', 'is_heated')->formatStateUsing(fn (mixed $state): string => __($state ? 'driver.yes' : 'driver.no')),
                     ]),

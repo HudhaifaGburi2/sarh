@@ -21,8 +21,10 @@ use App\Support\Origin;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -104,6 +106,34 @@ it('records payments, voids one and changes the fee', function () {
     shipmentPage($trip)->callAction(inSection('pay_void', 'pay'), ['payment' => $payment->id, 'reason' => 'خطأ'])->assertHasNoFormErrors()->assertSee('خطأ');
     expect($payment->refresh()->isVoid())->toBeTrue()->and($trip->refresh()->driver_paid)->toBe('0.00');
     shipmentPage($trip)->assertActionDoesNotExist(inSection('pay_void', 'pay'));
+});
+
+it('offers the way the driver wants to be paid, in full only for who may see it', function () {
+    $trip = arrivedTrip(ShipmentStatus::Delivered);
+    $driver = $trip->driver;
+    $driver->update(['pay_method' => PaymentMethod::Card, 'pay_changed_at' => now()->subDays(3)]);
+    $driver->privateDetails()->updateOrCreate([], ['pay_account' => '4000000000000123']);
+    $seen = fn (): int => Activity::query()->where('event', 'viewed_pay_account')->count();
+
+    // The page itself does not show it.
+    shipmentPage($trip)->assertDontSee('4000000000000123');
+    expect($seen())->toBe(0);
+    shipmentPage($trip)->mountAction(inSection('pay_pay', 'pay'))->assertSchemaStateSet(['method' => PaymentMethod::Card, 'account' => '4000000000000123', 'amount' => '1250'])
+        ->assertMountedActionModalSee(__('pay.hints.wish', ['method' => __('pay.method.card')]))->assertMountedActionModalSee(__('pay.hints.changed', ['date' => now()->subDays(3)->setTimezone('Asia/Baghdad')->format('Y-m-d')]))
+        ->fillForm(['amount' => '1250'])->callMountedAction()->assertHasNoFormErrors();
+    expect($seen())->toBe(1)->and($trip->payments()->sole()->method)->toBe(PaymentMethod::Card)->and(json_encode($trip->payments()->sole()))->not->toContain('4000000000000123');
+
+    // Without that permission: its end is enough to compare, and nothing is logged.
+    $manager = staff('admin');
+    $manager->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+    Gate::before(fn (User $user, string $ability): ?bool => $ability === 'viewPrivate' ? false : null);
+    $this->actingAs($manager);
+    $driver->update(['pay_changed_at' => now()->subMonth()]);
+    $next = arrivedTrip(ShipmentStatus::Delivered);
+    $next->update(['driver_id' => $driver->id]);
+    shipmentPage($next)->mountAction(inSection('pay_pay', 'pay'))->assertSchemaStateSet(['account' => '••••0123'])->assertDontSee('4000000000000123')->assertMountedActionModalDontSee('4000000000000123')
+        ->assertMountedActionModalSee(__('pay.hints.wish', ['method' => __('pay.method.card')]))->assertMountedActionModalDontSee('اتصل به قبل الدفع');
+    expect($seen())->toBe(1);
 });
 
 it('sorts shipments by what the office has to do', function () {

@@ -34,6 +34,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -333,6 +334,22 @@ it('reminds of a paper 30, 14 and 3 days before its end, each once', function ()
     // Renewed: the next year is another matter.
     $driver->update(['licence_expires_on' => '2028-04-09']);
     expect($remind('2028-03-10'))->toBe(4);
+    $driver->vehicle->update(['insurance_expires_on' => '2028-03-13']);
+    expect($remind('2028-03-10'))->toBe(5);
+});
+
+it('keeps two events of the same second in order, and shows older news below', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create()->load('user');
+    $kinds = [NewsKind::Points, NewsKind::NewLoad, NewsKind::CertificateAgain, NewsKind::Paid, NewsKind::LevelUp, NewsKind::TripGiven];
+    // Told by a release that did not note the time yet.
+    DriverNews::tell($driver, NewsKind::Approved);
+    $old = $driver->user->notifications()->sole();
+    $old->forceFill(['data' => Arr::except($old->data, 'told'), 'created_at' => now()->subDay()])->save();
+    foreach ($kinds as $kind) {
+        DriverNews::tell($driver, $kind, facts: fn (): array => ['name' => 'x', 'product' => 'x', 'points' => 'x', 'amount' => 'x']);
+    }
+    expect($this->actingAs($driver->user)->getJson('/api/v1/me/news')->assertOk()->json('data.*.kind'))
+        ->toBe([...array_reverse(array_map(fn (NewsKind $kind): string => $kind->value, $kinds)), 'approved']);
 });
 
 it('forgets news after half a year', function () {

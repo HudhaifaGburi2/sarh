@@ -36,7 +36,7 @@ return [
 
     'papers' => [
         'national_id_front' => 'الهوية، الوجه', 'national_id_back' => 'الهوية، الظهر', 'driving_licence' => 'إجازة السوق',
-        'vehicle_registration' => 'السنوية', 'passport' => 'الجواز',
+        'vehicle_registration' => 'السنوية', 'passport' => 'الجواز', 'truck_insurance' => 'تأمين السيارة', 'owner_permission' => 'تخويل المالك',
     ],
 
     'buttons' => [

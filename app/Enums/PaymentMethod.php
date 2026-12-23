@@ -4,7 +4,7 @@ namespace App\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 
-/** How a driver was paid. */
+/** How a driver was paid, or wants to be. */
 enum PaymentMethod: string implements HasLabel
 {
     case Cash = 'cash';
@@ -15,5 +15,11 @@ enum PaymentMethod: string implements HasLabel
     public function getLabel(): string
     {
         return __("pay.method.{$this->value}");
+    }
+
+    /** It needs a number: of a card or of an account. */
+    public function isNumbered(): bool
+    {
+        return in_array($this, [self::Card, self::Bank], true);
     }
 }

@@ -33,8 +33,9 @@ final class DriverNews extends Notification implements ShouldQueue
      * @param  array<string, array{title: string, text: string}>  $words  by language
      * @param  string  $link  the screen it opens: "#trip"
      * @param  int|null  $loadId  only worth a sound while this load is open
+     * @param  int  $told  in microseconds: puts two of the same second in order
      */
-    private function __construct(public readonly NewsKind $kind, public readonly array $words, public readonly string $link, public readonly ?int $loadId = null) {}
+    private function __construct(public readonly NewsKind $kind, public readonly array $words, public readonly string $link, public readonly ?int $loadId, public readonly int $told) {}
 
     /**
      * @param  Closure(string): array<string, string>|null  $facts  what stands in the text, for a language
@@ -54,7 +55,7 @@ final class DriverNews extends Notification implements ShouldQueue
             $words[$locale] = ['title' => __("news.{$kind->value}.title", $values, $locale), 'text' => __("news.{$kind->value}.text", $values, $locale)];
         }
 
-        $news = new self($kind, $words, $link, $loadId);
+        $news = new self($kind, $words, $link, $loadId, (int) (microtime(true) * 1_000_000));
         $news->id = $id;
         $driver->user->notify($news);
     }
@@ -87,7 +88,7 @@ final class DriverNews extends Notification implements ShouldQueue
     /** @return array<string, mixed> */
     public function toArray(User $driver): array
     {
-        return ['kind' => $this->kind->value, 'words' => $this->words, 'link' => $this->link];
+        return ['kind' => $this->kind->value, 'words' => $this->words, 'link' => $this->link, 'told' => $this->told];
     }
 
     /** What the service worker shows (resources/views/driver/service-worker.blade.php). */

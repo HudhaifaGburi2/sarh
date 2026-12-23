@@ -70,4 +70,6 @@
             </ul>
         </div>
     </template>
+
+    @include('driver.partials.pay-method')
 </section>
