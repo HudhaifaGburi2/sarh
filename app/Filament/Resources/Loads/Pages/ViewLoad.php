@@ -63,7 +63,8 @@ class ViewLoad extends ViewRecord
                     ->visible($is(LoadStatus::Closed))->modalWidth('md')
                     ->fillForm(fn (Load $record): array => ['loading_to' => $record->loading_to->toDateString()])
                     ->schema([DatePicker::make('loading_to')->label(__('loads.fields.loading_to'))->required()
-                        ->rule('after_or_equal:'.Load::today())->validationMessages(['after_or_equal' => __('loads.errors.past')])])
+                        ->rule(fn (Load $record): string => 'after_or_equal:'.max(Load::today(), $record->loading_from->toDateString()))
+                        ->validationMessages(['after_or_equal' => fn (Load $record): string => __($record->loading_from->toDateString() > Load::today() ? 'loads.errors.window' : 'loads.errors.past')])])
                     ->action(fn (Load $record, array $data, RunLoad $run) => $this->change(fn () => $run->reopen($record, $data['loading_to']))),
                 $this->button('next_round', Heroicon::OutlinedDocumentDuplicate)
                     ->visible(fn (Load $record): bool => ! $record->status->isPrivate())->modalDescription(__('loads.actions.next_round_hint'))->modalWidth('md')

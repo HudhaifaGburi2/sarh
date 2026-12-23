@@ -148,6 +148,15 @@ it('tells every driver of a load that is cancelled as a whole', function () {
     expect(newsOf($driver))->toBe(['trip_cancelled']);
 });
 
+it('does not tell a driver who only waited that their trip is cancelled', function () {
+    $load = Load::factory()->open(1)->create();
+    app(AcceptLoad::class)($load, $first = driverFor($load), asDriver($first));
+    app(JoinWaitingList::class)($load, $waits = driverFor($load), asDriver($waits));
+
+    app(RunLoad::class)->cancel($load, Origin::staff(staff('admin')), 'توقف المصنع');
+    expect(newsOf($waits))->toBe(['offer_expired'])->and(newsOf($first))->toBe(['trip_cancelled']);
+});
+
 it('asks for the certificate again when the photo shows something else', function () {
     Storage::fake(ShipmentPaper::DISK);
     $reader = fakePaperReader();

@@ -75,7 +75,7 @@ return [
         'expired' => 'The time for the place on load :number is over.',
         'ended' => 'Load :number, which you were waiting for, is closed.',
         'called_off' => 'Load :number, which you were waiting for, was cancelled.',
-        'removed' => 'You no longer wait for load :number. If you have a question, talk to our staff.',
+        'removed' => "You no longer wait for load :number.\nReason: :reason\nIf you have a question, talk to our staff.",
         'new' => 'A new load for you 👇',
         'list' => 'These loads suit you. Choose one to see the details and the pay.',
         'none' => 'No loads for you now. We tell you when there is one.',

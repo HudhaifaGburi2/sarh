@@ -87,7 +87,7 @@ class LoadResource extends Resource
         return $schema->components([
             Section::make(__('loads.sections.what'))->columns(2)->columnSpanFull()->schema([
                 Select::make('order_id')->label(__('loads.fields.order'))->helperText(__('loads.hints.no_order'))->placeholder(__('loads.fields.order_none'))
-                    ->options(fn (): array => Order::query()->with(['merchant', 'product'])->latest('id')->limit(200)->get()
+                    ->options(fn (?Load $record): array => Order::query()->with(['merchant', 'product'])->when($record?->order_id, fn (Builder $orders, int $its) => $orders->orderByRaw('id = ? DESC', [$its]))->latest('id')->limit(200)->get()
                         ->mapWithKeys(fn (Order $order): array => [$order->id => OrderResource::label($order)])->all())
                     ->searchable()->live()->disabled($seen)->columnSpanFull()
                     ->afterStateUpdated(function (Set $set, mixed $state): void {

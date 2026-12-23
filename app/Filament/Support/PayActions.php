@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Enums\PaymentMethod;
+use App\Enums\ShipmentStatus;
 use App\Models\Driver;
 use App\Models\DriverPayment;
 use App\Models\DriverPrivateDetail;
@@ -48,14 +49,14 @@ final class PayActions
         return self::button('pay', Heroicon::OutlinedBanknotes, 'success')
             ->visible(fn (Shipment $record): bool => $record->driver_id !== null && bccomp($record->unpaid(), '0', 2) > 0)
             ->modalDescription(fn (Shipment $record): string => implode(' ', array_filter([
-                __('pay.fields.left').': '.Money::text($record->unpaid(), $record->driver_fee_currency).'.',
+                __('pay.fields.left').': '.Money::text($record->owed(), $record->driver_fee_currency).'.',
                 $record->carrier ? __('pay.hints.company', ['company' => $record->carrier->name]) : null,
-                $record->isDelivered() ? null : __('pay.hints.advance'),
+                $record->isDelivered() || $record->status === ShipmentStatus::Cancelled ? null : __('pay.hints.advance'),
                 self::wish($record),
             ])))
             ->mountUsing(function (Shipment $record, Schema $schema): void {
                 $schema->fill([
-                    'key' => (string) Str::uuid(), 'amount' => str_replace(',', '', Money::number($record->unpaid())), 'method' => (self::wantsPay($record)->pay_method ?? PaymentMethod::Cash)->value,
+                    'key' => (string) Str::uuid(), 'currency' => $record->driver_fee_currency, 'amount' => bccomp($record->owed(), '0', 2) > 0 ? str_replace(',', '', Money::number($record->owed())) : null, 'method' => (self::wantsPay($record)->pay_method ?? PaymentMethod::Cash)->value,
                     'paid_on' => now((string) config('sarh.display_timezone'))->toDateString(), 'account' => self::account($record),
                 ]);
 
@@ -66,6 +67,7 @@ final class PayActions
             ->schema([
                 // Makes a form sent twice one payment.
                 Hidden::make('key'),
+                Hidden::make('currency'),
                 TextInput::make('account')->label(__('logistics.fields.pay_account'))->readOnly()->dehydrated(false)->copyable()
                     ->visible(fn (Shipment $record): bool => self::account($record) !== null)
                     ->belowContent(fn (Shipment $record): ?Text => ($warning = self::changed($record)) ? Text::make($warning)->color('danger')->weight(FontWeight::SemiBold) : null),
@@ -77,7 +79,7 @@ final class PayActions
             ])
             ->action(fn (Shipment $record, array $data, PayDriver $pay) => Attempt::run(fn () => $pay(
                 $record, self::decimal($data['amount']), $data['method'] instanceof PaymentMethod ? $data['method'] : PaymentMethod::from($data['method']),
-                Carbon::parse($data['paid_on']), self::by($data['key']), $data['reference'] ?? null, $data['note'] ?? null,
+                Carbon::parse($data['paid_on']), self::by($data['key']), $data['reference'] ?? null, $data['note'] ?? null, $data['currency'],
             ), __('pay.actions.paid')));
     }
 

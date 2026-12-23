@@ -481,7 +481,7 @@ it('tells a waiting driver that the load is over, not that their trip is', funct
     app(JoinWaitingList::class)($load->refresh(), $driver, asDriver($driver));
     botSaid();
     $end($load->refresh());
-    expect(botAnswer())->text->toBe(__("bot.loads.{$says}", ['number' => $load->id]))->buttons->toBe(['load.list', 'human']);
+    expect(botAnswer())->text->toBe(__("bot.loads.{$says}", ['number' => $load->id, 'reason' => __('bot.trip.no_reason')]))->buttons->toBe(['load.list', 'human']);
 })->with([
     'closed' => [fn (Load $load) => app(RunLoad::class)->close($load), 'ended'],
     'cancelled' => [fn (Load $load) => app(RunLoad::class)->cancel($load, boss(), 'تأجل'), 'called_off'],

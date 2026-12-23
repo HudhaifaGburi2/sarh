@@ -21,12 +21,13 @@ final class PayDriver
 {
     /**
      * @param  numeric-string  $amount  in the trip's currency
+     * @param  string|null  $currency  the one the person had in front of them, when somebody may have changed it since
      *
      * @throws Refused
      */
-    public function __invoke(Shipment $shipment, string $amount, PaymentMethod $method, CarbonInterface $paidOn, Origin $by, ?string $reference = null, ?string $note = null): DriverPayment
+    public function __invoke(Shipment $shipment, string $amount, PaymentMethod $method, CarbonInterface $paidOn, Origin $by, ?string $reference = null, ?string $note = null, ?string $currency = null): DriverPayment
     {
-        return Once::run($by, 'driver.pay', function () use ($shipment, $amount, $method, $paidOn, $by, $reference, $note): DriverPayment {
+        return Once::run($by, 'driver.pay', function () use ($shipment, $amount, $method, $paidOn, $by, $reference, $note, $currency): DriverPayment {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipment->id);
 
             if ($shipment->driver_id === null) {
@@ -34,6 +35,9 @@ final class PayDriver
             }
             if ($shipment->driver_fee === null) {
                 throw new Refused(Refusal::NoFee);
+            }
+            if ($currency !== null && $currency !== $shipment->driver_fee_currency) {
+                throw new Refused(Refusal::OtherCurrency, ['currency' => $shipment->driver_fee_currency]);
             }
             if (bccomp($amount, $shipment->unpaid(), 2) > 0) {
                 throw new Refused(Refusal::AboveFee, ['left' => Money::text($shipment->unpaid(), $shipment->driver_fee_currency)]);
