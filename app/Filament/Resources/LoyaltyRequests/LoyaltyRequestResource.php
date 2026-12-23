@@ -69,7 +69,7 @@ class LoyaltyRequestResource extends Resource
                 TextColumn::make('driver.full_name')->label(__('loyalty.fields.driver'))->searchable()->weight('medium')
                     ->url(fn (LoyaltyRequest $record): string => DriverResource::getUrl('view', ['record' => $record->driver])),
                 TextColumn::make('reward')->label(__('loyalty.fields.reward'))->state(fn (LoyaltyRequest $record): string => $record->reward->name()),
-                TextColumn::make('points')->label(__('loyalty.fields.points'))->numeric()->alignEnd(),
+                TextColumn::make('points')->label(__('loyalty.fields.points'))->numeric(locale: 'en')->alignEnd(),
                 TextColumn::make('cost_usd')->label(__('loyalty.fields.cost'))->formatStateUsing(fn (string $state): string => Money::text($state, 'USD'))->alignEnd()->extraAttributes(['dir' => 'ltr']),
                 TextColumn::make('status')->label(__('loyalty.fields.status'))->badge()->description(fn (LoyaltyRequest $record): ?string => $record->note),
                 TextColumn::make('created_at')->label(__('loyalty.fields.asked_at'))->since()->dateTimeTooltip('Y-m-d H:i', (string) config('sarh.display_timezone'))->sortable(),

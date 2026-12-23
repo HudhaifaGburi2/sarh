@@ -75,7 +75,7 @@ class LoyaltyRewardResource extends Resource
             ->columns([
                 TextColumn::make('name_ar')->label(__('loyalty.fields.reward'))->state(fn (LoyaltyReward $record): string => $record->name())->searchable(['name_ar', 'name_en'])->weight('medium'),
                 TextColumn::make('kind')->label(__('loyalty.fields.kind'))->badge()->color('gray'),
-                TextColumn::make('points')->label(__('loyalty.fields.points'))->numeric()->sortable()->alignEnd()
+                TextColumn::make('points')->label(__('loyalty.fields.points'))->numeric(locale: 'en')->sortable()->alignEnd()
                     ->description(fn (LoyaltyReward $record): string => self::worth($record->points)),
                 TextColumn::make('cost_usd')->label(__('loyalty.fields.cost'))->formatStateUsing(fn (string $state): string => Money::text($state, 'USD'))->alignEnd()->extraAttributes(['dir' => 'ltr']),
                 TextColumn::make('stock')->label(__('loyalty.fields.stock'))->placeholder(__('loyalty.fields.unlimited'))->alignEnd()

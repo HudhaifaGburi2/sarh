@@ -91,7 +91,7 @@ class ManageLoyaltySettings extends SettingsPage
                 Repeater::make('holidays')->hiddenLabel()->defaultItems(0)->maxItems(20)->columns(3)->reorderable(false)->addActionLabel(__('loyalty.settings.add_holiday'))->schema([
                     TextInput::make('name')->label(__('loyalty.settings.holiday_name'))->required()->maxLength(60),
                     DatePicker::make('from')->label(__('loyalty.settings.holiday_from'))->format('Y-m-d')->required(),
-                    DatePicker::make('to')->label(__('loyalty.settings.holiday_to'))->format('Y-m-d')->required()->afterOrEqual('from'),
+                    DatePicker::make('to')->label(__('loyalty.settings.holiday_to'))->format('Y-m-d')->required()->afterOrEqual('from')->validationMessages(['after_or_equal' => __('loyalty.settings.holiday_order')]),
                 ]),
             ]),
         ]);

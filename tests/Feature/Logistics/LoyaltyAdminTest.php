@@ -124,6 +124,8 @@ it('keeps the list of rewards', function () {
     $reward = LoyaltyReward::sole();
     expect($reward->only('points', 'cost_usd', 'stock'))->toBe(['points' => 800, 'cost_usd' => '200.00', 'stock' => null]);
 
+    app()->setLocale('ar');
+    Livewire::test(ManageLoyaltyRewards::class)->assertSee('800')->assertDontSee('٨٠٠');
     $page->assertCanSeeTableRecords([$reward])->assertSee('200 USD')
         ->callAction(TestAction::make('edit')->table($reward), ['is_active' => false, 'stock' => 3])->assertHasNoFormErrors()
         ->callAction(TestAction::make('delete')->table($reward));
@@ -153,7 +155,7 @@ it('sets the program: opens it, changes points and levels, and adds Eid', functi
     $page = Livewire::test(ManageLoyaltySettings::class)->assertSchemaStateSet(['is_open' => false, 'point_usd' => '0.25'])
         ->fillForm(['levels' => [$level(['trips' => 5])]])->call('save')->assertHasFormErrors(['levels'])
         ->fillForm(['levels' => [$level([]), $level(['trips' => 0])]])->call('save')->assertHasFormErrors()
-        ->fillForm(['levels' => [$level([]), $level(['name_ar' => 'ثانٍ', 'trips' => '12', 'early_minutes' => '15'])], 'holidays' => [['name' => 'عيد الأضحى', 'from' => '2027-05-16', 'to' => '2027-05-10']]])->call('save')->assertHasFormErrors();
+        ->fillForm(['levels' => [$level([]), $level(['name_ar' => 'ثانٍ', 'trips' => '12', 'early_minutes' => '15'])], 'holidays' => [['name' => 'عيد الأضحى', 'from' => '2027-05-16', 'to' => '2027-05-10']]])->call('save')->assertHasFormErrors()->assertSee(__('loyalty.settings.holiday_order'));
     expect(app(LoyaltySettings::class)->refresh()->is_open)->toBeFalse();
 
     $page->fillForm(['late_days' => '0'])->call('save')->assertHasFormErrors(['late_days']);

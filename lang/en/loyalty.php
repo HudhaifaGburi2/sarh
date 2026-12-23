@@ -42,6 +42,7 @@ return [
     ],
     'hints' => [
         'stock' => 'Leave empty for no limit. It goes down by one with each choice.', 'cost' => 'Only for the report. Drivers do not see it.', 'worth' => 'Worth of the points: :value',
+        'correct_zero' => 'Enter a number other than zero.',
         'refuse' => 'The driver reads the reason and gets the points back.', 'give' => 'Does the driver have the reward?', 'approve' => 'The driver hears that the reward is ready, and then you agree on how to hand it over.',
         'correct' => 'A new line is added to the points, and the driver reads the reason.', 'correct_points' => 'Write a negative number to take points away.', 'closed' => 'The program is closed: points are counted, and drivers do not see them until you open it in the settings.',
     ],
@@ -61,6 +62,7 @@ return [
         'late' => 'Late cancellations', 'late_hint' => 'Who cancels late or does not come this often does not go ahead of others for new loads until the time has passed. An accepted excuse does not count, and points and level stay as they are.',
         'late_limit' => 'After how many late cancellations', 'late_limit_hint' => 'Zero: late cancellations have no effect.', 'late_days' => 'Within how many days',
         'holidays' => 'Eid days', 'holidays_hint' => 'A trip on the road on one of these days earns the Eid points. Enter the dates each year.', 'add_holiday' => 'Add a holiday', 'holiday_name' => 'Holiday', 'holiday_from' => 'From', 'holiday_to' => 'To',
+        'holiday_order' => 'The last day cannot be before the first.',
         'zero' => 'One of the levels has to start at zero.',
     ],
 ];
