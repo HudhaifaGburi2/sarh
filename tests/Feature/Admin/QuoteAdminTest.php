@@ -131,6 +131,13 @@ it('moves requests across the board', function () {
     expect($quote->refresh()->status)->toBe(QuoteStatus::Contacted);
 });
 
+it('says in Arabic that there are no requests yet', function () {
+    app()->setLocale('ar');
+    $this->actingAs(staff('sales'));
+
+    Livewire::test(LatestQuotes::class)->assertSee('لا طلبات هنا.')->assertDontSee('quote requests');
+});
+
 it('shows the quote widgets on the dashboard to sales only', function () {
     QuoteRequest::factory()->count(3)->create();
 
