@@ -9,6 +9,8 @@ use App\Enums\PaymentMethod;
 use App\Enums\PlaceStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
+use App\Events\PlaceOffered;
+use App\Listeners\TellDriverInApp;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
 use App\Loads\LeaveLoad;
@@ -243,6 +245,26 @@ it('stays silent at night, and in the morning about what is read or over', funct
     $ring();
     Http::assertSentCount(1);
 });
+
+it('does not ring in the morning for a place on a load that was called off in the night', function (bool $isCalledOff) {
+    $load = Load::factory()->open(1)->create();
+    [$first, $second] = [driverFor($load), driverFor($load)];
+    $place = app(AcceptLoad::class)($load, $first, asDriver($first));
+    $next = app(JoinWaitingList::class)($load, $second, asDriver($second));
+    ringingPhone($second->user);
+
+    $this->travelTo('2027-03-10 20:30:00'); // 23:30 in Baghdad
+    Queue::fake();
+    app(LeaveLoad::class)($place, asDriver($first));
+    expect($next->refresh()->isOfferOpen())->toBeTrue();
+    app(TellDriverInApp::class)->handlePlaceOffered(new PlaceOffered($next));
+    $ring = Queue::pushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->channels === [WebPushChannel::class])->sole();
+    $isCalledOff && app(RunLoad::class)->cancel($load->refresh(), Origin::staff(staff('admin')), 'توقف المصنع');
+
+    $this->travelTo('2027-03-11 04:00:00');
+    app()->call([$ring, 'handle']);
+    Http::assertSentCount($isCalledOff ? 0 : 1);
+})->with(['called off' => true, 'still open' => false]);
 
 it('rings only with keys, with a phone, and for news worth a sound', function () {
     $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
