@@ -257,7 +257,7 @@ it('says what is known for the declaration, and leaves out the driver\'s numbers
 
     $facts = Declaration::of($clearance, 'en');
     expect($facts)->toMatchArray(['consignee' => 'شركة المستلم', 'hs_code' => '2713.20', 'net_kg' => 33810, 'certificate_no' => 'B-8', 'seals' => ['00881', '00882'], 'passport_no' => 'T0000001', 'direction' => 'Export', 'country' => 'Jordan'])
-        ->and(Declaration::of($clearance, 'en', withDriver: false))->not->toHaveKeys(['passport_no', 'licence_no', 'driver']);
+        ->and(Declaration::of($clearance, 'en', withDriver: false))->not->toHaveKeys(['passport_no', 'licence_no', 'driver', 'registration_no']);
 });
 
 it('asks the driver once a day for the photos only they can take', function () {
@@ -366,17 +366,18 @@ it('shows a broker the driver\'s papers only while the file is open, and logs ea
     $trip = borderTrip();
     driverPhoto($trip->driver, DriverDocument::Passport);
     $trip->driver->privateDetails->update(['passport_no' => 'T0000001']);
+    $trip->vehicle->update(['registration_no' => 'REG-0042']);
     $clearance = customsFile($trip, $broker);
     $user = asPartner($broker);
     $passport = route('account.customs-paper', [$broker, $clearance->id, 'passport']);
 
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertSee('T0000001')->assertSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertSee(['T0000001', 'REG-0042'])->assertSee($passport, false);
     $response = $this->get($passport)->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(Activity::query()->where('log_name', 'customs')->where('causer_id', $user->id)->sole()->properties['document'])->toBe('passport');
 
     app(MoveClearance::class)->clear($clearance, $this->office, 'D-1');
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee('T0000001')->assertDontSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee(['T0000001', 'REG-0042'])->assertDontSee($passport, false);
     $this->get($passport)->assertNotFound();
 });
 
