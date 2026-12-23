@@ -7,6 +7,7 @@ use App\Enums\ShipmentPaperKind;
 use App\Merchants\MerchantOrders;
 use App\Models\Organization;
 use App\Models\Shipment;
+use App\Support\Digits;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\ReceiptLink;
 use App\WhatsApp\Reply;
@@ -30,6 +31,11 @@ final class Merchant implements Flow
 
         $driver = $chat->driver();
 
+        // A cargo company, a manufacturer or a broker: their work is on the website.
+        if (! $driver && $chat->get('as') !== 'driver' && $chat->companies()->isNotEmpty()) {
+            return Reply::text(__('bot.buyer.partner', ['company' => $chat->companies()->pluck('name')->first()]))->link(__('bot.buttons.account'), url('/'.app()->getLocale().'/account'));
+        }
+
         // Both: ask once, and only when nothing of theirs as a driver waits.
         return $driver?->status === DriverStatus::Approved && $chat->get('as') === null && ! $driver->liveTrip() && $chat->merchants()->isNotEmpty()
             ? Reply::text(__('bot.buyer.both'))->buttons(['buy.driver' => __('bot.buttons.driver'), 'buy.orders' => __('bot.buttons.orders'), 'human' => __('bot.buttons.sales')])
@@ -51,9 +57,10 @@ final class Merchant implements Flow
         $text = $incoming->plain();
 
         return match (true) {
-            (bool) preg_match('/sh-\d{6}-[0-9a-z]{4}/', $text, $found) => $this->truck($chat, strtoupper($found[0])),
+            // With any dash or none, as people type it.
+            (bool) preg_match('/\bsh[\s\p{Pd}_]*(\d{6})[\s\p{Pd}_]*([0-9a-z]{4})\b/u', Digits::latin($text), $found) => $this->truck($chat, strtoupper("SH-{$found[1]}-{$found[2]}")),
             in_array($text, (array) __('bot.words.stop'), true) && $chat->isMerchant() => $this->quiet($chat),
-            array_intersect(preg_split('/[\s،,]+/u', $text) ?: [], (array) __('bot.words.orders')) !== [] => MerchantCards::orders($chat->merchants()),
+            array_intersect(preg_split('/[\s،,]+/u', $text) ?: [], (array) __('bot.words.orders')) !== [] => $this->button($chat, 'orders', ''),
             default => false,
         };
     }
@@ -73,6 +80,11 @@ final class Merchant implements Flow
 
         if ($chat->merchants()->isEmpty()) {
             return false;
+        }
+
+        // Whoever looks at their shipments is here as a merchant again.
+        if (in_array($action, ['orders', 'requests', 'truck'], true)) {
+            $chat->put('as', null);
         }
 
         return match ($action) {

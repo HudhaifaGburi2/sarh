@@ -96,7 +96,7 @@ class Driver extends Model implements HasMedia
     /** @return BelongsTo<Organization, $this> the cargo company; null for an independent driver */
     public function organization(): BelongsTo
     {
-        return $this->belongsTo(Organization::class);
+        return $this->belongsTo(Organization::class)->withTrashed();
     }
 
     /** @return BelongsTo<Vehicle, $this> */

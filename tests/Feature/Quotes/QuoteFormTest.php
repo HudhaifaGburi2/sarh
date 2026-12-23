@@ -207,6 +207,23 @@ it('renders the sales email with the request details', function () {
     expect($html)->toContain($quote->reference)->toContain('شركة الطرق الحديثة')->toContain('شحنتان')->toContain('/admin/quote-requests/'.$quote->id);
 });
 
+it('shows a link a visitor writes as text in the e-mail to the sales team', function () {
+    $quote = QuoteRequest::factory()->create([
+        'customer_name' => '[Open](https://evil.test/a)', 'notes' => '[Sign in to the admin](https://evil.test/b) ![x](https://evil.test/c.png)',
+    ]);
+    $html = (string) (new QuoteReceived($quote))->render();
+
+    expect($html)->toContain('Sign in to the admin')->not->toContain('href="https://evil.test')->not->toContain('src="https://evil.test');
+});
+
+it('shows a link a visitor writes as text in the bell of the admin', function () {
+    $sales = staff('sales');
+    QuoteRequested::dispatch(QuoteRequest::factory()->create(['company' => '<a href="https://evil.test">Sign in</a>']));
+
+    // What Filament draws from it.
+    expect(str($sales->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('Sign in')->not->toContain('<a');
+});
+
 it('marks WhatsApp as opened through the signed beacon only', function () {
     $quote = QuoteRequest::factory()->create();
 

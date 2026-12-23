@@ -45,6 +45,11 @@ final class Bot
             $message->update(['body' => null]);
         }
 
+        // Also from someone we cannot answer now: too many messages, or a hidden number.
+        if ($incoming->button === 'human') {
+            $conversation->update(['needs_person_at' => now()]);
+        }
+
         $key = 'whatsapp-answers:'.$conversation->id;
         $limit = (int) config('sarh.whatsapp.per_chat_10_minutes');
 
@@ -53,6 +58,9 @@ final class Bot
         }
 
         RateLimiter::hit($key, 600);
+
+        // Someone we know only from their quotation request gets their account, and its language, now.
+        (new Chat($conversation))->merchants();
 
         $this->inItsLanguage($conversation, function () use ($conversation, $incoming, $message, $quietSince): void {
             $chat = new Chat($conversation, $incoming, $message->sent_at);

@@ -1,6 +1,8 @@
 // The driver's news, and the phone that rings for them: part of the driver app (../driver.js).
 // The browser asks its question only after the driver said yes to ours.
 
+import { read, write } from './store.js';
+
 const LATER = 'sarh.driver.push-later';
 const WEEK = 7 * 864e5;
 
@@ -10,7 +12,7 @@ const isSame = (buffer, key) => !!buffer && new Uint8Array(buffer).toString() ==
 export default (api, { pushKey }) => ({
   news: [],
   unread: 0,
-  push: null, // null | ask | later | on | blocked
+  push: null, // null | ask | later | on | blocked | none
 
   watchNews() {
     navigator.serviceWorker?.addEventListener('message', ({ data }) => {
@@ -50,16 +52,18 @@ export default (api, { pushKey }) => ({
     if (!pushKey || !['submitted', 'approved'].includes(this.me?.status) || !('PushManager' in window) || !('Notification' in window)) return;
     if (Notification.permission === 'granted') await this.ring().catch(() => {});
     else if (Notification.permission === 'denied') this.push = 'blocked';
-    else this.push = localStorage.getItem(LATER) > Date.now() - WEEK ? 'later' : 'ask';
+    else this.push = read(LATER) > Date.now() - WEEK ? 'later' : 'ask';
   },
 
   async allowPush() {
-    await Notification.requestPermission();
+    const answer = await Notification.requestPermission();
     await this.offerPush();
+    // Phones without Google's services have nothing that could wake them.
+    if (answer === 'granted' && this.push !== 'on') this.push = 'none';
   },
 
   pushLater() {
-    localStorage.setItem(LATER, Date.now());
+    write(LATER, Date.now());
     this.push = 'later';
   },
 

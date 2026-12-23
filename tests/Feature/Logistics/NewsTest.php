@@ -37,10 +37,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\VAPID;
 use NotificationChannels\WebPush\WebPushChannel;
 
@@ -397,3 +399,17 @@ it('says on the privacy page how notifications travel, and what stays on the pho
     $this->refreshApplicationWithLocale($locale);
     $this->get("/{$locale}/legal/privacy")->assertOk()->assertSee($sentence);
 })->with([['ar', 'وتصل مشفّرة عبر خدمة التنبيهات'], ['en', 'for 14 days at most']]);
+
+it('forgets the news and the phones of a driver whose file is deleted', function () {
+    $driver = Driver::factory()->create();
+    $this->actingAs($driver->user)->postJson('/api/v1/me/push', [
+        'endpoint' => 'https://fcm.googleapis.com/fcm/send/one', 'keys' => ['p256dh' => str_repeat('B', 87), 'auth' => str_repeat('a', 22)], 'encoding' => 'aes128gcm',
+    ])->assertNoContent();
+    $driver->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'news', 'data' => []]);
+
+    app(ReviewDriver::class)->delete($driver);
+
+    expect(User::query()->find($driver->user_id))->toBeNull()
+        ->and(DB::table('push_subscriptions')->count())->toBe(0)
+        ->and(DB::table('notifications')->where('notifiable_id', $driver->user_id)->count())->toBe(0);
+});

@@ -39,6 +39,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Settings\LogisticsSettings;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -144,6 +145,21 @@ it('saves only what was typed on a page that stood open', function () {
     expect($load->refresh()->only('note', 'trucks_taken'))->toBe(['note' => 'اتصل قبل الوصول', 'trucks_taken' => 1])
         ->and($load->loading_to->toDateString())->toBe('2027-03-16')
         ->and($order->refresh()->only('notes', 'status'))->toBe(['notes' => 'ملاحظة', 'status' => OrderStatus::InProgress]);
+});
+
+it('still saves a load and an order whose place or product was deleted since', function () {
+    transportAdmin();
+    $load = Load::factory()->open()->create();
+    $order = Order::factory()->create();
+    collect([$load->loadingSite, $load->destination, $order->product, $order->destination])->each->delete();
+    $gone = $load->loadingSite->name;
+
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['note' => 'بوابة 3'])->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['notes' => 'اتصل أولاً'])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->note)->toBe('بوابة 3')->and($order->refresh()->notes)->toBe('اتصل أولاً');
+
+    // Nobody can choose it anew.
+    Livewire::test(CreateLoad::class)->assertFormFieldExists('loading_site_id', fn (Select $field): bool => ! str_contains(implode(' ', $field->getOptions()), $gone));
 });
 
 it('announces to chosen drivers only', function () {

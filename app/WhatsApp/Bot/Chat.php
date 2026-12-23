@@ -4,6 +4,7 @@ namespace App\WhatsApp\Bot;
 
 use App\Drivers\DriverProfile;
 use App\Enums\DriverDocument;
+use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
 use App\Enums\Source;
 use App\Merchants\MerchantAccount;
@@ -79,15 +80,29 @@ final class Chat
             MerchantAccount::claim($user);
         }
 
+        return $this->merchants = $this->companies()->where('type', OrganizationType::Merchant)->values();
+    }
+
+    /** @return Collection<int, Organization> every company this person works for, of any kind */
+    public function companies(): Collection
+    {
         $user = $this->user();
 
-        return $this->merchants = $user ? Partners::of($user)->where('type', OrganizationType::Merchant)->values() : new Collection;
+        return $user ? Partners::of($user) : new Collection;
     }
 
     /** A merchant and not a driver. Someone who is both is asked what they need. */
     public function isMerchant(): bool
     {
-        return $this->get('as') !== 'driver' && ! $this->driver() && $this->merchants()->isNotEmpty();
+        return $this->get('as') !== 'driver' && ! $this->hasFile() && $this->merchants()->isNotEmpty();
+    }
+
+    /** Looking at the driver app opens an empty file. Only what is in it makes someone a driver. */
+    private function hasFile(): bool
+    {
+        $driver = $this->driver();
+
+        return $driver && ($driver->status !== DriverStatus::Draft || filled($driver->full_name) || $driver->readings->isNotEmpty() || $driver->media->isNotEmpty());
     }
 
     /** Opens the driver's file the first time they send something for it. WhatsApp has proved the phone. */
