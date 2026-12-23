@@ -7,6 +7,8 @@ import { shrink } from './photo.js';
 const TRIP = 'sarh.driver.trip';
 const REFRESH = 60000;
 const ASK_AGAIN = 3000;
+/** While the app is open on a trip: not oftener than this. After a step always. */
+const PLACE_AGAIN = 15 * 60000;
 const LINK = /^#load-(\d+)$/;
 
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -23,6 +25,8 @@ export default (api, texts) => ({
   loads: null, // null until we have asked
   open: {}, // the load on the screen
   trip: null,
+  history: null, // trips behind them with their pay; null until we have asked
+  thanks: false, // just delivered
   sure: '', // 'take' or 'leave' while we ask "are you sure?"
   wanted: '', // the load of a shared link, kept while the driver signs in
   pressed: {}, // by request: its Idempotency-Key until we have the answer
@@ -31,7 +35,7 @@ export default (api, texts) => ({
     this.wanted = LINK.test(location.hash) ? location.hash : '';
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.load(); });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && this.online && !this.busy && ['home', 'load', 'trip'].includes(this.view)) this.refreshWork();
+      if (document.visibilityState === 'visible' && this.online && !this.busy && ['home', 'load', 'trip', 'pay'].includes(this.view)) this.refreshWork();
     }, REFRESH);
   },
 
@@ -47,6 +51,8 @@ export default (api, texts) => ({
       this.keepTrip(trip.data);
       this.pressed = {}; // what we now show is true, so the next press is a new one
       if (this.view === 'load') this.open = (await api('GET', `/loads/${this.open.number}`)).data;
+      if (this.view === 'pay') this.history = await api('GET', '/me/trips');
+      this.sayWhere();
     } catch (error) {
       if (error.status === 401) this.forget();
       else if (this.loads === null && error.status) this.notice = texts.failed;
@@ -74,7 +80,14 @@ export default (api, texts) => ({
   forgetWork() {
     this.keepTrip(null);
     this.loads = null;
+    this.history = null;
     this.open = {};
+  },
+
+  async openTab(tab, replace = false) {
+    this.thanks = false;
+    this.show(tab, replace);
+    if (tab === 'pay') await this.refreshWork();
   },
 
   /** A shared link opens its load, also after signing in. */
@@ -149,11 +162,48 @@ export default (api, texts) => ({
       const { tracking_no: tracking, next } = this.trip;
       this.keepTrip(await this.press('POST', `/me/trips/${tracking}/steps`, { step: next.value, at: new Date().toISOString() }));
       window.scrollTo(0, 0);
+      this.sendPlace(tracking);
     });
   },
 
-  /** بوجر, photographed at the loading site. It is read afterwards; the driver does not wait. */
-  async sendPaper(paper, input) {
+  async deliveredWithoutReceipt() {
+    const { tracking_no: tracking } = this.trip;
+    await this.run(async () => {
+      await this.press('POST', `/me/trips/${tracking}/steps`, { step: 'delivered', at: new Date().toISOString() });
+      this.delivered(tracking);
+    });
+    this.sure = '';
+  },
+
+  /** The trip is over: on to the pay, where a missing or poor receipt can still be sent. */
+  delivered(tracking) {
+    this.sendPlace(tracking);
+    this.keepTrip(null);
+    this.openTab('pay', true);
+    this.thanks = true;
+  },
+
+  /** Where the truck is. In nobody's way: no place, no permission or no network is no error. */
+  sendPlace(tracking) {
+    this.placeSent = Date.now();
+    navigator.geolocation?.getCurrentPosition(
+      ({ coords, timestamp }) => api('POST', `/me/trips/${tracking}/position`, {
+        latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, at: new Date(timestamp).toISOString(),
+      }).catch(() => {}),
+      () => {},
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 60000 },
+    );
+  },
+
+  /** Between two steps, only when the driver has allowed it before: this never asks. */
+  async sayWhere() {
+    if (!this.trip?.locate || Date.now() - (this.placeSent ?? 0) < PLACE_AGAIN) return;
+    const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+    if (permission?.state === 'granted' && this.trip) this.sendPlace(this.trip.tracking_no);
+  },
+
+  /** بوجر at the loading site, which is read afterwards, or the customer's receipt, which ends the trip. */
+  async sendPaper(paper, input, tracking = this.trip.tracking_no) {
     const file = input.files[0];
     input.value = '';
     if (!file || this.busy) return;
@@ -162,8 +212,11 @@ export default (api, texts) => ({
       const body = new FormData();
       body.append('file', await shrink(file), 'photo.jpg');
       body.append('at', new Date().toISOString());
-      this.keepTrip(await this.press('POST', `/me/trips/${this.trip.tracking_no}/papers/${paper}`, body));
-      window.scrollTo(0, 0);
+      const trip = await this.press('POST', `/me/trips/${tracking}/papers/${paper}`, body);
+      if (tracking !== this.trip?.tracking_no) this.history = await api('GET', '/me/trips');
+      else if (paper === 'receipt') this.delivered(tracking);
+      else this.keepTrip(trip);
+      if (tracking === this.trip?.tracking_no) window.scrollTo(0, 0);
     });
     this.uploading = null;
   },
@@ -191,6 +244,10 @@ export default (api, texts) => ({
 
   clock(time) {
     return new Date(time).toLocaleTimeString(texts.numbers, { hour: 'numeric', minute: '2-digit' });
+  },
+
+  day(time) {
+    return new Date(time).toLocaleDateString(texts.numbers, { day: 'numeric', month: 'long', year: 'numeric' });
   },
 
   moment(time) {

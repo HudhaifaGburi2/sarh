@@ -19,6 +19,9 @@ class LogisticsSettings extends Settings
     /** A loaded weight further than this from the planned one is looked at by a person. */
     public int $weight_far_percent;
 
+    /** Less than this missing at the customer is normal for a liquid in a tank. */
+    public float $shortage_percent;
+
     public static function group(): string
     {
         return 'logistics';

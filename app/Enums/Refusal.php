@@ -25,6 +25,13 @@ enum Refusal: string
     case NeedsCertificate = 'needs_certificate';
     case CertificateDone = 'certificate_done';
     case CertificateBlocked = 'certificate_blocked';
+    // The delivery
+    case NeedsDelivery = 'needs_delivery';
+    case DeliveryDone = 'delivery_done';
+    // The driver's pay
+    case NoFee = 'no_fee';
+    case AboveFee = 'above_fee';
+    case BelowPaid = 'below_paid';
     // Staff
     case BelowTaken = 'below_taken';
     case HasTrips = 'has_trips';

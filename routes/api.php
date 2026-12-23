@@ -34,6 +34,8 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::delete('loads/{number}/place', [LoadController::class, 'leave'])->whereNumber('number')->name('loads.leave');
     Route::post('loads/{number}/wait', [LoadController::class, 'wait'])->whereNumber('number')->name('loads.wait');
     Route::get('me/trip', [TripController::class, 'current'])->name('trip');
+    Route::get('me/trips', [TripController::class, 'history'])->name('trips');
     Route::post('me/trips/{tracking}/steps', [TripController::class, 'step'])->name('trip.step');
     Route::post('me/trips/{tracking}/papers/{paper}', [TripController::class, 'paper'])->middleware('throttle:40,60,photos')->name('trip.paper');
+    Route::post('me/trips/{tracking}/position', [TripController::class, 'locate'])->middleware('throttle:60,60,positions')->name('trip.position');
 });

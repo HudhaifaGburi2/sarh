@@ -33,7 +33,25 @@
             </template>
 
             <x-driver.button x-show="trip.next" x-on:click="report()" class="min-h-18 text-lg" data-step><x-icon name="check" :size="26" /><span x-text="trip.next?.label"></span></x-driver.button>
-            <p x-show="trip.status.value === 'arrived'" class="rounded-md bg-surface p-s-5 text-md">{{ __('driver.trip.wait_delivery') }}</p>
+
+            {{-- At the customer: a photo of the receipt ends the trip. --}}
+            <template x-if="trip.receipt?.state === 'wanted'">
+                <div class="{{ $card }}" data-receipt>
+                    <p class="flex items-start gap-s-3 text-md"><x-icon name="file-text" :size="24" class="mt-1 shrink-0 text-teal-600" />{{ __('driver.trip.receipt.title') }}</p>
+                    <label class="relative flex min-h-18 cursor-pointer items-center justify-center gap-s-3 rounded-sm bg-accent px-s-5 text-lg font-semibold text-navy-900 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus active:bg-accent-hover">
+                        <x-icon name="camera" :size="26" />
+                        <span x-text="uploading === 'receipt' ? @js(__('driver.photos.uploading')) : @js(__('driver.trip.receipt.button'))"></span>
+                        <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="sendPaper('receipt', $el)" data-take-receipt>
+                    </label>
+                    <p class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.file"></p>
+                    <button type="button" x-show="sure !== 'receipt'" x-on:click="sure = 'receipt'" class="link min-h-11 text-md font-semibold" data-no-receipt>{{ __('driver.trip.receipt.none') }}</button>
+                    <div x-show="sure === 'receipt'" class="flex flex-col gap-s-3" role="group" aria-labelledby="d-no-receipt" data-sure>
+                        <p id="d-no-receipt" class="text-lg font-semibold">{{ __('driver.trip.receipt.none_sure') }}</p>
+                        <x-driver.button variant="ghost" x-on:click="deliveredWithoutReceipt()" data-yes>{{ __('driver.trip.receipt.none_yes') }}</x-driver.button>
+                        <x-driver.button variant="secondary" x-on:click="sure = ''">{{ __('driver.back') }}</x-driver.button>
+                    </div>
+                </div>
+            </template>
 
             @foreach (['from' => 'loading', 'to' => 'delivery'] as $end => $title)
                 <div class="{{ $card }}" data-site="{{ $end }}">
@@ -73,6 +91,8 @@
                     </li>
                 </template>
             </ol>
+
+            <p class="flex items-start gap-s-3 text-sm text-ink-muted"><x-icon name="map-pin" :size="20" class="mt-1 shrink-0" />{{ __('driver.trip.place_note') }}</p>
 
             <template x-if="trip.can_leave">
                 <div>

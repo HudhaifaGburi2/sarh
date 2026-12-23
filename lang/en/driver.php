@@ -62,7 +62,11 @@ return [
     'trip' => [
         'title' => 'My trip', 'none' => 'No trip right now', 'none_text' => 'When you take a load, everything about it is here.', 'see_loads' => 'See the loads',
         'steps' => ['at_loading' => 'I am at the loading site', 'loaded' => 'Loaded, on my way', 'at_border' => 'I am at the border', 'in_transit' => 'I crossed the border', 'arrived' => 'I am at the customer'],
-        'wait_delivery' => 'Welcome there. We record the delivery after unloading.',
+        'receipt' => [
+            'title' => 'Welcome there. After unloading, take a photo of the delivery receipt the customer signed.', 'button' => 'Photograph the delivery receipt',
+            'none' => 'Unloaded, and I got no receipt', 'none_sure' => 'Is everything unloaded, and did the customer give you no receipt?', 'none_yes' => 'Yes, delivered without a receipt',
+        ],
+        'place_note' => 'We save where you are at each step and when you open the app during the trip. We do not follow you after delivery.',
         'certificate' => [
             'button' => 'Photograph the certificate', 'again_button' => 'Photograph the certificate again',
             'wanted' => 'After loading, take a photo of the whole loading certificate (بوجر), then drive on.', 'optional' => 'We have the certificate from the manufacturer. Please photograph your copy too if you can.',
@@ -72,7 +76,13 @@ return [
         'progress' => 'Trip progress', 'skipped' => 'Not reported', 'call' => 'Call', 'map' => 'Map', 'contact' => 'Contact', 'loading' => 'Loading', 'delivery' => 'Delivery',
         'leave' => 'Cancel the trip', 'leave_sure' => 'Cancel this trip?', 'leave_text' => 'Your place goes to another driver.', 'leave_late' => 'Loading is close, so this counts as a late cancellation.', 'leave_yes' => 'Yes, cancel it',
     ],
-    'tabs' => ['home' => 'Loads', 'trip' => 'My trip', 'file' => 'My file'],
+    'pay' => [
+        'title' => 'My pay', 'owed' => 'We owe you', 'nothing_owed' => 'Nothing is owed to you now.', 'trips' => 'Trips you delivered', 'none' => 'No finished trip yet', 'none_text' => 'After your first delivery, your trips and their pay are here.',
+        'delivered' => 'The trip is delivered. Thank you.', 'fee' => 'Pay', 'left' => 'Left', 'payment' => 'Paid',
+        'state' => ['none' => 'No pay set', 'later' => 'After delivery', 'due' => 'Not paid yet', 'part' => 'Partly paid', 'paid' => 'Paid', 'company' => 'Paid to :company'],
+        'receipt' => ['wanted' => 'We have no delivery receipt.', 'sent' => 'We have your photo of the receipt.', 'confirmed' => 'The delivery is confirmed.', 'button' => 'Photograph the receipt', 'again' => 'Photograph it again'],
+    ],
+    'tabs' => ['home' => 'Loads', 'trip' => 'My trip', 'pay' => 'My pay', 'file' => 'My file'],
     'install' => ['title' => 'Install the app on your phone', 'button' => 'Install', 'ios' => 'Tap the Share button in Safari, then "Add to Home Screen".', 'later' => 'Later'],
     'errors' => [
         'required' => 'This field is required.', 'check' => 'Check this value.', 'choose' => 'Choose from the list.', 'long' => 'This is longer than allowed.',

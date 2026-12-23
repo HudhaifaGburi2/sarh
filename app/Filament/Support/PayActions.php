@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Filament\Support;
+
+use App\Enums\PaymentMethod;
+use App\Models\DriverPayment;
+use App\Models\Shipment;
+use App\Models\User;
+use App\Shipments\Pay\ChangeFee;
+use App\Shipments\Pay\PayDriver;
+use App\Shipments\Pay\VoidPayment;
+use App\Support\Digits;
+use App\Support\Money;
+use App\Support\Origin;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+/** The driver's pay on a shipment's page. */
+final class PayActions
+{
+    /** @return list<Action> */
+    public static function all(): array
+    {
+        return [self::pay(), self::fee(), self::void()];
+    }
+
+    private static function pay(): Action
+    {
+        $tz = (string) config('sarh.display_timezone');
+
+        return self::button('pay', Heroicon::OutlinedBanknotes, 'success')
+            ->visible(fn (Shipment $record): bool => $record->driver_id !== null && bccomp($record->unpaid(), '0', 2) > 0)
+            ->modalDescription(fn (Shipment $record): string => implode(' ', array_filter([
+                __('pay.fields.left').': '.Money::text($record->unpaid(), $record->driver_fee_currency).'.',
+                $record->carrier ? __('pay.hints.company', ['company' => $record->carrier->name]) : null,
+                $record->isDelivered() ? null : __('pay.hints.advance'),
+            ])))
+            // The key makes a form sent twice one payment.
+            ->fillForm(fn (Shipment $record): array => [
+                'key' => (string) Str::uuid(), 'amount' => str_replace(',', '', Money::number($record->unpaid())), 'method' => PaymentMethod::Cash->value, 'paid_on' => now($tz)->toDateString(),
+            ])
+            ->schema([
+                Hidden::make('key'),
+                self::amount('amount')->label(fn (Shipment $record): string => __('pay.fields.amount').' ('.$record->driver_fee_currency.')'),
+                Select::make('method')->label(__('pay.fields.method'))->options(PaymentMethod::class)->required()->selectablePlaceholder(false),
+                DatePicker::make('paid_on')->label(__('pay.fields.paid_on'))->required()->maxDate(fn () => now($tz)->endOfDay()),
+                TextInput::make('reference')->label(__('pay.fields.reference'))->maxLength(120),
+                Textarea::make('note')->label(__('pay.fields.note'))->rows(2)->maxLength(500),
+            ])
+            ->action(fn (Shipment $record, array $data, PayDriver $pay) => Attempt::run(fn () => $pay(
+                $record, self::decimal($data['amount']), $data['method'] instanceof PaymentMethod ? $data['method'] : PaymentMethod::from($data['method']),
+                Carbon::parse($data['paid_on']), self::by($data['key']), $data['reference'] ?? null, $data['note'] ?? null,
+            ), __('pay.actions.paid')));
+    }
+
+    private static function fee(): Action
+    {
+        return self::button('fee', Heroicon::OutlinedPencilSquare)
+            ->modalDescription(__('pay.actions.fee_text'))
+            ->fillForm(fn (Shipment $record): array => [
+                'fee' => $record->driver_fee === null ? null : str_replace(',', '', Money::number($record->driver_fee)), 'currency' => $record->driver_fee_currency,
+            ])
+            ->schema([
+                self::amount('fee')->label(__('pay.fields.fee')),
+                Select::make('currency')->label(__('pay.fields.currency'))->options(LogisticsFields::CURRENCIES)->required()->selectablePlaceholder(false),
+                Textarea::make('reason')->label(__('pay.fields.reason'))->required()->rows(2)->maxLength(300),
+            ])
+            ->action(fn (Shipment $record, array $data, ChangeFee $change) => Attempt::run(
+                fn () => $change($record, self::decimal($data['fee']), $data['currency'], self::by(), $data['reason']), __('shipments.actions.done'),
+            ));
+    }
+
+    private static function void(): Action
+    {
+        $counted = fn (Shipment $record): Builder => DriverPayment::query()->whereBelongsTo($record)->counted();
+
+        return self::button('void', Heroicon::OutlinedNoSymbol, 'danger')
+            ->visible(fn (Shipment $record): bool => bccomp($record->driver_paid, '0', 2) > 0)
+            ->modalDescription(__('pay.actions.void_text'))
+            ->schema([
+                Select::make('payment')->label(__('pay.fields.payment'))->required()
+                    ->options(fn (Shipment $record): array => $counted($record)->latest('id')->get()->mapWithKeys(fn (DriverPayment $payment): array => [$payment->id => self::label($payment)])->all()),
+                Textarea::make('reason')->label(__('pay.fields.reason'))->required()->rows(2)->maxLength(500),
+            ])
+            ->action(fn (Shipment $record, array $data, VoidPayment $void) => Attempt::run(
+                fn () => $void($counted($record)->findOrFail($data['payment']), self::by(), $data['reason']), __('pay.actions.voided'),
+            ));
+    }
+
+    public static function label(DriverPayment $payment): string
+    {
+        return implode(' · ', array_filter([Money::text($payment->amount, $payment->currency), $payment->paid_on->format('Y-m-d'), $payment->method->getLabel(), $payment->reference]));
+    }
+
+    /** Arabic digits and commas are fine. */
+    private static function amount(string $name): TextInput
+    {
+        return TextInput::make($name)->required()->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                if (! preg_match('/^\d{1,9}(\.\d{1,2})?$/', Digits::number((string) $value)) || bccomp(self::decimal($value), '0', 2) <= 0) {
+                    $fail(__('driver.errors.check'));
+                }
+            });
+    }
+
+    /** @return numeric-string */
+    private static function decimal(mixed $typed): string
+    {
+        $value = Digits::number((string) $typed);
+
+        return is_numeric($value) ? bcadd($value, '0', 2) : '0.00';
+    }
+
+    private static function by(?string $key = null): Origin
+    {
+        /** @var User $staff */
+        $staff = auth()->user();
+
+        return Origin::staff($staff, $key ? "admin:{$staff->id}:{$key}" : null);
+    }
+
+    private static function button(string $name, Heroicon $icon, string $color = 'gray'): Action
+    {
+        return Action::make("pay_{$name}")->label(__("pay.actions.{$name}"))->icon($icon)->color($color)->authorize('update')->modalWidth('md')
+            ->after(fn (Shipment $record) => $record->refresh());
+    }
+}

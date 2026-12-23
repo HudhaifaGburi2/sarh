@@ -10,6 +10,8 @@ enum ShipmentEventType: string
     case Paper = 'paper';                       // a photo of a paper arrived
     case Certificate = 'certificate';           // confirmed after the trip had already gone on
     case CertificateVoid = 'certificate_void';
+    case Delivery = 'delivery';                 // staff or the customer confirmed what arrived
+    case Fee = 'fee';                           // the driver's fee was changed
 
     public function label(): string
     {

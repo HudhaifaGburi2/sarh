@@ -88,7 +88,7 @@ window.addEventListener('beforeinstallprompt', (event) => {
 Alpine.data('driverApp', (texts, labels) => ({
   ...work(api, texts),
   labels,
-  view: 'loading', // loading | offline | phone | code | paper | step | home | load | trip | file
+  view: 'loading', // loading | offline | phone | code | paper | step | home | load | trip | pay | file
   step: 'personal',
   me: null,
   options: null,
@@ -175,7 +175,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     this.view = view;
     this.errors = {};
     this.sure = '';
-    const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'paper', 'trip'].includes(view) ? `#${view}` : '';
+    const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'paper', 'pay', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
     this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
@@ -187,7 +187,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       if (this.view === 'code') this.show('phone', true);
       return;
     }
-    if (['file', 'trip'].includes(place) && this.hasWork()) this.show(place, true);
+    if (['file', 'pay', 'trip'].includes(place) && this.hasWork()) this.openTab(place, true);
     else if (this.linkedLoad(location.hash)) this.openLoad(this.linkedLoad(location.hash), true);
     else if (STEPS.includes(place) && this.canOpen(place)) this.openStep(place, true);
     else this.show(this.needsPaper() ? 'paper' : 'home', true);

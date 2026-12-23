@@ -27,7 +27,9 @@ class SecurityHeaders
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+        // Only the driver app may ask where the phone is (ADR 0014).
+        $place = $request->is('driver', 'driver/*') ? '(self)' : '()';
+        $headers->set('Permissions-Policy', "camera=(), microphone=(), geolocation={$place}, payment=(), usb=(), browsing-topics=()");
 
         if ($request->isSecure() && app()->isProduction()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

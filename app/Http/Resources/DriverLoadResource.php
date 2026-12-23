@@ -11,6 +11,7 @@ use App\Loads\LoadBoard;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\LoadPlace;
+use App\Support\Money;
 use App\Support\Origin;
 use App\Support\Weight;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ class DriverLoadResource extends JsonResource
         return $amount === null ? null : [
             'amount' => (float) $amount,
             'currency' => $currency,
-            'text' => __("driver.load.currency.{$currency}", ['amount' => rtrim(rtrim(number_format((float) $amount, 2), '0'), '.')]),
+            'text' => __("driver.load.currency.{$currency}", ['amount' => Money::number($amount)]),
         ];
     }
 

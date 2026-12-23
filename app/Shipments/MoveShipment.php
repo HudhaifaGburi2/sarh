@@ -2,6 +2,7 @@
 
 namespace App\Shipments;
 
+use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Models\Shipment;
 use App\Support\Once;
@@ -21,7 +22,7 @@ final class MoveShipment
     public function __invoke(Shipment $shipment, ShipmentStatus $to, Origin $by, ?Position $position = null, ?string $note = null): Shipment
     {
         return Once::run($by, 'shipment.move', function () use ($shipment, $to, $by, $position, $note): Shipment {
-            $shipment = Shipment::query()->with(['loadingSite', 'destination'])->lockForUpdate()->findOrFail($shipment->id);
+            $shipment = Shipment::query()->with(['loadingSite', 'destination', 'papers', 'certificate'])->lockForUpdate()->findOrFail($shipment->id);
             $from = $shipment->status;
 
             if ($from !== ShipmentStatus::Cancelled && ! $to->isAfter($from)) {
@@ -43,6 +44,10 @@ final class MoveShipment
                     default => [],
                 },
             ]);
+            if ($to === ShipmentStatus::Delivered && ! $shipment->paper(ShipmentPaperKind::Receipt)) {
+                $note ??= __('shipments.delivery.no_receipt', [], 'ar');
+            }
+
             Journal::moved($shipment, $from, $by, $note, $position);
 
             return $shipment;

@@ -37,9 +37,9 @@ final readonly class Origin
         return new self($this->user, $this->source, null, $at ?? $this->at);
     }
 
-    public static function staff(User $user): self
+    public static function staff(User $user, ?string $key = null): self
     {
-        return new self($user, Source::Admin);
+        return new self($user, Source::Admin, $key);
     }
 
     public static function system(): self
