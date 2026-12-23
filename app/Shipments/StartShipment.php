@@ -12,6 +12,7 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Shipments\Pay\TonPay;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -29,7 +30,7 @@ final class StartShipment
     public function forLoad(Load $load, Driver $driver, Origin $by): Shipment
     {
         return $this->create([
-            ...$load->only(['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'driver_fee', 'driver_fee_currency']),
+            ...$load->only(['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'driver_fee', 'driver_rate', 'driver_fee_currency']),
             'load_id' => $load->id,
             'planned_kg' => $load->planned_kg_per_truck,
             'planned_loading_on' => $load->loading_from,
@@ -46,7 +47,7 @@ final class StartShipment
     public function plan(array $data, ?Driver $driver, Origin $by): Shipment
     {
         return Once::run($by, 'shipment.plan', function () use ($data, $driver, $by): Shipment {
-            $shipment = new Shipment(Arr::only($data, ['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'planned_kg', 'planned_loading_on', 'driver_fee', 'driver_fee_currency']));
+            $shipment = new Shipment(Arr::only($data, ['order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'planned_kg', 'planned_loading_on', 'driver_fee', 'driver_rate', 'driver_fee_currency']));
 
             if ($driver) {
                 $this->assertFree($shipment, $driver, $by);
@@ -94,6 +95,12 @@ final class StartShipment
     private function create(array $data, ?Driver $driver, Origin $by): Shipment
     {
         $shipment = new Shipment;
+
+        // By the ton: an estimate, until the factory's scale says how much was loaded.
+        if (($data['driver_rate'] ?? null) !== null) {
+            $data['driver_fee'] = TonPay::amount((string) $data['driver_rate'], (int) $data['planned_kg']);
+        }
+
         $shipment->fill([...$data, ...$driver ? self::carriedBy($driver, $by) : [], 'status' => $driver ? ShipmentStatus::Assigned : ShipmentStatus::Planned]);
         $this->saving(function () use ($shipment): void {
             $shipment->tracking_no = TrackingNumber::make();

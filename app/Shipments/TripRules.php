@@ -103,6 +103,8 @@ final class TripRules
             ! $staff && ! in_array($to, self::BY_DRIVER, true) && $to !== ShipmentStatus::Loaded && ! ($to === ShipmentStatus::Departed && $certificate?->left_at) => Refusal::WrongStep,
             ! $staff && $to === ShipmentStatus::Delivered && ! self::isAtCustomer($shipment) => Refusal::WrongStep,
             $to === ShipmentStatus::Closed && ! $shipment->delivery_confirmed_at => Refusal::NeedsDelivery,
+            // By the ton, the pay is not known before the weight, and a closed trip takes no slip.
+            $to === ShipmentStatus::Closed && $shipment->driver_id !== null && $shipment->isFeeEstimated() => Refusal::NeedsWeight,
             in_array($to, self::AT_BORDER, true) && ! $shipment->crossesBorder() => Refusal::WrongStep,
             $to->isAfter(ShipmentStatus::Loaded) && ! self::isLoaded($shipment) => $needsPaper ? Refusal::NeedsCertificate : Refusal::WrongStep,
             default => null,

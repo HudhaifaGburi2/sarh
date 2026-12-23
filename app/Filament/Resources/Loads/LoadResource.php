@@ -14,6 +14,7 @@ use App\Filament\Resources\Loads\RelationManagers\PlacesRelationManager;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
+use App\Http\Resources\DriverLoadResource;
 use App\Loads\GroupMessage;
 use App\Models\Driver;
 use App\Models\Load;
@@ -183,7 +184,7 @@ class LoadResource extends Resource
                         $entry('destination')->state(fn (Load $record): string => LogisticsFields::siteLabel($record->destination))->url(fn (Load $record): ?string => $record->destination->mapUrl())->openUrlInNewTab(),
                         $entry('loading')->state(fn (Load $record): string => GroupMessage::dates($record, app()->getLocale())),
                         $entry('planned_kg_per_truck', 'planned_kg')->formatStateUsing(fn (int $state): string => Weight::label($state)),
-                        $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => LogisticsFields::money($record->driver_fee, $record->driver_fee_currency)),
+                        $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => DriverLoadResource::pay($record->driver_fee, $record->driver_fee_currency, $record->driver_rate)['text'] ?? null),
                         $entry('order')->state(fn (Load $record): string => $record->order ? OrderResource::label($record->order) : __('loads.fields.order_none'))
                             ->url(fn (Load $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                         $entry('note')->columnSpanFull()->visible(fn (Load $record): bool => filled($record->note)),

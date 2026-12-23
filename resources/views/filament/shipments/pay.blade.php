@@ -8,7 +8,7 @@
     $trip = $getRecord();
     $state = $trip->payState();
     $payments = $trip->payments()->with('creator')->get();
-    $figures = $trip->driver_fee === null ? [] : ['fee' => $trip->driver_fee, 'paid' => $trip->driver_paid, 'left' => $trip->owed()];
+    $figures = $trip->driver_fee === null ? [] : ['fee' => $trip->driver_fee, 'paid' => $trip->driver_paid, 'left' => bccomp($trip->owed(), '0', 2) > 0 ? $trip->owed() : '0.00'];
 @endphp
 <div data-pay="{{ $state->value }}" style="display: grid; gap: 1rem; font-size: .875rem;">
     <div style="display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: end;">
@@ -17,6 +17,12 @@
         @endforeach
         <x-filament::badge :color="$state->getColor()">{{ $state->getLabel() }}</x-filament::badge>
     </div>
+    @if ($trip->driver_rate !== null)
+        <p data-by-ton="{{ $trip->isFeeEstimated() ? 'estimate' : 'weighed' }}"><bdi dir="ltr">{{ $trip->feeText() }}</bdi>@if ($trip->isFeeEstimated())<br><span style="opacity: .75;">{{ __('pay.hints.estimate') }}</span>@endif</p>
+    @endif
+    @if (bccomp($trip->unpaid(), '0', 2) < 0)
+        <p data-overpaid style="font-weight: 600; color: var(--danger-700);">{{ __('pay.hints.overpaid', ['amount' => \App\Support\Money::text(bcsub('0', $trip->unpaid(), 2), $trip->driver_fee_currency)]) }}</p>
+    @endif
     @if ($trip->carrier)
         <p style="opacity: .75;">{{ __('pay.hints.company', ['company' => $trip->carrier->name]) }}</p>
     @endif

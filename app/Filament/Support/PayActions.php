@@ -23,6 +23,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
@@ -52,6 +53,7 @@ final class PayActions
                 __('pay.fields.left').': '.Money::text($record->owed(), $record->driver_fee_currency).'.',
                 $record->carrier ? __('pay.hints.company', ['company' => $record->carrier->name]) : null,
                 $record->isDelivered() || $record->status === ShipmentStatus::Cancelled ? null : __('pay.hints.advance'),
+                $record->isFeeEstimated() ? __('pay.hints.estimate') : null,
                 self::wish($record),
             ])))
             ->mountUsing(function (Shipment $record, Schema $schema): void {
@@ -120,15 +122,16 @@ final class PayActions
         return self::button('fee', Heroicon::OutlinedPencilSquare)
             ->modalDescription(__('pay.actions.fee_text'))
             ->fillForm(fn (Shipment $record): array => [
-                'fee' => $record->driver_fee === null ? null : str_replace(',', '', Money::number($record->driver_fee)), 'currency' => $record->driver_fee_currency,
+                'fee' => ($fee = $record->driver_rate ?? $record->driver_fee) === null ? null : str_replace(',', '', Money::number($fee)), 'pay_by' => $record->driver_rate === null && $record->driver_fee !== null ? 'trip' : 'ton', 'currency' => $record->driver_fee_currency,
             ])
             ->schema([
-                self::amount('fee')->label(__('pay.fields.fee')),
+                LogisticsFields::payBy(fn (?string $state): string => $state ?? 'ton')->dehydrated(),
+                self::amount('fee')->label(fn (Get $get): string => __($get('pay_by') === 'ton' ? 'loads.fields.driver_rate' : 'pay.fields.fee')),
                 Select::make('currency')->label(__('pay.fields.currency'))->options(LogisticsFields::CURRENCIES)->required()->selectablePlaceholder(false),
                 Textarea::make('reason')->label(__('pay.fields.reason'))->required()->rows(2)->maxLength(300),
             ])
             ->action(fn (Shipment $record, array $data, ChangeFee $change) => Attempt::run(
-                fn () => $change($record, self::decimal($data['fee']), $data['currency'], self::by(), $data['reason']), __('shipments.actions.done'),
+                fn () => $change($record, self::decimal($data['fee']), $data['currency'], self::by(), $data['reason'], $data['pay_by'] === 'ton'), __('shipments.actions.done'),
             ));
     }
 

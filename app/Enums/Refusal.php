@@ -30,6 +30,7 @@ enum Refusal: string
     case SlipBlocked = 'slip_blocked';
     // The delivery
     case NeedsDelivery = 'needs_delivery';
+    case NeedsWeight = 'needs_weight';
     case DeliveryDone = 'delivery_done';
     // The driver's pay
     case NoFee = 'no_fee';

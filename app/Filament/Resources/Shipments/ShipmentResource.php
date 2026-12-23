@@ -25,6 +25,7 @@ use App\Models\Order;
 use App\Models\Shipment;
 use App\Shipments\ExpectedArrival;
 use App\Support\Weight;
+use App\WeighSlips\RecordWeighSlip;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -179,7 +180,7 @@ class ShipmentResource extends Resource
                     ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
                     Section::make(__('weighing.section'))->key('weigh-slip-section')->headerActions(WeighSlipActions::all())->schema([
                         ViewEntry::make('weighSlip')->hiddenLabel()->view('filament.shipments.weigh-slip', ['tz' => $tz]),
-                    ])->visible(fn (Shipment $record): bool => $record->needsCertificate() && $record->driver_id !== null),
+                    ])->visible(fn (Shipment $record): bool => RecordWeighSlip::isExpected($record)),
                     Section::make(__('customs.sections.shipment'))->key('customs-section')->headerActions([CustomsActions::open()])->schema([
                         ViewEntry::make('customs')->hiddenLabel()->view('filament.customs.shipment'),
                     ])->visible(fn (Shipment $record): bool => $record->crossesBorder()),
