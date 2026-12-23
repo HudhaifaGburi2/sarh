@@ -449,3 +449,10 @@ it('answers in English too', function () {
     writes("load {$load->id}");
     expect(botAnswer()['text'])->toContain("Load {$load->id}")->toContain('Your pay');
 });
+
+it('knows the language of an account made in the app from the first message', function () {
+    $load = Load::factory()->open()->create();
+    driverFor($load)->user->update(['phone_e164' => '+'.DRIVER_PHONE, 'locale' => 'en']);
+    writes("load {$load->id}");
+    expect(botAnswer()['text'])->toContain('Your pay');
+});

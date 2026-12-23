@@ -79,7 +79,8 @@ final class Bot
     /** @param Closure(): mixed $then */
     public function inItsLanguage(WhatsAppConversation $conversation, Closure $then): void
     {
-        $this->withLocale($conversation->user()->value('locale') ?: 'ar', $then);
+        // Asked through the chat: the first message finds the account the phone already has.
+        $this->withLocale((new Chat($conversation))->user()->locale ?? 'ar', $then);
     }
 
     private function reply(Chat $chat, Incoming $incoming, bool $wasQuiet): ?Reply
