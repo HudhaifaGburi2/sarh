@@ -260,6 +260,14 @@ return [
             ],
         ],
 
+        // The test site shares the server with production: one worker per queue. An environment
+        // that is missing here runs no queue at all.
+        'staging' => [
+            'supervisor-1' => [],
+            'papers' => [],
+            'whatsapp' => [],
+        ],
+
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 2,

@@ -43,7 +43,9 @@ In Coolify, create a project "Sarh Al-Ofuq" with the environments `production` a
 2. **+ New › Redis**. Image `redis:7-alpine`, a password, not public. Start it.
 3. Note each resource's internal host name (on its page, **Internal URL**): the app
    reaches them by those names on Coolify's network.
-4. MariaDB › **Backups › + Add**: daily, to the S3 storage added under **S3 Storages**
+4. In `staging`: a MariaDB and a Redis of its own, the same way, with other passwords. Never give
+   the test site production's database.
+5. Production's MariaDB › **Backups › + Add**: daily, to the S3 storage added under **S3 Storages**
    (Contabo Object Storage). This is a second, database-only copy beside the app's own
    backups (section 4).
 
@@ -76,6 +78,11 @@ Open **Environment Variables › Developer view** and paste
 [`docker/coolify.env.example`](../docker/coolify.env.example). Fill every empty value:
 host names and passwords from step 1.2, a new `APP_KEY`, the mail provider, the backup
 storage and Sentry. Keep each variable runtime only; nothing is needed at build time.
+
+The test site takes [`docker/coolify.staging.env.example`](../docker/coolify.staging.env.example)
+instead: six values to fill, and everything can be tried without WhatsApp or a mail provider.
+Its `APP_ENV` is `staging`: with `production` there is no test chat and no code in the log.
+For a sample catalogue, run `php artisan db:seed --force` once in its Terminal, never in production.
 
 `APP_KEY` must never change once set. Keep a copy in the password manager, beside
 `BACKUP_ARCHIVE_PASSWORD`: without them a backup cannot be opened.
@@ -169,8 +176,9 @@ driver app and "My requests" need WhatsApp first:
 5. Do the same in production. To stop, set the switches back to `false`: the pages answer 404
    and nothing is deleted.
 
-Without a token, `/driver` says that registration is not open yet. For development, set
-`SARH_OTP_CHANNEL=log`: codes go to `storage/logs`. It never works in production.
+Without a token, `/driver` says that registration is not open yet. For development and on the test
+site, `SARH_OTP_CHANNEL=log` writes the codes to the log: `storage/logs`, or the app's **Logs** in
+Coolify (search "Sign-in code"). It never works in production.
 
 The ID numbers of drivers are encrypted with `APP_KEY`. Losing the key loses them; keep it with
 the backup password.
@@ -198,13 +206,14 @@ What to know:
 
 ### 1.11 Switching on the drivers' WhatsApp bot
 
-First try it without WhatsApp: on staging set `SARH_FEATURE_WHATSAPP_BOT=true` and
-`SARH_WHATSAPP_GATEWAY=simulator`, redeploy, and open Admin › Transport › Try the bot. It runs
-the same code as the real chat and sends nothing. Sign-in codes stay closed meanwhile.
+First try it without WhatsApp: on staging, with the settings of 1.4, open Admin › Transport ›
+Try the bot. It runs the same code as the real chat and sends nothing. It needs
+`SARH_FEATURE_WHATSAPP_BOT=true`, `SARH_WHATSAPP_GATEWAY=simulator` and an `APP_ENV` other than
+`production`.
 
 With WhatsApp (after 1.9; the number and the token are the same):
 
-1. In Coolify, clear `SARH_WHATSAPP_GATEWAY`. Set `SARH_WHATSAPP_APP_SECRET` (Meta app ›
+1. In Coolify, clear `SARH_WHATSAPP_GATEWAY`, and on staging set `SARH_OTP_CHANNEL=whatsapp`. Set `SARH_WHATSAPP_APP_SECRET` (Meta app ›
    Settings › Basic), `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text) and
    `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`, the first two as secrets. The token also needs
    `whatsapp_business_management`. Redeploy.

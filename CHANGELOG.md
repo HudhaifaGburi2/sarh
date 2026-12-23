@@ -14,6 +14,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
+  fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
+  - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.
 - Delivery step 21: merchants in the WhatsApp bot. See ADR 0011.
   - A merchant who writes to the bot sees their orders and trucks: the stage, the expected day, the
     weight, the number of the بوجر, and the photo of the receipt. They see the state of their
