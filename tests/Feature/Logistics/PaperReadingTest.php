@@ -117,10 +117,11 @@ it('sees whose truck it is from the owner row', function (string $owner, string 
     expect($this->driver->refresh()->vehicle->ownership->value)->toBe($ownership)->and($this->driver->organization_id !== null)->toBe($ownership === 'company');
 })->with([['', 'driver'], ['سائق تجريبى اول', 'driver'], ['سائق آخر تماماً', 'other'], ['شركة المثال للنقل', 'company']]);
 
-it('keeps the photo and lets the driver type when it cannot be read', function (Closure $break, bool $wrongPaper) {
+it('keeps the photo and lets the driver type when it cannot be read', function (Closure $break, bool $wrongPaper, bool $byHand) {
     $break($this->reader);
     photograph()->assertOk()->assertJsonPath('data.documents.driver_form', true)
-        ->assertJsonPath('data.readings.driver_form.status', 'failed')->assertJsonPath('data.readings.driver_form.wrong_paper', $wrongPaper);
+        ->assertJsonPath('data.readings.driver_form.status', 'failed')->assertJsonPath('data.readings.driver_form.wrong_paper', $wrongPaper)
+        ->assertJsonPath('data.readings.driver_form.by_hand', $byHand);
     confirmForm()->assertConflict();
     $this->putJson('/api/v1/me/driver/personal', ['full_name' => 'سائق تجريبي أول', 'birth_date' => '1985-05-05', 'governorate' => 'basra', 'address' => 'البصرة', 'national_id' => '100000000001'])->assertOk();
 
@@ -128,9 +129,9 @@ it('keeps the photo and lets the driver type when it cannot be read', function (
     [$this->reader->ready, $this->reader->failure, $this->reader->found] = [true, null, true];
     photograph()->assertJsonPath('data.readings.driver_form.status', 'check');
 })->with([
-    'not a form' => [fn ($reader) => $reader->found = false, true],
-    'no answer' => [fn ($reader) => $reader->failure = new PaperNotRead('test'), false],
-    'no key' => [fn ($reader) => $reader->ready = false, false],
+    'not a form' => [fn ($reader) => $reader->found = false, true, false],
+    'no answer' => [fn ($reader) => $reader->failure = new PaperNotRead('no usable answer'), false, false],
+    'no key' => [fn ($reader) => $reader->ready = false, false, true],
 ]);
 
 it('stops asking the provider after ten photos a day', function () {

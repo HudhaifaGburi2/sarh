@@ -447,6 +447,19 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Registration and the driver app, from the review before testing:
+  - A step or photo of a trip was lost when a proxy or a Wi-Fi's sign-in page answered instead of our server,
+    or when the phone's clock went back.
+  - With a signal but no data, the app showed only a spinner. It now opens with what the phone keeps.
+  - Android closes the app while the driver reads the code in WhatsApp. It opens again at the code, not at the
+    phone number, and still knows the load they came for.
+  - A phone with full or blocked storage, a slow sign-out, and a phone that cannot receive notifications each
+    get an answer instead of nothing. The next driver on the same phone no longer sees the last one's number.
+  - When no service can read the form's photo, the app says that we have it and asks for the details, instead
+    of asking for a better photo again and again.
+  - A driver sent back for a new photo can send the file right after it.
+  - Staff cannot send back the file of a driver who is on a trip: they could not have reported its steps.
+  - The bot says why a file came back, and no longer returns to an old photo that was not read.
 - Accounts and access, from the review before testing:
   - A person removed from a merchant's account came back in by themselves when their phone was the
     company's contact phone. Removing them now also clears that phone.

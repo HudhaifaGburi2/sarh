@@ -381,7 +381,7 @@ it('does not come back to a photo nobody could read when the details were typed 
 
     // A photo sent after the decision is another matter: they should know it was not read.
     $this->travel(1)->hours();
-    $driver->readings()->sole()->update(['reason' => 'unreadable', 'updated_at' => now()]);
+    $driver->readings()->sole()->update(['reason' => 'no usable answer', 'updated_at' => now()]);
     writes('وصلت؟');
     expect(botAnswer())->text->toBe(__('bot.not_read'));
 });

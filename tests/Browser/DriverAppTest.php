@@ -101,6 +101,16 @@ it('registers a driver from a photo of the paper form', function (string $locale
         ->and($driver->licence_expires_on->format('Y-m-d'))->toBe($next)->and($driver->document(DriverDocument::Passport))->not->toBeNull();
 })->with(['ar', 'en']);
 
+it('does not ask for another photo when nothing can read it', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    demoCatalogue();
+    $this->reader->ready = false;
+    $page = signInDriver($locale)->attach('[data-take-form] input', resource_path(SAMPLE_PHOTO))->wait(2.5)
+        ->assertVisible('[data-by-hand]')->assertMissing('[data-take-form]')->assertSee(__('driver.paper.kept'));
+    driverScreen($page, "driver-by-hand-{$locale}-mobile");
+    $page->click('[data-type]')->wait(0.8)->assertPresent('[data-step="personal"]')->assertNoJavaScriptErrors();
+})->with(['ar', 'en']);
+
 it('waits for the reading, and lets the driver type when it fails', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
     demoCatalogue();
