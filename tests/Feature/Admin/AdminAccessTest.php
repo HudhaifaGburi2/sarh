@@ -5,6 +5,7 @@ use App\Filament\Resources\Drivers\RelationManagers\PointsRelationManager;
 use App\Filament\Widgets\ServerHealth;
 use App\Models\Driver;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 it('shows the staff login page', function () {
@@ -40,6 +41,32 @@ it('creates staff accounts from the command line', function () {
         ->assertSuccessful();
 
     expect(User::where('email', 'sales@example.test')->first()->hasRole('sales'))->toBeTrue();
+});
+
+it('takes a staff account away from the command line, but never the last owner', function () {
+    $owner = staff('owner');
+    $sales = staff('sales');
+
+    $this->artisan('sarh:staff', ['email' => $owner->email, '--remove' => true])->assertFailed();
+    $this->artisan('sarh:staff', ['email' => $sales->email, '--remove' => true])->assertSuccessful();
+
+    expect($owner->fresh()->isStaff())->toBeTrue()->and($sales->fresh()->isStaff())->toBeFalse();
+    $this->actingAs($sales->fresh())->get('/admin')->assertForbidden();
+});
+
+it('gives someone who lost the password or the authenticator app a new start', function () {
+    $owner = staff('owner');
+    $owner->saveAppAuthenticationSecret('SECRET');
+    $owner->saveAppAuthenticationRecoveryCodes(['one']);
+
+    $this->artisan('sarh:staff', ['email' => $owner->email, '--reset' => true])
+        ->expectsQuestion('Password (min. 12 characters)', 'another-long-password')->assertSuccessful();
+
+    $owner->refresh();
+    expect(Hash::check('another-long-password', $owner->password))->toBeTrue()
+        ->and($owner->getAppAuthenticationSecret())->toBeNull()->and($owner->getAppAuthenticationRecoveryCodes())->toBeNull()
+        ->and($owner->hasRole('owner'))->toBeTrue();
+    $this->artisan('sarh:staff', ['email' => 'nobody@example.test', '--reset' => true])->assertFailed();
 });
 
 it('writes labels and hints in a quiet colour that can be read', function () {
