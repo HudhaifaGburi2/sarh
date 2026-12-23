@@ -17,12 +17,11 @@ final class References
         $at ??= now();
         $key = $prefix.'-'.self::day($at);
 
+        // One statement, so two people never hold the row and wait for each other. LAST_INSERT_ID keeps the number for this connection.
         $value = DB::transaction(function () use ($key): int {
-            DB::table('reference_counters')->insertOrIgnore(['key' => $key, 'value' => 0, 'created_at' => now(), 'updated_at' => now()]);
-            $current = (int) DB::table('reference_counters')->where('key', $key)->lockForUpdate()->value('value');
-            DB::table('reference_counters')->where('key', $key)->update(['value' => $current + 1, 'updated_at' => now()]);
+            DB::insert('insert into reference_counters (`key`, `value`, created_at, updated_at) values (?, last_insert_id(1), ?, ?) on duplicate key update `value` = last_insert_id(`value` + 1), updated_at = values(updated_at)', [$key, now(), now()]);
 
-            return $current + 1;
+            return (int) DB::scalar('select last_insert_id()');
         });
 
         return self::format($prefix, $at, $value);

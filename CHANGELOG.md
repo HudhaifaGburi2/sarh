@@ -28,6 +28,9 @@ All notable changes to this project are recorded here. The format follows
   - Fixed, times: a note from the office changed the time of a driver's offline step, a truck whose old step had
     just arrived was called silent, and phones rang in the morning for a place on a load cancelled in the night.
   - Fixed, pay: a cargo company's driver saw what the company is paid.
+  - Fixed, many people at once: drivers of different loads who pressed together, the first trucks of one order,
+    certificates of several trucks and new orders could end in "server error"; calling off a load cancelled a truck
+    whose certificate photo had just come; an edit page that stood open undid what happened meanwhile.
 - Review of loads, trips and pay before the first tests with real drivers:
   - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
     comma between thousands is dropped now; anything else is refused with a message.

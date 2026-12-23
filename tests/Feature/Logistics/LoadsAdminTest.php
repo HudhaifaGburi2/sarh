@@ -15,6 +15,7 @@ use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Filament\Resources\Loads\RelationManagers\PlacesRelationManager;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\LoadsRelationManager;
 use App\Filament\Resources\QuoteRequests\Pages\ViewQuoteRequest;
@@ -25,6 +26,7 @@ use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
 use App\Loads\LeaveLoad;
+use App\Loads\RunLoad;
 use App\Merchants\MerchantAccount;
 use App\Models\Driver;
 use App\Models\Load;
@@ -123,6 +125,25 @@ it('writes a load in tons, checks it and announces it', function () {
     expect($load->refresh()->only('driver_fee', 'trucks_needed', 'product_id'))->toBe(['driver_fee' => '1400.00', 'trucks_needed' => 5, 'product_id' => $order->product_id])
         // Typed in Baghdad's time.
         ->and($load->closes_at->format('Y-m-d H:i'))->toBe('2027-03-13 15:00');
+});
+
+it('saves only what was typed on a page that stood open', function () {
+    transportAdmin();
+    $order = Order::factory()->create();
+    $load = Load::factory()->open(2)->create(['order_id' => $order->id, 'product_id' => $order->product_id, 'loading_from' => '2027-03-09', 'loading_to' => '2027-03-11']);
+    $loadPage = Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['note' => 'اتصل قبل الوصول']);
+    $orderPage = Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['notes' => 'ملاحظة']);
+
+    // Meanwhile a colleague gives the load more days, and the first truck puts the order under way.
+    app(RunLoad::class)->close($load);
+    app(RunLoad::class)->reopen($load, '2027-03-16');
+    app(AcceptLoad::class)($load, $driver = driverFor($load), asDriver($driver));
+
+    $loadPage->call('save')->assertHasNoFormErrors();
+    $orderPage->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->only('note', 'trucks_taken'))->toBe(['note' => 'اتصل قبل الوصول', 'trucks_taken' => 1])
+        ->and($load->loading_to->toDateString())->toBe('2027-03-16')
+        ->and($order->refresh()->only('notes', 'status'))->toBe(['notes' => 'ملاحظة', 'status' => OrderStatus::InProgress]);
 });
 
 it('announces to chosen drivers only', function () {
