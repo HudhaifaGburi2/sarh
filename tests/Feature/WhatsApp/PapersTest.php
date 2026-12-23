@@ -210,6 +210,12 @@ it('tells the driver what was paid and what is left', function () {
     expect(botAnswer()['text'])->toContain('الباقي: ماكو');
 });
 
+it('names nothing as left when it pays for a trip that was cancelled', function () {
+    $trip = tripInChat(ShipmentStatus::Cancelled, with: ['driver_fee' => '1250.00', 'driver_fee_currency' => 'USD']);
+    pays($trip, '250.00');
+    expect(botAnswer()['text'])->toContain('الباقي: ماكو');
+});
+
 it('uses the paid message when the chat is closed', function () {
     $trip = tripInChat(ShipmentStatus::Delivered, open: false, with: ['driver_fee' => '1250.00', 'driver_fee_currency' => 'USD']);
     pays($trip, '1250.00');

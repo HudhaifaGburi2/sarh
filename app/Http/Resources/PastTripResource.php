@@ -31,7 +31,7 @@ class PastTripResource extends JsonResource
         return [
             'tracking_no' => $trip->tracking_no,
             'product' => $trip->product->localized('name')->text,
-            'weight' => Weight::label($trip->certificate->net_kg ?? $trip->planned_kg),
+            'weight' => Weight::label($trip->loadedKg() ?? $trip->planned_kg),
             'to' => GroupMessage::place($trip->destination, app()->getLocale()),
             'date' => ($trip->delivered_at ?? $trip->assigned_at)?->toIso8601String(),
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],
@@ -59,7 +59,7 @@ class PastTripResource extends JsonResource
             'text' => __("driver.pay.state.{$state->value}"),
             'fee' => $trip->driver_fee === null ? null : $money($trip->driver_fee),
             'paid' => $state === PayState::Part || bccomp($trip->driver_paid, '0', 2) > 0 ? $money($trip->driver_paid) : null,
-            'left' => in_array($state, [PayState::Due, PayState::Part], true) ? $money($trip->unpaid()) : null,
+            'left' => in_array($state, [PayState::Due, PayState::Part], true) && bccomp($trip->owed(), '0', 2) > 0 ? $money($trip->owed()) : null,
             'payments' => $trip->payments->reject(fn (DriverPayment $payment): bool => $payment->isVoid())->values()->map(fn (DriverPayment $payment): array => [
                 'amount' => $money($payment->amount), 'on' => $payment->paid_on->toDateString(), 'method' => $payment->method->getLabel(),
             ])->all(),

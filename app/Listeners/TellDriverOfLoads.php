@@ -144,7 +144,7 @@ class TellDriverOfLoads implements ShouldQueue
 
         $this->to($trip->driver, function (WhatsAppConversation $chat) use ($payment, $trip): void {
             $money = fn (string $amount): string => __("driver.load.currency.{$payment->currency}", ['amount' => Money::number($amount)]);
-            $left = bccomp($trip->unpaid(), '0', 2) > 0 ? $money($trip->unpaid()) : __('bot.trip.nothing_left');
+            $left = bccomp($trip->owed(), '0', 2) > 0 ? $money($trip->owed()) : __('bot.trip.nothing_left');
             $values = ['amount' => $money($payment->amount), 'number' => self::number($trip), 'left' => $left];
             $this->messenger->tell($chat, Reply::text(__('bot.trip.paid', $values))->buttons(['human' => __('bot.buttons.human')]),
                 Template::DriverPaid, array_values($values), "payment:{$payment->id}");
