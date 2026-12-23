@@ -73,7 +73,9 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
-                'gray' => Color::hex(BrandTokens::get('navy-500')),
+                // Filament makes a vivid scale of any hex value: from navy-500 all small text turned
+                // sky blue, too pale to read. Slate is its quiet scale nearest to our navy.
+                'gray' => Color::Slate,
                 'info' => Color::hex(BrandTokens::get('teal-600')),
                 'success' => Color::hex(BrandTokens::get('success')),
                 'warning' => Color::hex(BrandTokens::get('amber-600')),

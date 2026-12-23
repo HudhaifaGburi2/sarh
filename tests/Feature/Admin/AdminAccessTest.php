@@ -36,3 +36,10 @@ it('creates staff accounts from the command line', function () {
 
     expect(User::where('email', 'sales@example.test')->first()->hasRole('sales'))->toBeTrue();
 });
+
+it('writes labels and hints in a quiet colour that can be read', function () {
+    // "oklch(lightness chroma hue)": dark enough for text on white, and a grey, not a colour.
+    [$lightness, $chroma] = sscanf(filament()->getPanel('admin')->getColors()['gray'][500], 'oklch(%f %f');
+
+    expect($lightness)->toBeLessThan(0.6)->and($chroma)->toBeLessThan(0.06);
+});
