@@ -2,7 +2,6 @@
 
 use App\Enums\DriverStatus;
 use App\Enums\PlaceStatus;
-use App\Enums\ShipmentStatus;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
 use App\Loads\LeaveLoad;
@@ -11,7 +10,6 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Shipment;
 use App\Models\User;
-use App\Shipments\MoveShipment;
 use App\Support\Origin;
 
 beforeEach(function () {
@@ -121,12 +119,12 @@ it('reports the steps of the trip, with the place and the time of the button', f
 
     $this->postJson($steps, ['step' => 'flying'])->assertJsonValidationErrors('step');
     $this->postJson($steps, ['step' => 'at_loading', 'latitude' => 91, 'longitude' => 0])->assertJsonValidationErrors('latitude');
-    $this->postJson($steps, ['step' => 'arrived'])->assertConflict()->assertJsonPath('reason', 'wrong_step');
+    $this->postJson($steps, ['step' => 'arrived'])->assertConflict()->assertJsonPath('reason', 'needs_certificate');
     $this->postJson($steps, ['step' => 'at_loading', 'at' => '2027-03-10T10:30:00Z', 'latitude' => 34.93, 'longitude' => 43.48, 'accuracy' => 18.4], ['Idempotency-Key' => 's1'])
         ->assertOk()->assertJsonPath('data.status.value', 'at_loading')->assertJsonPath('data.next', null)->assertJsonPath('data.stages.1.at', '2027-03-10T10:30:00+00:00');
     expect($trip->events()->get()->last()->only('latitude', 'longitude', 'accuracy_m'))->toBe(['latitude' => '34.930000', 'longitude' => '43.480000', 'accuracy_m' => 18]);
 
-    app(MoveShipment::class)($trip, ShipmentStatus::Loaded, Origin::staff(User::factory()->create()));
+    giveCertificate($trip);
     $this->getJson('/api/v1/me/trip')->assertJsonPath('data.next.value', 'at_border')->assertJsonPath('data.can_leave', false);
     $this->deleteJson("/api/v1/loads/{$load->id}/place")->assertConflict()->assertJsonPath('reason', 'too_late');
     // Over the border without pressing "at the border": shown as not reported.

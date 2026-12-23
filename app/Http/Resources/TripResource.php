@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PaperState;
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
 use App\Loads\GroupMessage;
@@ -9,6 +10,7 @@ use App\Loads\LeaveLoad;
 use App\Models\Shipment;
 use App\Models\ShipmentEvent;
 use App\Models\Site;
+use App\Shipments\Papers\TripPapers;
 use App\Shipments\TripRules;
 use App\Support\Phone;
 use App\Support\Weight;
@@ -22,7 +24,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TripResource extends JsonResource
 {
-    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement'];
+    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement', 'certificate', 'papers'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -30,7 +32,7 @@ class TripResource extends JsonResource
         /** @var Shipment $trip */
         $trip = $this->resource;
         $next = TripRules::next($trip);
-        $canLeave = $trip->announcement !== null && $trip->status->isBeforeLoading();
+        $canLeave = $trip->announcement !== null && ! TripRules::isLoaded($trip);
 
         return [
             'tracking_no' => $trip->tracking_no,
@@ -44,10 +46,19 @@ class TripResource extends JsonResource
             'to' => $this->site($trip->destination),
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],
             'next' => $next ? ['value' => $next->value, 'label' => __("driver.trip.steps.{$next->value}")] : null,
+            'certificate' => $this->certificate($trip),
             'stages' => $this->stages($trip),
             'can_leave' => $canLeave,
             'leaving_is_late' => $canLeave && app(LeaveLoad::class)->isLate($trip->announcement),
         ];
+    }
+
+    /** @return array{state: string, text: string}|null what the driver has to do about بوجر, if anything */
+    private function certificate(Shipment $trip): ?array
+    {
+        $state = TripPapers::certificate($trip);
+
+        return $state === PaperState::None ? null : ['state' => $state->value, 'text' => __("driver.trip.certificate.{$state->value}")];
     }
 
     /** @return array<string, string|null> */
@@ -67,6 +78,11 @@ class TripResource extends JsonResource
     {
         $reached = $trip->events->filter(fn (ShipmentEvent $event): bool => $event->to_status !== null && in_array($event->type, [ShipmentEventType::Created, ShipmentEventType::Status], true))
             ->keyBy(fn (ShipmentEvent $event): string => (string) $event->to_status?->value);
+
+        // Confirmed after the truck had driven on.
+        if ($trip->certificate?->isConfirmed() && $late = $trip->events->firstWhere('type', ShipmentEventType::Certificate)) {
+            $reached->put(ShipmentStatus::Loaded->value, $reached->get(ShipmentStatus::Loaded->value) ?? $late);
+        }
 
         return array_map(function (ShipmentStatus $stage) use ($trip, $reached): array {
             $event = $reached->get($stage->value);

@@ -1,0 +1,211 @@
+<?php
+
+use App\Certificates\CertificateFacts;
+use App\Certificates\ConfirmCertificate;
+use App\Certificates\Quantity;
+use App\Certificates\RecordCertificate;
+use App\Certificates\VoidCertificate;
+use App\Enums\CertificateBasis;
+use App\Enums\CertificateProblem as Problem;
+use App\Enums\CertificateStatus;
+use App\Enums\DriverStatus;
+use App\Enums\Refusal;
+use App\Enums\ShipmentEventType;
+use App\Enums\ShipmentStatus;
+use App\Enums\Source;
+use App\Events\CertificateConfirmed;
+use App\Events\CertificateNeedsReview;
+use App\Models\CertificateSeal;
+use App\Models\Driver;
+use App\Models\LoadingCertificate;
+use App\Models\Organization;
+use App\Models\Shipment;
+use App\Models\Site;
+use App\Models\User;
+use App\Shipments\MoveShipment;
+use App\Support\Origin;
+use App\Support\PersonName;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
+
+function loadingTrip(ShipmentStatus $status = ShipmentStatus::AtLoading, array $data = []): Shipment
+{
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create(['full_name' => 'سائق تجريبي أول المثال']);
+
+    return Shipment::factory()->driven($status, $driver)->create($data);
+}
+
+/** @return list<string> */
+function problemsOf(LoadingCertificate $certificate): array
+{
+    return $certificate->problems->map->value->all();
+}
+
+function officer(): Origin
+{
+    return Origin::staff(User::factory()->create());
+}
+
+beforeEach(function (): void {
+    Queue::fake();
+    $this->travelTo('2027-03-10 09:00:00');
+});
+
+it('counts a right row of the manufacturer at once: the truck is loaded, and has left', function () {
+    Event::fake([CertificateConfirmed::class, CertificateNeedsReview::class]);
+    $trip = loadingTrip();
+    $certificate = giveCertificate($trip, [
+        'number' => 'B-701', 'netKg' => 34810, 'volumeL' => 34000, 'seals' => ['1', '2', '3', '4'], 'leftAt' => CarbonImmutable::parse('2027-03-10 08:30:00'),
+        'driverName' => 'سائق تجريبى اول', 'plate' => $trip->vehicle->plate_number, 'raw' => ['ملاحظات' => 'حار'],
+    ]);
+
+    expect($certificate->status)->toBe(CertificateStatus::Confirmed)->and(problemsOf($certificate))->toBe([])
+        ->and($certificate->sealRows()->pluck('seal_no')->all())->toBe(['1', '2', '3', '4'])
+        ->and($trip->refresh()->status)->toBe(ShipmentStatus::Departed)
+        ->and($trip->events()->get()->map(fn ($event) => $event->to_status->value.' '.$event->occurred_at->format('H:i').' '.$event->source->value)->all())
+        ->toBe(['loaded 08:30 excel', 'departed 08:30 excel']);
+    Event::assertDispatched(CertificateConfirmed::class, fn ($event) => $event->certificate->is($certificate));
+    Event::assertNotDispatched(CertificateNeedsReview::class);
+
+    // The same again changes nothing; other values are refused.
+    expect(giveCertificate($trip, ['number' => 'B-701', 'netKg' => 34810])->is($certificate))->toBeTrue()
+        ->and(refusal(fn () => giveCertificate($trip, ['number' => 'B-702'])))->toBe(Refusal::CertificateDone)
+        ->and(LoadingCertificate::count())->toBe(1)->and($trip->events()->count())->toBe(2);
+});
+
+it('finds what does not fit', function (array $row, array $problems) {
+    $trip = loadingTrip();
+    $trip->product->update(['density_min' => 0.95, 'density_max' => 1.06, 'grade_code' => '60/70']);
+    $trip->vehicle->update(['tank_capacity_l' => 36000]);
+    $good = ['number' => 'B-1', 'issuedOn' => '2027-03-10', 'netKg' => 34000, 'volumeL' => 34000, 'seals' => ['1', '2'], 'driverName' => 'سائق تجريبي', 'plate' => $trip->vehicle->plate_number.' X', 'product' => 'قير ٦٠/٧٠'];
+    $certificate = giveCertificate($trip, [...$good, ...$row]);
+
+    expect(problemsOf($certificate))->toBe(array_map(fn (Problem $problem) => $problem->value, $problems))
+        ->and($certificate->isConfirmed())->toBe($problems === [])
+        ->and($trip->refresh()->status)->toBe($problems === [] ? ShipmentStatus::Loaded : ShipmentStatus::AtLoading);
+})->with([
+    'all right' => [[], []],
+    'no number' => [['number' => null], [Problem::NumberMissing]],
+    'no date' => [['issuedOn' => null], [Problem::DateMissing]],
+    'tomorrow' => [['issuedOn' => '2027-03-11'], [Problem::DateFuture]],
+    'the day before is fine' => [['issuedOn' => '2027-03-09'], []],
+    'an old one' => [['issuedOn' => '2027-03-07'], [Problem::DateEarly]],
+    'no weight' => [['netKg' => null], [Problem::WeightMissing]],
+    'half a load' => [['netKg' => 17000, 'volumeL' => 17000], [Problem::WeightFar]],
+    'weight and litres do not fit' => [['volumeL' => 30000], [Problem::Density]],
+    'more than the tank holds' => [['netKg' => 37000, 'volumeL' => 37000], [Problem::OverTank]],
+    'another driver' => [['driverName' => 'شخص آخر مختلف'], [Problem::Driver]],
+    'another truck' => [['plate' => '12345'], [Problem::Plate]],
+    'another grade' => [['product' => 'قير 80/100'], [Problem::Product]],
+    'a name without a grade' => [['product' => 'قير'], []],
+    'a tank without seals' => [['seals' => []], [Problem::SealsMissing]],
+    'no tank, no seals' => [['seals' => [], 'volumeL' => null], []],
+    'the same seal twice' => [['seals' => ['1', '1']], [Problem::SealsRepeated]],
+    'much at once' => [['number' => null, 'plate' => '1'], [Problem::NumberMissing, Problem::Plate]],
+]);
+
+it('lets a number and a seal be used once at each manufacturer', function () {
+    $company = Organization::factory()->create();
+    $sites = Site::factory()->count(2)->create(['organization_id' => $company->id]);
+    $first = giveCertificate(loadingTrip(data: ['loading_site_id' => $sites[0]->id]), ['number' => 'B-1', 'seals' => ['11', '12']]);
+    // The company's other site has the same numbers; another manufacturer has its own.
+    $second = giveCertificate(loadingTrip(data: ['loading_site_id' => $sites[1]->id]), ['number' => 'B-1', 'seals' => ['12', '13']]);
+    $elsewhere = giveCertificate(loadingTrip(), ['number' => 'B-1', 'seals' => ['11']]);
+
+    expect($first->isConfirmed())->toBeTrue()->and($elsewhere->isConfirmed())->toBeTrue()
+        ->and(problemsOf($second))->toBe(['number_used', 'seal_used'])
+        ->and(refusal(fn () => app(ConfirmCertificate::class)($second, officer())))->toBe(Refusal::CertificateBlocked);
+
+    // Taken back from the first trip, they are free again.
+    app(VoidCertificate::class)($first, officer(), 'كُتب لشحنة أخرى');
+    expect(app(ConfirmCertificate::class)($second->refresh(), officer())->isConfirmed())->toBeTrue()
+        ->and(CertificateSeal::query()->where('issuer', "org:{$company->id}")->pluck('seal_no')->all())->toBe(['12', '13']);
+});
+
+it('lets the database refuse a number that two trips take in the same second', function () {
+    $site = Site::factory()->create();
+    $taken = giveCertificate(loadingTrip(data: ['loading_site_id' => $site->id]), ['number' => 'B-9']);
+    $trip = loadingTrip(data: ['loading_site_id' => $site->id]);
+    $late = LoadingCertificate::query()->create([...$taken->only(['issuer', 'certificate_no', 'issued_on', 'net_kg']), 'shipment_id' => $trip->id, 'basis' => CertificateBasis::Staff]);
+
+    expect(refusal(fn () => app(ConfirmCertificate::class)->locked($trip, $late, officer())))->toBe(Refusal::CertificateBlocked);
+});
+
+it('waits for a person when something is odd, and goes on once they accept it', function () {
+    Event::fake([CertificateNeedsReview::class]);
+    $trip = loadingTrip();
+    $certificate = giveCertificate($trip, ['netKg' => 20000]);
+    giveCertificate($trip, ['netKg' => 20000]);
+    Event::assertDispatchedTimes(CertificateNeedsReview::class, 1);
+    giveCertificate($trip, ['netKg' => 20000, 'plate' => '1']);
+    Event::assertDispatchedTimes(CertificateNeedsReview::class, 2);
+    $certificate = giveCertificate($trip, ['netKg' => 20000]);
+    expect($certificate->status)->toBe(CertificateStatus::NeedsReview)->and($trip->refresh()->status)->toBe(ShipmentStatus::AtLoading);
+
+    $officer = officer();
+    $confirmed = app(ConfirmCertificate::class)($certificate, $officer);
+    expect($confirmed->confirmed_by)->toBe($officer->user->id)->and(problemsOf($confirmed))->toBe(['weight_far'])
+        ->and($trip->refresh()->status)->toBe(ShipmentStatus::Loaded)
+        ->and($trip->events()->sole()->only('source', 'user_id'))->toBe(['source' => Source::Admin, 'user_id' => $officer->user->id]);
+});
+
+it('keeps what the manufacturer wrote when staff correct a value', function () {
+    $trip = loadingTrip();
+    giveCertificate($trip, ['number' => null, 'raw' => ['ملاحظات' => 'حار']]);
+    $facts = new CertificateFacts(number: 'B-5', issuedOn: '2027-03-10', netKg: 34000);
+    $certificate = app(RecordCertificate::class)($trip, $facts, CertificateBasis::Staff, officer());
+
+    expect($certificate->isConfirmed())->toBeTrue()->and($certificate->raw)->toBe(['ملاحظات' => 'حار'])->and($certificate->basis)->toBe(CertificateBasis::Staff)->and(LoadingCertificate::count())->toBe(1);
+});
+
+it('notes a certificate that comes after the truck, without moving the trip', function () {
+    $trip = loadingTrip(ShipmentStatus::AtBorder);
+    giveCertificate($trip);
+
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder)
+        ->and($trip->events()->sole()->only('type', 'to_status'))->toBe(['type' => ShipmentEventType::Certificate, 'to_status' => null]);
+});
+
+it('does not close a trip whose certificate was taken back', function () {
+    $trip = loadingTrip();
+    $certificate = giveCertificate($trip);
+    app(MoveShipment::class)($trip, ShipmentStatus::Delivered, officer());
+    app(VoidCertificate::class)($certificate, officer(), 'خطأ في الرقم');
+
+    expect(refusal(fn () => app(MoveShipment::class)($trip, ShipmentStatus::Closed, officer())))->toBe(Refusal::NeedsCertificate);
+    giveCertificate($trip, ['number' => 'B-2']);
+    expect(app(MoveShipment::class)($trip, ShipmentStatus::Closed, officer())->status)->toBe(ShipmentStatus::Closed)
+        ->and(refusal(fn () => app(VoidCertificate::class)($trip->certificate()->sole(), officer(), 'متأخر')))->toBe(Refusal::WrongStep);
+});
+
+it('takes no certificate for a trip without a driver or one that was cancelled', function () {
+    expect(refusal(fn () => giveCertificate(Shipment::factory()->create())))->toBe(Refusal::WrongStep)
+        ->and(refusal(fn () => giveCertificate(loadingTrip(ShipmentStatus::Cancelled))))->toBe(Refusal::WrongStep);
+});
+
+it('reads amounts as they are written', function (string|int|float|null $written, ?int $amount) {
+    expect(Quantity::kg($written))->toBe($amount);
+})->with([
+    ['34810', 34810], ['34,810', 34810], ['34.810', 34810], ['34.81', 34810], [34.5, 34500], [34810, 34810], ['٣٤٫٨١', 34810], ['٣٤٬٨١٠', 34810], ['34.8 طن', 34800], ['34810 كغم.', 34810],
+    ['500', null], ['', null], [null, null], ['0', null], ['طن', null], ['-', null], ['2000000', null],
+]);
+
+it('reads numbers, dates and times as they are written', function () {
+    $facts = CertificateFacts::fromText(' ٧٠٠ / ٢٦ أ ', '10/3/2027', '', ' ', null, null, '34', '34.81', "٠٠١ / ٠٠٢، 003\n004 - سيل", '١٤:٣٠');
+
+    expect([$facts->number, $facts->issuedOn, $facts->driverName, $facts->plate, $facts->volumeL, $facts->netKg, $facts->seals])
+        ->toBe(['700/26أ', '2027-03-10', null, null, 34000, 34810, ['001', '002', '003', '004']])
+        // 14:30 in Baghdad.
+        ->and($facts->leftAt->toIso8601String())->toBe('2027-03-10T11:30:00+00:00')
+        ->and(CertificateFacts::fromText('1', null, null, null, null, null, null, null, null, '14:30')->leftAt)->toBeNull()
+        ->and(CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, '2:30:00 م')->leftAt->format('H:i'))->toBe('11:30')
+        ->and(CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, '12:15 AM')->leftAt->format('Y-m-d H:i'))->toBe('2027-03-09 21:15')
+        ->and(CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, '2027-03-11 01:15')->leftAt->toIso8601String())->toBe('2027-03-10T22:15:00+00:00')
+        ->and($facts->differences(new CertificateFacts(number: '700-26أ', netKg: 34810, seals: ['004', '003', '002', '001'])))->toBe([])
+        ->and($facts->differences(new CertificateFacts(number: '701', netKg: 34000, seals: ['001'])))->toBe(['number', 'net_kg', 'seals']);
+});
+
+it('knows a driver by two names', function (string $written, bool $same) {
+    expect(PersonName::alike($written, 'سائق تجريبي أول المثال'))->toBe($same);
+})->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);

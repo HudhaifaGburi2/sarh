@@ -90,6 +90,10 @@ class ProductForm
                     ->columnSpanFull(),
                 TagsInput::make('loading_ports')->label(__('admin.fields.loading_ports'))->helperText(__('admin.hints.loading_ports')),
                 TextInput::make('min_order_mt')->label(__('admin.fields.min_order_mt'))->numeric()->minValue(0)->suffix('MT'),
+                TextInput::make('density_min')->label(__('admin.fields.density_min'))->numeric()->minValue(0.1)->maxValue(5)
+                    ->helperText(__('admin.hints.density'))->extraInputAttributes(['dir' => 'ltr'])->requiredWith('density_max'),
+                TextInput::make('density_max')->label(__('admin.fields.density_max'))->numeric()->minValue(0.1)->maxValue(5)->gte('density_min')
+                    ->extraInputAttributes(['dir' => 'ltr'])->requiredWith('density_min'),
                 CheckboxList::make('packing_options')->label(__('admin.fields.packing_options'))
                     ->options(fn (): array => PackingType::query()->ordered()->get()
                         ->mapWithKeys(fn (PackingType $type): array => [$type->key => $type->name])->all())

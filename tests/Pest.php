@@ -1,13 +1,18 @@
 <?php
 
+use App\Certificates\CertificateFacts;
+use App\Certificates\RecordCertificate;
 use App\Drivers\Reading\PaperReader;
+use App\Enums\CertificateBasis;
 use App\Enums\DriverStatus;
 use App\Enums\Refusal;
 use App\Enums\Source;
 use App\Models\Driver;
 use App\Models\Load;
+use App\Models\LoadingCertificate;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Shipment;
 use App\Models\User;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -159,10 +164,33 @@ function fakeMediaDisk(): void
         ->where('path', '.*');
 }
 
+/**
+ * The manufacturer's row for a trip, right in every way: the trip is loaded.
+ *
+ * @param  array<string, mixed>  $change
+ */
+function giveCertificate(Shipment $trip, array $change = []): LoadingCertificate
+{
+    $facts = new CertificateFacts(...[
+        'number' => 'TEST-'.$trip->id, 'issuedOn' => now('Asia/Baghdad')->toDateString(), 'netKg' => $trip->planned_kg, ...$change,
+    ]);
+
+    return app(RecordCertificate::class)($trip, $facts, CertificateBasis::Manufacturer, new Origin(User::factory()->create(), Source::Excel));
+}
+
 /** The address of the driver app. */
 function driverPath(string $locale): string
 {
     return $locale === 'ar' ? '/driver' : '/driver/en';
+}
+
+/** Opens the app at a place in it, from cold. The browser plugin drops the part after #, so the page sets it. */
+function driverAt(string $hash, string $locale = 'ar', mixed $page = null): mixed
+{
+    $page ??= visit(driverPath($locale))->resize(390, 844);
+    $page->script("location.hash = '{$hash}'; location.reload()");
+
+    return $page->wait(2);
 }
 
 /** Axe on the screen as it stands, without motion. */

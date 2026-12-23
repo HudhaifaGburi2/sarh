@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\Shipments;
 
+use App\Enums\CertificateStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\SiteType;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Shipments\Pages\CreateShipment;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
+use App\Filament\Support\CertificateActions;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
 use App\Loads\GroupMessage;
@@ -119,6 +122,9 @@ class ShipmentResource extends Resource
             ])
             ->filters([
                 Filter::make('live')->label(__('shipments.filters.live'))->toggle()->query(fn (Builder $query) => $query->whereIn('status', ShipmentStatus::live())),
+                Filter::make('no_certificate')->label(__('shipments.filters.no_certificate'))->toggle()->query(fn (Builder $query) => $query->whereIn('status', ShipmentStatus::live())
+                    ->whereHas('loadingSite', fn (Builder $site) => $site->where('type', SiteType::Manufacturer))
+                    ->whereDoesntHave('certificate', fn (Builder $certificate) => $certificate->where('status', CertificateStatus::Confirmed))),
                 SelectFilter::make('status')->label(__('shipments.fields.status'))->options(ShipmentStatus::class)->multiple(),
                 SelectFilter::make('carrier_id')->label(__('shipments.fields.carrier'))->relationship('carrier', 'name')->searchable()->preload(),
                 SelectFilter::make('loading_site_id')->label(__('loads.fields.loading_site'))->relationship('loadingSite', 'name')->searchable()->preload(),
@@ -155,6 +161,9 @@ class ShipmentResource extends Resource
                         $entry('trailer_plate')->extraAttributes(['dir' => 'ltr']),
                         $entry('carrier.name', 'carrier')->placeholder(__('shipments.fields.independent')),
                     ]),
+                    Section::make(__('certificates.resources.one'))->key('certificate-section')->headerActions(CertificateActions::all())->schema([
+                        ViewEntry::make('certificate')->hiddenLabel()->view('filament.shipments.certificate', ['tz' => $tz]),
+                    ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
                 ])->columnSpan(['lg' => 2]),
                 Group::make([
                     Section::make(__('shipments.sections.status'))->schema([

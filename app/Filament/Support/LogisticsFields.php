@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Enums\DriverStatus;
+use App\Enums\SiteType;
 use App\Models\Driver;
 use App\Models\Product;
 use App\Models\Site;
@@ -27,10 +28,11 @@ final class LogisticsFields
      *
      * @param  list<string>|null  $countries
      */
-    public static function site(string $name, string $label, ?array $countries = null): Select
+    public static function site(string $name, string $label, ?array $countries = null, ?SiteType $type = null): Select
     {
         return Select::make($name)->label($label)->searchable()
-            ->options(fn (): array => Site::query()->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))->orderBy('name')->get()
+            ->options(fn (): array => Site::query()->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
+                ->when($type, fn ($sites) => $sites->where('type', $type))->orderBy('name')->get()
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());
     }
 

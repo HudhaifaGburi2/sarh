@@ -9,6 +9,7 @@ use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Filament\Support\Attempt;
 use App\Loads\LeaveLoad;
 use App\Models\LoadPlace;
+use App\Shipments\TripRules;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -50,7 +51,7 @@ class PlacesRelationManager extends RelationManager
         $tz = (string) config('sarh.display_timezone');
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['driver.vehicle', 'shipment'])
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['driver.vehicle', 'shipment.loadingSite', 'shipment.papers', 'shipment.certificate'])
                 ->orderByRaw("FIELD(status, 'taken', 'offered', 'waiting') = 0")->orderByRaw("FIELD(status, 'taken', 'offered', 'waiting')")->orderBy('id'))
             ->poll('30s')->paginated([25, 50])
             ->emptyStateHeading(__('loads.places_empty'))
@@ -74,7 +75,7 @@ class PlacesRelationManager extends RelationManager
                         ->schema([Textarea::make('reason')->label(__('loads.fields.reason'))->required()->maxLength(500)->rows(3)])
                         ->action(fn (LoadPlace $record, array $data, LeaveLoad $leave) => $this->change(fn () => $leave($record, ViewLoad::by(), $data['reason']))),
                     Action::make('no_show')->label(__('loads.actions.no_show'))->icon(Heroicon::OutlinedNoSymbol)->color('danger')
-                        ->authorize('update')->visible(fn (LoadPlace $record): bool => $record->status === PlaceStatus::Taken && $record->shipment?->status->isBeforeLoading())
+                        ->authorize('update')->visible(fn (LoadPlace $record): bool => $record->status === PlaceStatus::Taken && $record->shipment && ! TripRules::isLoaded($record->shipment))
                         ->requiresConfirmation()->modalDescription(__('loads.actions.no_show_confirm'))
                         ->action(fn (LoadPlace $record, LeaveLoad $leave) => $this->change(fn () => $leave->noShow($record, ViewLoad::by()))),
                     Action::make('excuse')->label(__('loads.actions.excuse'))->icon(Heroicon::OutlinedHandThumbUp)->color('gray')

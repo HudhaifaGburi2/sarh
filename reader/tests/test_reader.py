@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from sarh_reader.__main__ import answer
-from sarh_reader.papers import DriverForm, DrivingLicence, check, iso_date, written
+from sarh_reader.papers import DriverForm, DrivingLicence, LoadingCertificate, check, iso_date, written
 
 FORM = {
     "full_name": "سائق تجريبي أول المثال", "birth_date": "٥ / ٥ / ١٩٨٥", "birth_place": "البصرة", "governorate": "البصرة / المثال",
@@ -156,3 +156,37 @@ def test_no_usable_answer(ask, content, stop, status, retry):
 
     assert result["ok"] is False
     assert result["retry"] is retry
+
+
+CERTIFICATE = {
+    "certificate_no": "٧٠٠ / ٢٦ أ", "issued_on": "23/12/2026", "driver_name": "سائق تجريبي أول", "plate": "٩٠٠٠١", "region": "البصرة",
+    "volume": "٣٤,٠٠٠ لتر", "weight": "34.81 طن", "product": "قير 60/70", "consignee": "شركة المثال", "seals": "٠٠١ - ٠٠٢، ٠٠٣ / 004", "left_at": "",
+}
+
+
+def certificate(**change):
+    return written(LoadingCertificate)(is_this_paper=True, unreadable=[], **{**CERTIFICATE, **change})
+
+
+def test_a_loading_certificate_keeps_its_number_and_separates_its_seals():
+    values, problems = check(LoadingCertificate, certificate())
+
+    assert problems == {}
+    assert values["certificate_no"] == "700/26أ"
+    assert values["issued_on"] == "2026-12-23"
+    assert values["seals"] == "001 002 003 004"
+    assert (values["weight"], values["volume"]) == ("34.81 طن", "34,000 لتر")
+
+
+@pytest.mark.parametrize(
+    ("change", "problems"),
+    [
+        ({"certificate_no": ""}, {"certificate_no": "missing"}),
+        ({"weight": "—"}, {"weight": "missing"}),
+        ({"weight": "34 / 35"}, {"weight": "check"}),
+        ({"issued_on": "31/2/2026"}, {"issued_on": "check"}),
+        ({"volume": "", "seals": "", "driver_name": ""}, {}),
+    ],
+)
+def test_a_certificate_needs_a_number_a_date_and_a_weight(change, problems):
+    assert check(LoadingCertificate, certificate(**change))[1] == problems

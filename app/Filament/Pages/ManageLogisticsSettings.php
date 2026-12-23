@@ -54,6 +54,9 @@ class ManageLogisticsSettings extends SettingsPage
                 $number('late_cancel_hours', 0, 240),
                 $number('show_full_hours', 0, 720)->helperText(__('loads.settings.show_full_hours_hint')),
             ]),
+            Section::make(__('loads.settings.trips'))->columns(2)->columnSpanFull()->schema([
+                $number('weight_far_percent', 1, 100)->helperText(__('loads.settings.weight_far_percent_hint')),
+            ]),
         ]);
     }
 }

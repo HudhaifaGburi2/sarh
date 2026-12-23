@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 12: بوجر, the manufacturer's loading certificate, phase 2b of the transport platform.
+  See ADR 0013 and `docs/RUNBOOK.md` 1.13.
+  - The driver photographs the بوجر in the app and drives on. It is read by AI and held against the
+    trip and the manufacturer's file; a person decides whatever does not fit.
+  - Admin › Transport › Loading certificates: an Excel file for each manufacturer with the trucks that wait, the
+    returned file with the result of every row, and the certificates that need a look. A number
+    or a seal counts once at each manufacturer.
+  - "Loaded" now comes from a confirmed بوجر at a manufacturer. A trip cannot be closed without one.
+  - Products have a density range, and Settings how far the weight may be off (15%).
 - Delivery step 11: orders, load announcements and shipments, phase 2a of the transport platform.
   See ADR 0012 and `docs/RUNBOOK.md` 1.12.
   - Admin › Transport › Loads: announce a product, a route and a number of trucks, now or at a set

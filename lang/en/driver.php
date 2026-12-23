@@ -61,8 +61,14 @@ return [
     ],
     'trip' => [
         'title' => 'My trip', 'none' => 'No trip right now', 'none_text' => 'When you take a load, everything about it is here.', 'see_loads' => 'See the loads',
-        'steps' => ['at_loading' => 'I am at the loading site', 'at_border' => 'I am at the border', 'in_transit' => 'I crossed the border', 'arrived' => 'I am at the customer'],
-        'wait_loading' => 'We update the status after loading.', 'wait_delivery' => 'Welcome there. We record the delivery after unloading.',
+        'steps' => ['at_loading' => 'I am at the loading site', 'loaded' => 'Loaded, on my way', 'at_border' => 'I am at the border', 'in_transit' => 'I crossed the border', 'arrived' => 'I am at the customer'],
+        'wait_delivery' => 'Welcome there. We record the delivery after unloading.',
+        'certificate' => [
+            'button' => 'Photograph the certificate', 'again_button' => 'Photograph the certificate again',
+            'wanted' => 'After loading, take a photo of the whole loading certificate (بوجر), then drive on.', 'optional' => 'We have the certificate from the manufacturer. Please photograph your copy too if you can.',
+            'reading' => 'We have your photo of the certificate and are reading it. You can drive on.', 'sent' => 'We have your photo of the certificate. Drive safely.',
+            'again' => 'We did not find the certificate in this photo. Take one of the whole paper, sharp and clear.', 'confirmed' => 'The certificate is confirmed.',
+        ],
         'progress' => 'Trip progress', 'skipped' => 'Not reported', 'call' => 'Call', 'map' => 'Map', 'contact' => 'Contact', 'loading' => 'Loading', 'delivery' => 'Delivery',
         'leave' => 'Cancel the trip', 'leave_sure' => 'Cancel this trip?', 'leave_text' => 'Your place goes to another driver.', 'leave_late' => 'Loading is close, so this counts as a late cancellation.', 'leave_yes' => 'Yes, cancel it',
     ],

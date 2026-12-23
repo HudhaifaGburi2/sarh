@@ -11,6 +11,7 @@ use App\Models\LoadPlace;
 use App\Models\Shipment;
 use App\Settings\LogisticsSettings;
 use App\Shipments\CancelShipment;
+use App\Shipments\TripRules;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -68,7 +69,7 @@ final class LeaveLoad
         if ($hadTrip) {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($place->shipment_id);
 
-            if (! $by->isStaff() && ! $shipment->status->isBeforeLoading()) {
+            if (! $by->isStaff() && TripRules::isLoaded($shipment)) {
                 throw new Refused(Refusal::TooLate);
             }
 

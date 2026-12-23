@@ -32,6 +32,8 @@ return [
         'origin' => 'Origin',
         'loading_ports' => 'Loading ports',
         'min_order_mt' => 'Minimum order (MT)',
+        'density_min' => 'Lowest density when loaded (kg/l)',
+        'density_max' => 'Highest density when loaded (kg/l)',
         'packing_options' => 'Packing available',
         'key_specs' => 'Specs on the product card',
         'is_featured' => 'Featured',
@@ -69,6 +71,7 @@ return [
     ],
 
     'hints' => [
+        'density' => 'Liquids only: it shows a wrong weight or volume on a loading certificate. Not on the website.',
         'slug' => 'Lowercase Latin letters and hyphens; used in the page address.',
         'grade_code' => 'A Latin code such as 60/70, shown left to right.',
         'key_specs' => 'Up to three specs shown on the product card, from the spec values below.',

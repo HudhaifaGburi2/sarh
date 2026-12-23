@@ -30,11 +30,13 @@ use Spatie\Translatable\HasTranslations;
  *
  * @property list<string>|null $packing_options packing_types.key values
  * @property list<int>|null $key_specs
+ * @property string|null $density_min kilograms in a litre as loaded, to check a loading certificate
+ * @property string|null $density_max
  */
 #[Fillable([
     'category_id', 'slug', 'name', 'grade_code', 'standard', 'summary', 'description', 'origin',
     'loading_ports', 'min_order_mt', 'packing_options', 'key_specs', 'is_featured', 'is_published',
-    'sort', 'seo_title', 'seo_description',
+    'sort', 'seo_title', 'seo_description', 'density_min', 'density_max',
 ])]
 class Product extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
@@ -48,6 +50,8 @@ class Product extends Model implements HasMedia, HasShareImage, ReportsTranslati
     {
         return [
             'min_order_mt' => 'decimal:2',
+            'density_min' => 'decimal:3',
+            'density_max' => 'decimal:3',
             'packing_options' => 'array',
             'key_specs' => 'array',
             'is_featured' => 'boolean',

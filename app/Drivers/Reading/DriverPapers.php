@@ -14,7 +14,6 @@ use App\Models\DriverReading;
 use App\Support\TypedDate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -27,7 +26,7 @@ final class DriverPapers
     /** Which consent text the driver agreed to (lang: driver.paper.consent, bot.welcome). Change it with the text. */
     public const CONSENT_VERSION = '2026-12-23';
 
-    public function __construct(private readonly PaperReader $reader, private readonly DriverProfile $profile) {}
+    public function __construct(private readonly ReadingBudget $budget, private readonly DriverProfile $profile) {}
 
     /** Before the photo is stored. The form photo goes to the provider, so consent comes first. */
     public function guard(Driver $driver, DriverDocument $paper, bool $consent): void
@@ -62,14 +61,12 @@ final class DriverPapers
         $driver->readings()->where('document', $paper)->delete();
         $reading = $driver->readings()->create(['document' => $paper, 'media_id' => $photo->id]);
 
-        if (! $this->reader->isReady() || $this->limitReached($driver)) {
-            $this->notRead($reading, $this->reader->isReady() ? 'limit reached' : 'not set up');
+        if ($reason = $this->budget->take($driver)) {
+            $this->notRead($reading, $reason);
 
             return;
         }
 
-        RateLimiter::hit(self::driverKey($driver), 86400);
-        RateLimiter::hit('reading:total', 86400);
         ReadDriverPaper::dispatch($reading);
     }
 
@@ -204,16 +201,5 @@ final class DriverPapers
             'value' => $value,
             'problem' => $errors[$name] ?? $doubts[$name] ?? null,
         ], array_keys($values), array_values($values));
-    }
-
-    private function limitReached(Driver $driver): bool
-    {
-        return RateLimiter::tooManyAttempts(self::driverKey($driver), (int) config('sarh.reading.per_day_driver'))
-            || RateLimiter::tooManyAttempts('reading:total', (int) config('sarh.reading.per_day_total'));
-    }
-
-    private static function driverKey(Driver $driver): string
-    {
-        return 'reading:driver:'.$driver->id;
     }
 }

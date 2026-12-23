@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\CertificateStatus;
+use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
+use App\Enums\SiteType;
 use Database\Factories\ShipmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -113,6 +116,36 @@ class Shipment extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ShipmentEvent::class)->orderBy('occurred_at')->orderBy('id');
+    }
+
+    /** @return HasOne<LoadingCertificate, $this> البوجر that counts; a void one does not */
+    public function certificate(): HasOne
+    {
+        return $this->hasOne(LoadingCertificate::class)->where('status', '!=', CertificateStatus::Void);
+    }
+
+    /** @return HasMany<ShipmentPaper, $this> photos of its papers, the newest first */
+    public function papers(): HasMany
+    {
+        return $this->hasMany(ShipmentPaper::class)->latest('id');
+    }
+
+    /** The photo that counts: the last one of its kind. */
+    public function paper(ShipmentPaperKind $kind): ?ShipmentPaper
+    {
+        return $this->papers->firstWhere('kind', $kind);
+    }
+
+    /** Whose certificate numbers and seals these are. */
+    public function issuer(): string
+    {
+        return $this->loadingSite->organization_id ? "org:{$this->loadingSite->organization_id}" : "site:{$this->loading_site_id}";
+    }
+
+    /** Manufacturers give one. A port, a store or our own yard does not. */
+    public function needsCertificate(): bool
+    {
+        return $this->loadingSite->type === SiteType::Manufacturer;
     }
 
     /** @param Builder<Shipment> $query */

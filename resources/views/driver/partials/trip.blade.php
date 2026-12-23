@@ -16,8 +16,23 @@
                 <h1 tabindex="-1" class="heading text-h2 outline-none" x-text="trip.status.label" data-trip-status></h1>
             </div>
 
+            {{-- بوجر: first in line while the trip waits for it, one line of news afterwards. --}}
+            <template x-if="trip.certificate">
+                <div class="{{ $card }}" x-bind:data-certificate="trip.certificate.state">
+                    <p class="flex items-start gap-s-3 text-md" role="status"><x-icon name="file-text" :size="24" class="mt-1 shrink-0 text-teal-600" /><span x-text="trip.certificate.text"></span></p>
+                    <template x-if="['wanted', 'again', 'optional', 'sent'].includes(trip.certificate.state)">
+                        <label class="relative flex cursor-pointer items-center justify-center gap-s-3 rounded-sm px-s-5 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                            x-bind:class="['wanted', 'again'].includes(trip.certificate.state) ? 'min-h-18 bg-accent text-lg text-navy-900 active:bg-accent-hover' : 'min-h-12 border-[1.5px] border-border text-md'">
+                            <x-icon name="camera" :size="26" />
+                            <span x-text="uploading === 'certificate' ? @js(__('driver.photos.uploading')) : ['wanted', 'optional'].includes(trip.certificate.state) ? @js(__('driver.trip.certificate.button')) : @js(__('driver.trip.certificate.again_button'))"></span>
+                            <input type="file" accept="image/*" class="sr-only" x-bind:disabled="busy" x-on:change="sendPaper('certificate', $el)" data-take-certificate>
+                        </label>
+                    </template>
+                    <p class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.file"></p>
+                </div>
+            </template>
+
             <x-driver.button x-show="trip.next" x-on:click="report()" class="min-h-18 text-lg" data-step><x-icon name="check" :size="26" /><span x-text="trip.next?.label"></span></x-driver.button>
-            <p x-show="trip.status.value === 'at_loading'" class="rounded-md bg-surface p-s-5 text-md" data-wait-loading>{{ __('driver.trip.wait_loading') }}</p>
             <p x-show="trip.status.value === 'arrived'" class="rounded-md bg-surface p-s-5 text-md">{{ __('driver.trip.wait_delivery') }}</p>
 
             @foreach (['from' => 'loading', 'to' => 'delivery'] as $end => $title)

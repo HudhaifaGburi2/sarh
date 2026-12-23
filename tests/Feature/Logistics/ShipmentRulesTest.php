@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
+use App\Enums\SiteType;
 use App\Enums\Source;
 use App\Events\ShipmentMoved;
 use App\Loads\AcceptLoad;
@@ -56,7 +57,8 @@ it('takes a trip abroad from loading to the customer, one button at a time', fun
             $trip = move($trip, $next, at: new Position(33.3, 44.4, 12))->load(['loadingSite', 'destination', 'driver.user']);
             $steps[] = $next->value;
         } elseif ($trip->status === ShipmentStatus::AtLoading) {
-            $trip = move($trip, ShipmentStatus::Loaded, office())->load(['loadingSite', 'destination', 'driver.user']);
+            giveCertificate($trip);
+            $trip = $trip->fresh(['loadingSite', 'destination', 'driver.user']);
         }
     }
 
@@ -68,7 +70,7 @@ it('takes a trip abroad from loading to the customer, one button at a time', fun
     expect($events->pluck('to_status')->map->value->all())->toBe(['at_loading', 'loaded', 'at_border', 'in_transit', 'arrived'])
         ->and($events[0]->only('latitude', 'accuracy_m', 'site_id', 'source', 'user_id'))->toBe(['latitude' => '33.300000', 'accuracy_m' => 12, 'site_id' => $trip->loading_site_id, 'source' => Source::App, 'user_id' => $trip->driver->user_id])
         ->and($events[0]->mapUrl())->toContain('33.300000,44.400000')
-        ->and($events[1]->source)->toBe(Source::Admin);
+        ->and($events[1]->source)->toBe(Source::Excel)->and($events[1]->note)->toContain("TEST-{$trip->id}")->toContain('34');
     Event::assertDispatchedTimes(ShipmentMoved::class, 5);
 });
 
@@ -90,10 +92,11 @@ it('lets a driver skip a step they forgot, never go back, and never leave before
         ->and($trip->events()->count())->toBe(1);
 
     $waiting = trip();
-    expect(refusal(fn () => move($waiting, ShipmentStatus::AtBorder)))->toBe(Refusal::WrongStep)
-        ->and(refusal(fn () => move($waiting, ShipmentStatus::Arrived, office())))->toBe(Refusal::WrongStep)
+    expect(refusal(fn () => move($waiting, ShipmentStatus::AtBorder)))->toBe(Refusal::NeedsCertificate)
+        ->and(refusal(fn () => move($waiting, ShipmentStatus::Arrived, office())))->toBe(Refusal::NeedsCertificate)
         // These come from papers or from the office.
-        ->and(refusal(fn () => move($waiting, ShipmentStatus::Loaded)))->toBe(Refusal::WrongStep)
+        ->and(refusal(fn () => move($waiting, ShipmentStatus::Loaded)))->toBe(Refusal::NeedsCertificate)
+        ->and(refusal(fn () => move($waiting, ShipmentStatus::Loaded, office())))->toBe(Refusal::NeedsCertificate)
         ->and(refusal(fn () => move($trip, ShipmentStatus::Delivered)))->toBe(Refusal::WrongStep)
         ->and(refusal(fn () => move($trip, ShipmentStatus::Cancelled, office())))->toBe(Refusal::WrongStep)
         ->and($waiting->refresh()->status)->toBe(ShipmentStatus::Assigned);
@@ -102,8 +105,8 @@ it('lets a driver skip a step they forgot, never go back, and never leave before
 it('lets the office move a trip by hand to its end', function () {
     $trip = trip();
 
-    expect(array_map(fn ($to) => $to->value, TripRules::forStaff($trip)))->toBe(['at_loading', 'loaded']);
-    move($trip, ShipmentStatus::Loaded, office());
+    expect(array_map(fn ($to) => $to->value, TripRules::forStaff($trip)))->toBe(['at_loading']);
+    giveCertificate($trip);
     expect(array_map(fn ($to) => $to->value, TripRules::forStaff($trip->refresh()->load(['loadingSite', 'destination']))))
         ->toBe(['departed', 'at_border', 'customs_cleared', 'in_transit', 'arrived', 'delivered']);
     move($trip, ShipmentStatus::Departed, office());
@@ -124,8 +127,33 @@ it('keeps the time a phone gives for a step, within reason', function () {
 
     // A slow clock does not put a step before the one that came first.
     $trip = move(trip(), ShipmentStatus::AtLoading, new Origin(User::factory()->create(), Source::App, at: CarbonImmutable::parse('2027-03-10 11:00:00')));
-    move($trip, ShipmentStatus::Loaded, new Origin(User::factory()->create(), Source::Admin, at: CarbonImmutable::parse('2027-03-10 10:00:00')));
-    expect($trip->events()->get()->map(fn ($event) => $event->to_status->value.' '.$event->occurred_at->format('H:i'))->all())->toBe(['at_loading 11:00', 'loaded 11:00']);
+    giveCertificate($trip, ['leftAt' => CarbonImmutable::parse('2027-03-10 10:00:00')]);
+    expect($trip->events()->get()->map(fn ($event) => $event->to_status->value.' '.$event->occurred_at->format('H:i'))->all())->toBe(['at_loading 11:00', 'loaded 11:00', 'departed 11:00']);
+});
+
+it('asks for no certificate where there is none to give: a port or our own store', function () {
+    $trip = trip();
+    $trip->loadingSite->update(['type' => SiteType::Port]);
+    $trip = move($trip, ShipmentStatus::AtLoading)->load(['loadingSite', 'destination', 'driver.user']);
+
+    expect(TripRules::next($trip))->toBe(ShipmentStatus::Loaded)
+        ->and(refusal(fn () => move($trip, ShipmentStatus::AtBorder)))->toBe(Refusal::WrongStep)
+        ->and(refusal(fn () => giveCertificate($trip)))->toBe(Refusal::WrongStep);
+    $trip = move($trip, ShipmentStatus::Loaded);
+    move($trip, ShipmentStatus::Delivered, office());
+    expect(move($trip, ShipmentStatus::Closed, office())->status)->toBe(ShipmentStatus::Closed);
+});
+
+it('tells of a truck that was given to a driver as it was planned', function () {
+    Event::fake([ShipmentMoved::class]);
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $data = Shipment::factory()->make()->only(['product_id', 'loading_site_id', 'destination_site_id', 'planned_kg', 'planned_loading_on']);
+    app(StartShipment::class)->plan($data, null, office());
+    Event::assertNotDispatched(ShipmentMoved::class);
+
+    $trip = app(StartShipment::class)->plan($data, $driver, office());
+    Event::assertDispatchedTimes(ShipmentMoved::class, 1);
+    Event::assertDispatched(ShipmentMoved::class, fn ($event) => $event->shipment->is($trip) && $event->event->to_status === ShipmentStatus::Assigned);
 });
 
 it('plans a truck without an announcement and gives it to a driver later', function () {

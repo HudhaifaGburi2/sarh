@@ -54,6 +54,16 @@ def iso_date(value: Any) -> str:
         return text
 
 
+def reference(value: Any) -> str:
+    """A document's number. "12/26" and "1226" are two numbers, so its signs stay."""
+    return tidy(value).replace(" ", "").upper()
+
+
+def seal_list(value: Any) -> str:
+    """Seal numbers with one space between them, however they were separated."""
+    return " ".join(part for part in re.split(r"[\s,،;؛/\\|+]+", tidy(value)) if any(c.isdigit() for c in part))
+
+
 # ---- Formats ---------------------------------------------------------------------------
 
 
@@ -78,6 +88,10 @@ PlateNumber = Annotated[str, BeforeValidator(code), matches(r"\d{1,7}")]
 PlateLetter = Annotated[str, BeforeValidator(code), matches(r"[^\W\d_]{1,3}")]
 PlateRegion = Annotated[str, BeforeValidator(code), matches(r"1[1-9]|2\d")]
 Year = Annotated[str, BeforeValidator(code), matches(r"(?:19|20)\d{2}")]
+# "34810", "34,810" or "34.81", with or without its unit. The application knows tons from kilograms.
+Amount = Annotated[str, BeforeValidator(tidy), matches(r"\D*\d[\d,.٫٬ ]*\D*")]
+Reference = Annotated[str, BeforeValidator(reference)]
+Seals = Annotated[str, BeforeValidator(seal_list)]
 # The world standard since 1981: 17 signs, never I, O or Q.
 Chassis = Annotated[str, BeforeValidator(code), matches(r"[A-HJ-NPR-Z0-9]{17}")]
 
@@ -129,6 +143,22 @@ class DrivingLicence(Paper):
     licence_expires_on: Date = Field(description="تاريخ النفاذ: the date the licence runs out")
 
 
+class LoadingCertificate(Paper):
+    """البوجر أو وصل التحميل: the certificate a manufacturer gives a truck driver after loading."""
+
+    certificate_no: Reference = Field(description="رقم البوجر: the certificate's own number, usually printed or stamped at the top")
+    issued_on: Date = Field(description="تاريخ البوجر: the date of the certificate")
+    driver_name: Text = Field(description="اسم السائق")
+    plate: Text = Field(description="رقم السيارة: the truck's plate, as written")
+    region: Text = Field(description="العائدية: the governorate of the plate")
+    volume: Amount = Field(description="الحجم أو الوزن باللتر: litres, as written")
+    weight: Amount = Field(description="الوزن الصافي: the net weight, as written, never the gross or the empty weight")
+    product: Text = Field(description="نوع المنتوج: the product and its grade")
+    consignee: Text = Field(description="جهة المرسل إليها: who receives the load")
+    seals: Seals = Field(description="أرقام السيلات: every seal number, separated by commas")
+    left_at: Text = Field(description="وقت المغادرة: the time the truck left, only when written")
+
+
 # What a file cannot do without. Blank anywhere else is an answer: many have no wife's name.
 REQUIRED: dict[type[Paper], frozenset[str]] = {
     DriverForm: frozenset(
@@ -136,9 +166,10 @@ REQUIRED: dict[type[Paper], frozenset[str]] = {
          "plate_region_code", "make", "registration_no", "registration_expires_on"]
     ),
     DrivingLicence: frozenset(["licence_no", "licence_expires_on"]),
+    LoadingCertificate: frozenset(["certificate_no", "issued_on", "weight"]),
 }
 
-PAPERS: dict[str, type[Paper]] = {"driver_form": DriverForm, "driving_licence": DrivingLicence}
+PAPERS: dict[str, type[Paper]] = {"driver_form": DriverForm, "driving_licence": DrivingLicence, "certificate": LoadingCertificate}
 
 
 def written(paper: type[Paper]) -> type[BaseModel]:
