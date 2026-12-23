@@ -35,6 +35,7 @@ final readonly class Reply
         public ?string $url = null,
         public bool $private = false,
         public bool $asksPhone = false,
+        public ?string $answers = null,
     ) {}
 
     public static function text(string $text): self
@@ -51,35 +52,47 @@ final readonly class Reply
     /** The same message with something said before it. */
     public function after(string $intro): self
     {
-        return new self($intro."\n\n".$this->text, $this->buttons, $this->rows, $this->open, $this->image, $this->url, $this->private);
+        return $this->with(['text' => $intro."\n\n".$this->text]);
     }
 
     /** @param array<string, string> $buttons */
     public function buttons(array $buttons): self
     {
-        return new self($this->text, array_slice($buttons, 0, self::MAX_BUTTONS, true), image: $this->image, private: $this->private);
+        return $this->with(['buttons' => array_slice($buttons, 0, self::MAX_BUTTONS, true), 'rows' => [], 'url' => null]);
     }
 
     /** @param array<string, string|array{0: string, 1: string}> $rows */
     public function list(string $open, array $rows): self
     {
-        return new self($this->text, rows: array_slice($rows, 0, self::MAX_ROWS, true), open: $open, private: $this->private);
+        return $this->with(['buttons' => [], 'rows' => array_slice($rows, 0, self::MAX_ROWS, true), 'open' => $open]);
     }
 
     /** A button that opens a page or another chat. It cannot stand beside other buttons. */
     public function link(string $title, string $url): self
     {
-        return new self($this->text, open: $title, url: $url, private: $this->private);
+        return $this->with(['buttons' => [], 'rows' => [], 'open' => $title, 'url' => $url]);
     }
 
     public function withImage(string $url): self
     {
-        return new self($this->text, $this->buttons, image: $url, private: $this->private);
+        return $this->with(['image' => $url]);
     }
 
     public function asPrivate(): self
     {
-        return new self($this->text, $this->buttons, $this->rows, $this->open, $this->image, $this->url, true);
+        return $this->with(['private' => true]);
+    }
+
+    /** Shown under this message of the driver's, so they see which of several photos is meant. */
+    public function to(string $messageId): self
+    {
+        return $this->with(['answers' => $messageId ?: null]);
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function with(array $changes): self
+    {
+        return new self(...[...get_object_vars($this), ...$changes]);
     }
 
     public function kind(): string
@@ -99,7 +112,7 @@ final readonly class Reply
     {
         $body = fn (int $max): array => ['text' => Str::limit($this->text, $max - 1, '…')];
 
-        return match ($this->kind()) {
+        return [...$this->answers ? ['context' => ['message_id' => $this->answers]] : [], ...match ($this->kind()) {
             'ask_phone' => ['type' => 'interactive', 'interactive' => [
                 'type' => 'request_contact_info', 'body' => $body(self::TEXT), 'action' => ['name' => 'request_contact_info'],
             ]],
@@ -123,7 +136,7 @@ final readonly class Reply
             ]],
             'image' => ['type' => 'image', 'image' => ['link' => $this->image, 'caption' => $body(self::TEXT)['text']]],
             default => ['type' => 'text', 'text' => ['body' => $body(4096)['text'], 'preview_url' => false]],
-        };
+        }];
     }
 
     private static function short(string $text, int $max): string

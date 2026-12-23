@@ -13,6 +13,7 @@ use App\Loads\LoadBoard;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Support\Digits;
+use App\Support\QuietHours;
 use App\Support\Refused;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
@@ -54,12 +55,16 @@ final class Loads implements Flow
 
     public function input(Chat $chat, Incoming $incoming): Reply|false
     {
-        // A number may be the answer to a question about the paper form.
-        if ($incoming->type !== 'text' || $chat->get('fix') !== null) {
+        if ($incoming->type !== 'text') {
             return false;
         }
 
         $text = $incoming->plain();
+
+        // A number may be the answer to a question about the paper form; the words of the group's link are not.
+        if ($chat->get('fix') !== null) {
+            return preg_match('/^[^\d٠-٩]*(?:نقل[ةه]|\bload)\D{0,12}[\d٠-٩]{1,9}$/u', $text) && ($number = self::number($text)) !== null ? $this->asked($chat, $number) : false;
+        }
 
         if (in_array($text, (array) __('bot.words.stop'), true)) {
             return $this->quiet($chat);
@@ -93,7 +98,7 @@ final class Loads implements Flow
         }
 
         if ($action === 'list') {
-            return $this->list($driver);
+            return $this->list($driver, max(0, (int) $value - 1));
         }
 
         $load = LoadBoard::find($driver, (int) $value);
@@ -160,8 +165,8 @@ final class Loads implements Flow
     {
         $place = ($this->join)($load, $driver, $chat->origin());
 
-        // A place came free meanwhile: the news of it is on its way (TellDriverOfLoads).
-        return $place->status === PlaceStatus::Offered ? null : Cards::load($load->refresh(), $driver);
+        // A place came free meanwhile: the news of it is on its way (TellDriverOfLoads), except at night, when it waits for the morning.
+        return $place->status === PlaceStatus::Offered && ! QuietHours::isNow() ? null : Cards::load($load->refresh(), $driver);
     }
 
     private function leave(Chat $chat, Load $load, Driver $driver): Reply|false
@@ -185,18 +190,42 @@ final class Loads implements Flow
         return $this->show($load, $chat->refresh()->driver() ?? $driver);
     }
 
-    private function list(Driver $driver): Reply
+    private function list(Driver $driver, int $page = 0): Reply
     {
-        $loads = LoadBoard::for($driver)->take(Reply::MAX_ROWS);
+        $all = LoadBoard::for($driver);
+        // The last row leads to the rest, when there is one.
+        $size = $all->count() > Reply::MAX_ROWS ? Reply::MAX_ROWS - 1 : Reply::MAX_ROWS;
+        $loads = $all->slice($page * $size, $size);
 
-        if ($loads->isEmpty()) {
+        if ($all->isEmpty()) {
             return Reply::text(__('bot.loads.none'))->buttons(['reg.papers' => __('bot.buttons.papers'), 'human' => __('bot.buttons.human')]);
         }
 
-        return Reply::text(__('bot.loads.list'))->list(__('bot.buttons.choose'), $loads->mapWithKeys(fn (Load $load): array => ["load.show:{$load->id}" => [
+        // An old button of a list that is shorter now.
+        if ($loads->isEmpty()) {
+            return $this->list($driver);
+        }
+
+        $rows = $loads->mapWithKeys(fn (Load $load): array => ["load.show:{$load->id}" => [
             $load->id.' · '.($load->destination->city ?: GroupMessage::place($load->destination, app()->getLocale())),
-            implode(' · ', [$load->product->localized('name')->text, GroupMessage::dates($load, app()->getLocale()), trans_choice('bot.loads.free_short', $load->freePlaces())]),
-        ]])->all());
+            implode(' · ', [$this->room($load, $driver), $load->product->localized('name')->text, GroupMessage::dates($load, app()->getLocale())]),
+        ]])->all();
+
+        return Reply::text(__('bot.loads.list'))->list(__('bot.buttons.choose'), [
+            ...$rows, ...$all->count() > ($page + 1) * $size ? ['load.list:'.($page + 2) => [__('bot.loads.more'), '']] : [],
+        ]);
+    }
+
+    /** The driver's own place comes first: a load can be full because it waits for their answer. */
+    private function room(Load $load, Driver $driver): string
+    {
+        $place = $load->getAttribute('mine') ? LoadBoard::place($load, $driver)?->status : null;
+
+        return match ($place) {
+            PlaceStatus::Offered => __('bot.loads.held_short'),
+            PlaceStatus::Waiting => __('bot.loads.waiting_short'),
+            default => trans_choice('bot.loads.free_short', $load->freePlaces()),
+        };
     }
 
     private function quiet(Chat $chat): Reply
