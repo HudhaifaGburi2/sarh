@@ -428,6 +428,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Accounts and access, from the review before testing:
+  - A person removed from a merchant's account came back in by themselves when their phone was the
+    company's contact phone. Removing them now also clears that phone.
+  - Company accounts ask for a new code after 30 days, as the driver app does.
+  - A driver our staff put on a load for chosen drivers can give the place up.
+  - The bot still knows a merchant who only looked at the driver app.
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office
