@@ -135,7 +135,7 @@ it('comes back to the code when the phone closed the app meanwhile', function ()
         ->assertNoJavaScriptErrors();
 
     // A number typed wrong can still be changed, and stays changed.
-    $page->click('[data-tab="file"]')->wait(0.4)->click('[data-sign-out]')->wait(1)
+    $page->click('[data-tab="file"]')->wait(0.4)->click('[data-sign-out]')->wait(1)->assertValue('#d-phone', '')
         ->fill('#d-phone', '0770 000 0002')->click('[data-send]')->wait(0.8)->click('[data-view="code"] .link')->wait(0.3);
     $page->navigate('/driver')->wait(1.5)->assertVisible('#d-phone');
 });

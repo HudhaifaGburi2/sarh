@@ -481,7 +481,9 @@ Alpine.data('driverApp', (texts, labels) => ({
       await this.stopRinging();
       await api('POST', '/auth/logout');
     });
-    if (left) this.forget();
+    if (!left) return;
+    this.phone = this.sentTo = ''; // the next driver on this phone does not read it
+    this.forget();
   },
 
   // ---- Installing: Android asks; on iPhone the driver adds it from the Share menu.
