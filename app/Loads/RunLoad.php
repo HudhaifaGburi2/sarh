@@ -41,6 +41,16 @@ final class RunLoad
         });
     }
 
+    /** Staff took the time away from a scheduled load: a draft again, so that nothing waits for a moment that never comes. */
+    public function unschedule(Load $load): Load
+    {
+        return $this->change($load, function (Load $load): void {
+            if ($load->status === LoadStatus::Scheduled && $load->publish_at === null) {
+                $load->forceFill(['status' => LoadStatus::Draft])->save();
+            }
+        });
+    }
+
     /** No more places are given. The trips already taken go on. */
     public function close(Load $load): Load
     {

@@ -26,10 +26,19 @@ final class ReviewDriver
         $driver->user->forceFill(['suspended_at' => null])->save();
     }
 
-    /** Sent back with a reason the driver sees; they correct the file and send it again. */
+    /**
+     * Sent back with a reason the driver sees; they correct the file and send it again.
+     *
+     * @throws Refused for a driver on a trip: until it ends they report its steps, which a file sent back does not allow
+     */
     public function reject(Driver $driver, User $staff, string $reason): void
     {
+        if ($driver->liveTrip()) {
+            throw new Refused(Refusal::Busy);
+        }
+
         $this->decide($driver, DriverStatus::Rejected, $staff, $reason);
+        $driver->user->forceFill(['suspended_at' => null])->save();
     }
 
     /** Stops the driver at once, on every phone they are signed in on. */
@@ -40,7 +49,8 @@ final class ReviewDriver
     }
 
     /**
-     * Removes the file, its photos and, when nothing else uses them, the truck and the account.
+     * Removes the file, its photos and, when nothing else uses them, the truck and the account
+     * with its news and phones.
      *
      * @throws Refused for a driver who has been on a load: their trips are part of our books
      */
@@ -60,6 +70,9 @@ final class ReviewDriver
             }
 
             if (! $user->isStaff() && ! $user->organizations()->exists()) {
+                // Tied to the account without a foreign key, so the database does not take them along.
+                $user->notifications()->delete();
+                $user->pushSubscriptions()->delete();
                 $user->delete();
             }
         });

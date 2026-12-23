@@ -15,6 +15,20 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Review of loads, trips and pay before the first tests with real drivers:
+  - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
+    comma between thousands is dropped now; anything else is refused with a message.
+  - Fixed, weight: a بوجر that nobody had confirmed already counted as the loaded weight, in the shortage, in
+    the merchant's total and in the driver's past trips.
+  - Fixed, pay: a cancelled trip with an advance showed an amount still to pay. A payment form that was open
+    while a colleague changed the currency recorded the amount in the new currency.
+  - Fixed, places: a driver who had finished a trip on a load could ask for a second place and was told it was
+    theirs. Drivers who only waited were told that their trip was cancelled. A driver's papers must now be valid
+    until the last loading day. Drivers of a cargo company that was deleted could still take loads.
+  - Fixed, admin: opening a load again with a last day before its first gave an error page, a load whose
+    announcement time was cleared stayed "scheduled" for ever, and a load or order could not be saved after its
+    product or place had been deleted.
+  - The paper reader is told about scans lying on their side, stamps over numbers, and a certificate with one weight.
 - WhatsApp: `php artisan whatsapp:check` says what is ready and what is missing between the server and Meta, and
   `whatsapp:register` opens a new number for sending. `whatsapp:templates` also sends the template of the sign-in
   code, and prints Meta's reason for a refusal. The steps are in the right order in `docs/RUNBOOK.md` 1.11.
@@ -459,6 +473,38 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Registration and the driver app, from the review before testing:
+  - A step or photo of a trip was lost when a proxy or a Wi-Fi's sign-in page answered instead of our server,
+    or when the phone's clock went back.
+  - With a signal but no data, the app showed only a spinner. It now opens with what the phone keeps.
+  - Android closes the app while the driver reads the code in WhatsApp. It opens again at the code, not at the
+    phone number, and still knows the load they came for.
+  - A phone with full or blocked storage, a slow sign-out, and a phone that cannot receive notifications each
+    get an answer instead of nothing. The next driver on the same phone no longer sees the last one's number.
+  - When no service can read the form's photo, the app says that we have it and asks for the details, instead
+    of asking for a better photo again and again.
+  - A driver sent back for a new photo can send the file right after it.
+  - Staff cannot send back the file of a driver who is on a trip: they could not have reported its steps.
+  - The bot says why a file came back, and no longer returns to an old photo that was not read.
+- Accounts and access, from the review before testing:
+  - A person removed from a merchant's account came back in by themselves when their phone was the
+    company's contact phone. Removing them now also clears that phone.
+  - Company accounts ask for a new code after 30 days, as the driver app does.
+  - A driver our staff put on a load for chosen drivers can give the place up.
+  - The bot still knows a merchant who only looked at the driver app.
+- Admin and personal data, from the review before testing:
+  - Sales staff could publish or hide products, categories and markets with the switches in the lists.
+  - Names and notes written by visitors and drivers are plain text in the admin bell and in the quotation
+    e-mail. A link typed there used to become a real one.
+  - Error logs and Sentry no longer receive ID numbers, phones or sign-in codes.
+  - Deleting a driver also removes their news and the addresses for notifications on their phone.
+  - Digits typed on an Arabic keyboard are accepted in the phone, ID, plate and chassis fields of the admin.
+  - Small grey text in the admin was too pale to read.
+  - Server errors when deleting a quotation request that became an order, and when opening a grade whose
+    category was deleted. A load or order whose place or product was deleted can be saved again.
+  - The drivers of a deleted cargo company no longer look independent.
+  - `php artisan sarh:staff <e-mail> --remove` takes out someone who left, and `--reset` helps someone who
+    lost the password or the authenticator app (`docs/RUNBOOK.md` 1.6).
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office

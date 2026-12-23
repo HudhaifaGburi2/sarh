@@ -42,6 +42,7 @@ class ServerHealth extends TableWidget
             ->description($results
                 ? __('admin.health.checked_at', ['time' => Carbon::instance($results->finishedAt)->setTimezone($tz)->locale(app()->getLocale())->translatedFormat(__('admin.health.datetime'))])
                 : __('admin.health.none'))
+            ->emptyStateHeading(__('admin.health.empty'))
             ->records(fn (): array => $results?->storedCheckResults
                 ->map(fn (StoredCheckResult $check): array => [
                     'key' => $check->name,

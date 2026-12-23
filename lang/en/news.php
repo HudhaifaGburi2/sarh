@@ -25,6 +25,7 @@ return [
     'push' => [
         'title' => 'Shall we tell you about new loads?', 'text' => 'Your phone rings for a new load or a place that came free, and never at night.', 'yes' => 'Yes, tell me', 'later' => 'Later',
         'on' => 'Notifications are on for this phone.', 'blocked' => 'Notifications are blocked on your phone. Allow them in the browser\'s settings for this site.',
+        'none' => 'We could not turn on notifications on this phone. Your news is here whenever you open the app.',
         'waiting' => ['title' => 'The internet is back', 'text' => 'Open the app so that we can send your trip\'s steps.'],
     ],
 ];

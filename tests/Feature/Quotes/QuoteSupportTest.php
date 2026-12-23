@@ -1,11 +1,13 @@
 <?php
 
+use App\Certificates\Quantity;
 use App\Models\QuoteRequest;
 use App\Quotes\QuoteMessage;
 use App\Settings\SalesSettings;
 use App\Support\Countries;
 use App\Support\Digits;
 use App\Support\References;
+use App\Support\Weight;
 use App\WhatsApp\WaMeChannel;
 use App\WhatsApp\WhatsAppChannel;
 use Illuminate\Support\Carbon;
@@ -119,3 +121,7 @@ it('greets the customer by name in the reply, quoting the reference', function (
     expect(QuoteMessage::reply($quote))
         ->toBe("Hello Sam Lee, this is the sales team at Sarh Al-Ofuq about your request {$quote->reference} (بيتومين 60/70).");
 });
+
+it('never reads a decimal comma as thousands', function (string $typed) {
+    expect(is_numeric(Digits::number($typed)))->toBeFalse()->and(Weight::kg($typed))->toBeNull()->and(Quantity::kg($typed))->toBeNull();
+})->with(['12,50', '9,4', '٩،٤', '34,81', '0,500', '1,2,5,0', '99999999,99', '12,5000']);
