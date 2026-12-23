@@ -238,7 +238,6 @@ return [
         'preview' => 'Preview with a sample request',
         'restore' => 'Restore the original text',
         'saved' => 'Settings saved',
-        'invalid_number' => 'Enter a valid international number starting with +.',
         'length' => ':count of :max characters',
         'sample' => ['name' => 'Ahmad Khalid', 'company' => 'Modern Roads Co.', 'destination' => 'Aqaba', 'notes' => 'Two shipments, the first next month.'],
     ],

@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\PhoneInput;
 use App\Settings\SiteSettings;
 use BackedEnum;
-use Closure;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -13,8 +13,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Propaganistas\LaravelPhone\PhoneNumber;
-use Throwable;
 
 /**
  * Settings › Company: the office (address, hours, map point), the switchboard number, the
@@ -69,14 +67,7 @@ class ManageSiteSettings extends SettingsPage
                         ->extraInputAttributes(['dir' => 'ltr'])->helperText(__('pages.settings.map_url_hint')),
                 ]),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
-                    TextInput::make('phone_e164')->label(__('pages.settings.phone'))->tel()->maxLength(20)
-                        ->extraInputAttributes(['dir' => 'ltr'])->helperText(__('pages.settings.phone_hint'))
-                        ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                            if (filled($value) && self::e164((string) $value) === null) {
-                                $fail(__('quote.settings.invalid_number'));
-                            }
-                        })
-                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? self::e164($state) : null),
+                    PhoneInput::make('phone_e164')->label(__('pages.settings.phone'))->helperText(__('pages.settings.phone_hint'))->maxLength(20),
                     TextInput::make('cr_number')->label(__('pages.settings.cr_number'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr']),
                 ]),
             ]),
@@ -113,16 +104,5 @@ class ManageSiteSettings extends SettingsPage
                     ]),
             ]),
         ]);
-    }
-
-    private static function e164(string $value): ?string
-    {
-        try {
-            $number = new PhoneNumber($value);
-
-            return $number->isValid() ? $number->formatE164() : null;
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

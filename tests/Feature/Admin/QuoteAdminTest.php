@@ -161,6 +161,10 @@ it('saves the sales settings and checks the WhatsApp number', function () {
     $settings = app(SalesSettings::class)->refresh();
     expect($settings->whatsapp_number_e164)->toBe('+9647701234567')
         ->and($settings->sales_email)->toBe('sales@example.test');
+
+    // As a phone in Iraq types it: Arabic digits, no country code.
+    Livewire::test(ManageSalesSettings::class)->fillForm(['whatsapp_number_e164' => '٠٧٧٠١٢٣٤٥٦٨'])->call('save')->assertHasNoFormErrors();
+    expect(app(SalesSettings::class)->refresh()->whatsapp_number_e164)->toBe('+9647701234568');
 });
 
 it('keeps the sales settings to owners and admins', function () {

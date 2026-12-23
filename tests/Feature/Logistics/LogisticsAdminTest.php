@@ -199,7 +199,7 @@ it('never shares a driver\'s photo through a public media link', function () {
 it('keeps companies and sites', function () {
     $this->actingAs(logisticsAdmin());
     Livewire::test(ManageOrganizations::class)
-        ->callAction('create', ['name' => 'مصنع تجريبي', 'type' => OrganizationType::Manufacturer->value, 'status' => 'approved', 'country_iso3' => 'IRQ', 'contact_phone_e164' => '0770 000 0011'])
+        ->callAction('create', ['name' => 'مصنع تجريبي', 'type' => OrganizationType::Manufacturer->value, 'status' => 'approved', 'country_iso3' => 'IRQ', 'contact_phone_e164' => '٠٧٧٠ ٠٠٠ ٠٠١١'])
         ->assertHasNoFormErrors();
     $factory = Organization::sole();
     expect($factory->contact_phone_e164)->toBe('+9647700000011');
