@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
 - OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
   still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
   action must not be used until Filament supports version 5. Our export does not use it.
@@ -14,6 +15,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- WhatsApp: `php artisan whatsapp:check` says what is ready and what is missing between the server and Meta, and
+  `whatsapp:register` opens a new number for sending. `whatsapp:templates` also sends the template of the sign-in
+  code, and prints Meta's reason for a refusal. The steps are in the right order in `docs/RUNBOOK.md` 1.11.
+  - Fixed: a driver who hides their phone number heard nothing until a template was approved. The bot now asks
+    for the number with WhatsApp's own button.
+  - Fixed: on the test site Meta could not fetch the photo of a receipt.
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.

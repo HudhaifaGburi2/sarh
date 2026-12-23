@@ -213,6 +213,9 @@ it('sends the photo of the receipt, from an address that works for an hour', fun
     $path = parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY);
     expect($this->get($path)->assertOk()->headers->get('Content-Type'))->toBeIn(['image/jpeg', 'image/png']);
     $this->get(parse_url($url, PHP_URL_PATH))->assertForbidden();
+    // Meta has no password for the staging site.
+    config(['sarh.staging_password' => 'secret']);
+    $this->get($path)->assertOk();
     $another = hasReceipt(boughtTruck($company, ShipmentStatus::Arrived));
     $this->get(str_replace("receipts/{$paper->id}?", "receipts/{$another->id}?", $path))->assertForbidden();
     $this->travel(61)->minutes();
