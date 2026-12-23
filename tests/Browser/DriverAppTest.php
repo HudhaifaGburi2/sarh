@@ -39,6 +39,18 @@ function signInDriver(string $locale): mixed
 
 const SAMPLE_PHOTO = 'images/source/placeholder-horizon.jpg';
 
+it('sends a corrected file again right after a new photo of the form', function () {
+    demoCatalogue();
+    $driver = Driver::factory()->complete(DriverStatus::Rejected)->create(['rejection_reason' => 'صورة الاستمارة غير واضحة']);
+    driverPhoto($driver, DriverDocument::DriverForm);
+    $this->actingAs($driver->user);
+
+    $page = driverAt('#photos')->assertPresent('[data-step="photos"]');
+    $page->attach('[data-document="driver_form"] input', resource_path(SAMPLE_PHOTO))->wait(2.5)
+        ->click('[data-confirm]')->wait(1.2)->assertPresent('[data-step="photos"]')
+        ->click('[data-submit]')->wait(1)->assertPresent('[data-view="home"][data-status="submitted"]');
+});
+
 it('registers a driver from a photo of the paper form', function (string $locale) {
     $this->refreshApplicationWithLocale($locale);
     demoCatalogue();

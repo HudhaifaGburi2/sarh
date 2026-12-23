@@ -249,8 +249,8 @@ Alpine.data('driverApp', (texts, labels) => ({
     return this.me.editable || (step === 'work' && this.me.status === 'approved');
   },
 
-  /** The first step with something missing, or the last one. */
-  resume() {
+  /** The first step with something missing. With nothing missing the last one, or the first for a file sent back. */
+  resume(ready = this.me.status === 'rejected' ? 'personal' : 'photos') {
     if (!this.me.missing) { // the copy kept for opening without internet
       this.notice = texts.offline;
       return;
@@ -260,7 +260,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       return;
     }
     const missing = STEPS.find((step) => this.me.missing.includes(step));
-    return this.openStep(this.me.status === 'rejected' ? 'personal' : missing ?? 'photos');
+    return this.openStep(missing ?? ready);
   },
 
   async openStep(step, replace = false) {
@@ -454,7 +454,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   /** On to what the paper does not say. */
   async goOn() {
     this.busy = false;
-    await this.resume();
+    await this.resume('photos');
   },
 
   /** After sending, while there is still room for a photo or the licence has a question. */
