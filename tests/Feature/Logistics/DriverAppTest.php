@@ -103,6 +103,7 @@ it('rolls the tables back', function () {
     $expected->up();
     $loyalty->up();
     $customs->up();
+    $slips->up();
     expect(Schema::hasTable('driver_payments'))->toBeTrue()->and(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();
 });
 
