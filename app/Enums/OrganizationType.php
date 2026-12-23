@@ -10,6 +10,7 @@ enum OrganizationType: string implements HasColor, HasLabel
     case Merchant = 'merchant';
     case Manufacturer = 'manufacturer';
     case Carrier = 'carrier';
+    case Broker = 'broker';                     // clears trucks through customs (المخلّص الكمركي)
 
     public function getLabel(): string
     {
@@ -22,6 +23,7 @@ enum OrganizationType: string implements HasColor, HasLabel
             self::Merchant => 'info',
             self::Manufacturer => 'warning',
             self::Carrier => 'success',
+            self::Broker => 'gray',
         };
     }
 }

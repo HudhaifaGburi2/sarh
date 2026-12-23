@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Controllers\Admin\CustomsFileController;
 use App\Http\Controllers\Admin\DriverDocumentController;
 use App\Http\Controllers\Admin\ShipmentPaperController;
 use App\Http\Controllers\Admin\SwitchAdminLanguageController;
@@ -78,6 +79,10 @@ class AdminPanelProvider extends PanelProvider
                     ->middleware(EnsureStaffTwoFactor::class)->name('driver-document');
                 Route::get('shipment-papers/{paper}', ShipmentPaperController::class)
                     ->middleware(EnsureStaffTwoFactor::class)->name('shipment-paper');
+                Route::get('customs-papers/{paper}', [CustomsFileController::class, 'paper'])
+                    ->middleware(EnsureStaffTwoFactor::class)->name('customs-paper');
+                Route::get('customs-clearances/{clearance}/pack', [CustomsFileController::class, 'pack'])
+                    ->middleware(EnsureStaffTwoFactor::class)->name('customs-pack');
             })
             ->userMenuItems([
                 'language' => Action::make('language')

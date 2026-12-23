@@ -20,6 +20,8 @@ return [
     'reward_approved' => ['title' => 'Your reward is approved', 'text' => ':reward. We will contact you to hand it over.'],
     'reward_given' => ['title' => 'You received your reward', 'text' => ':reward. Thank you for driving with us.'],
     'reward_refused' => ['title' => 'We could not give you the reward', 'text' => ':reward. The points are back in your balance. :reason'],
+    'customs_cleared' => ['title' => 'Your papers are cleared at :border', 'text' => 'The road is open. Open "My trip" and tell us when you have crossed.'],
+    'customs_papers' => ['title' => 'Photograph your papers for customs', 'text' => 'Missing: :papers. Take the photos in "My file" so that you do not wait at the border.'],
     'push' => [
         'title' => 'Shall we tell you about new loads?', 'text' => 'Your phone rings for a new load or a place that came free, and never at night.', 'yes' => 'Yes, tell me', 'later' => 'Later',
         'on' => 'Notifications are on for this phone.', 'blocked' => 'Notifications are blocked on your phone. Allow them in the browser\'s settings for this site.',

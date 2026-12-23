@@ -2,6 +2,8 @@
 
 namespace App\Listeners;
 
+use App\Enums\ClearanceStatus;
+use App\Enums\CustomsDirection;
 use App\Enums\DriverStatus;
 use App\Enums\NewsKind;
 use App\Enums\PaperState;
@@ -9,6 +11,7 @@ use App\Enums\PlaceStatus;
 use App\Enums\RewardStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
+use App\Events\ClearanceMoved;
 use App\Events\DriverPaid;
 use App\Events\DriverReviewed;
 use App\Events\FeeChanged;
@@ -178,6 +181,17 @@ class TellDriverInApp implements ShouldQueue
             DriverNews::tell($request->driver, $kind, '#points', fn (string $locale): array => [
                 'reward' => $request->reward->name($locale), 'reason' => filled($request->note) ? __('news.reason', ['reason' => $request->note], $locale) : '',
             ], "reward:{$request->id}:{$request->status->value}");
+        }
+    }
+
+    /** The way out of the country is free: the one thing a driver at the border waits for. */
+    public function handleClearanceMoved(ClearanceMoved $event): void
+    {
+        $clearance = $event->clearance;
+        $trip = $clearance->shipment;
+
+        if ($clearance->status === ClearanceStatus::Cleared && $clearance->direction === CustomsDirection::Export && $trip->driver && $trip->status->isLive() && ! $trip->status->isAfter(ShipmentStatus::CustomsCleared)) {
+            DriverNews::tell($trip->driver, NewsKind::CustomsCleared, '#trip', fn (): array => ['border' => $clearance->border->name], "customs:{$clearance->id}:{$clearance->cleared_at?->timestamp}");
         }
     }
 

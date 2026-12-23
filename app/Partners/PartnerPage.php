@@ -14,6 +14,7 @@ enum PartnerPage: string
     case Drivers = 'drivers';
     case Trucks = 'trucks';
     case Certificates = 'certificates';
+    case Clearances = 'clearances';
 
     /** @return list<self> */
     public static function of(OrganizationType $type): array
@@ -22,6 +23,7 @@ enum PartnerPage: string
             OrganizationType::Merchant => [self::Orders, self::Requests],
             OrganizationType::Carrier => [self::Loads, self::Trips, self::Drivers],
             OrganizationType::Manufacturer => [self::Trucks, self::Certificates],
+            OrganizationType::Broker => [self::Clearances],
         };
     }
 
@@ -45,6 +47,7 @@ enum PartnerPage: string
             self::Trips => 'banknote',
             self::Drivers => 'user',
             self::Trucks => 'truck',
+            self::Clearances => 'file-text',
         };
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Loads;
 use App\Enums\LoadAudience;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
+use App\Enums\SiteType;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
 use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Loads\Pages\ListLoads;
@@ -101,6 +102,7 @@ class LoadResource extends Resource
                 LogisticsFields::site('loading_site_id', __('loads.fields.loading_site'))->required()->disabled($seen),
                 LogisticsFields::site('destination_site_id', __('loads.fields.destination'), config('sarh.driver_countries'))->required()->disabled($seen)
                     ->different('loading_site_id')->validationMessages(['different' => __('loads.errors.same_site')]),
+                LogisticsFields::site('border_site_id', __('customs.fields.border'), type: SiteType::Border)->helperText(__('customs.hints.border_load'))->columnSpanFull(),
                 Toggle::make('show_total_quantity')->label(__('loads.fields.show_total_quantity'))->default(true)->columnSpanFull(),
             ]),
             Section::make(__('loads.sections.trucks'))->columns(2)->columnSpanFull()->schema([

@@ -14,13 +14,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A company we work with: a merchant (buys from us), a manufacturer (we load at its sites)
- * or a carrier (a cargo company whose drivers work with us).
+ * A company we work with: a merchant (buys from us), a manufacturer (we load at its sites),
+ * a carrier (a cargo company whose drivers work with us) or a customs broker.
  *
  * @property OrganizationType $type
  * @property OrganizationStatus $status
  */
-#[Fillable(['type', 'name', 'country_iso3', 'registration_no', 'contact_name', 'contact_phone_e164', 'status', 'notes'])]
+#[Fillable(['type', 'name', 'country_iso3', 'registration_no', 'licence_no', 'contact_name', 'contact_phone_e164', 'status', 'notes'])]
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */

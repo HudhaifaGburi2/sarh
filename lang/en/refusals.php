@@ -26,6 +26,10 @@ return [
     'no_reward' => 'This reward is no longer available.',
     'few_points' => 'You do not have enough points: :points missing.',
     'reward_settled' => 'The request is now: :status. It cannot be changed.',
+    'no_border' => 'This trip stays in the country, so it needs no customs clearance.',
+    'needs_declaration' => 'Write the declaration number first.',
+    'customs_done' => 'This customs file is cleared.',
+    'no_order' => 'This shipment is not part of an order.',
     'below_taken' => ':count places are given out. The number cannot be lower.',
     'has_trips' => 'This driver has trips on record and cannot be deleted. Suspend them instead.',
     'staff' => [
@@ -38,6 +42,7 @@ return [
         'needs_certificate' => 'Enter and confirm the loading certificate first.',
         'certificate_done' => 'Certificate :number is confirmed for this shipment and says something else. Void it first if it is wrong.',
         'too_late' => 'This trip is over, so it cannot be cancelled.',
+        'wrong_step' => 'This step is not possible now. The status is: :status.',
     ],
     'company' => [
         'not_yet' => 'This load is new and opens for this driver at :time.',
@@ -52,6 +57,8 @@ return [
         'too_late' => 'This cannot be cancelled after loading. Write to us on WhatsApp.',
         'certificate_done' => 'Certificate :number is confirmed for this truck and says something else. Write to us to correct it.',
         'delivery_done' => 'This delivery is confirmed already.',
+        'wrong_step' => 'The status is now: :status. Refresh the page.',
+        'customs_done' => 'This file is cleared. Write to us if that is wrong.',
     ],
     'key_used' => 'This was already sent. Refresh the page and try again.',
 ];

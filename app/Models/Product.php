@@ -36,7 +36,7 @@ use Spatie\Translatable\HasTranslations;
 #[Fillable([
     'category_id', 'slug', 'name', 'grade_code', 'standard', 'summary', 'description', 'origin',
     'loading_ports', 'min_order_mt', 'packing_options', 'key_specs', 'is_featured', 'is_published',
-    'sort', 'seo_title', 'seo_description', 'density_min', 'density_max',
+    'sort', 'seo_title', 'seo_description', 'density_min', 'density_max', 'hs_code',
 ])]
 class Product extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {

@@ -21,11 +21,13 @@ enum NewsKind: string
     case RewardApproved = 'reward_approved';
     case RewardGiven = 'reward_given';
     case RewardRefused = 'reward_refused';
+    case CustomsCleared = 'customs_cleared';
+    case CustomsPapers = 'customs_papers';
 
     /** The driver has to do something soon, so the phone may ring even when it sleeps. */
     public function isUrgent(): bool
     {
-        return in_array($this, [self::PlaceOffered, self::TripGiven, self::TripCancelled, self::CertificateAgain], true);
+        return in_array($this, [self::PlaceOffered, self::TripGiven, self::TripCancelled, self::CertificateAgain, self::CustomsCleared, self::CustomsPapers], true);
     }
 
     /** Only in the app's list: nothing is lost if it is read later. */

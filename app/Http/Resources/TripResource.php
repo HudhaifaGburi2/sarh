@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ClearanceStatus;
+use App\Enums\CustomsDirection;
 use App\Enums\PaperState;
 use App\Enums\ShipmentStatus;
 use App\Loads\GroupMessage;
@@ -24,7 +26,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TripResource extends JsonResource
 {
-    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement', 'certificate', 'papers'];
+    public const RELATIONS = ['product', 'loadingSite', 'destination', 'events', 'announcement', 'certificate', 'papers', 'clearances.border', 'clearances.broker'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -51,6 +53,7 @@ class TripResource extends JsonResource
             'needs_certificate' => $trip->needsCertificate(),
             'certificate' => $this->certificate($trip),
             'receipt' => ($receipt = TripPapers::receipt($trip)) === PaperState::None ? null : ['state' => $receipt->value],
+            'customs' => $this->customs($trip),
             // The phone may say where it is.
             'locate' => RecordPosition::isWanted($trip),
             'stages' => $this->stages($trip),
@@ -65,6 +68,28 @@ class TripResource extends JsonResource
         $state = TripPapers::certificate($trip);
 
         return $state === PaperState::None ? null : ['state' => $state->value, 'text' => __("driver.trip.certificate.{$state->value}")];
+    }
+
+    /** @return array{state: string, title: string, text: string, number: string|null, contact: string|null, phone: string|null}|null for a truck that waits at the border, or whose papers are cleared before it gets there */
+    private function customs(Shipment $trip): ?array
+    {
+        $clearance = $trip->clearances->where('direction', CustomsDirection::Export)->where('status', '!=', ClearanceStatus::Cancelled)->last();
+        $isCleared = $clearance?->status === ClearanceStatus::Cleared;
+
+        if (! $clearance || $trip->status->isAfter(ShipmentStatus::CustomsCleared) || ! ($isCleared ? TripRules::isLoaded($trip) : $trip->status === ShipmentStatus::AtBorder)) {
+            return null;
+        }
+
+        $state = $isCleared ? 'cleared' : 'working';
+
+        return [
+            'state' => $state,
+            'title' => __('customs.app.title', ['border' => $clearance->border->name]),
+            'text' => __("customs.app.{$state}"),
+            'number' => $clearance->declaration_no,
+            'contact' => $clearance->broker?->name,
+            'phone' => $clearance->broker?->contact_phone_e164 ? Phone::international($clearance->broker->contact_phone_e164) : null,
+        ];
     }
 
     /** @return array<string, string|null> */

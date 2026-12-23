@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $late_told_at
  */
 #[Fillable([
-    'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'driver_id', 'vehicle_id',
+    'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'driver_id', 'vehicle_id',
     'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'expected_on', 'driver_fee', 'driver_fee_currency',
     'assigned_at', 'departed_at', 'delivered_at', 'closed_at', 'received_kg', 'seals_intact', 'delivery_note', 'delivery_confirmed_at', 'delivery_confirmed_by',
     'driver_paid', 'driver_paid_at',
@@ -110,6 +110,12 @@ class Shipment extends Model
         return $this->belongsTo(Site::class, 'destination_site_id')->withTrashed();
     }
 
+    /** @return BelongsTo<Site, $this> where it leaves the country, once we know it */
+    public function border(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'border_site_id')->withTrashed();
+    }
+
     /** @return BelongsTo<Driver, $this> */
     public function driver(): BelongsTo
     {
@@ -150,6 +156,12 @@ class Shipment extends Model
     public function paper(ShipmentPaperKind $kind): ?ShipmentPaper
     {
         return $this->papers->firstWhere('kind', $kind);
+    }
+
+    /** @return HasMany<CustomsClearance, $this> one for each border and direction */
+    public function clearances(): HasMany
+    {
+        return $this->hasMany(CustomsClearance::class);
     }
 
     /** @return HasMany<DriverPayment, $this> voided ones too, the newest first */

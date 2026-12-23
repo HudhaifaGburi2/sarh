@@ -5,6 +5,7 @@ namespace App\Shipments;
 use App\Enums\PaperState;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
+use App\Enums\Source;
 use App\Models\Shipment;
 use App\Shipments\Papers\TripPapers;
 use App\Support\Origin;
@@ -72,7 +73,8 @@ final class TripRules
     /** @throws Refused */
     public static function assertMay(Shipment $shipment, ShipmentStatus $to, Origin $by): void
     {
-        if ($reason = self::refusal($shipment, $to, $by->isStaff())) {
+        // The system moves a trip only for something our staff or a company did, such as clearing customs.
+        if ($reason = self::refusal($shipment, $to, $by->isStaff() || $by->source === Source::System)) {
             throw new Refused($reason, ['status' => $shipment->status->getLabel()]);
         }
     }
@@ -82,7 +84,7 @@ final class TripRules
     {
         return [
             ShipmentStatus::Assigned, ShipmentStatus::AtLoading, ShipmentStatus::Loaded,
-            ...$shipment->crossesBorder() ? [ShipmentStatus::AtBorder, ShipmentStatus::InTransit] : [],
+            ...$shipment->crossesBorder() ? [ShipmentStatus::AtBorder, ...$shipment->border_site_id ? [ShipmentStatus::CustomsCleared] : [], ShipmentStatus::InTransit] : [],
             ShipmentStatus::Arrived, ShipmentStatus::Delivered,
         ];
     }
