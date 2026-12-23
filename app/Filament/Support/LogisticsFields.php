@@ -8,7 +8,9 @@ use App\Models\Driver;
 use App\Models\Product;
 use App\Models\Site;
 use App\Support\Countries;
+use App\Support\Digits;
 use App\Support\Money;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 
@@ -63,7 +65,15 @@ final class LogisticsFields
     public static function fee(): array
     {
         return [
-            TextInput::make('driver_fee')->label(__('loads.fields.driver_fee'))->numeric()->minValue(0)->maxValue(100000000)->extraInputAttributes(['dir' => 'ltr'])
+            // As typed anywhere else: Arabic digits are fine, "1.250" is not taken for one dollar and a quarter.
+            TextInput::make('driver_fee')->label(__('loads.fields.driver_fee'))->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    $fee = Digits::number((string) $value);
+                    if (filled($value) && (! preg_match('/^\d{1,9}(\.\d{1,2})?$/', $fee) || (float) $fee > 100000000)) {
+                        $fail(__('driver.errors.check'));
+                    }
+                })
+                ->dehydrateStateUsing(fn (string|int|float|null $state): ?string => filled($state) ? Digits::number((string) $state) : null)
                 ->helperText(__('loads.hints.driver_fee')),
             Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->required()->selectablePlaceholder(false),
         ];

@@ -6,6 +6,7 @@ use App\Enums\ShipmentStatus;
 use App\Filament\Pages\ManageLogisticsSettings;
 use App\Filament\Resources\DriverPayments\DriverPaymentResource;
 use App\Filament\Resources\DriverPayments\Pages\ListDriverPayments;
+use App\Filament\Resources\Shipments\Pages\CreateShipment;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Filament\Resources\Shipments\ShipmentResource;
@@ -180,3 +181,13 @@ it('keeps the shortage that is allowed as a setting', function () {
     Livewire::test(ManageLogisticsSettings::class)->fillForm(['shortage_percent' => 0.25])->call('save')->assertHasNoFormErrors();
     expect(app(LogisticsSettings::class)->refresh()->shortage_percent)->toBe(0.25);
 });
+
+it('saves the fee of a new shipment as it was typed, and refuses what can be read in two ways', function (string $typed, ?string $saved) {
+    $trip = Shipment::factory()->make();
+    $page = Livewire::test(CreateShipment::class)->fillForm([
+        ...$trip->only('product_id', 'loading_site_id', 'destination_site_id'), 'planned_kg' => '34', 'planned_loading_on' => now()->addDays(3)->toDateString(), 'driver_fee' => $typed,
+    ])->call('create');
+
+    $saved === null ? $page->assertHasFormErrors(['driver_fee']) : $page->assertHasNoFormErrors();
+    expect(Shipment::query()->first()?->driver_fee)->toBe($saved);
+})->with([['1.250', null], ['12,50', null], ['0.005', null], ['-1', null], ['100000001', null], ['١٬٢٥٠٫٥', '1250.50'], ['1,250', '1250.00'], ['0', '0.00']]);
