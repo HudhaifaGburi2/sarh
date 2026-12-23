@@ -106,6 +106,16 @@ it('replies on WhatsApp in the customer language', function () {
         ->assertActionHasUrl('reply', 'https://wa.me/962791234567?text='.rawurlencode(QuoteMessage::reply($quote)));
 });
 
+it('keeps a request that became an order', function () {
+    $this->actingAs(staff('owner'));
+    $quote = QuoteRequest::factory()->create();
+    $view = fn () => Livewire::test(ViewQuoteRequest::class, ['record' => $quote->id]);
+
+    $view()->assertActionEnabled('delete');
+    Order::factory()->create(['quote_request_id' => $quote->id]);
+    $view()->assertActionDisabled('delete');
+});
+
 it('adds team notes', function () {
     $sales = staff('sales');
     $this->actingAs($sales);

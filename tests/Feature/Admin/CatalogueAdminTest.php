@@ -6,6 +6,7 @@ use App\Filament\Resources\PackingTypes\PackingTypeResource;
 use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
+use App\Filament\Resources\ProductCategories\Pages\ListProductCategories;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -64,6 +65,30 @@ it('lets sales look at the catalogue but not change it', function () {
     $this->get(ProductResource::getUrl('create'))->assertForbidden();
     $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
 });
+
+it('opens a grade whose category was deleted', function () {
+    $this->actingAs(staff('editor'));
+    $product = Product::factory()->create();
+    $product->category->delete();
+
+    $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertOk();
+});
+
+it('publishes from the list for editors, never for sales', function (string $list, string $model, string $column) {
+    $record = $model::factory()->create([$column => true]);
+
+    $this->actingAs(staff('sales'));
+    Livewire::test($list)->call('updateTableColumnState', $column, (string) $record->getKey(), false);
+    expect($record->refresh()->{$column})->toBeTrue();
+
+    $this->actingAs(staff('editor'));
+    Livewire::test($list)->call('updateTableColumnState', $column, (string) $record->getKey(), false);
+    expect($record->refresh()->{$column})->toBeFalse();
+})->with([
+    'products' => [ListProducts::class, Product::class, 'is_published'],
+    'categories' => [ListProductCategories::class, ProductCategory::class, 'is_published'],
+    'markets' => [ManageMarkets::class, Market::class, 'is_active'],
+]);
 
 it('creates a grade in Arabic with its spec values', function () {
     $this->actingAs(staff('editor'));

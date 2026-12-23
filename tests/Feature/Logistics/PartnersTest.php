@@ -155,6 +155,20 @@ it('shuts at once when a person is taken off, or the company is suspended, also 
     $this->get(route('account.page', [$company, 'loads']))->assertNotFound();
 });
 
+it('asks for a new code after a month, also on a page that was left open', function () {
+    $company = Organization::factory()->create();
+    $user = asPartner($company);
+    $user->forceFill(['last_login_at' => now()->subDays(29)])->save();
+    $open = Livewire::test(Orders::class, ['company' => $company])->assertOk();
+    $this->get(route('account.page', [$company, 'orders']))->assertOk();
+
+    $user->forceFill(['last_login_at' => now()->subDays(31)])->save();
+    $open->call('$refresh')->assertStatus(419);
+    $this->get(route('account.page', [$company, 'orders']))->assertRedirect(route('account'));
+    $this->assertGuest();
+    $this->get(route('account'))->assertOk()->assertSee(__('account.send'));
+});
+
 it('waits for our approval, except for a merchant\'s requests', function (OrganizationType $type, bool $opens) {
     $company = Organization::factory()->create(['type' => $type, 'status' => OrganizationStatus::Pending]);
     expect(Partners::of(asPartner($company)))->toHaveCount($opens ? 1 : 0);

@@ -1,11 +1,14 @@
 <?php
 
+use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
+use App\Enums\ShipmentStatus;
 use App\Enums\TruckOwnership;
+use App\Events\DriverSubmitted;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
@@ -23,6 +26,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\ShareLinks;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -101,6 +105,44 @@ it('adds a driver by phone and fills in the file', function () {
     expect($driver->privateDetails()->sole()->national_id)->toBe('100000000077');
 });
 
+it('takes numbers typed on an Arabic keyboard', function () {
+    $this->actingAs(logisticsAdmin());
+
+    Livewire::test(ListDrivers::class)->callAction('add', ['full_name' => 'سائق', 'phone' => '٠٧٧٠٠٠٠٠٠١١'])->assertHasNoFormErrors();
+    $driver = Driver::sole();
+    expect($driver->user->phone_e164)->toBe('+9647700000011');
+
+    $edit = fn (Driver $driver) => Livewire::test(EditDriver::class, ['record' => $driver->id])->fillForm([
+        'private' => ['national_id' => '١٠٠٠٠٠٠٠٠٠٨٨'],
+        'vehicle' => ['plate_number' => '٩١٢٣٥', 'plate_letter' => 'x', 'plate_region_code' => '١٤', 'ownership' => 'driver', 'chassis_no' => 'ab١٢'],
+    ])->call('save');
+    $edit($driver)->assertHasNoFormErrors();
+    $driver->refresh();
+    expect($driver->vehicle->plate())->toBe('91235 · 14X')->and($driver->vehicle->chassis_no)->toBe('AB12')->and($driver->privateDetails->national_id)->toBe('100000000088');
+
+    // The same plate in Arabic digits is still the same plate.
+    $edit(Driver::factory()->create())->assertHasFormErrors(['vehicle.plate_number', 'private.national_id']);
+});
+
+it('still names the company of its drivers after it was deleted', function () {
+    $this->actingAs(logisticsAdmin());
+    $company = Organization::factory()->carrier()->create(['name' => 'شركة نقل حُذفت']);
+    $driver = Driver::factory()->complete()->create(['organization_id' => $company->id]);
+    $company->delete();
+
+    $this->get(DriverResource::getUrl('view', ['record' => $driver]))->assertOk()->assertSee('شركة نقل حُذفت')->assertDontSee(__('logistics.fields.independent'));
+});
+
+it('restores a deleted company, which has no page until then', function () {
+    $this->actingAs(logisticsAdmin());
+    $company = tap(Organization::factory()->create())->delete();
+
+    $list = Livewire::test(ManageOrganizations::class)->filterTable('trashed', false)->assertCanSeeTableRecords([$company]);
+    expect($list->instance()->getTable()->getRecordUrl($company))->toBeNull();
+    $list->callAction(TestAction::make('restore')->table($company));
+    expect($company->refresh()->trashed())->toBeFalse();
+});
+
 it('saves a driver without a truck, and refuses a plate in use', function () {
     $this->actingAs(logisticsAdmin());
     $driver = Driver::factory()->create();
@@ -149,6 +191,22 @@ it('does not keep a number to pay to for another way of being paid', function ()
     expect($account())->toBe('TEST000001');
     $save(['pay_method' => 'cash']);
     expect($account())->toBeNull()->and($driver->refresh()->pay_method)->toBe(PaymentMethod::Cash)->and($driver->privateDetails()->sole()->national_id)->not->toBeNull();
+});
+
+it('does not send back a driver who is on a trip', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = borderTrip()->driver;
+
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->callAction('reject', ['reason' => 'السنوية غير واضحة'])
+        ->assertNotified(__('refusals.staff.busy'));
+    expect($driver->refresh()->status)->toBe(DriverStatus::Approved)->and($driver->rejection_reason)->toBeNull();
+
+    // Stopping them at once is another matter. Sent back afterwards, they can sign in to correct the file.
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->callAction('suspend', ['reason' => 'سبب']);
+    expect($driver->refresh()->status)->toBe(DriverStatus::Suspended);
+    $driver->shipments()->update(['status' => ShipmentStatus::Cancelled]);
+    app(ReviewDriver::class)->reject($driver, staff('admin'), 'سبب');
+    expect($driver->refresh()->status)->toBe(DriverStatus::Rejected)->and($driver->user->suspended_at)->toBeNull();
 });
 
 it('approves, sends back with a reason, suspends and deletes', function () {
@@ -255,4 +313,11 @@ it('still saves an order whose product and place were deleted since', function (
     Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['contract_reference' => 'C-12'])->call('save')->assertHasNoFormErrors();
 
     expect($order->fresh()->contract_reference)->toBe('C-12');
+});
+
+it('shows a name written like a link as text in the bell of the office', function () {
+    $admin = staff('admin');
+    DriverSubmitted::dispatch(Driver::factory()->complete()->create(['full_name' => '<a href="https://evil.test">سائق</a>']));
+
+    expect(str($admin->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('سائق')->not->toContain('<a');
 });

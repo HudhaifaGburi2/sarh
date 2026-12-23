@@ -127,6 +127,7 @@ return [
         'datetime' => 'j F Y, H:i',
         'checked_at' => 'Last checked :time (Baghdad time).',
         'none' => 'No results yet. In production the scheduler checks the server every minute.',
+        'empty' => 'No results yet',
         'run' => 'Check now',
         'done' => 'Checks finished.',
         'horizon' => 'Job queue',

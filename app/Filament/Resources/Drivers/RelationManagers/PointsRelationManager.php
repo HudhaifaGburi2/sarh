@@ -40,6 +40,7 @@ class PointsRelationManager extends RelationManager
             ->heading(__('loyalty.fields.points'))
             ->description(fn (): string => $this->standing())
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['shipment', 'request.reward', 'invited', 'creator']))
+            ->emptyStateHeading(__('loyalty.fields.none'))
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('created_at')->label(__('loyalty.fields.at'))->dateTime('Y-m-d H:i', (string) config('sarh.display_timezone')),

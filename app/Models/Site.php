@@ -30,7 +30,7 @@ class Site extends Model
     /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
-        return $this->belongsTo(Organization::class);
+        return $this->belongsTo(Organization::class)->withTrashed();
     }
 
     /** @return BelongsToMany<Product, $this> what can be loaded here */

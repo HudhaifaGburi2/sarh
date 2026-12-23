@@ -95,6 +95,8 @@ class OrganizationResource extends Resource
     {
         return $table
             ->defaultSort('id', 'desc')
+            // A deleted company has no page until it is restored.
+            ->recordUrl(fn (Organization $record): ?string => $record->trashed() ? null : self::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('name')->label(__('logistics.fields.name'))->searchable()->sortable()->weight('medium'),
                 TextColumn::make('type')->label(__('logistics.fields.type'))->badge()->color('gray'),

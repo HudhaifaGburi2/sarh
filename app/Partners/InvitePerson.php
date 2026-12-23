@@ -2,6 +2,7 @@
 
 namespace App\Partners;
 
+use App\Enums\OrganizationType;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\WhatsApp;
@@ -36,11 +37,18 @@ final class InvitePerson
         });
     }
 
+    /** A merchant's contact phone opens the company by itself (MerchantAccount), so it must not stay theirs. */
     public function remove(Organization $company, User $person, User $by): void
     {
-        if ($company->users()->detach($person) > 0) {
-            activity('partners')->performedOn($company)->causedBy($by)->withProperties(['person' => $person->id])->event('removed')->log('removed');
-        }
+        DB::transaction(function () use ($company, $person, $by): void {
+            if ($company->users()->detach($person) === 0) {
+                return;
+            }
+
+            $wasContact = $company->type === OrganizationType::Merchant && $company->contact_phone_e164 === $person->phone_e164;
+            $wasContact && $company->update(['contact_phone_e164' => null]);
+            activity('partners')->performedOn($company)->causedBy($by)->withProperties(['person' => $person->id, 'was_contact' => $wasContact])->event('removed')->log('removed');
+        });
     }
 
     /** Opens WhatsApp with the invitation written, for staff to send themselves. */

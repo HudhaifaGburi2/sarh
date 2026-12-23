@@ -132,6 +132,12 @@ su -s /bin/sh -c "php artisan sarh:staff owner@<domain> --role=owner --name='…
 It asks for a password (12+ characters). At the first sign-in at `/admin`, the owner sets
 up two-factor sign-in with an authenticator app. Owner and admin cannot skip it.
 
+The same command, for an account that exists:
+
+- `… sarh:staff <e-mail> --role=sales`: another role;
+- `… sarh:staff <e-mail> --reset`: a new password and a new authenticator app, for someone who lost either;
+- `… sarh:staff <e-mail> --remove`: someone who left. They are out at their next click, and what they did stays recorded.
+
 ### 1.7 Deploying from GitHub
 
 1. Coolify › **Settings › Advanced**: allow API access. **Keys & Tokens › API tokens**:

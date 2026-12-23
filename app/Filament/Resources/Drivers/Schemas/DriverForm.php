@@ -11,6 +11,7 @@ use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
 use App\Models\Vehicle;
 use App\Support\Countries;
+use App\Support\Digits;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -29,7 +30,8 @@ final class DriverForm
     public static function configure(Schema $schema): Schema
     {
         $text = fn (string $name, int $max, ?string $label = null): TextInput => TextInput::make($name)->label(__('logistics.fields.'.($label ?? $name)))->maxLength($max);
-        $code = fn (string $name, int $max): TextInput => $text($name, $max)->extraInputAttributes(['dir' => 'ltr'])->autocomplete(false);
+        $code = fn (string $name, int $max): TextInput => $text($name, $max)->extraInputAttributes(['dir' => 'ltr'])->autocomplete(false)
+            ->mutateStateForValidationUsing(self::latin(...))->dehydrateStateUsing(self::latin(...));
         $date = fn (string $name): DatePicker => DatePicker::make($name)->label(__("logistics.fields.{$name}"));
 
         return $schema->columns(1)->components([
@@ -74,7 +76,7 @@ final class DriverForm
                                 'plate_country_iso3' => $record->plate_country_iso3 ?? 'IRQ',
                                 'plate_number' => (string) $value,
                                 'plate_letter' => mb_strtoupper((string) $get('plate_letter')),
-                                'plate_region_code' => (string) $get('plate_region_code'),
+                                'plate_region_code' => (string) self::latin($get('plate_region_code')),
                             ])->when($record, fn (Builder $query) => $query->whereKeyNot($record?->id))->exists();
 
                             if ($used) {
@@ -82,7 +84,7 @@ final class DriverForm
                             }
                         }),
                     $code('plate_letter', 3)->dehydrateStateUsing(fn (?string $state): string => mb_strtoupper((string) $state)),
-                    $code('plate_region_code', 2)->regex('/^(1[1-9]|2\d)$/')->dehydrateStateUsing(fn (?string $state): string => (string) $state),
+                    $code('plate_region_code', 2)->regex('/^(1[1-9]|2\d)$/')->dehydrateStateUsing(fn (?string $state): string => (string) self::latin($state)),
                     Select::make('ownership')->label(__('logistics.fields.ownership'))->options(TruckOwnership::class)->default(TruckOwnership::Driver)
                         ->required()->selectablePlaceholder(false)->live()->native(false),
                     $text('owner_name', 160),
@@ -91,7 +93,7 @@ final class DriverForm
                     $text('colour', 40),
                     TextInput::make('model_year')->label(__('logistics.fields.model_year'))->integer()->minValue(1960)->maxValue((int) now()->year + 1),
                     $code('chassis_no', 30)->unique('vehicles', 'chassis_no', ignorable: fn (?Vehicle $record): ?Vehicle => $record)
-                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? mb_strtoupper($state) : null),
+                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? mb_strtoupper((string) self::latin($state)) : null),
                     $code('registration_no', 40),
                     $date('registration_expires_on'),
                     $date('insurance_expires_on'),
@@ -105,6 +107,12 @@ final class DriverForm
                     ->options(fn (): array => collect((array) config('sarh.driver_countries'))->mapWithKeys(fn (string $code): array => [$code => Countries::name($code)])->all()),
             ]),
         ]);
+    }
+
+    /** Numbers are also typed on an Arabic keyboard. */
+    private static function latin(mixed $state): ?string
+    {
+        return $state === null ? null : Digits::latin(trim((string) $state));
     }
 
     private static function isCompanyTruck(mixed $ownership): bool

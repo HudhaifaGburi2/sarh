@@ -62,7 +62,9 @@ final class LoadBoard
     {
         return Load::query()->with(self::RELATIONS)->whereNotNull('opened_at')
             ->where(fn (Builder $any) => $any->where('audience', LoadAudience::All)
-                ->orWhereHas('chosenDrivers', fn (Builder $chosen) => $chosen->whereKey($driver->id)));
+                ->orWhereHas('chosenDrivers', fn (Builder $chosen) => $chosen->whereKey($driver->id))
+                // Our staff can put any driver on it, who can then also give the place up.
+                ->orWhereHas('places', fn (Builder $place) => $place->where('driver_id', $driver->id)->whereIn('status', PlaceStatus::live())));
     }
 
     /** @param Builder<LoadPlace> $place */

@@ -15,15 +15,17 @@ self.addEventListener('activate', (event) => {
     .then(() => self.clients.claim()));
 });
 
-// The newest page when the network answers in time, else the saved one.
+// The newest page when all of it arrives in time, else the saved one: a page cut off halfway would
+// not open. A 404 is the proxy in front of us while a new release starts.
 async function page(request) {
   const saved = await caches.match(new URL(request.url).pathname);
+  if (!saved) return fetch(request);
   try {
-    const response = await fetch(request, saved ? { signal: AbortSignal.timeout(PAGE_WAIT) } : {});
-    return response.status >= 500 && saved ? saved : response;
-  } catch (error) {
-    if (saved) return saved;
-    throw error;
+    const response = await fetch(request, { signal: AbortSignal.timeout(PAGE_WAIT) });
+    if (response.status >= 500 || response.status === 404) return saved;
+    return response.ok ? new Response(await response.blob(), { status: response.status, headers: response.headers }) : response;
+  } catch {
+    return saved;
   }
 }
 

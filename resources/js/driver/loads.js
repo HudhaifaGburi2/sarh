@@ -3,6 +3,7 @@
 
 import * as outbox from './outbox.js';
 import { shrink } from './photo.js';
+import { read, remove, write } from './store.js';
 
 /** The trip is kept on the phone: the driver needs its address and numbers without internet. */
 const TRIP = 'sarh.driver.trip';
@@ -19,7 +20,7 @@ const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(
 
 const saved = () => {
   try {
-    return JSON.parse(localStorage.getItem(TRIP)) ?? null;
+    return JSON.parse(read(TRIP)) ?? null;
   } catch {
     return null;
   }
@@ -42,7 +43,9 @@ export default (api, texts) => ({
     this.wanted = LINK.test(location.hash) ? location.hash : '';
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.load(); });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !this.busy && ['home', 'load', 'trip', 'pay', 'news', 'points'].includes(this.view)) this.refreshWork();
+      if (document.visibilityState !== 'visible' || this.busy) return;
+      if (!this.online && (this.me || this.view === 'offline')) this.load();
+      else if (['home', 'load', 'trip', 'pay', 'news', 'points'].includes(this.view)) this.refreshWork();
     }, REFRESH);
   },
 
@@ -65,7 +68,8 @@ export default (api, texts) => ({
       this.sayWhere();
     } catch (error) {
       if (error.status === 401) this.forget();
-      else if (this.loads === null && error.status) this.notice = texts.failed;
+      else if (error.status === 0) this.online = false;
+      else if (this.loads === null) this.notice = texts.failed;
     }
   },
 
@@ -80,8 +84,8 @@ export default (api, texts) => ({
   keepTrip(trip) {
     this.kept = trip;
     this.putTogether();
-    if (trip) localStorage.setItem(TRIP, JSON.stringify(trip));
-    else localStorage.removeItem(TRIP);
+    if (trip) write(TRIP, JSON.stringify(trip));
+    else remove(TRIP);
     this.watchTrip();
   },
 
@@ -124,15 +128,22 @@ export default (api, texts) => ({
     this.busy = true;
     this.errors = {};
     this.notice = '';
-    const item = { id: newKey(), owner: this.me.key, order: Date.now(), at: new Date().toISOString(), tracking, kind, name };
+    // After what already waits, also when the phone has put its clock back.
+    const order = Math.max(Date.now(), (this.waiting.at(-1)?.order ?? 0) + 1);
+    const item = { id: newKey(), owner: this.me.key, order, at: new Date().toISOString(), tracking, kind, name };
     if (file) item.file = await shrink(file);
     await outbox.keep(item);
     if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
     await this.recallWaiting();
-    await Promise.race([this.sendWaiting(), new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]);
+    await this.sendForAWhile();
     if (this.waiting.length) this.askForSync();
     window.scrollTo(0, 0);
     this.busy = false;
+    this.readOut();
+  },
+
+  sendForAWhile() {
+    return Promise.race([this.sendWaiting(), new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]);
   },
 
   /** One after the other, and only one round at a time. */

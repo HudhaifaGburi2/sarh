@@ -7,14 +7,18 @@ import work from './driver/loads.js';
 import loyalty from './driver/loyalty.js';
 import news from './driver/news.js';
 import { shrink } from './driver/photo.js';
+import { read, remove, write } from './driver/store.js';
 
 const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
+const CODE_SENT = 'sarh.driver.code-sent';
 const INSTALL_LATER = 'sarh.driver.install-later';
 const STEPS = ['personal', 'truck', 'work', 'photos'];
 const FORM = 'driver_form';
 /** How often to ask whether a photo has been read. */
 const ASK_AGAIN = 2500;
+/** A phone may show bars while nothing gets through: after this long the driver sees what it keeps. */
+const PATIENCE = 5000;
 /** The rows of the form shown at once; the others are one tap away. */
 const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
 const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
@@ -50,7 +54,11 @@ async function send(method, path, body, headers = {}) {
     throw new ApiError(0);
   }
 
-  const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  // Our API always answers in JSON. Anything else is a Wi-Fi's sign-in page, a proxy without its server or an answer
+  // cut off: we were not reached. Only a photo too big for the web server is refused before it gets to us.
+  if (data === null && response.status !== 413) throw new ApiError(0);
   if (!response.ok) throw new ApiError(response.status, data ?? {});
   return data;
 }
@@ -69,12 +77,12 @@ async function api(method, path, body, headers) {
 /** Kept for opening without internet: what the home page shows, and nothing from the forms. */
 const remember = (me) => {
   const { key, status, reason, available, plate, company } = me;
-  localStorage.setItem(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
+  write(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
 };
 
-const recall = () => {
+const recall = (key = SNAPSHOT) => {
   try {
-    return JSON.parse(localStorage.getItem(SNAPSHOT));
+    return JSON.parse(read(key));
   } catch {
     return null;
   }
@@ -125,27 +133,37 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   async load() {
-    const known = localStorage.getItem(SNAPSHOT) !== null;
+    const known = read(SNAPSHOT) !== null;
+    const late = setTimeout(() => this.showKept(), PATIENCE);
     try {
-      this.receive(await api('GET', '/me'));
+      const me = await api('GET', '/me');
+      clearTimeout(late);
+      this.online = true;
+      this.receive(me);
       await this.recallWaiting();
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
       await this.refreshWork();
     } catch (error) {
+      clearTimeout(late);
       if (error.status === 401 || error.status === 403) {
+        this.online = true;
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
         else if (known) this.notice = texts.signedOut;
         return;
       }
-      if (this.me) {
-        this.watch();
-        return;
-      }
-      this.me = recall();
-      await this.recallTrip();
-      this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
+      await this.showKept();
+      this.watch();
     }
+  },
+
+  /** We were not reached, or not yet: what the phone keeps, and a line that says so. */
+  async showKept() {
+    this.online = false;
+    if (this.me) return;
+    this.me = recall();
+    await this.recallTrip();
+    if (this.view === 'loading') this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
   },
 
   receive({ data }) {
@@ -169,26 +187,42 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   forget() {
-    localStorage.removeItem(SNAPSHOT);
+    remove(SNAPSHOT);
     clearTimeout(this.asking);
     this.me = null;
     this.forgetWork();
     this.answers = {};
     this.form = {};
     this.code = '';
-    this.show(this.view === 'code' ? 'code' : 'phone', true);
+    this.show(this.view === 'code' || this.recallCode() ? 'code' : 'phone', true);
+  },
+
+  /** While the driver reads the code in WhatsApp, a small phone closes the app: back to where they were. */
+  recallCode() {
+    const sent = ['loading', 'offline'].includes(this.view) ? recall(CODE_SENT) : null;
+    if (!(sent?.until > Date.now())) return false;
+    this.sentTo = sent.phone;
+    this.wanted ||= sent.wanted;
+    this.countDown(Math.ceil((sent.again - Date.now()) / 1000));
+    return true;
   },
 
   // ---- Moving between screens. The address keeps the place, so the phone's back button works.
   show(view, replace = false) {
     this.view = view;
+    if (view !== 'code') remove(CODE_SENT);
     this.errors = {};
     this.sure = '';
     this.payForm = null;
     const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'news', 'paper', 'pay', 'points', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
-    this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
+    this.readOut();
+  },
+
+  /** A screen reader goes on from the heading: a new screen, or how the trip stands now. */
+  readOut() {
+    this.$nextTick(() => document.querySelector(`[data-view="${this.view}"] h1`)?.focus({ preventScroll: true }));
   },
 
   fromHash() {
@@ -215,8 +249,8 @@ Alpine.data('driverApp', (texts, labels) => ({
     return this.me.editable || (step === 'work' && this.me.status === 'approved');
   },
 
-  /** The first step with something missing, or the last one. */
-  resume() {
+  /** The first step with something missing. With nothing missing the last one, or the first for a file sent back. */
+  resume(ready = this.me.status === 'rejected' ? 'personal' : 'photos') {
     if (!this.me.missing) { // the copy kept for opening without internet
       this.notice = texts.offline;
       return;
@@ -226,7 +260,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       return;
     }
     const missing = STEPS.find((step) => this.me.missing.includes(step));
-    return this.openStep(this.me.status === 'rejected' ? 'personal' : missing ?? 'photos');
+    return this.openStep(missing ?? ready);
   },
 
   async openStep(step, replace = false) {
@@ -280,7 +314,8 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   sendCode() {
     return this.run(async () => {
-      const { phone, resend_in: wait } = await api('POST', '/auth/otp', { phone: this.phone });
+      const { phone, resend_in: wait, expires_in: lasts } = await api('POST', '/auth/otp', { phone: this.phone || this.sentTo });
+      write(CODE_SENT, JSON.stringify({ phone, until: Date.now() + lasts * 1000, again: Date.now() + wait * 1000, wanted: this.wanted }));
       this.sentTo = phone;
       this.code = '';
       this.countDown(wait);
@@ -419,7 +454,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   /** On to what the paper does not say. */
   async goOn() {
     this.busy = false;
-    await this.resume();
+    await this.resume('photos');
   },
 
   /** After sending, while there is still room for a photo or the licence has a question. */
@@ -440,7 +475,7 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   async signOut() {
     if (this.waiting.length) {
-      await this.sendWaiting();
+      await this.sendForAWhile();
       if (this.waiting.length) {
         this.notice = texts.unsent;
         window.scrollTo(0, 0);
@@ -451,13 +486,15 @@ Alpine.data('driverApp', (texts, labels) => ({
       await this.stopRinging();
       await api('POST', '/auth/logout');
     });
-    if (left) this.forget();
+    if (!left) return;
+    this.phone = this.sentTo = ''; // the next driver on this phone does not read it
+    this.forget();
   },
 
   // ---- Installing: Android asks; on iPhone the driver adds it from the Share menu.
   offerInstall() {
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    if (installed || localStorage.getItem(INSTALL_LATER) > Date.now() - 7 * 864e5) return;
+    if (installed || read(INSTALL_LATER) > Date.now() - 7 * 864e5) return;
     if (installPrompt) this.install = 'prompt';
     else if (/iPhone|iPad/.test(navigator.userAgent)) this.install = 'ios';
   },
@@ -469,7 +506,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   installLater() {
-    localStorage.setItem(INSTALL_LATER, Date.now());
+    write(INSTALL_LATER, Date.now());
     this.install = null;
   },
 }));

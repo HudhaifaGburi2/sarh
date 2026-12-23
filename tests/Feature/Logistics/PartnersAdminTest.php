@@ -8,6 +8,7 @@ use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Organizations\Pages\ViewOrganization;
 use App\Filament\Resources\Organizations\RelationManagers\PeopleRelationManager;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
+use App\Merchants\MerchantAccount;
 use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\User;
@@ -66,6 +67,19 @@ it('takes a phone in Arabic digits, or as WhatsApp copies it', function (string 
     people($this->company)->callAction(TestAction::make('invite')->table(), ['name' => 'مسؤول التحميل', 'phone_e164' => $typed])->assertHasNoFormErrors();
     expect($this->company->users()->sole()->phone_e164)->toBe('+9647700000015');
 })->with(['٠٧٧٠ ٠٠٠ ٠٠١٥', "\u{202A}+964 770 000 0015\u{202C}"]);
+
+it('keeps a person out who was taken off, also when they were the contact of the company', function (bool $hasOthers) {
+    openPhoneLogin();
+    $merchant = Organization::factory()->create(['contact_phone_e164' => '+9647700000014']);
+    $merchant->users()->attach($hasOthers ? [User::factory()->create()->id] : []);
+    $person = User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => '+9647700000014']);
+    $person->forceFill(['phone_verified_at' => now()])->save();
+    expect(MerchantAccount::claim($person)?->is($merchant))->toBeTrue();
+
+    people($merchant)->callAction(TestAction::make('remove')->table($person))->assertNotified();
+    // What each visit to /account does.
+    expect(MerchantAccount::claim($person))->toBeNull()->and(Partners::of($person))->toHaveCount(0)->and(MerchantAccount::isExpected('+9647700000014'))->toBeFalse();
+})->with(['the only person' => false, 'one of several' => true]);
 
 it('never gives a company to our staff, whatever phone they have', function () {
     $colleague = staff('editor');

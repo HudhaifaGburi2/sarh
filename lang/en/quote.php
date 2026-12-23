@@ -185,6 +185,7 @@ return [
             'board' => 'Board',
             'list' => 'List',
             'view_product' => 'Product page',
+            'delete_ordered' => 'It became an order, so it stays.',
         ],
         'notes' => ['title' => 'Team notes', 'one' => 'note', 'empty' => 'No notes yet.'],
         'timeline' => [

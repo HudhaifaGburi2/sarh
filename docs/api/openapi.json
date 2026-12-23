@@ -1893,6 +1893,10 @@
                 "wrong_paper": {
                   "type": "boolean"
                 },
+                "by_hand": {
+                  "type": "boolean",
+                  "description": "Failed, and another photo would not help: the driver types the details"
+                },
                 "fields": {
                   "type": "array",
                   "description": "Every row, while the status is check",
