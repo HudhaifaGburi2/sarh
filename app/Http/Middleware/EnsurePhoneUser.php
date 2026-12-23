@@ -27,8 +27,7 @@ class EnsurePhoneUser
 
         abort_unless($user instanceof User && $user->isPhoneUser(), 401);
 
-        // Once a month a new code, however often the app is opened in between.
-        if ($user->last_login_at?->lt(now()->subDays((int) config('sarh.phone_login.days')))) {
+        if (PhoneLogin::isOver($user)) {
             PhoneLogin::signOut();
             abort(401);
         }

@@ -9,6 +9,7 @@ use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Events\CertificateConfirmed;
+use App\Models\CertificateSeal;
 use App\Models\LoadingCertificate;
 use App\Models\Shipment;
 use App\Shipments\Journal;
@@ -59,7 +60,8 @@ final class ConfirmCertificate
 
         try {
             $certificate->update(['status' => CertificateStatus::Confirmed, 'confirmed_by' => $by->user?->id, 'confirmed_at' => now()]);
-            $certificate->sealRows()->delete();
+            // By their keys: deleting where there is none would lock the gap the next certificate writes its seals into (a deadlock).
+            CertificateSeal::destroy($certificate->sealRows()->pluck('id'));
             $certificate->sealRows()->createMany(array_map(fn (string $seal): array => ['issuer' => $certificate->issuer, 'seal_no' => $seal], $certificate->seals));
         } catch (UniqueConstraintViolationException $e) {
             // Two trips with the same number at the same second: the database lets one through.

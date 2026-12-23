@@ -27,6 +27,7 @@ return [
         'consent' => 'By sending the photos you agree that Sarh Al-Ofuq keeps your details and document photos only to arrange loads and clearance, and that an AI service outside Iraq reads the photos of the form and the licence to extract the details.',
         'reading' => 'Reading your form', 'reading_text' => 'Wait a little, this can take a minute.', 'reading_short' => 'Reading the photo',
         'failed' => 'We could not read the photo', 'wrong' => 'This does not look like the information form', 'failed_text' => 'Photograph it again in good light, or type the details yourself.',
+        'kept' => 'We have the photo of your form', 'kept_text' => 'We cannot read it automatically now. Type the details yourself, and our staff compare them with the photo.',
         'again' => 'Photograph it again', 'type' => 'Type the details myself',
         'check' => 'Check your details', 'fix' => 'Correct these', 'read' => 'What we read', 'rest' => 'Other details', 'edit' => 'Edit', 'was' => 'Written on the paper:', 'confirm' => 'The details are right, continue',
         'licence' => 'Complete the licence details',

@@ -96,6 +96,20 @@ it('greets a merchant with their orders, not with the drivers\' form', function 
     expect(Driver::query()->whereRelation('user', 'phone_e164', '+'.BUYER)->exists())->toBeFalse();
 });
 
+it('still knows a merchant who only looked at the driver app', function () {
+    boughtTruck(buyer());
+    $person = User::query()->where('phone_e164', '+'.BUYER)->sole();
+    $this->actingAs($person)->getJson('/api/v1/me')->assertSuccessful();
+
+    writes('السلام عليكم', BUYER);
+    expect(botAnswer()['text'])->toContain(__('bot.buyer.which', locale: 'ar'));
+
+    // With something in the file they are a driver who registers.
+    $person->driver->update(['full_name' => 'سائق وتاجر']);
+    writes('السلام عليكم', BUYER);
+    expect(botAnswer()['text'])->not->toContain(__('bot.buyer.which', locale: 'ar'));
+});
+
 it('never shows another company\'s truck', function () {
     boughtTruck(buyer());
     $other = boughtTruck(Organization::factory()->create(['type' => OrganizationType::Merchant]), ShipmentStatus::Arrived);
@@ -270,4 +284,64 @@ it('waits until the morning', function () {
     expect(app(TellMerchantOfTrucks::class)->withDelay($event))->toBeGreaterThan(3600);
     $this->travelTo('2027-03-11 09:00:00');
     expect(app(TellMerchantOfTrucks::class)->withDelay($event))->toBe(0);
+});
+
+// What a trial of the merchants' conversations showed ---------------------------------
+
+it('does not take a merchant\'s bare number for a load', function () {
+    boughtTruck(buyer());
+    writes('500', BUYER);
+    expect(botAnswer()['text'])->not->toContain(__('bot.loads.register_first'))->toContain(__('bot.buyer.which'));
+});
+
+it('goes back to the orders after "I am a driver" was a wrong tap', function () {
+    boughtTruck(buyer());
+    taps('buy.driver', BUYER);
+    expect(botAnswer()['text'])->toBe(__('bot.welcome'));
+    writes('شحناتي', BUYER);
+    writes('هلا', BUYER);
+    expect(collect(botSaid())->last()['text'])->toContain(__('bot.buyer.which'));
+});
+
+it('finds a truck however its number is typed', function (Closure $typed) {
+    $trip = boughtTruck(buyer());
+    writes($typed($trip->tracking_no), BUYER);
+    expect(botAnswer()['text'])->toContain($trip->tracking_no)->not->toContain(__('bot.buyer.unknown'));
+})->with([
+    'spaces' => [fn (string $number): string => 'وين '.str_replace('-', ' ', $number).'؟'],
+    'no dashes' => [fn (string $number): string => str_replace('-', '', $number)],
+    'long dashes' => [fn (string $number): string => str_replace('-', '–', $number)],
+    'Arabic digits' => [fn (string $number): string => strtr($number, ['0' => '٠', '1' => '١', '2' => '٢', '3' => '٣', '4' => '٤', '5' => '٥', '6' => '٦', '7' => '٧', '8' => '٨', '9' => '٩'])],
+]);
+
+it('says where the rest is when a list has no room for every truck', function () {
+    $company = buyer();
+    foreach (range(1, 8) as $i) {
+        boughtTruck($company);
+    }
+    writes('شحناتي', BUYER);
+    expect($said = botAnswer())->text->toContain('/ar/account')->and($said['buttons'])->toHaveCount(10);
+});
+
+it('shows a cargo company the way to its account, not the drivers\' form', function () {
+    $company = buyer();
+    $company->update(['type' => OrganizationType::Carrier]);
+    writes('السلام عليكم', BUYER);
+    expect(botAnswer())->text->toContain($company->name)
+        ->raw->interactive->action->parameters->url->toEndWith('/ar/account');
+});
+
+it('speaks the language of the quotation request from the first answer', function () {
+    QuoteRequest::factory()->create(['phone_e164' => '+'.BUYER, 'locale' => 'en', 'company' => 'Test Trading']);
+    writes('hello', BUYER);
+    expect(botAnswer()['text'])->toStartWith(__('bot.buyer.requests', [], 'en'));
+});
+
+it('gives WhatsApp a receipt of a size it takes', function () {
+    $paper = hasReceipt(boughtTruck(buyer(), ShipmentStatus::Arrived));
+    Storage::disk($paper->photo()->disk)->put($paper->photo()->getPathRelativeToRoot(), UploadedFile::fake()->image('big.png', 4096, 3000)->getContent());
+    $url = ReceiptLink::to($paper);
+    $answer = $this->get(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    [$width, $height] = getimagesizefromstring($answer->getContent());
+    expect(max($width, $height))->toBe(2000)->and(strlen($answer->getContent()))->toBeLessThan(5 * 1024 * 1024);
 });

@@ -93,6 +93,9 @@ final class StartShipment
     /** @param array<string, mixed> $data */
     private function create(array $data, ?Driver $driver, Origin $by): Shipment
     {
+        // Locked before its trip is written: two first trucks of one order would each wait for the other.
+        $order = isset($data['order_id']) ? Order::query()->lockForUpdate()->find($data['order_id']) : null;
+
         $shipment = new Shipment;
         $shipment->fill([...$data, ...$driver ? self::carriedBy($driver, $by) : [], 'status' => $driver ? ShipmentStatus::Assigned : ShipmentStatus::Planned]);
         $this->saving(function () use ($shipment): void {
@@ -103,8 +106,8 @@ final class StartShipment
         Journal::write($shipment, ShipmentEventType::Created, $by, ['to_status' => $shipment->status]);
 
         // The order is under way with its first truck.
-        if ($shipment->order_id) {
-            Order::query()->whereKey($shipment->order_id)->where('status', OrderStatus::Confirmed)->first()?->update(['status' => OrderStatus::InProgress]);
+        if ($order?->status === OrderStatus::Confirmed) {
+            $order->update(['status' => OrderStatus::InProgress]);
         }
 
         return $shipment;

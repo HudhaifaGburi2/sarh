@@ -1,7 +1,18 @@
 {{-- The paper form: photograph it, wait, then check what was read. Typing is only for a photo we cannot read. --}}
 @php($form = \App\Enums\DriverDocument::DriverForm->value)
 <section data-view="paper" class="flex flex-col gap-s-6" x-bind:data-reading="reading('{{ $form }}')?.status ?? 'none'">
-    <template x-if="!['queued', 'check'].includes(reading('{{ $form }}')?.status)">
+    <template x-if="reading('{{ $form }}')?.by_hand">
+        <div class="flex flex-col gap-s-6" data-by-hand>
+            <x-icon name="circle-check" :size="64" class="self-center text-teal-600" />
+            <div role="status" class="flex flex-col gap-s-3">
+                <h1 tabindex="-1" class="heading text-h2 outline-none">{{ __('driver.paper.kept') }}</h1>
+                <p class="text-lg text-ink-muted">{{ __('driver.paper.kept_text') }}</p>
+            </div>
+            <x-driver.button x-on:click="openStep('personal')" data-type>{{ __('driver.paper.type') }}</x-driver.button>
+        </div>
+    </template>
+
+    <template x-if="!['queued', 'check'].includes(reading('{{ $form }}')?.status) && !reading('{{ $form }}')?.by_hand">
         <div class="flex flex-col gap-s-6">
             <template x-if="reading('{{ $form }}')?.status === 'failed'">
                 <div role="alert" class="rounded-md bg-amber-100 p-s-5 text-navy-900" data-failed>

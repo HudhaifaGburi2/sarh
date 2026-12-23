@@ -123,5 +123,9 @@ it('greets the customer by name in the reply, quoting the reference', function (
 });
 
 it('never reads a decimal comma as thousands', function (string $typed) {
-    expect(is_numeric(Digits::number($typed)))->toBeFalse()->and(Weight::kg($typed))->toBeNull()->and(Quantity::kg($typed))->toBeNull();
+    expect(is_numeric(Digits::number($typed)))->toBeFalse()->and(Weight::kg($typed))->toBeNull();
 })->with(['12,50', '9,4', '٩،٤', '34,81', '0,500', '1,2,5,0', '99999999,99', '12,5000']);
+
+it('reads a comma before one or two digits in a manufacturer\'s file as a decimal, and refuses the rest', function (string $typed, ?int $kg) {
+    expect(Quantity::kg($typed))->toBe($kg);
+})->with([['12,50', 12500], ['9,4', 9400], ['٩،٤', 9400], ['34,81', 34810], ['0,500', null], ['1,2,5,0', null], ['99999999,99', null], ['12,5000', null]]);

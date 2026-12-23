@@ -33,6 +33,9 @@ All notable changes to this project are recorded here. The format follows
   - Fixed, times: a note from the office changed the time of a driver's offline step, a truck whose old step had
     just arrived was called silent, and phones rang in the morning for a place on a load cancelled in the night.
   - Fixed, pay: a cargo company's driver saw what the company is paid.
+  - Fixed, many people at once: drivers of different loads who pressed together, the first trucks of one order,
+    certificates of several trucks and new orders could end in "server error"; calling off a load cancelled a truck
+    whose certificate photo had just come; an edit page that stood open undid what happened meanwhile.
 - Review of loads, trips and pay before the first tests with real drivers:
   - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
     comma between thousands is dropped now; anything else is refused with a message.
@@ -65,6 +68,18 @@ All notable changes to this project are recorded here. The format follows
   - The list of loads has pages, and says which place is kept for the driver. The message of an approval has a button.
   - A driver who only waited for a load is no longer told that their trip was cancelled.
   - While a question is open, a word for staff, a greeting and the link of a load are understood.
+- WhatsApp: what a trial of merchants, staff and heavy load showed. See ADR 0011.
+  - Messages wait while our account does not work (an expired token, no payment method, a number that is not
+    registered, a template not approved yet) and go out by themselves when it does: news for a day, answers for an
+    hour. The health panel says why at once. Before, they were lost.
+  - "Talk to staff" can no longer lead back to the bot: Admin › Settings › WhatsApp bot refuses the bot's own number.
+  - Merchants: a tracking number is found however it is typed, a wrong tap on "I am a driver" is undone, a list
+    that is too short says where the rest is, and the first answer is in the language of their request.
+  - Cargo companies, manufacturers and brokers who write are shown the way to their account.
+  - The photo of a receipt is always one that WhatsApp takes (JPEG, at most 2000 pixels).
+  - "Try the bot" shows the buttons of approved messages. The chats show the company of a merchant.
+  - Phone fields in the admin take Arabic digits.
+  - Fixed: when many new people wrote at the same moment, some of their first messages ended in an error (170 of 480 in a test, now none).
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.
@@ -479,6 +494,38 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Registration and the driver app, from the review before testing:
+  - A step or photo of a trip was lost when a proxy or a Wi-Fi's sign-in page answered instead of our server,
+    or when the phone's clock went back.
+  - With a signal but no data, the app showed only a spinner. It now opens with what the phone keeps.
+  - Android closes the app while the driver reads the code in WhatsApp. It opens again at the code, not at the
+    phone number, and still knows the load they came for.
+  - A phone with full or blocked storage, a slow sign-out, and a phone that cannot receive notifications each
+    get an answer instead of nothing. The next driver on the same phone no longer sees the last one's number.
+  - When no service can read the form's photo, the app says that we have it and asks for the details, instead
+    of asking for a better photo again and again.
+  - A driver sent back for a new photo can send the file right after it.
+  - Staff cannot send back the file of a driver who is on a trip: they could not have reported its steps.
+  - The bot says why a file came back, and no longer returns to an old photo that was not read.
+- Accounts and access, from the review before testing:
+  - A person removed from a merchant's account came back in by themselves when their phone was the
+    company's contact phone. Removing them now also clears that phone.
+  - Company accounts ask for a new code after 30 days, as the driver app does.
+  - A driver our staff put on a load for chosen drivers can give the place up.
+  - The bot still knows a merchant who only looked at the driver app.
+- Admin and personal data, from the review before testing:
+  - Sales staff could publish or hide products, categories and markets with the switches in the lists.
+  - Names and notes written by visitors and drivers are plain text in the admin bell and in the quotation
+    e-mail. A link typed there used to become a real one.
+  - Error logs and Sentry no longer receive ID numbers, phones or sign-in codes.
+  - Deleting a driver also removes their news and the addresses for notifications on their phone.
+  - Digits typed on an Arabic keyboard are accepted in the phone, ID, plate and chassis fields of the admin.
+  - Small grey text in the admin was too pale to read.
+  - Server errors when deleting a quotation request that became an order, and when opening a grade whose
+    category was deleted. A load or order whose place or product was deleted can be saved again.
+  - The drivers of a deleted cargo company no longer look independent.
+  - `php artisan sarh:staff <e-mail> --remove` takes out someone who left, and `--reset` helps someone who
+    lost the password or the authenticator app (`docs/RUNBOOK.md` 1.6).
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office

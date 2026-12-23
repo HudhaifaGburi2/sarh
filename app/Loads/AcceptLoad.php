@@ -30,7 +30,9 @@ final class AcceptLoad
     {
         return Once::run($by, 'load.accept', function () use ($load, $driver, $by): LoadPlace {
             $load = Load::query()->lockForUpdate()->findOrFail($load->id);
-            $place = $load->places()->live()->where('driver_id', $driver->id)->lockForUpdate()->first();
+            // Read, not locked: the load's lock guards its places, and a lock on a row that is not there yet
+            // would lock the gap where the drivers of other loads are being written (a deadlock).
+            $place = $load->places()->live()->where('driver_id', $driver->id)->first();
 
             if ($place?->isDone()) {
                 throw new Refused(Refusal::HadPlace);

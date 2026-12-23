@@ -24,6 +24,7 @@ use App\WhatsApp\WhatsAppChannel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -83,6 +84,9 @@ class AppServiceProvider extends ServiceProvider
         // stylesheet and script tags that follow them.
         Vite::useScriptTagAttributes(['fetchpriority' => 'low']);
         Vite::usePreloadTagAttributes(fn (): false => false);
+
+        // What a visitor writes in the quotation form is text in our e-mail, never a link of theirs.
+        Markdown::withSecuredEncoding();
 
         // Company and sales settings appear on every public page (footer, contact, WhatsApp).
         Event::listen(SettingsSaved::class, fn () => ResponseCache::clear());

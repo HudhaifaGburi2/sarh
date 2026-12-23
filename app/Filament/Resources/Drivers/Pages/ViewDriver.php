@@ -79,7 +79,7 @@ class ViewDriver extends ViewRecord
     {
         /** @var User $staff */
         $staff = auth()->user();
-        $decide(app(ReviewDriver::class), $staff);
+        Attempt::quietly(fn () => $decide(app(ReviewDriver::class), $staff));
 
         Notification::make()->title(__('logistics.actions.done'))->success()
             ->actions([Action::make('message')->label(__('logistics.actions.message'))->url(self::messageLink($record))->openUrlInNewTab()])

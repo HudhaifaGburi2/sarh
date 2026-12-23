@@ -29,7 +29,7 @@ final class OfferPlaces
         }
 
         $load->places()->where('status', PlaceStatus::Waiting)->with(['driver.user', 'driver.vehicle', 'driver.organization', 'driver.products'])
-            ->orderBy('id')->lockForUpdate()->get()
+            ->orderBy('id')->get()
             ->filter(fn (LoadPlace $place): bool => Eligibility::refusal($place->driver, $load, new Origin($place->driver->user, $place->source)) === null)
             ->take($free)
             ->each(function (LoadPlace $place): void {
