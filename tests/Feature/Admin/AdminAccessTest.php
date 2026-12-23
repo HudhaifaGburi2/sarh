@@ -1,6 +1,11 @@
 <?php
 
+use App\Filament\Resources\Drivers\Pages\ViewDriver;
+use App\Filament\Resources\Drivers\RelationManagers\PointsRelationManager;
+use App\Filament\Widgets\ServerHealth;
+use App\Models\Driver;
 use App\Models\User;
+use Livewire\Livewire;
 
 it('shows the staff login page', function () {
     $this->get('/admin/login')->assertOk();
@@ -43,3 +48,12 @@ it('writes labels and hints in a quiet colour that can be read', function () {
 
     expect($lightness)->toBeLessThan(0.6)->and($chroma)->toBeLessThan(0.06);
 });
+
+it('says in Arabic that a list is empty', function (string $list, Closure $with, string $text) {
+    $this->actingAs(staff('owner'));
+
+    Livewire::test($list, $with())->assertSeeText($text)->assertDontSeeText('لا يوجد ');
+})->with([
+    'points' => [PointsRelationManager::class, fn () => ['ownerRecord' => Driver::factory()->create(), 'pageClass' => ViewDriver::class], 'لا نقاط بعد'],
+    'server health' => [ServerHealth::class, fn () => [], 'لا نتائج بعد'],
+]);
