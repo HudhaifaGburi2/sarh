@@ -26,6 +26,7 @@ return [
         'sure' => 'We take :points from your balance and contact you to hand over the reward.', 'yes' => 'Yes, I want it', 'no' => 'Back', 'chosen' => 'We have your choice. We will contact you soon.',
         'status' => ['requested' => 'We are looking at it', 'approved' => 'Approved, we will contact you', 'given' => 'You have it', 'refused' => 'Not possible, your points are back', 'cancelled' => 'You called it off, your points are back'],
         'not_yet' => 'Drivers of the higher levels go some minutes ahead. Each trip you finish brings you closer.',
+        'closed' => 'The program is paused now, and your points are kept. A question about a reward? Message us.',
         'requests' => 'What you chose', 'cancel' => 'Call off and return the points',
         'earn' => 'How to earn points', 'history' => 'Your points so far', 'no_history' => 'Your points are counted when your first trip is closed.',
         'invite' => 'Invite a driver you know', 'invite_text' => 'Send them the link. When they finish a first trip with us, we add :points for you.', 'invite_button' => 'Send on WhatsApp', 'invite_message' => 'I drive with Sarh Al-Ofuq. Register with this link:',
@@ -41,6 +42,7 @@ return [
     ],
     'hints' => [
         'stock' => 'Leave empty for no limit. It goes down by one with each choice.', 'cost' => 'Only for the report. Drivers do not see it.', 'worth' => 'Worth of the points: :value',
+        'correct_zero' => 'Enter a number other than zero.',
         'refuse' => 'The driver reads the reason and gets the points back.', 'give' => 'Does the driver have the reward?', 'approve' => 'The driver hears that the reward is ready, and then you agree on how to hand it over.',
         'correct' => 'A new line is added to the points, and the driver reads the reason.', 'correct_points' => 'Write a negative number to take points away.', 'closed' => 'The program is closed: points are counted, and drivers do not see them until you open it in the settings.',
     ],
@@ -60,6 +62,7 @@ return [
         'late' => 'Late cancellations', 'late_hint' => 'Who cancels late or does not come this often does not go ahead of others for new loads until the time has passed. An accepted excuse does not count, and points and level stay as they are.',
         'late_limit' => 'After how many late cancellations', 'late_limit_hint' => 'Zero: late cancellations have no effect.', 'late_days' => 'Within how many days',
         'holidays' => 'Eid days', 'holidays_hint' => 'A trip on the road on one of these days earns the Eid points. Enter the dates each year.', 'add_holiday' => 'Add a holiday', 'holiday_name' => 'Holiday', 'holiday_from' => 'From', 'holiday_to' => 'To',
+        'holiday_order' => 'The last day cannot be before the first.',
         'zero' => 'One of the levels has to start at zero.',
     ],
 ];

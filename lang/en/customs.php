@@ -31,11 +31,12 @@ return [
         'list' => 'Every truck that crosses a border has a file. It opens by itself when a driver takes the trip, if the crossing is set.', 'declare' => 'From our records. An empty field has not reached us yet.', 'fee' => 'Everything we paid for this truck at the crossing. It can be written later.',
         'usual' => 'What we paid for a truck before we cleared them ourselves.', 'no_usual' => 'Write the cost before in the settings to see what is saved.', 'file' => 'A PDF or a photo, up to 15 MB.', 'for_order' => 'Such as the contract: it appears in the file of every truck of this order.',
         'border' => 'Sites of the kind "Border crossing".', 'border_load' => 'Choose it for trips to another country: each truck then gets a customs file.', 'ask_driver' => 'The driver is told in the app to photograph the papers that are missing, at most once a day.', 'none' => 'No file yet.',
+        'cancel' => 'For a file at the wrong crossing, or a truck that goes another way. It leaves the broker\'s account together with the driver\'s papers. If it was declared, withdraw the declaration. You can open it again on the shipment\'s page.',
         'hs_code' => 'Such as 2713.20 for petroleum bitumen. Check it with the broker.',
     ],
     'actions' => [
         'submit' => 'Declared to customs', 'answered' => 'Answered and declared again', 'take_back' => 'Not cleared yet', 'clear' => 'Cleared', 'ask' => 'Customs ask for something', 'reject' => 'Rejected', 'details' => 'Change broker and cost',
-        'tell_broker' => 'Tell the broker on WhatsApp', 'ask_driver' => 'Ask the driver for papers', 'asked' => 'We told the driver', 'done' => 'Saved', 'open' => 'Open a customs file',
+        'cancel' => 'Cancel this file', 'tell_broker' => 'Tell the broker on WhatsApp', 'ask_driver' => 'Ask the driver for papers', 'asked' => 'We told the driver', 'done' => 'Saved', 'open' => 'Open a customs file',
         'add' => 'Add a paper', 'added' => 'The paper was added', 'download' => 'Download the whole file', 'remove' => 'Delete', 'removed' => 'A paper was deleted', 'remove_text' => 'The paper is deleted from this file.', 'remove_order' => 'This paper is for all trucks of the order and is deleted from all their files.',
         'message' => "Hello, we have a truck to clear.\nShipment: :tracking\nTruck: :plate\nCrossing: :border\nAll papers are in your account:\n:url",
     ],
@@ -45,7 +46,7 @@ return [
     ],
     'stats' => [
         'cleared' => 'Trucks cleared this year', 'cleared_text' => '{0} No files open|{1} One file open|[2,*] :count files open', 'time' => 'Usual time to clear', 'hours' => ':hours h', 'time_text' => 'From the declaration to cleared', 'fees' => 'Clearing cost this year', 'fees_text' => '{0} No cost written yet|{1} For one truck|[2,*] For :count trucks',
-        'saving' => 'Saved this year', 'saving_text' => '{1} For one truck|[2,*] :each a truck, for :count trucks', 'no_saving' => 'Write the cost before in the settings',
+        'saving' => 'Saved this year', 'saving_text' => '{1} For one truck|[2,*] :each a truck, for :count trucks', 'no_saving' => 'Write the cost before in the settings', 'saving_later' => 'Counted once a truck is cleared and its cost is written',
     ],
     'settings' => [
         'title' => 'Customs clearance', 'saved' => 'The customs settings were saved', 'papers' => 'Papers each truck needs', 'papers_hint' => 'Check them with the broker for each crossing. The loading certificate and the driver\'s papers come from our own files.',

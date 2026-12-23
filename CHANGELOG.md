@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
 - OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
   still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
   action must not be used until Filament supports version 5. Our export does not use it.
@@ -14,6 +15,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- WhatsApp: `php artisan whatsapp:check` says what is ready and what is missing between the server and Meta, and
+  `whatsapp:register` opens a new number for sending. `whatsapp:templates` also sends the template of the sign-in
+  code, and prints Meta's reason for a refusal. The steps are in the right order in `docs/RUNBOOK.md` 1.11.
+  - Fixed: a driver who hides their phone number heard nothing until a template was approved. The bot now asks
+    for the number with WhatsApp's own button.
+  - Fixed: on the test site Meta could not fetch the photo of a receipt.
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.
@@ -428,6 +435,26 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Review of the driver rewards before the owner's own trial:
+  - A driver never pays more points for a reward than the screen showed, and hears when a reward was changed or removed.
+  - When the office closes the loyalty program, drivers read that it is paused and that their points are kept.
+  - Editing a reward no longer brings back stock that drivers have already chosen.
+  - Approving a request that the driver has just called off now says so.
+  - The loyalty pages use the same digits everywhere, and explain a correction of zero or a wrong Eid date.
+  - The invitation card is hidden while an invitation earns no points.
+- Review of customs:
+  - A truck with two customs files no longer causes an error on the test site when it reaches the border.
+  - A broker no longer sees the number of the سنوية after the file is cleared, as the privacy page promises.
+  - Staff can cancel a customs file that was opened at the wrong crossing, and open it again (`docs/RUNBOOK.md` 1.18).
+  - Adding the crossing to a load later also opens the files of the trucks already taken.
+  - The office is told to withdraw a declaration when a trip is cancelled after it was cleared.
+  - The usual clearing time counts from the declaration, also when customs asked for something.
+  - Declaration and paper numbers typed in Arabic digits are found by search.
+  - A broker reads it when a truck was declared meanwhile with another number, and goes back to the list when a
+    file was taken away.
+  - The Excel sheet no longer says that a بوجر is included when it has no photo.
+  - Sales staff can download a customs file, without the driver's papers.
+  - The savings box says what it waits for, and shows a loss correctly in Arabic.
 - The footer showed the placeholder "+964 7XX XXX XXXX" after the WhatsApp number was
   set in Settings › Sales, because it read only the office phone (Settings › Company).
   The footer, the contact page and the office's structured data now show the office

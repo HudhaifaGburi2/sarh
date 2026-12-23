@@ -64,7 +64,7 @@ class CustomsClearanceResource extends Resource
     public static function table(Table $table): Table
     {
         $tz = (string) config('sarh.display_timezone');
-        $money = fn (?string $state): ?string => $state === null ? null : Money::text($state, 'USD');
+        $money = fn (?string $state): ?string => $state === null ? null : self::usd($state);
 
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['border', 'broker', ...Pack::RELATIONS]))
@@ -94,7 +94,7 @@ class CustomsClearanceResource extends Resource
     {
         $tz = (string) config('sarh.display_timezone');
         $entry = fn (string $name): TextEntry => TextEntry::make($name)->label(__("customs.fields.{$name}"))->placeholder('—');
-        $money = fn (string $state): string => Money::text($state, 'USD');
+        $money = fn (string $state): string => self::usd($state);
 
         return $schema->components([
             Grid::make(['default' => 1, 'lg' => 3])->columnSpanFull()->schema([
@@ -126,6 +126,12 @@ class CustomsClearanceResource extends Resource
                 ])->columnSpan(['lg' => 1]),
             ]),
         ]);
+    }
+
+    /** A truck can cost more than before. The mark keeps the minus in front of the number in Arabic text. */
+    public static function usd(string $amount): string
+    {
+        return ($amount[0] === '-' ? "\u{200E}" : '').Money::text($amount, 'USD');
     }
 
     public static function canCreate(): bool

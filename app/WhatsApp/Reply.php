@@ -34,11 +34,18 @@ final readonly class Reply
         public ?string $image = null,
         public ?string $url = null,
         public bool $private = false,
+        public bool $asksPhone = false,
     ) {}
 
     public static function text(string $text): self
     {
         return new self($text);
+    }
+
+    /** With WhatsApp's own button that shares the phone of someone who hides it behind a username. */
+    public static function askPhone(string $text): self
+    {
+        return new self($text, asksPhone: true);
     }
 
     /** The same message with something said before it. */
@@ -78,6 +85,7 @@ final readonly class Reply
     public function kind(): string
     {
         return match (true) {
+            $this->asksPhone => 'ask_phone',
             $this->url !== null => 'link',
             $this->rows !== [] => 'list',
             $this->buttons !== [] => 'buttons',
@@ -92,13 +100,16 @@ final readonly class Reply
         $body = fn (int $max): array => ['text' => Str::limit($this->text, $max - 1, '…')];
 
         return match ($this->kind()) {
+            'ask_phone' => ['type' => 'interactive', 'interactive' => [
+                'type' => 'request_contact_info', 'body' => $body(self::TEXT), 'action' => ['name' => 'request_contact_info'],
+            ]],
             'link' => ['type' => 'interactive', 'interactive' => [
                 'type' => 'cta_url', 'body' => $body(self::TEXT),
                 'action' => ['name' => 'cta_url', 'parameters' => ['display_text' => self::short($this->open, self::BUTTON), 'url' => $this->url]],
             ]],
             'list' => ['type' => 'interactive', 'interactive' => [
                 'type' => 'list', 'body' => $body(4096),
-                'action' => ['button' => self::short($this->open, self::BUTTON), 'sections' => [['rows' => collect($this->rows)->map(function (string|array $row, string $id): array {
+                'action' => ['button' => self::short($this->open, self::BUTTON), 'sections' => [['title' => self::short($this->open, self::ROW), 'rows' => collect($this->rows)->map(function (string|array $row, string $id): array {
                     [$title, $description] = (array) $row + [1 => ''];
 
                     return ['id' => $id, 'title' => self::short($title, self::ROW), ...filled($description) ? ['description' => self::short($description, 72)] : []];

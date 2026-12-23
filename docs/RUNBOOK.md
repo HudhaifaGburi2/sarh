@@ -158,22 +158,15 @@ Until these are set, the Deploy workflow notes that it has nothing to deploy to 
 Staff can add drivers, companies and sites in Admin › Transport from the first release. The
 driver app and "My requests" need WhatsApp first:
 
-1. In Meta Business, verify the company and add a phone number to the WhatsApp Business
-   Platform. Use a number that is not the sales number and has never been on WhatsApp or the
-   WhatsApp Business app. PLACEHOLDER until the owner gives it. Then register it for sending, which
-   no screen does: `curl -X POST https://graph.facebook.com/<version>/<phone number id>/register
-   -H "Authorization: Bearer <token>" -d messaging_product=whatsapp -d pin=<six digits>`, with the
-   version from `config/sarh.php`. Keep the PIN with the passwords. Add a payment card in Billing
-   Hub: codes are never free.
-2. Create a message template named `sign_in_code`, category **Authentication**, with a
-   "copy code" button, a 5-minute expiry, in Arabic (`ar`) and plain English (`en`, not
-   "English (US)"). Wait until both are approved.
-3. Create a system user token with `whatsapp_business_messaging`, and in Coolify set
-   `SARH_WHATSAPP_PHONE_NUMBER_ID` and `SARH_WHATSAPP_API_TOKEN` (as a secret).
-4. On staging, set `SARH_FEATURE_DRIVER_APP=true` and `SARH_FEATURE_CLIENT_PORTAL=true`,
-   redeploy, and sign in at `/driver` with a real phone. Install the app on one Android phone
-   and one iPhone.
-5. Do the same in production. To stop, set the switches back to `false`: the pages answer 404
+1. Connect the number: steps 1 to 6 of 1.11. The bot and the codes use the same number and token.
+2. `php artisan whatsapp:templates` also sends the template of the code, `sign_in_code` (category
+   Authentication, "copy code" button, 5 minutes, Arabic and plain English). Meta is reported to refuse
+   this one until the company is verified, and perhaps until the account may start 2,000 chats a day.
+   The bot does not need it. `php artisan whatsapp:check` shows when both languages are approved.
+3. Only then, on staging: `SARH_OTP_CHANNEL=whatsapp`, `SARH_FEATURE_DRIVER_APP=true` and
+   `SARH_FEATURE_CLIENT_PORTAL=true`. Redeploy, and sign in at `/driver` with a real phone. Install
+   the app on one Android phone and one iPhone. Codes are never free, so Billing Hub needs a card.
+4. Do the same in production. To stop, set the switches back to `false`: the pages answer 404
    and nothing is deleted.
 
 Without a token, `/driver` says that registration is not open yet. For development and on the test
@@ -211,34 +204,53 @@ Try the bot. It runs the same code as the real chat and sends nothing. It needs
 `SARH_FEATURE_WHATSAPP_BOT=true`, `SARH_WHATSAPP_GATEWAY=simulator` and an `APP_ENV` other than
 `production`.
 
-With WhatsApp (after 1.9; the number and the token are the same):
+With WhatsApp, in this order. Commands run in the app's Terminal in Coolify. `php artisan whatsapp:check`
+can be run at any moment: it changes nothing, and says what is ready and what comes next.
 
-1. In Coolify, clear `SARH_WHATSAPP_GATEWAY`, and on staging set `SARH_OTP_CHANNEL=whatsapp`. Set `SARH_WHATSAPP_APP_SECRET` (Meta app ›
-   Settings › Basic), `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text) and
-   `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`, the first two as secrets. The token also needs
-   `whatsapp_business_management`. Redeploy.
-2. Meta app › Use cases › Customize › Configuration (or WhatsApp › Configuration): callback URL
-   `https://<domain>/webhooks/whatsapp`, the same verify token, and subscribe to the field
-   `messages`. Then run `php artisan whatsapp:connect` in the container: it subscribes our
+1. Meta app with the use case "Connect with customers through WhatsApp", in the company's business
+   portfolio. Start the verification of the company the same day: the bot can answer without it, but codes
+   (1.9) and more than 250 people a day outside open chats need it. Add a payment card in Billing Hub.
+2. WhatsApp Manager › Phone numbers › Add: the display name, then the number, then the code that
+   comes by SMS or call. The number must not be in use on WhatsApp or in the WhatsApp Business app,
+   and is not the sales number. PLACEHOLDER until the owner gives it.
+3. Business settings › System users: add one with the role Admin. Assign to it the app (Manage app) and the
+   WhatsApp account (full control). Generate a token for the app, without expiry, with
+   `business_management`, `whatsapp_business_management` and `whatsapp_business_messaging`.
+4. In Coolify, set `SARH_WHATSAPP_PHONE_NUMBER_ID`, `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID` (both in the app ›
+   WhatsApp › API setup), and as secrets `SARH_WHATSAPP_API_TOKEN`, `SARH_WHATSAPP_APP_SECRET` (App settings ›
+   Basic) and `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text). Set `SARH_FEATURE_WHATSAPP_BOT=true`
+   and empty `SARH_WHATSAPP_GATEWAY`. On staging leave `SARH_OTP_CHANNEL=log`. Redeploy.
+   This comes before step 6: while the switch is off, Meta's check of the address gets 404.
+5. `php artisan whatsapp:register` opens the number for sending, which no screen does. It asks for six
+   digits: choose them, or type the PIN the number already has. Keep them with the passwords. Meta allows
+   ten tries in 72 hours.
+6. Meta app › WhatsApp › Configuration: callback URL `https://<domain>/webhooks/whatsapp`, the same verify
+   token, and subscribe to the field `messages`. Then `php artisan whatsapp:connect`: it subscribes our
    account, and points it at the server it runs on.
-3. Publish the app (Publish › Go live). Until then Meta sends only test messages. App settings ›
-   Basic must be complete: name, contact e-mail, icon, category, privacy policy
-   `https://<domain>/en/legal/privacy` and terms `https://<domain>/en/legal/terms`.
-4. In the container, `php artisan whatsapp:templates` sends the templates for approval in Arabic
-   and English (`--show` only prints them). Wait until Meta approves them. The bot answers
-   without them; they are for news after a day of silence.
-5. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person.
-   PLACEHOLDER until the owner gives it; the sales number is used while it is empty.
-   In the same place, the bot's own number: the link in the drivers' group opens it. Until it is
-   typed the link opens the driver app.
-6. Write to the number from a real phone, register with a real form, approve it in Admin.
+7. App settings › Basic: icon, category, contact e-mail, privacy policy and data deletion URL (both
+   `https://sarhalofuq.com/en/legal/privacy`), terms `https://sarhalofuq.com/en/legal/terms`. Then
+   Publish. Until then Meta delivers only from people who have a role in the app. Staging's own pages ask
+   for a password, so give the addresses of the live site.
+8. Admin › Settings › WhatsApp bot: the number drivers reach when they ask for a person
+   (PLACEHOLDER until the owner gives it; the sales number is used while it is empty), and the bot's own
+   number: the link in the drivers' group opens it. Until it is typed the link opens the driver app.
+9. From a real phone: write to the number, tap a button, open a list, ask for a person, send a photo of a real
+   form, and approve the driver in Admin.
+10. `php artisan whatsapp:templates` sends the templates for approval in Arabic and English (`--show` only
+    prints them). Meta takes up to a day. The bot answers without them; they are for news after a
+    day of silence.
+
+If the number is not ready, Meta's free test number (app › WhatsApp › API setup) can take its place in
+steps 4 to 9: it needs no card and no registration, but writes only to five phones that are listed there.
 
 What to know:
 
+- If Cloudflare's bot protection is on, make a WAF rule that skips it for the path `/webhooks/whatsapp`: Meta's
+  deliveries come from machines, and our signature check protects the address.
 - One number delivers to one server: the last one where `whatsapp:connect` ran.
 - Admin › Transport › Driver chats shows who asked for a person and what the month cost. The cost
   is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
-- When the bot is silent, look at the queue `whatsapp` in Horizon and at `error` in
+- When the bot is silent, run `php artisan whatsapp:check` first. Then look at the queue `whatsapp` in Horizon and at `error` in
   `message_log`. The health check "WhatsApp" warns when messages wait or fail. `Meta: 131047`
   means the 24 hours had passed, `190` in an error that the token expired.
 - `whatsapp:loads` (every five minutes) tells single drivers of a load that still has places, and
@@ -396,7 +408,10 @@ The broker (or our staff) presses **Declared**, **Customs ask for something**, *
 truck is at the border and its file is cleared, the driver is told that the road is open. Write the cost when it is
 cleared, or later under **Change broker and cost**.
 
-A broker sees the driver's papers until the file is cleared. Who opened them is in the activity log (`customs`).
+If a truck changes its crossing, open a file at the new one on the shipment's page and press **Cancel this file** on the old
+one; otherwise the old file stays open and its broker keeps seeing the driver's papers.
+
+A broker sees the driver's papers until the file is cleared or cancelled. Who opened them is in the activity log (`customs`).
 
 ## 2. Releasing
 
