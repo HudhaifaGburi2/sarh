@@ -46,6 +46,7 @@ use Livewire\Livewire;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
+use Tests\Support\Spreadsheet;
 
 beforeEach(function () {
     $this->refreshApplicationWithLocale('ar');
@@ -609,6 +610,22 @@ it('downloads the sheet, takes it back filled and shows the result of every row'
         ->assertSeeHtml('data-result="confirmed"')->assertSee('X-55');
     expect($trip->certificate()->sole()->certificate_no)->toBe('X-55')->and(SheetImport::sole()->source)->toBe(Source::Excel);
     Livewire::test(Certificates::class, ['company' => $company])->assertSee('بواجر.xlsx');
+});
+
+it('says so when nothing was written in the sheet, and in words for the manufacturer when a row differs', function () {
+    [$company, $site, $trip] = manufacturerTruck();
+    asPartner($company);
+    $heads = ['رقم البوجر', 'تاريخ البوجر', 'وزن بالطن', 'رقم الشحنة'];
+    $file = fn (array ...$rows) => UploadedFile::fake()->createWithContent('sheet.xlsx', (string) Storage::disk('local')->get(Spreadsheet::store([$heads, ...$rows])));
+
+    $page = Livewire::test(Trucks::class, ['company' => $company])
+        ->set('file', $file(['', '', '', $trip->tracking_no]))->call('send')->assertHasNoErrors()->assertSee(__('certificates.sheet.nothing'));
+    // The result of that file does not stay under the error of the next one.
+    $page->set('file', UploadedFile::fake()->createWithContent('other.xlsx', 'not a zip'))->call('send')->assertHasErrors('file')->assertDontSeeHtml('data-report');
+
+    giveCertificate($trip, ['number' => 'B-1']);
+    $page->set('file', $file(['B-1', now('Asia/Baghdad')->toDateString(), 30, $trip->tracking_no]))->call('send')->assertSeeHtml('data-result="refused"')
+        ->assertSee(__('refusals.company.certificate_done', ['number' => 'B-1']))->assertDontSee(__('refusals.staff.certificate_done', ['number' => 'B-1']));
 });
 
 it('says so when the file is not a sheet, and keeps nothing of it', function () {

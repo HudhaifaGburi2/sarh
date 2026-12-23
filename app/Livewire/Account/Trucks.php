@@ -127,6 +127,8 @@ class Trucks extends CompanyPage
 
     public function send(ImportSheet $import): void
     {
+        // The result of an earlier file under this one's error would look like its own.
+        $this->reset('sheet');
         $this->validate(['file' => ['required', 'file', 'extensions:xlsx', 'max:5120']], [
             'required' => __('partners.trucks.wrong.no_file'), 'extensions' => __('partners.trucks.wrong.not_excel'), 'max' => __('partners.trucks.wrong.big'),
         ]);

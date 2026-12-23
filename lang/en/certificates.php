@@ -41,7 +41,7 @@ return [
             'no_truck' => 'There is neither a shipment number nor a truck number.',
         ],
         'errors' => ['format' => 'The file could not be opened. Save it as xlsx and upload it again.', 'columns' => 'There is no column “رقم البوجر” in this file. Use the sheet we sent.', 'rows' => 'The file has more than :count rows.', 'empty' => 'No truck waits for a certificate at this site.'],
-        'report' => 'Result of the file', 'line' => 'Row',
+        'report' => 'Result of the file', 'nothing' => 'There is no certificate written in this file. Fill in the coloured columns, save the file and send it.', 'line' => 'Row',
     ],
     'notify' => ['review' => 'A certificate needs review: :tracking', 'open' => 'Review'],
 ];

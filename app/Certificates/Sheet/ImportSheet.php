@@ -83,7 +83,7 @@ final class ImportSheet
         try {
             $certificate = ($this->record)($trip, $facts, CertificateBasis::Manufacturer, $by, $sheet);
         } catch (Refused $e) {
-            return $said('refused', $trip, $e->forStaff());
+            return $said('refused', $trip, $by->user?->isStaff() ? $e->forStaff() : $e->forCompany());
         }
 
         return match (true) {
