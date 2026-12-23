@@ -236,6 +236,8 @@ What to know:
   `whatsapp:remind` (17:00) those who load tomorrow, or whose بوجر or receipt is missing since the
   day before. The first can be switched off, and limited,
   in Admin › Settings › WhatsApp bot.
+- Merchants use the same number. They are told when a truck leaves, arrives and is delivered, which can be
+  switched off in Admin › Settings › WhatsApp bot.
 - A changed or new template needs an approval: run `php artisan whatsapp:templates` after an update. To stop, set the switch to `false`: Meta's
   deliveries get 404 and nothing is deleted.
 

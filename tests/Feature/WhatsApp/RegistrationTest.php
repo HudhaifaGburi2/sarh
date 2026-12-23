@@ -35,7 +35,7 @@ function registers(): void
 it('registers a driver with one photo and three taps', function () {
     demoCatalogue();
     writes('هلا');
-    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->buttons->toBe(['reg.blank', 'human'])
+    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->buttons->toBe(['reg.blank', 'human', 'buy.quote'])
         ->and($welcome['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/form-example.png')
         ->and(User::query()->count())->toBe(0);
 

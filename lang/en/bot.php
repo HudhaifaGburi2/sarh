@@ -46,7 +46,7 @@ return [
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'yes_leave' => 'Yes, cancel it', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'no' => 'No',
     ],
 
     'loads' => [
@@ -122,7 +122,27 @@ return [
         'no_reason' => 'A change of plans',
     ],
 
+    // For merchants, in the plain language of the website.
+    'buyer' => [
+        'order' => "*:product · :total · :number*\nArrived: :delivered\nOn the way: :moving",
+        'which' => 'Choose a truck to see where it is.',
+        'no_trucks' => 'No trucks yet. We tell you here when the first one is loaded.',
+        'requests' => 'Your quotation requests:',
+        'nothing' => 'There are no requests from this number yet. You can request a quotation now.',
+        'quote' => 'Write the product, the quantity and the country on the page, and we answer with an offer.',
+        'plate' => 'Truck: :plate',
+        'confirm' => 'Confirm here what arrived:',
+        'more' => 'All stages and papers:',
+        'receipt' => 'The delivery receipt of shipment :number.',
+        'unknown' => 'You have no shipment with this number.',
+        'both' => 'Welcome 👋 What do you need now?',
+        'quiet' => 'News of your trucks is off ✅ You can ask here at any time.',
+        'news_on' => 'We will tell you when a truck leaves, arrives and is delivered ✅',
+        'told' => ['merchant_truck_left' => 'Your shipment is on the way 🚚', 'merchant_truck_arrived' => 'Your shipment has arrived ✅', 'merchant_truck_delivered' => 'Your shipment is delivered ✅'],
+    ],
+
     'help' => [
+        'photo' => 'We cannot open photos here.', 'merchant_message' => 'Hello, I am a customer and I need help.',
         'asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.',
         'taken' => 'This number is already registered. Our staff will sort it out with you.', 'owner' => 'We could not confirm the number. Our staff will help you.', 'suspended' => 'Your account is suspended.',
         'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'hours' => 'Hours: :hours',
@@ -134,7 +154,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load'], 'human' => ['staff', 'person', 'help', 'موظف']],
+    'words' => ['orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load'], 'human' => ['staff', 'person', 'help', 'موظف']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',
@@ -157,10 +177,14 @@ return [
         'trip_loaded' => ['body' => 'Loading of {{1}} to {{2}} is confirmed ✅ Tap "My trip" and tell us each step on the road.', 'examples' => ['125', 'Amman store']],
         'trip_paper_missing' => ['body' => 'Reminder: for load {{1}} we still miss {{2}}. Photograph the page and send it here.', 'examples' => ['125', 'the photo of the loading certificate']],
         'driver_paid' => ['body' => 'The company paid you {{1}} for load {{2}} ✅ Left to pay: {{3}}. If something is wrong, talk to our staff.', 'examples' => ['1,000 USD', '125', '250 USD']],
+        'merchant_truck_left' => ['body' => 'Your shipment {{1}} is on the way to you. Product: {{2}}. Tap the button for the details.', 'examples' => ['SH-261223-7K4Q', 'Bitumen 60/70']],
+        'merchant_truck_arrived' => ['body' => 'Your shipment {{1}} has arrived. Product: {{2}}. Please check the seals before unloading.', 'examples' => ['SH-261223-7K4Q', 'Bitumen 60/70']],
+        'merchant_truck_delivered' => ['body' => 'Your shipment {{1}} is delivered. Product: {{2}}. Tap the button for the details and the receipt.', 'examples' => ['SH-261223-7K4Q', 'Bitumen 60/70']],
         'trip_cancelled' => ['body' => 'Your load {{1}} was cancelled. Reason: {{2}}. If you have a question, talk to our staff.', 'examples' => ['125', 'Loading was postponed']],
     ],
 
     'admin' => [
+        'merchants' => 'Merchants', 'merchant_news' => 'News of trucks for the merchant', 'merchant_news_hint' => 'A message when the truck leaves, arrives and is delivered, only to people of the merchant who have written to the bot. Each one later than 24 hours after their last message costs about $:usd.',
         'title' => 'WhatsApp bot', 'support' => 'Talk to staff', 'support_phone' => 'Staff WhatsApp number',
         'support_phone_hint' => 'A driver who asks for a person gets a chat with this number. Empty uses the sales number.',
         'support_hours' => 'Answering hours', 'support_hours_hint' => 'The driver reads them with the button, such as: every day, 9:00 to 21:00. Leave empty if not decided.',

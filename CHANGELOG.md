@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 21: merchants in the WhatsApp bot. See ADR 0011.
+  - A merchant who writes to the bot sees their orders and trucks: the stage, the expected day, the
+    weight, the number of the بوجر, and the photo of the receipt. They see the state of their
+    quotation requests and can ask for a new one.
+  - They are told when a truck leaves, arrives and is delivered. They can stop this in the chat,
+    and staff in Admin › Settings › WhatsApp bot.
+  - The welcome message has a button for people who want to buy.
+  - Three new templates need Meta's approval (`php artisan whatsapp:templates`).
+  - Fixed: words that begin with some Arabic letters, such as "اكو نقلات؟", were not understood.
 - Delivery step 17: accounts for merchants, cargo companies and manufacturers on the website, phase 2d of the
   transport platform. See ADR 0016 and `docs/RUNBOOK.md` 1.16.
   - A merchant sees how much of an order has arrived, every truck with its stages and expected day, and

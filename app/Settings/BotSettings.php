@@ -4,7 +4,7 @@ namespace App\Settings;
 
 use Spatie\LaravelSettings\Settings;
 
-/** The WhatsApp bot for drivers, edited in the admin (Settings › WhatsApp bot). */
+/** The WhatsApp bot for drivers and merchants, edited in the admin (Settings › WhatsApp bot). */
 class BotSettings extends Settings
 {
     /** Where a driver who wants a person is sent, E.164; null uses the sales number. */
@@ -27,6 +27,9 @@ class BotSettings extends Settings
 
     /** Paid messages about new loads in a month, at most. */
     public int $announce_monthly_limit;
+
+    /** Tell a merchant when a truck left, arrived and is delivered. */
+    public bool $merchant_news;
 
     public static function group(): string
     {

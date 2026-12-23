@@ -26,7 +26,6 @@ use App\Models\Shipment;
 use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
-use App\Settings\BotSettings;
 use App\Shipments\CancelShipment;
 use App\Shipments\MoveShipment;
 use App\Shipments\StartShipment;
@@ -48,11 +47,6 @@ function chatting(Load $load, string $phone = DRIVER_PHONE, bool $open = true, a
     WhatsAppConversation::query()->create(['phone_e164' => '+'.$phone, 'user_id' => $driver->user_id, 'last_inbound_at' => $open ? now()->subHour() : now()->subDays(3)]);
 
     return $driver;
-}
-
-function botSettings(array $values): void
-{
-    app(BotSettings::class)->fill($values)->save();
 }
 
 function boss(): Origin
@@ -121,6 +115,13 @@ it('understands the number however it is written', function (string $text, bool 
 })->with([
     ['أريد النقلة N', true], ['نقله N', true], ['نقلة رقم N', true], ['N', true], ['#N', true], ['I want load N', true],
 ]);
+
+it('understands a word that begins with any letter', function () {
+    Load::factory()->open()->create();
+    chatting(Load::factory()->open()->create());
+    writes('اكو نقلات؟');
+    expect(botAnswer()['text'])->toBe(__('bot.loads.list'));
+});
 
 it('reads Arabic digits', function () {
     $load = Load::factory()->open()->create();

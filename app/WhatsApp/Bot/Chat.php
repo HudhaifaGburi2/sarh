@@ -3,19 +3,27 @@
 namespace App\WhatsApp\Bot;
 
 use App\Drivers\DriverProfile;
+use App\Enums\OrganizationType;
 use App\Enums\Source;
+use App\Merchants\MerchantAccount;
 use App\Models\Driver;
+use App\Models\Organization;
 use App\Models\User;
 use App\Models\WhatsAppConversation;
+use App\Partners\Partners;
 use App\PhoneLogin\PhoneAccount;
 use App\Support\Origin;
 use App\WhatsApp\Incoming;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 
 /** One chat while a message is answered: who writes, their driver's file, and the few notes kept between messages. */
 final class Chat
 {
     private ?Driver $driver = null;
+
+    /** @var Collection<int, Organization>|null */
+    private ?Collection $merchants = null;
 
     public function __construct(public readonly WhatsAppConversation $conversation, private readonly ?Incoming $incoming = null, private readonly ?CarbonInterface $at = null) {}
 
@@ -52,6 +60,30 @@ final class Chat
         $driver = $user?->isPhoneUser() ? $user->driver()->first() : null;
 
         return $this->driver = $driver?->setRelation('user', $user)->load(DriverProfile::RELATIONS);
+    }
+
+    /** @return Collection<int, Organization> the merchants this phone may ask for. WhatsApp has proved the phone, as a code would. */
+    public function merchants(): Collection
+    {
+        if ($this->merchants) {
+            return $this->merchants;
+        }
+
+        $phone = $this->conversation->phone_e164;
+
+        if ($phone && MerchantAccount::isExpected($phone) && $user = PhoneAccount::open($phone)) {
+            MerchantAccount::claim($user);
+        }
+
+        $user = $this->user();
+
+        return $this->merchants = $user ? Partners::of($user)->where('type', OrganizationType::Merchant)->values() : new Collection;
+    }
+
+    /** A merchant and not a driver. Someone who is both is asked what they need. */
+    public function isMerchant(): bool
+    {
+        return $this->get('as') !== 'driver' && ! $this->driver() && $this->merchants()->isNotEmpty();
     }
 
     /** Opens the driver's file the first time they send something for it. WhatsApp has proved the phone. */
