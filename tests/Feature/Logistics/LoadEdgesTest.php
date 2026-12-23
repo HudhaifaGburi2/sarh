@@ -2,6 +2,7 @@
 
 use App\Enums\LoadStatus;
 use App\Enums\Refusal;
+use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Loads\AcceptLoad;
 use App\Loads\RunLoad;
@@ -44,5 +45,20 @@ it('does not open a load again to end before its loading begins', function () {
     Livewire::test(ViewLoad::class, ['record' => $load->id])
         ->callAction('reopen', ['loading_to' => '2027-03-12'])->assertHasFormErrors(['loading_to' => __('loads.errors.window')])
         ->setActionData(['loading_to' => '2027-03-13'])->callMountedAction()->assertHasNoFormErrors();
+    expect($load->refresh()->status)->toBe(LoadStatus::Open);
+});
+
+it('makes a scheduled load a draft again when its time is taken away', function () {
+    loadsOffice();
+    $load = Load::factory()->create(['publish_at' => now()->addDay()]);
+    app(RunLoad::class)->publish($load);
+
+    // Another time is still a time.
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['publish_at' => '2027-03-11 15:00'])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->status)->toBe(LoadStatus::Scheduled);
+
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['publish_at' => null])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->status)->toBe(LoadStatus::Draft);
+    Livewire::test(ViewLoad::class, ['record' => $load->id])->callAction('publish');
     expect($load->refresh()->status)->toBe(LoadStatus::Open);
 });
