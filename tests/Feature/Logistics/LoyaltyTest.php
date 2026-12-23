@@ -264,6 +264,13 @@ it('gives the app everything on the page, and nothing about what it costs us', f
         ->and(json_encode($page))->not->toContain('cost')->not->toContain('6.5')->not->toContain('usd');
 });
 
+it('promises nothing for an invitation when the owner gives no points for it', function () {
+    $program = loyaltyProgram();
+    $this->actingAs(member()->user)->getJson('/api/v1/me/loyalty', ['Accept-Language' => 'ar'])->assertJsonPath('data.invite.points', '20 نقطة');
+    loyaltyProgram(change: ['points' => [...$program->points, 'invite' => 0]]);
+    $this->getJson('/api/v1/me/loyalty')->assertOk()->assertJsonPath('data.invite', null);
+});
+
 it('takes the points when a reward is chosen, once for one press', function () {
     loyaltyProgram();
     $office = staff('admin');

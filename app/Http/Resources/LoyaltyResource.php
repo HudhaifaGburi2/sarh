@@ -64,7 +64,8 @@ class LoyaltyResource extends JsonResource
                 // Another driver's trip is not theirs to see.
                 'about' => $line->note ?? $line->request?->reward->name() ?? ($line->reason === PointReason::Invite ? null : $line->shipment?->tracking_no),
             ]),
-            'invite' => ['link' => Invitations::link($driver), 'points' => Points::text($program->points(PointReason::Invite))],
+            // Nothing to promise while an invitation earns nothing.
+            'invite' => $program->points(PointReason::Invite) > 0 ? ['link' => Invitations::link($driver), 'points' => Points::text($program->points(PointReason::Invite))] : null,
         ];
     }
 }

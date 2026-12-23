@@ -2696,7 +2696,11 @@
             }
           },
           "invite": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Null while an invitation earns no points",
             "properties": {
               "link": {
                 "type": "string",
