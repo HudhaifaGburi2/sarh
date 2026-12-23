@@ -12,7 +12,7 @@
 @endphp
 <x-filament-panels::page>
     <style>
-        .qb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; padding-block-end: .5rem; }
+        .qb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; position: relative; overflow-x: auto; padding-block-end: .5rem; }
         .qb-col { display: flex; flex-direction: column; gap: .75rem; min-height: 12rem; padding: .75rem; border-radius: .75rem; background: color-mix(in oklab, var(--gray-500) 8%, transparent); outline: 2px dashed transparent; outline-offset: -2px; transition: outline-color .15s; }
         .qb-col[data-over="true"] { outline-color: var(--primary-500); }
         .qb-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }

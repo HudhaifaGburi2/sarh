@@ -1,22 +1,33 @@
 <?php
 
 use App\Filament\Resources\Markets\MarketResource;
+use App\Filament\Resources\Markets\Pages\ManageMarkets;
 use App\Filament\Resources\PackingTypes\PackingTypeResource;
+use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
+use App\Filament\Resources\Pages\Pages\EditPage;
+use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
+use App\Filament\Resources\SpecDefinitions\Pages\ManageSpecDefinitions;
 use App\Filament\Resources\SpecDefinitions\SpecDefinitionResource;
+use App\Models\Market;
 use App\Models\Media;
+use App\Models\Order;
+use App\Models\PackingType;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SpecDefinition;
 use App\Support\Images\ImageSanitizer;
 use Database\Seeders\ReferenceDataSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -226,4 +237,102 @@ it('keeps the language of a spec sheet on the file', function () {
         ->call('save');
 
     expect($product->fresh()->getFirstMedia('spec_sheet')->hasCustomProperty('language'))->toBeFalse();
+});
+
+it('keeps what other records need, and says why it was not deleted', function () {
+    $this->actingAs(staff('owner'));
+    $order = Order::factory()->create();
+    $product = $order->product;
+    $definition = SpecDefinition::query()->firstOrFail();
+    $product->specs()->create(['spec_definition_id' => $definition->id, 'value_min' => 1, 'sort' => 1]);
+    $packing = PackingType::query()->firstOrFail();
+    $product->update(['packing_options' => [$packing->key]]);
+    $kept = __('admin.actions.in_use');
+
+    Livewire::test(EditProductCategory::class, ['record' => $product->category->getRouteKey()])->callAction('delete')->assertNotified($kept);
+    Livewire::test(ManageSpecDefinitions::class)->callAction(TestAction::make('delete')->table($definition))->assertNotified($kept);
+    Livewire::test(ManagePackingTypes::class)->callAction(TestAction::make('delete')->table($packing))->assertNotified($kept);
+    $product->delete();
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])->callAction('forceDelete')->assertNotified($kept);
+
+    expect($product->category->fresh()->trashed())->toBeFalse()
+        ->and($product->fresh())->not->toBeNull()
+        ->and(SpecDefinition::query()->whereKey($definition->id)->exists())->toBeTrue()
+        ->and(PackingType::query()->whereKey($packing->id)->exists())->toBeTrue();
+
+    // Nobody needs these: they go.
+    $unused = ProductCategory::factory()->create();
+    Livewire::test(EditProductCategory::class, ['record' => $unused->getRouteKey()])->callAction('delete')->assertHasNoActionErrors();
+    expect($unused->fresh()->trashed())->toBeTrue();
+});
+
+it('takes an empty place in the list as 0 and refuses one that does not fit', function (string $page) {
+    $this->actingAs(staff('owner'));
+    $record = $page::getResource()::getModel()::query()->first() ?? $page::getResource()::getModel()::factory()->create();
+
+    Livewire::test($page)->callAction(TestAction::make('edit')->table($record), ['sort' => ''])->assertHasNoActionErrors();
+    expect($record->fresh()->sort)->toBe(0);
+
+    Livewire::test($page)->callAction(TestAction::make('edit')->table($record), ['sort' => '99999999999'])->assertHasActionErrors(['sort']);
+})->with([ManageSpecDefinitions::class, ManagePackingTypes::class, ManageMarkets::class]);
+
+it('refuses product numbers that do not fit instead of failing', function () {
+    $this->actingAs(staff('owner'));
+    $product = Product::factory()->create(['packing_options' => []]);
+    $definition = SpecDefinition::query()->firstOrFail();
+    $edit = fn (array $data) => Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])->fillForm($data)->call('save');
+
+    $edit(['min_order_mt' => '99999999999999', 'specs' => ['a' => ['spec_definition_id' => $definition->id, 'value_min' => '999999999999999']]])
+        ->assertHasFormErrors(['min_order_mt', 'specs.a.value_min']);
+    $edit(['sort' => '', 'min_order_mt' => '25'])->assertHasNoFormErrors();
+    expect($product->fresh()->sort)->toBe(0);
+});
+
+it('takes a country code typed in small letters', function () {
+    $this->actingAs(staff('owner'));
+    Livewire::test(ManageMarkets::class)->callAction('create', ['name' => 'سوق', 'country_iso3' => 'zmb', 'sort' => 1])->assertHasNoActionErrors();
+    expect(Market::query()->where('country_iso3', 'ZMB')->exists())->toBeTrue();
+
+    Livewire::test(ManageMarkets::class)->callAction('create', ['name' => 'سوق', 'country_iso3' => 'zmb'])->assertHasActionErrors(['country_iso3']);
+});
+
+it('creates a product without specs, with no blank row to delete first', function () {
+    $this->actingAs(staff('editor'));
+
+    Livewire::test(CreateProduct::class)
+        ->fillForm(['category_id' => ProductCategory::factory()->create()->id, 'name' => 'كبريت', 'slug' => 'plain', 'summary' => 'ملخص'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Product::query()->where('slug', 'plain')->firstOrFail()->specs()->count())->toBe(0);
+});
+
+it('keeps photos and documents uploaded in a form where visitors can open them', function () {
+    $this->actingAs(staff('editor'));
+    Storage::fake('local');
+    Storage::fake('media');
+    $product = Product::factory()->create(['packing_options' => []]);
+    $page = Page::query()->firstOrFail();
+
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['hero' => UploadedFile::fake()->image('hero.jpg', 1200, 800), 'spec_sheet' => UploadedFile::fake()->createWithContent('sheet.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF")])
+        ->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+        ->fillForm(['film' => UploadedFile::fake()->createWithContent('film.mp4', "\0\0\0\x18ftypmp42\0\0\0\0mp42isom".str_repeat("\0", 64))->mimeType('video/mp4')])
+        ->call('save')->assertHasNoFormErrors();
+
+    expect($product->fresh()->media->pluck('disk', 'collection_name')->sortKeys()->all())->toBe(['hero' => 'media', 'spec_sheet' => 'media'])
+        ->and($page->fresh()->getFirstMedia('film')?->disk)->toBe('media');
+});
+
+it('names a refused file in Arabic', function () {
+    $this->actingAs(staff('editor'));
+    app()->setLocale('ar');
+    $product = Product::factory()->create(['packing_options' => []]);
+
+    $form = Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['hero' => UploadedFile::fake()->create('letter.txt', 5, 'text/plain')])
+        ->call('save')->assertHasFormErrors(['hero']);
+
+    expect(json_encode($form->errors()->messages(), JSON_UNESCAPED_UNICODE))->toContain('«الصورة الرئيسية»');
 });

@@ -18,7 +18,7 @@ return [
         'sheet' => 'The trucks at this site without a certificate. The manufacturer fills in the empty columns and returns the file as it is.', 'upload' => 'The xlsx file as the manufacturer returned it. Moved or extra columns are fine, and uploading a file again repeats nothing.',
     ],
     'problem' => [
-        'number_missing' => 'The certificate number is missing.', 'number_used' => 'The certificate number belongs to another shipment.', 'date_missing' => 'The certificate date is missing.', 'date_future' => 'The certificate date is in the future.',
+        'number_missing' => 'The certificate number is missing.', 'number_used' => 'The certificate number belongs to another shipment.', 'date_missing' => 'The certificate date is missing.', 'date_future' => 'The certificate date is in the future.', 'left_future' => 'The time it left is in the future.',
         'date_early' => 'The certificate is older than the driver\'s assignment.', 'weight_missing' => 'The weight is missing or unclear.', 'weight_far' => 'The weight is far from the planned load.', 'density' => 'The weight does not fit the litres.',
         'over_tank' => 'The volume is larger than the tank.', 'driver' => 'The driver\'s name is different.', 'plate' => 'The plate number is different.', 'product' => 'The product is different.', 'seals_missing' => 'There are no seal numbers.',
         'seals_repeated' => 'A seal number is there twice.', 'seal_used' => 'A seal number belongs to another shipment.', 'photo_differs' => 'The driver\'s photo says something else.', 'photo_unclear' => 'Some values in the photo are unclear.',

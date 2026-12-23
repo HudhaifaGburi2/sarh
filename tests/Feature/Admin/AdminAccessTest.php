@@ -29,6 +29,14 @@ it('lets a sales user without two-factor reach the dashboard', function () {
     $this->actingAs(staff('sales'))->get('/admin')->assertOk();
 });
 
+it('keeps the greys of the panel grey', function () {
+    // "oklch(0.49 0.05 231.6)": the second number is how colourful it is. Hints and labels use 400 to 600.
+    foreach (filament()->getPanel('admin')->getColors()['gray'] as $shade) {
+        sscanf($shade, 'oklch(%f %f %f)', $light, $chroma, $hue);
+        expect($chroma)->toBeLessThan(0.06);
+    }
+});
+
 it('creates staff accounts from the command line', function () {
     $this->artisan('sarh:staff', ['email' => 'sales@example.test', '--role' => 'sales', '--name' => 'Sales Desk'])
         ->expectsQuestion('Password (min. 12 characters)', 'a-long-password-123')

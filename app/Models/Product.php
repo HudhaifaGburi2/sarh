@@ -6,6 +6,7 @@ use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
 use App\Models\Concerns\HasTranslationStatus;
+use App\Models\Concerns\KeptWhileUsed;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Contracts\HasShareImage;
 use App\Models\Contracts\ReportsTranslationStatus;
@@ -41,7 +42,7 @@ use Spatie\Translatable\HasTranslations;
 class Product extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductFactory> */
-    use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+    use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, KeptWhileUsed, LogsChanges, SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = ['name', 'summary', 'description', 'origin', 'loading_ports', 'seo_title', 'seo_description'];
@@ -206,5 +207,12 @@ class Product extends Model implements HasMedia, HasShareImage, ReportsTranslati
         $this->addMediaCollection('hero')->singleFile()->acceptsMimeTypes(ImageRenditions::ACCEPTED_TYPES);
         $this->addMediaCollection('spec_sheet')->singleFile()->acceptsMimeTypes(['application/pdf']);
         $this->addMediaCollection('msds')->singleFile()->acceptsMimeTypes(['application/pdf']);
+    }
+
+    /** On an order, a load or a truck, now or in the past. */
+    public function isUsed(): bool
+    {
+        return $this->isForceDeleting()
+            && (Order::query()->whereBelongsTo($this)->exists() || Load::query()->whereBelongsTo($this)->exists() || Shipment::query()->whereBelongsTo($this)->exists());
     }
 }

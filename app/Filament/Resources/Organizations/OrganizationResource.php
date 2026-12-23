@@ -10,6 +10,7 @@ use App\Filament\Resources\Organizations\RelationManagers\PeopleRelationManager;
 use App\Filament\Support\PhoneInput;
 use App\Models\Organization;
 use App\Support\Countries;
+use App\Support\Phone;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -27,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Merchants, manufacturers, cargo companies and customs brokers. */
 class OrganizationResource extends Resource
@@ -98,7 +100,8 @@ class OrganizationResource extends Resource
                 TextColumn::make('type')->label(__('logistics.fields.type'))->badge()->color('gray'),
                 TextColumn::make('status')->label(__('logistics.fields.status'))->badge(),
                 TextColumn::make('country_iso3')->label(__('logistics.fields.country'))->formatStateUsing(fn (string $state): string => Countries::name($state)),
-                TextColumn::make('contact_phone_e164')->label(__('logistics.fields.contact_phone'))->searchable()->copyable()
+                TextColumn::make('contact_phone_e164')->label(__('logistics.fields.contact_phone'))->copyable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('contact_phone_e164', 'like', Phone::pattern($search)))
                     ->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
                 TextColumn::make('drivers_count')->label(__('logistics.fields.drivers_count'))->counts('drivers')->alignEnd(),
                 TextColumn::make('users_count')->label(__('partners.people.count'))->counts('users')->alignEnd(),

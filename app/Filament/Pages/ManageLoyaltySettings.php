@@ -67,7 +67,7 @@ class ManageLoyaltySettings extends SettingsPage
                 PointReason::earned(),
             )),
             Section::make(__('loyalty.settings.levels'))->description(__('loyalty.settings.levels_hint'))->columnSpanFull()->schema([
-                Repeater::make('levels')->hiddenLabel()->minItems(1)->maxItems(8)->columns(2)->collapsible()->reorderable(false)->addActionLabel(__('loyalty.settings.add_level'))
+                Repeater::make('levels')->label(__('loyalty.settings.levels'))->hiddenLabel()->minItems(1)->maxItems(8)->columns(2)->collapsible()->reorderable(false)->addActionLabel(__('loyalty.settings.add_level'))
                     ->itemLabel(fn (array $state): ?string => ($state[app()->getLocale() === 'ar' ? 'name_ar' : 'name_en'] ?? null) ?: ($state['name_ar'] ?? null))
                     ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                         if (collect((array) $value)->doesntContain(fn (array $level): bool => (string) ($level['trips'] ?? '') === '0')) {
@@ -88,7 +88,7 @@ class ManageLoyaltySettings extends SettingsPage
                 $number('late_days', 365)->minValue(1)->label(__('loyalty.settings.late_days')),
             ]),
             Section::make(__('loyalty.settings.holidays'))->description(__('loyalty.settings.holidays_hint'))->columnSpanFull()->schema([
-                Repeater::make('holidays')->hiddenLabel()->defaultItems(0)->maxItems(20)->columns(3)->reorderable(false)->addActionLabel(__('loyalty.settings.add_holiday'))->schema([
+                Repeater::make('holidays')->label(__('loyalty.settings.holidays'))->hiddenLabel()->defaultItems(0)->maxItems(20)->columns(3)->reorderable(false)->addActionLabel(__('loyalty.settings.add_holiday'))->schema([
                     TextInput::make('name')->label(__('loyalty.settings.holiday_name'))->required()->maxLength(60),
                     DatePicker::make('from')->label(__('loyalty.settings.holiday_from'))->format('Y-m-d')->required(),
                     DatePicker::make('to')->label(__('loyalty.settings.holiday_to'))->format('Y-m-d')->required()->afterOrEqual('from')->validationMessages(['after_or_equal' => __('loyalty.settings.holiday_order')]),

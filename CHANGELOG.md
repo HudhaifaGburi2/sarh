@@ -447,6 +447,19 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Review of the staff admin before the owner's own trial:
+  - Main photos, PDFs and films uploaded in a form appear on the site. They had been saved where visitors cannot open
+    them: files uploaded this way before must be uploaded again.
+  - A category, product, spec, packing type or quotation request that is in use can no longer be deleted by mistake,
+    and the admin says why. A category in the bin had broken the whole list of products.
+  - Arabic digits work in every number, phone, plate and ID field, and searches in lists find a phone number typed as
+    0770… or in Arabic digits.
+  - Products are found by their Arabic name in the driver and site forms.
+  - A button says so when a colleague was faster and nothing was done.
+  - Orders, loads and shipments can still be edited after their product or place was deleted.
+  - A new product can be saved without specs, and a number that is too large gets a clear message, not an error page.
+  - Arabic: the same digits everywhere, no English words left in headings and messages, readable grey hints.
+  - The board of quotation requests no longer scrolls the whole page sideways.
 - Review of the company accounts and the website before the owner's own trial:
   - Drivers and companies stay signed in on their phone. They had needed a new code after two hours.
   - Phone fields in the admin take Arabic digits and numbers copied from WhatsApp.

@@ -27,6 +27,7 @@ class LatestQuotes extends TableWidget
 
         return $table
             ->heading(__('quote.admin.widgets.latest'))
+            ->emptyStateHeading(__('quote.admin.board.empty'))
             ->query(fn () => QuoteRequest::query()->genuine()->latest()->limit(10))
             ->paginated(false)
             ->recordUrl(fn (QuoteRequest $record): string => QuoteRequestResource::getUrl('view', ['record' => $record]))

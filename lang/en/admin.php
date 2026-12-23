@@ -90,6 +90,9 @@ return [
     ],
 
     'actions' => [
+        'in_use' => 'Not deleted: it is in use',
+        'in_use_text' => 'Products, orders or shipments need it.',
+        'stale' => 'Nothing was done: this changed before you pressed the button. Look at the page and try again.',
         'view_on_site' => 'View on site',
         'publish' => 'Publish',
         'unpublish' => 'Unpublish',

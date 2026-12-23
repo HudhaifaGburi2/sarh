@@ -12,6 +12,7 @@ use App\Filament\Widgets\QuotePipelineChart;
 use App\Filament\Widgets\QuotesByCountryChart;
 use App\Filament\Widgets\QuotesByProductChart;
 use App\Filament\Widgets\QuoteStats;
+use App\Models\Order;
 use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Quotes\QuoteMessage;
@@ -131,6 +132,13 @@ it('moves requests across the board', function () {
     expect($quote->refresh()->status)->toBe(QuoteStatus::Contacted);
 });
 
+it('says in Arabic that there are no requests yet', function () {
+    app()->setLocale('ar');
+    $this->actingAs(staff('sales'));
+
+    Livewire::test(LatestQuotes::class)->assertSee('لا طلبات هنا.')->assertDontSee('quote requests');
+});
+
 it('shows the quote widgets on the dashboard to sales only', function () {
     QuoteRequest::factory()->count(3)->create();
 
@@ -161,6 +169,10 @@ it('saves the sales settings and checks the WhatsApp number', function () {
     $settings = app(SalesSettings::class)->refresh();
     expect($settings->whatsapp_number_e164)->toBe('+9647701234567')
         ->and($settings->sales_email)->toBe('sales@example.test');
+
+    // As a phone in Iraq types it: Arabic digits, no country code.
+    Livewire::test(ManageSalesSettings::class)->fillForm(['whatsapp_number_e164' => '٠٧٧٠١٢٣٤٥٦٨'])->call('save')->assertHasNoFormErrors();
+    expect(app(SalesSettings::class)->refresh()->whatsapp_number_e164)->toBe('+9647701234568');
 });
 
 it('keeps the sales settings to owners and admins', function () {
@@ -169,4 +181,30 @@ it('keeps the sales settings to owners and admins', function () {
 
     $this->actingAs(quoteAdmin('owner'));
     $this->get(ManageSalesSettings::getUrl())->assertOk()->assertSee('{reference}');
+});
+
+it('finds a request by the customer\'s phone as people write it', function () {
+    $this->actingAs(staff('sales'));
+    $quote = QuoteRequest::factory()->create(['phone_e164' => '+9647701234567', 'company' => 'شركة أولى']);
+    $other = QuoteRequest::factory()->create(['company' => 'شركة ثانية']);
+
+    foreach (['0770 123 4567', '٠٧٧٠١٢٣٤٥٦٧', 'أولى'] as $typed) {
+        Livewire::test(ListQuoteRequests::class)->searchTable($typed)->assertCanSeeTableRecords([$quote])->assertCanNotSeeTableRecords([$other]);
+    }
+});
+
+it('has an Arabic heading over every column of the notes', function () {
+    app()->setLocale('ar');
+    $this->actingAs(staff('sales'));
+    Livewire::test(NotesRelationManager::class, ['ownerRecord' => QuoteRequest::factory()->create(), 'pageClass' => ViewQuoteRequest::class])
+        ->assertSee(__('quote.admin.fields.written_at'))->assertDontSee('Created at');
+});
+
+it('keeps a request that became an order, and says so', function () {
+    $this->actingAs(staff('owner'));
+    $order = Order::factory()->create(['quote_request_id' => QuoteRequest::factory()->create()->id]);
+
+    Livewire::test(ViewQuoteRequest::class, ['record' => $order->quote_request_id])->callAction('delete')->assertNotified(__('admin.actions.in_use'));
+
+    expect(QuoteRequest::query()->whereKey($order->quote_request_id)->exists())->toBeTrue();
 });

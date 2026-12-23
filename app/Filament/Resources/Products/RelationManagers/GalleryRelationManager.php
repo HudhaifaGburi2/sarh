@@ -108,7 +108,7 @@ class GalleryRelationManager extends RelationManager
             ->visible(fn (): bool => (bool) auth()->user()?->can('update', $this->getOwnerRecord()))
             ->modalWidth('2xl')
             ->schema([
-                FileUpload::make('photos')->hiddenLabel()
+                FileUpload::make('photos')->label(__('admin.fields.photos'))->hiddenLabel()
                     ->multiple()
                     ->storeFiles(false)
                     ->acceptedFileTypes(ImageRenditions::ACCEPTED_TYPES)
