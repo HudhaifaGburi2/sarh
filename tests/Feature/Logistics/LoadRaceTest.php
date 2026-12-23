@@ -132,3 +132,15 @@ it('never calls off a truck whose certificate photo comes at that moment', funct
     expect($sent)->not->toBeNull()
         ->and($trip->refresh()->status === ShipmentStatus::Cancelled)->toBe(! $sent);
 });
+
+it('does not hold up the certificate of another truck', function () {
+    [$trip, $other] = Shipment::factory()->driven(ShipmentStatus::AtLoading)->count(2)->create()->all();
+    $waiting = giveCertificate($other, ['netKg' => 1000]);
+
+    DB::beginTransaction();
+    giveCertificate($trip, ['seals' => ['5001', '5002']]);
+    $wrote = rescue(fn (): bool => someoneElse()->table('certificate_seals')->insert(['loading_certificate_id' => $waiting->id, 'issuer' => $waiting->issuer, 'seal_no' => '1001']), false, report: false);
+    DB::rollBack();
+
+    expect($wrote)->toBeTrue();
+});
