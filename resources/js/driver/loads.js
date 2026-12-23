@@ -8,6 +8,7 @@ import { shrink } from './photo.js';
 const TRIP = 'sarh.driver.trip';
 const REFRESH = 60000;
 const ASK_AGAIN = 3000;
+const OPENS_SOON = 15000;
 /** The driver goes on after this long; the sending goes on too. */
 const PATIENCE = 8000;
 /** While the app is open on a trip: not oftener than this. After a step always. */
@@ -41,7 +42,7 @@ export default (api, texts) => ({
     this.wanted = LINK.test(location.hash) ? location.hash : '';
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.load(); });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !this.busy && ['home', 'load', 'trip', 'pay', 'news'].includes(this.view)) this.refreshWork();
+      if (document.visibilityState === 'visible' && !this.busy && ['home', 'load', 'trip', 'pay', 'news', 'points'].includes(this.view)) this.refreshWork();
     }, REFRESH);
   },
 
@@ -62,6 +63,8 @@ export default (api, texts) => ({
       if (this.view === 'load') this.open = (await api('GET', `/loads/${this.open.number}`)).data;
       if (this.view === 'pay') this.history = await api('GET', '/me/trips');
       if (this.view === 'news') this.readNews();
+      if (this.view === 'points') await this.refreshLoyalty();
+      this.watchOpening();
       this.sayWhere();
     } catch (error) {
       if (error.status === 401) this.forget();
@@ -82,6 +85,13 @@ export default (api, texts) => ({
     clearTimeout(this.askingTrip);
     if (this.trip?.certificate?.state !== 'reading') return;
     this.askingTrip = setTimeout(() => (this.busy ? this.watchTrip() : this.refreshWork()), ASK_AGAIN);
+  },
+
+  /** A load that opens for this driver in a moment: the first one gets it, so we look oftener. */
+  watchOpening() {
+    clearTimeout(this.askingLoad);
+    if (this.view !== 'load' || this.open.refusal?.reason !== 'not_yet') return;
+    this.askingLoad = setTimeout(() => (this.busy || document.visibilityState !== 'visible' ? this.watchOpening() : this.refreshWork()), OPENS_SOON);
   },
 
   async recallTrip() {
@@ -195,13 +205,16 @@ export default (api, texts) => ({
     this.push = null;
     this.loads = null;
     this.history = null;
+    this.loyalty = null;
     this.open = {};
   },
 
   async openTab(tab, replace = false) {
     this.thanks = false;
     this.show(tab, replace);
-    if (['pay', 'news'].includes(tab)) await this.refreshWork();
+    this.chosen = false;
+    this.choosing = null;
+    if (['pay', 'news', 'points'].includes(tab)) await this.refreshWork();
   },
 
   /** A shared link opens its load, also after signing in. */
@@ -225,6 +238,7 @@ export default (api, texts) => ({
     if (this.open.product) this.show('load', replace);
     const found = await this.run(async () => { this.open = (await api('GET', `/loads/${number}`)).data; });
     if (found && this.view !== 'load') this.show('load', replace);
+    this.watchOpening();
     if (!found && !this.open.product && this.me) this.leaveScreen();
   },
 
@@ -235,11 +249,11 @@ export default (api, texts) => ({
   },
 
   /** One press is one request, also when its answer is lost and the driver presses again. */
-  async press(method, path) {
-    const press = `${method} ${path}`;
+  async press(method, path, body = null) {
+    const press = `${method} ${path} ${JSON.stringify(body)}`;
     this.pressed[press] ??= newKey();
     try {
-      const { data } = await api(method, path, null, { 'Idempotency-Key': this.pressed[press] });
+      const { data } = await api(method, path, body, { 'Idempotency-Key': this.pressed[press] });
       delete this.pressed[press];
       return data;
     } catch (error) {

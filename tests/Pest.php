@@ -6,6 +6,7 @@ use App\Drivers\Reading\PaperReader;
 use App\Enums\CertificateBasis;
 use App\Enums\DriverStatus;
 use App\Enums\Refusal;
+use App\Enums\ShipmentStatus;
 use App\Enums\Source;
 use App\Models\Driver;
 use App\Models\Load;
@@ -15,6 +16,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Settings\LoyaltySettings;
 use App\Support\Origin;
 use App\Support\Refused;
 use Database\Seeders\DemoCatalogueSeeder;
@@ -188,6 +190,28 @@ function giveCertificate(Shipment $trip, array $change = []): LoadingCertificate
     ]);
 
     return app(RecordCertificate::class)($trip, $facts, CertificateBasis::Manufacturer, new Origin(User::factory()->create(), Source::Excel));
+}
+
+/**
+ * The drivers' loyalty program, open or not.
+ *
+ * @param  array<string, mixed>  $change
+ */
+function loyaltyProgram(bool $open = true, array $change = []): LoyaltySettings
+{
+    $settings = app(LoyaltySettings::class);
+
+    foreach (['is_open' => $open, ...$change] as $name => $value) {
+        $settings->{$name} = $value;
+    }
+
+    return $settings->save();
+}
+
+/** Closed trips from the past: they count for the level. */
+function pastTrips(Driver $driver, int $count, int $monthsAgo = 1): void
+{
+    Shipment::factory()->count($count)->driven(ShipmentStatus::Closed, $driver)->create(['closed_at' => now()->subMonths($monthsAgo)]);
 }
 
 /** The address of the driver app. */

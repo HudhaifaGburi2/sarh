@@ -18,6 +18,7 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Settings\LogisticsSettings;
+use App\Settings\LoyaltySettings;
 use App\Support\Weight;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -125,6 +126,9 @@ class LoadResource extends Resource
                     ->getOptionLabelFromRecordUsing(fn (Driver $record): string => LogisticsFields::driverLabel($record))
                     ->multiple()->preload()->required()
                     ->visible(fn (Get $get): bool => in_array($get('audience'), [LoadAudience::Chosen, LoadAudience::Chosen->value], true)),
+                Toggle::make('early_access')->label(__('loads.fields.early_access'))->helperText(__('loads.hints.early_access'))->columnSpanFull()->disabled($seen)
+                    ->default(fn (): bool => app(LoyaltySettings::class)->early_access)
+                    ->visible(fn (Get $get): bool => app(LoyaltySettings::class)->is_open && in_array($get('audience'), [LoadAudience::All, LoadAudience::All->value], true)),
                 Textarea::make('note')->label(__('loads.fields.note'))->rows(2)->maxLength(500)->columnSpanFull(),
             ]),
         ]);
@@ -191,6 +195,7 @@ class LoadResource extends Resource
                             : $record->audience->getLabel().': '.$record->chosenDrivers->pluck('full_name')->implode(app()->getLocale() === 'ar' ? '، ' : ', ')),
                         $entry('publish_at')->dateTime('Y-m-d H:i', $tz)->visible(fn (Load $record): bool => $record->status->isPrivate() && $record->publish_at !== null),
                         $entry('opened_at')->dateTime('Y-m-d H:i', $tz),
+                        $entry('public_at')->dateTime('Y-m-d H:i', $tz)->visible(fn (Load $record): bool => $record->public_at !== null),
                         $entry('closes_at')->dateTime('Y-m-d H:i', $tz),
                     ]),
                     Section::make(__('loads.fields.group_text'))->description(__('loads.hints.group_text'))->visible(fn (Load $record): bool => $record->status === LoadStatus::Open)->schema([

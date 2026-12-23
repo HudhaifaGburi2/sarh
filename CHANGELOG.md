@@ -14,6 +14,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 18: the drivers' loyalty program, phase 3 of the transport platform. See ADR 0017 and
+  `docs/RUNBOOK.md` 1.17.
+  - A driver earns points for each closed trip, more across a border, on Eid days and for a clean delivery, and for a
+    driver they brought. Never for speed.
+  - Levels by the trips of the last 12 months. New loads open to the higher levels first, with a countdown for the others.
+    A driver who cancels late or does not come three times in 90 days loses this head start until the time has passed.
+  - Drivers choose rewards in the app. Our staff approve, hand over or refuse, and see what the program costs for each trip.
+  - Closed until the owner opens it. Points are counted from the first trip.
 - Delivery step 17: accounts for merchants, cargo companies and manufacturers on the website, phase 2d of the
   transport platform. See ADR 0016 and `docs/RUNBOOK.md` 1.16.
   - A merchant sees how much of an order has arrived, every truck with its stages and expected day, and

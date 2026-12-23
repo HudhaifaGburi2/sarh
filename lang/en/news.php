@@ -15,6 +15,11 @@ return [
     'paid' => ['title' => 'We recorded a payment for you', 'text' => ':product to :to. The details are in "My pay".'],
     'fee_changed' => ['title' => 'The pay for your trip has changed', 'text' => ':product to :to. Open the app to see the new pay.'],
     'paper_expiring' => ['title' => ':paper: expires soon', 'text' => 'It expires on :date. Renew it and send its photo, so that you do not miss loads.'],
+    'points' => ['title' => 'You earned :points', 'text' => ':why. You have :total now.'],
+    'level_up' => ['title' => 'You reached the level :level', 'text' => ':gains'],
+    'reward_approved' => ['title' => 'Your reward is approved', 'text' => ':reward. We will contact you to hand it over.'],
+    'reward_given' => ['title' => 'You received your reward', 'text' => ':reward. Thank you for driving with us.'],
+    'reward_refused' => ['title' => 'We could not give you the reward', 'text' => ':reward. The points are back in your balance. :reason'],
     'push' => [
         'title' => 'Shall we tell you about new loads?', 'text' => 'Your phone rings for a new load or a place that came free, and never at night.', 'yes' => 'Yes, tell me', 'later' => 'Later',
         'on' => 'Notifications are on for this phone.', 'blocked' => 'Notifications are blocked on your phone. Allow them in the browser\'s settings for this site.',

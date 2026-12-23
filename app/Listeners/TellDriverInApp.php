@@ -6,6 +6,7 @@ use App\Enums\DriverStatus;
 use App\Enums\NewsKind;
 use App\Enums\PaperState;
 use App\Enums\PlaceStatus;
+use App\Enums\RewardStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Events\DriverPaid;
@@ -15,12 +16,17 @@ use App\Events\LoadOpened;
 use App\Events\PlaceLeft;
 use App\Events\PlaceOffered;
 use App\Events\PlaceTaken;
+use App\Events\PointsEarned;
+use App\Events\RewardSettled;
 use App\Events\ShipmentMoved;
 use App\Events\ShipmentPaperRead;
+use App\Jobs\TellDriversOfLoad;
 use App\Loads\GroupMessage;
-use App\Loads\LoadDrivers;
+use App\Loyalty\Points;
+use App\Loyalty\Program;
 use App\Models\Driver;
 use App\Models\Load;
+use App\Models\LoyaltyEntry;
 use App\Models\Shipment;
 use App\Notifications\DriverNews;
 use App\Shipments\Papers\TripPapers;
@@ -30,6 +36,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 /** What happens to a driver without their own tap goes to their app (App\Notifications\DriverNews). */
 class TellDriverInApp implements ShouldQueue
 {
+    public function __construct(private readonly Program $program) {}
+
     public function handleReviewed(DriverReviewed $event): void
     {
         $driver = $event->driver;
@@ -42,15 +50,15 @@ class TellDriverInApp implements ShouldQueue
         };
     }
 
+    /** Now, and again each time it opens for another level of the loyalty program. */
     public function handleLoadOpened(LoadOpened $event): void
     {
         $load = $event->load;
+        TellDriversOfLoad::dispatch($load->id);
 
-        if (! $load->status->isRunning() || $load->isOver()) {
-            return;
+        foreach ($load->public_at?->isFuture() ? $this->program->openings($load->public_at) : [] as $moment) {
+            TellDriversOfLoad::dispatch($load->id)->delay($moment);
         }
-
-        LoadDrivers::of($load)->each(fn (Driver $driver) => DriverNews::tell($driver, NewsKind::NewLoad, "#load-{$load->id}", self::road($load), "load:{$load->id}", $load->id));
     }
 
     public function handlePlaceOffered(PlaceOffered $event): void
@@ -131,6 +139,48 @@ class TellDriverInApp implements ShouldQueue
         }
     }
 
+    /** Their points are theirs from the start; we speak of them once the program is open. */
+    public function handlePointsEarned(PointsEarned $event): void
+    {
+        if (! $this->program->isOpen()) {
+            return;
+        }
+
+        [$driver, $trip] = [$event->driver, $event->trip];
+        $lines = LoyaltyEntry::query()->where('driver_id', $driver->id)->where('shipment_id', $trip->id)->get();
+        $facts = fn (string $locale): array => [
+            'points' => Points::text((int) $lines->sum('points'), $locale), 'total' => Points::text(Points::of($driver), $locale),
+            'why' => $lines->map(fn (LoyaltyEntry $line): string => $line->reason->label($locale))->implode($locale === 'ar' ? '، ' : ', '),
+        ];
+        DriverNews::tell($driver, NewsKind::Points, '#points', $facts, "points:{$trip->id}");
+
+        if ($event->invited) {
+            return;
+        }
+
+        $now = $this->program->standing($driver);
+        if ($now->level->number > $this->program->levelFor(max(0, $now->trips - 1))->number) {
+            DriverNews::tell($driver, NewsKind::LevelUp, '#points', fn (string $locale): array => ['level' => $now->level->name($locale), 'gains' => implode($locale === 'ar' ? '، ' : ', ', $now->level->gains($locale))], "level:{$trip->id}");
+        }
+    }
+
+    public function handleRewardSettled(RewardSettled $event): void
+    {
+        $request = $event->request;
+        $kind = match ($request->status) {
+            RewardStatus::Approved => NewsKind::RewardApproved,
+            RewardStatus::Given => NewsKind::RewardGiven,
+            RewardStatus::Refused => NewsKind::RewardRefused,
+            default => null,
+        };
+
+        if ($kind) {
+            DriverNews::tell($request->driver, $kind, '#points', fn (string $locale): array => [
+                'reward' => $request->reward->name($locale), 'reason' => filled($request->note) ? __('news.reason', ['reason' => $request->note], $locale) : '',
+            ], "reward:{$request->id}:{$request->status->value}");
+        }
+    }
+
     private function given(Shipment $trip): void
     {
         DriverNews::tell($trip->driver, NewsKind::TripGiven, '#trip', self::road($trip), "trip:{$trip->id}:{$trip->driver_id}");
@@ -149,7 +199,7 @@ class TellDriverInApp implements ShouldQueue
      *
      * @return Closure(string): array<string, string>
      */
-    private static function road(Load|Shipment $of): Closure
+    public static function road(Load|Shipment $of): Closure
     {
         return fn (string $locale): array => [
             'product' => (string) $of->product->localized('name', $locale)->text,

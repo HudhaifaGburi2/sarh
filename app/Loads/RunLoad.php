@@ -8,6 +8,7 @@ use App\Enums\PlaceStatus;
 use App\Enums\Refusal;
 use App\Events\LoadCancelled;
 use App\Events\LoadOpened;
+use App\Loyalty\Program;
 use App\Models\Load;
 use App\Models\LoadPlace;
 use App\Shipments\TripRules;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /** What staff, and the schedule, do with a load: draft › scheduled › open › filled › closed, or cancelled. */
 final class RunLoad
 {
-    public function __construct(private readonly OfferPlaces $offer, private readonly LeaveLoad $leave) {}
+    public function __construct(private readonly OfferPlaces $offer, private readonly LeaveLoad $leave, private readonly Program $program) {}
 
     /** Announces it now, or at publish_at when that is still to come. */
     public function publish(Load $load): Load
@@ -114,7 +115,7 @@ final class RunLoad
     public function nextRound(Load $load, array $changes, Origin $by): Load
     {
         return DB::transaction(function () use ($load, $changes, $by): Load {
-            $next = $load->replicate(['status', 'trucks_taken', 'publish_at', 'opened_at', 'closes_at', 'filled_at']);
+            $next = $load->replicate(['status', 'trucks_taken', 'publish_at', 'opened_at', 'public_at', 'closes_at', 'filled_at']);
             $next->fill([...$changes, 'created_by' => $by->user?->id])->save();
 
             if ($load->audience === LoadAudience::Chosen) {
@@ -162,7 +163,9 @@ final class RunLoad
 
     private function open(Load $load): void
     {
-        $load->forceFill(['status' => LoadStatus::Open, 'opened_at' => now()])->save();
+        // Chosen drivers were chosen, whatever their level.
+        $early = $load->early_access && $load->audience === LoadAudience::All;
+        $load->forceFill(['status' => LoadStatus::Open, 'opened_at' => now(), 'public_at' => $early ? $this->program->openToAllAt(now()) : null])->save();
         LoadOpened::dispatch($load);
     }
 
