@@ -15,6 +15,11 @@ const STEPS = ['personal', 'truck', 'work', 'photos'];
 const FORM = 'driver_form';
 /** How often to ask whether a photo has been read. */
 const ASK_AGAIN = 2500;
+/** A line that is there but carries nothing: give up and try again later. A photo needs longer. */
+const GIVE_UP = 30000;
+const GIVE_UP_PHOTO = 5 * 60000;
+/** What we know of the driver is shown when the answer takes longer than this. */
+const OPEN_WAIT = 4000;
 /** The rows of the form shown at once; the others are one tap away. */
 const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
 const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
@@ -45,6 +50,7 @@ async function send(method, path, body, headers = {}) {
         ...headers,
       },
       body: isForm ? body : body && JSON.stringify(body),
+      signal: AbortSignal.timeout?.(isForm ? GIVE_UP_PHOTO : GIVE_UP),
     });
   } catch {
     throw new ApiError(0);
@@ -126,13 +132,14 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   async load() {
     const known = localStorage.getItem(SNAPSHOT) !== null;
+    const slow = setTimeout(() => { if (known && !this.me) this.openSaved(); }, OPEN_WAIT);
     try {
-      this.receive(await api('GET', '/me'));
+      this.receive(await api('GET', '/me').finally(() => clearTimeout(slow)));
       await this.recallWaiting();
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
       await this.refreshWork();
     } catch (error) {
-      if (error.status === 401 || error.status === 403) {
+      if (error.status === 401 || (error.status === 403 && error.message)) {
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
         else if (known) this.notice = texts.signedOut;
@@ -142,10 +149,15 @@ Alpine.data('driverApp', (texts, labels) => ({
         this.watch();
         return;
       }
-      this.me = recall();
-      await this.recallTrip();
-      this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
+      await this.openSaved();
     }
+  },
+
+  /** What the phone kept, until we can ask. */
+  async openSaved() {
+    this.me = recall();
+    await this.recallTrip();
+    if (['loading', 'offline'].includes(this.view)) this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
   },
 
   receive({ data }) {

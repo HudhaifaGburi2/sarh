@@ -26,11 +26,12 @@ final class LateTrips
     {
         $since = $this->since();
 
+        // An event counts from when we heard of it: a phone that was offline tells us of yesterday's step today.
         $query->where(fn (Builder $any) => $any
             ->where(fn (Builder $waiting) => $waiting->where('status', ShipmentStatus::Assigned)
                 ->whereRaw('COALESCE((SELECT loading_to FROM loads WHERE loads.id = shipments.load_id), planned_loading_on) < ?', [Load::today()]))
             ->orWhere(fn (Builder $driving) => $driving->whereIn('status', ShipmentStatus::live())->where('status', '!=', ShipmentStatus::Assigned)
-                ->whereDoesntHave('events', fn (Builder $event) => $event->whereNotIn('type', [ShipmentEventType::Fee, ShipmentEventType::Customs])->where('occurred_at', '>', $since))
+                ->whereDoesntHave('events', fn (Builder $event) => $event->whereNotIn('type', [ShipmentEventType::Fee, ShipmentEventType::Customs])->where('created_at', '>', $since))
                 ->whereDoesntHave('locations', fn (Builder $place) => $place->where('recorded_at', '>', $since))));
     }
 
