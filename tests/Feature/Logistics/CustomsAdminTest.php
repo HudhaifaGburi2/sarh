@@ -166,6 +166,12 @@ it('gives a file to a broker, writes to them and asks the driver', function () {
     expect($clearance->shipment->driver->user->notifications()->get()->pluck('data.kind'))->toContain('customs_papers');
 });
 
+it('says what the saving still waits for', function () {
+    Livewire::test(CustomsStats::class)->assertSee(__('customs.stats.no_saving'));
+    customsSettings(['usual_usd' => '350.00']);
+    Livewire::test(CustomsStats::class)->assertSee(__('customs.stats.saving_later'))->assertDontSee(__('customs.stats.no_saving'));
+});
+
 it('lists files by what they wait for, with what they cost and save', function () {
     customsSettings(['usual_usd' => '350.00']);
     $move = app(MoveClearance::class);

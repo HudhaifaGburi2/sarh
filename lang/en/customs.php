@@ -45,7 +45,7 @@ return [
     ],
     'stats' => [
         'cleared' => 'Trucks cleared this year', 'cleared_text' => '{0} No files open|{1} One file open|[2,*] :count files open', 'time' => 'Usual time to clear', 'hours' => ':hours h', 'time_text' => 'From the declaration to cleared', 'fees' => 'Clearing cost this year', 'fees_text' => '{0} No cost written yet|{1} For one truck|[2,*] For :count trucks',
-        'saving' => 'Saved this year', 'saving_text' => '{1} For one truck|[2,*] :each a truck, for :count trucks', 'no_saving' => 'Write the cost before in the settings',
+        'saving' => 'Saved this year', 'saving_text' => '{1} For one truck|[2,*] :each a truck, for :count trucks', 'no_saving' => 'Write the cost before in the settings', 'saving_later' => 'Counted once a truck is cleared and its cost is written',
     ],
     'settings' => [
         'title' => 'Customs clearance', 'saved' => 'The customs settings were saved', 'papers' => 'Papers each truck needs', 'papers_hint' => 'Check them with the broker for each crossing. The loading certificate and the driver\'s papers come from our own files.',

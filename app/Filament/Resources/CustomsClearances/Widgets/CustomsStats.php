@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CustomsClearances\Widgets;
 
 use App\Customs\Report;
+use App\Settings\CustomsSettings;
 use App\Support\Money;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -24,7 +25,7 @@ class CustomsStats extends StatsOverviewWidget
             Stat::make(__('customs.stats.time'), $year->hours === null ? '—' : __('customs.stats.hours', ['hours' => $year->hours]))->description(__('customs.stats.time_text'))->icon(Heroicon::OutlinedClock),
             Stat::make(__('customs.stats.fees'), Money::text($year->fees, 'USD'))->description(trans_choice('customs.stats.fees_text', $year->billed))->icon(Heroicon::OutlinedBanknotes),
             Stat::make(__('customs.stats.saving'), $year->compared > 0 ? Money::text($year->saving, 'USD') : '—')->icon(Heroicon::OutlinedArrowTrendingUp)
-                ->description($year->compared > 0 ? trans_choice('customs.stats.saving_text', $year->compared, ['each' => Money::text(bcdiv($year->saving, (string) $year->compared, 2), 'USD')]) : __('customs.stats.no_saving')),
+                ->description($year->compared > 0 ? trans_choice('customs.stats.saving_text', $year->compared, ['each' => Money::text(bcdiv($year->saving, (string) $year->compared, 2), 'USD')]) : __('customs.stats.'.(app(CustomsSettings::class)->usual_usd === null ? 'no_saving' : 'saving_later'))),
         ];
     }
 }
