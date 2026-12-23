@@ -218,10 +218,16 @@ class Shipment extends Model
         $query->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->whereColumn('driver_paid', '<', 'driver_fee');
     }
 
+    /** What the confirmed certificate says was loaded. One that waits for a look proves nothing yet. */
+    public function loadedKg(): ?int
+    {
+        return $this->certificate?->isConfirmed() ? $this->certificate->net_kg : null;
+    }
+
     /** What the manufacturer loaded and the customer did not get. Less than zero when they weighed more; null when one weight is missing. */
     public function shortageKg(): ?int
     {
-        $loaded = $this->certificate?->net_kg;
+        $loaded = $this->loadedKg();
 
         return $loaded === null || $this->received_kg === null ? null : $loaded - $this->received_kg;
     }
@@ -229,7 +235,7 @@ class Shipment extends Model
     /** "0.3": of the loaded weight. */
     public function shortagePercent(): float
     {
-        return round(100 * max(0, (int) $this->shortageKg()) / max(1, (int) $this->certificate?->net_kg), 2);
+        return round(100 * max(0, (int) $this->shortageKg()) / max(1, (int) $this->loadedKg()), 2);
     }
 
     /** Whose certificate numbers and seals these are. */

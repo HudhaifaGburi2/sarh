@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CertificateStatus;
 use App\Enums\DriverStatus;
 use App\Enums\PaperState;
 use App\Enums\PaymentMethod;
@@ -14,8 +15,10 @@ use App\Enums\Source;
 use App\Events\DeliveryConfirmed;
 use App\Events\DriverPaid;
 use App\Events\ShipmentPaperRead;
+use App\Merchants\MerchantOrders;
 use App\Models\Driver;
 use App\Models\DriverPayment;
+use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\ShipmentLocation;
@@ -152,6 +155,23 @@ it('knows no shortage where no certificate said what was loaded', function () {
     $trip->loadingSite->update(['type' => SiteType::Port]);
 
     expect(app(ConfirmDelivery::class)($trip, accounts(), 33000, null)->shortageKg())->toBeNull();
+});
+
+it('counts only a confirmed certificate as what was loaded', function () {
+    openPhoneLogin();
+    $order = Order::factory()->create();
+    $trip = roadTrip(with: ['order_id' => $order->id]);
+    // The photo was read as 43 tons, and nobody has looked at it yet.
+    $trip->certificate->update(['status' => CertificateStatus::NeedsReview, 'net_kg' => 43000]);
+    app(MoveShipment::class)($trip, ShipmentStatus::Delivered, accounts());
+    expect(MerchantOrders::progress($order->load('shipments.certificate'))['delivered'])->toBe(34000);
+    $this->actingAs($trip->driver->user)->getJson('/api/v1/me/trips', ['Accept-Language' => 'en'])->assertJsonPath('data.0.weight', '34 t');
+
+    $trip = app(ConfirmDelivery::class)($trip, accounts(), 34000, true);
+    expect($trip->shortageKg())->toBeNull()->and($trip->shortagePercent())->toBe(0.0)
+        ->and($trip->events()->get()->last()->note)->toBe('34 طن · السيلات سليمة');
+    $trip->certificate->update(['status' => CertificateStatus::Confirmed, 'net_kg' => 34100]);
+    expect($trip->refresh()->shortageKg())->toBe(100);
 });
 
 it('pays a driver in parts, never more than the fee', function () {
