@@ -77,14 +77,14 @@
             <section class="flex flex-col gap-s-4 rounded-lg border border-border bg-surface p-s-5 md:p-s-6">
                 <h3 class="text-md font-semibold">{{ __('partners.truck.weights') }}</h3>
                 <dl class="grid grid-cols-2 gap-s-4">
-                    @if ($certificate)
+                    @if ($trip->loadedKg() !== null)
                         <x-account.fact :label="__('partners.truck.loaded')">{{ Weight::label($trip->loadedKg()) }}</x-account.fact>
                     @else
                         <x-account.fact :label="__('partners.truck.planned')">{{ Weight::label($trip->planned_kg) }}</x-account.fact>
                     @endif
                     @if ($trip->delivery_confirmed_at)
                         <x-account.fact :label="__('partners.truck.received')" data-received>{{ $trip->received_kg === null ? __('partners.truck.not_weighed_done') : Weight::label($trip->received_kg) }}</x-account.fact>
-                        @if ($certificate && $shortage !== null)
+                        @if ($shortage !== null)
                             <x-account.fact :label="__('partners.truck.difference')" class="col-span-2">
                                 {{ match (true) { $shortage > 0 => __('partners.truck.short', ['kg' => number_format($shortage), 'percent' => $trip->shortagePercent()]), $shortage < 0 => __('partners.truck.more', ['kg' => number_format(-$shortage)]), default => __('partners.truck.same') } }}
                             </x-account.fact>
