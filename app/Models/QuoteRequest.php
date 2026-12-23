@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Incoterm;
 use App\Enums\PaymentTerms;
 use App\Enums\QuoteStatus;
+use App\Models\Concerns\KeptWhileUsed;
 use App\Support\Countries;
 use Database\Factories\QuoteRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,7 +39,7 @@ use Spatie\Activitylog\Support\LogOptions;
 class QuoteRequest extends Model
 {
     /** @use HasFactory<QuoteRequestFactory> */
-    use HasFactory, LogsActivity;
+    use HasFactory, KeptWhileUsed, LogsActivity;
 
     protected $attributes = [
         'status' => 'new',
@@ -145,5 +146,11 @@ class QuoteRequest extends Model
         $number = rtrim(rtrim(number_format((float) $this->quantity_mt, 2, '.', ','), '0'), '.');
 
         return $number.' '.__('ui.units.mt', [], $locale);
+    }
+
+    /** It became an order. */
+    public function isUsed(): bool
+    {
+        return Order::query()->where('quote_request_id', $this->id)->exists();
     }
 }

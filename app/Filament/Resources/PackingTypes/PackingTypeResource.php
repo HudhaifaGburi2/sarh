@@ -56,6 +56,7 @@ class PackingTypeResource extends Resource
             ->components([
                 TextInput::make('name')->label(__('admin.fields.name'))->required()->maxLength(120),
                 TextInput::make('key')->label(__('admin.fields.key'))
+                    ->disabled(fn (?PackingType $record): bool => (bool) $record?->isUsed())
                     ->required()->maxLength(64)->alphaDash()->unique(ignoreRecord: true)
                     ->extraInputAttributes(['dir' => 'ltr']),
                 Textarea::make('description')->label(__('admin.fields.description'))->rows(3)->columnSpanFull(),

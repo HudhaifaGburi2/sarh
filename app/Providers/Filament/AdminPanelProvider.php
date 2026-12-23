@@ -12,6 +12,8 @@ use App\Http\Middleware\EnsureStaffTwoFactor;
 use App\Http\Middleware\SetAdminLocale;
 use App\Support\BrandTokens;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -47,6 +49,11 @@ class AdminPanelProvider extends PanelProvider
         // Arabic pages would write ١٬٢٣٤ in numeric() columns, beside the 1,234 of everything else.
         Table::configureUsing(fn (Table $table): Table => $table->defaultNumberLocale('en'));
         Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultNumberLocale('en'));
+        // delete() is false when a record is KeptWhileUsed, and Filament would say nothing.
+        foreach ([DeleteAction::class, ForceDeleteAction::class] as $action) {
+            $action::configureUsing(fn (DeleteAction|ForceDeleteAction $delete) => $delete
+                ->failureNotificationTitle(__('admin.actions.in_use'))->failureNotificationBody(__('admin.actions.in_use_text')));
+        }
         StaleAction::listen();
     }
 

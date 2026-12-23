@@ -2,19 +2,25 @@
 
 use App\Filament\Resources\Markets\MarketResource;
 use App\Filament\Resources\PackingTypes\PackingTypeResource;
+use App\Filament\Resources\PackingTypes\Pages\ManagePackingTypes;
+use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
+use App\Filament\Resources\SpecDefinitions\Pages\ManageSpecDefinitions;
 use App\Filament\Resources\SpecDefinitions\SpecDefinitionResource;
 use App\Models\Media;
+use App\Models\Order;
+use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SpecDefinition;
 use App\Support\Images\ImageSanitizer;
 use Database\Seeders\ReferenceDataSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
@@ -226,4 +232,31 @@ it('keeps the language of a spec sheet on the file', function () {
         ->call('save');
 
     expect($product->fresh()->getFirstMedia('spec_sheet')->hasCustomProperty('language'))->toBeFalse();
+});
+
+it('keeps what other records need, and says why it was not deleted', function () {
+    $this->actingAs(staff('owner'));
+    $order = Order::factory()->create();
+    $product = $order->product;
+    $definition = SpecDefinition::query()->firstOrFail();
+    $product->specs()->create(['spec_definition_id' => $definition->id, 'value_min' => 1, 'sort' => 1]);
+    $packing = PackingType::query()->firstOrFail();
+    $product->update(['packing_options' => [$packing->key]]);
+    $kept = __('admin.actions.in_use');
+
+    Livewire::test(EditProductCategory::class, ['record' => $product->category->getRouteKey()])->callAction('delete')->assertNotified($kept);
+    Livewire::test(ManageSpecDefinitions::class)->callAction(TestAction::make('delete')->table($definition))->assertNotified($kept);
+    Livewire::test(ManagePackingTypes::class)->callAction(TestAction::make('delete')->table($packing))->assertNotified($kept);
+    $product->delete();
+    Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])->callAction('forceDelete')->assertNotified($kept);
+
+    expect($product->category->fresh()->trashed())->toBeFalse()
+        ->and($product->fresh())->not->toBeNull()
+        ->and(SpecDefinition::query()->whereKey($definition->id)->exists())->toBeTrue()
+        ->and(PackingType::query()->whereKey($packing->id)->exists())->toBeTrue();
+
+    // Nobody needs these: they go.
+    $unused = ProductCategory::factory()->create();
+    Livewire::test(EditProductCategory::class, ['record' => $unused->getRouteKey()])->callAction('delete')->assertHasNoActionErrors();
+    expect($unused->fresh()->trashed())->toBeTrue();
 });
