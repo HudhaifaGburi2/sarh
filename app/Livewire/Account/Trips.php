@@ -24,7 +24,9 @@ class Trips extends CompanyPage
 
         return view('livewire.account.trips', [
             'live' => (clone $trips)->live()->with($relations)->orderBy('id')->get(),
-            'past' => (clone $trips)->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->with($relations)->orderByDesc('delivered_at')->orderByDesc('id')->paginate(self::PER_PAGE),
+            'past' => (clone $trips)->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->with($relations)->orderByDesc('delivered_at')->orderByDesc('id')->paginate(self::PER_PAGE)
+                // Livewire gives the path without its first slash, and the links would lead nowhere.
+                ->withPath(route('account.page', [$this->company, 'trips'])),
             // Decimals stay decimals: the database adds them.
             'due' => (clone $trips)->payDue()->selectRaw('driver_fee_currency, SUM(driver_fee - driver_paid) AS due, COUNT(*) AS trips')->groupBy('driver_fee_currency')
                 ->toBase()->get()->map(fn (object $row): array => ['currency' => (string) $row->driver_fee_currency, 'amount' => (string) $row->due, 'trips' => (int) $row->trips])->all(),

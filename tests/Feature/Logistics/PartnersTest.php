@@ -461,6 +461,15 @@ it('shows a company what it is owed and paid, for the trips made while the drive
         ->assertSee('1,700.50')->assertSee(trans_choice('partners.trips.due_trips', 2))->assertSeeHtml('data-pay="part"')->assertSeeHtml('data-pay="due"');
 });
 
+it('leads to the older trips on the next page', function () {
+    $company = Organization::factory()->carrier()->create();
+    Shipment::factory()->count(21)->create(['status' => ShipmentStatus::Closed, 'carrier_id' => $company->id, 'delivered_at' => now()]);
+    asPartner($company);
+    $page = route('account.page', [$company, 'trips']);
+    $this->get($page)->assertOk()->assertSee("href=\"{$page}?page=2\"", false);
+    expect(substr_count((string) $this->get("{$page}?page=2")->assertOk()->getContent(), 'data-trip='))->toBe(1);
+});
+
 it('lists the company\'s drivers without their ID numbers', function () {
     $load = Load::factory()->open()->create();
     [$company, $driver] = carrierFor($load);
