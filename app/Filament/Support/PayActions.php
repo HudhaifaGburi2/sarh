@@ -56,7 +56,7 @@ final class PayActions
             ])))
             ->mountUsing(function (Shipment $record, Schema $schema): void {
                 $schema->fill([
-                    'key' => (string) Str::uuid(), 'amount' => bccomp($record->owed(), '0', 2) > 0 ? str_replace(',', '', Money::number($record->owed())) : null, 'method' => (self::wantsPay($record)->pay_method ?? PaymentMethod::Cash)->value,
+                    'key' => (string) Str::uuid(), 'currency' => $record->driver_fee_currency, 'amount' => bccomp($record->owed(), '0', 2) > 0 ? str_replace(',', '', Money::number($record->owed())) : null, 'method' => (self::wantsPay($record)->pay_method ?? PaymentMethod::Cash)->value,
                     'paid_on' => now((string) config('sarh.display_timezone'))->toDateString(), 'account' => self::account($record),
                 ]);
 
@@ -67,6 +67,7 @@ final class PayActions
             ->schema([
                 // Makes a form sent twice one payment.
                 Hidden::make('key'),
+                Hidden::make('currency'),
                 TextInput::make('account')->label(__('logistics.fields.pay_account'))->readOnly()->dehydrated(false)->copyable()
                     ->visible(fn (Shipment $record): bool => self::account($record) !== null)
                     ->belowContent(fn (Shipment $record): ?Text => ($warning = self::changed($record)) ? Text::make($warning)->color('danger')->weight(FontWeight::SemiBold) : null),
@@ -78,7 +79,7 @@ final class PayActions
             ])
             ->action(fn (Shipment $record, array $data, PayDriver $pay) => Attempt::run(fn () => $pay(
                 $record, self::decimal($data['amount']), $data['method'] instanceof PaymentMethod ? $data['method'] : PaymentMethod::from($data['method']),
-                Carbon::parse($data['paid_on']), self::by($data['key']), $data['reference'] ?? null, $data['note'] ?? null,
+                Carbon::parse($data['paid_on']), self::by($data['key']), $data['reference'] ?? null, $data['note'] ?? null, $data['currency'],
             ), __('pay.actions.paid')));
     }
 

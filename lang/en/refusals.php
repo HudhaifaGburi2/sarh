@@ -23,6 +23,7 @@ return [
     'no_fee' => 'This shipment has no fee. Set it first.',
     'above_fee' => 'This is more than what is left of the fee: :left.',
     'below_paid' => ':paid was paid. The fee cannot be lower or in another currency.',
+    'other_currency' => 'The fee was changed to :currency after this form was opened. Close it and open it again.',
     'no_reward' => 'This reward is no longer available.',
     'few_points' => 'You do not have enough points: :points missing.',
     'reward_settled' => 'The request is now: :status. It cannot be changed.',

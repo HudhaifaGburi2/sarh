@@ -18,6 +18,7 @@ use App\Settings\LogisticsSettings;
 use App\Shipments\CancelShipment;
 use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
+use App\Shipments\Pay\ChangeFee;
 use App\Shipments\Pay\PayDriver;
 use App\Support\Origin;
 use Filament\Actions\Testing\TestAction;
@@ -117,6 +118,17 @@ it('does not offer the whole fee for a trip that was cancelled', function () {
 
     shipmentPage($trip)->assertDontSee('1,000 USD')->mountAction(inSection('pay_pay', 'pay'))->assertSchemaStateSet(['amount' => null])
         ->assertMountedActionModalDontSee('1,000 USD')->assertMountedActionModalDontSee(__('pay.hints.advance'));
+});
+
+it('does not write dollars as dinars when the fee\'s currency changed behind an open form', function () {
+    $trip = arrivedTrip(ShipmentStatus::Delivered);
+    $page = shipmentPage($trip)->mountAction(inSection('pay_pay', 'pay'));
+    app(ChangeFee::class)($trip, '1500000', 'IQD', Origin::staff($this->admin), 'بالدينار');
+    $page->callMountedAction()->assertNotified(__('refusals.other_currency', ['currency' => 'IQD']));
+    expect(DriverPayment::query()->count())->toBe(0);
+
+    shipmentPage($trip)->mountAction(inSection('pay_pay', 'pay'))->callMountedAction()->assertHasNoFormErrors();
+    expect($trip->payments()->sole()->only('amount', 'currency'))->toBe(['amount' => '1500000.00', 'currency' => 'IQD']);
 });
 
 it('offers the way the driver wants to be paid, in full only for who may see it', function () {
