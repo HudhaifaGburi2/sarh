@@ -184,6 +184,12 @@ it('does not sign a driver out long after they asked', function () {
     $page->click('[data-sign-out]')->wait(9)->assertSee(__('driver.unsent_first', locale: 'ar'))->assertPresent('[data-view="file"]');
 });
 
+it('goes back to the heading after a step, for who listens to the screen', function () {
+    $trip = roadOf(ShipmentStatus::Loaded);
+    $this->actingAs($trip->driver->user);
+    driverAt('trip')->click('[data-step]')->wait(1.5)->assertPresent('[data-status="at_border"]')->assertScript('document.activeElement.matches("[data-trip-status]")', true);
+});
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);

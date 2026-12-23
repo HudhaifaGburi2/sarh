@@ -139,6 +139,7 @@ export default (api, texts) => ({
     if (this.waiting.length) this.askForSync();
     window.scrollTo(0, 0);
     this.busy = false;
+    this.readOut();
   },
 
   sendForAWhile() {

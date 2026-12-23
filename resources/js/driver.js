@@ -217,7 +217,12 @@ Alpine.data('driverApp', (texts, labels) => ({
     const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'news', 'paper', 'pay', 'points', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
-    this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
+    this.readOut();
+  },
+
+  /** A screen reader goes on from the heading: a new screen, or how the trip stands now. */
+  readOut() {
+    this.$nextTick(() => document.querySelector(`[data-view="${this.view}"] h1`)?.focus({ preventScroll: true }));
   },
 
   fromHash() {
