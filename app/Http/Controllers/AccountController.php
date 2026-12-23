@@ -145,7 +145,17 @@ class AccountController extends Controller
     {
         $user = auth()->user();
 
-        return $user instanceof User && $user->isPhoneUser() ? $user : null;
+        if (! $user instanceof User || ! $user->isPhoneUser()) {
+            return null;
+        }
+
+        if (PhoneLogin::isOver($user)) {
+            PhoneLogin::signOut();
+
+            return null;
+        }
+
+        return $user;
     }
 
     private function signInFirst(): RedirectResponse
