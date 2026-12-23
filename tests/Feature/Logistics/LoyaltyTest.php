@@ -297,6 +297,26 @@ it('refuses a reward that is gone', function () {
     expect($choose(LoyaltyReward::factory()->create()))->toBe(Refusal::NoReward);
 });
 
+it('takes no more points than the driver said yes to', function () {
+    loyaltyProgram();
+    $driver = member();
+    app(CorrectPoints::class)($driver, 500, 'هدية البداية', User::factory()->create());
+    $reward = LoyaltyReward::factory()->create(['points' => 20]);
+    $seen = $this->actingAs($driver->user)->getJson('/api/v1/me/loyalty')->assertOk()->json('data.rewards.0.price');
+    expect($seen)->toBe(20);
+    $choose = fn (int $points) => $this->postJson('/api/v1/me/loyalty/requests', ['reward' => $reward->id, 'points' => $points], ['Accept-Language' => 'ar']);
+
+    // The office raises it while the driver reads "we take 20 points".
+    $reward->update(['points' => 400]);
+    $choose($seen)->assertConflict()->assertJson(['reason' => 'reward_changed', 'message' => 'تغيّرت نقاط هذه المكافأة، وهي الآن 400 نقطة. لم نأخذ شيئاً من رصيدك.']);
+    expect(Points::of($driver))->toBe(500)->and(LoyaltyRequest::query()->count())->toBe(0);
+    $choose(400)->assertOk()->assertJsonPath('data.points', 100);
+
+    // Deleted: a reason the driver can read, not an error of ours.
+    $reward->delete();
+    $choose(400)->assertConflict()->assertJson(['reason' => 'no_reward', 'message' => 'لم تعد هذه المكافأة متاحة.']);
+});
+
 it('gives points and stock back when a reward is called off or refused', function () {
     loyaltyProgram();
     $driver = member();

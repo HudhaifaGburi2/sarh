@@ -33,7 +33,7 @@ export default (api, texts) => ({
   },
 
   async choose(reward) {
-    const done = await this.run(async () => { this.loyalty = await this.press('POST', '/me/loyalty/requests', { reward: reward.id }); });
+    const done = await this.run(async () => { this.loyalty = await this.press('POST', '/me/loyalty/requests', { reward: reward.id, points: reward.price }); });
     this.choosing = null;
     this.chosen = done;
     if (done) window.scrollTo(0, 0);

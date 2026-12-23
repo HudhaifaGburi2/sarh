@@ -52,7 +52,7 @@ class LoyaltyResource extends JsonResource
                 ->map(fn (PointReason $reason): array => ['reason' => $reason->value, 'text' => __("loyalty.how.{$reason->value}"), 'points' => $program->points($reason)])->values(),
             'rewards' => LoyaltyReward::query()->offered()->orderBy('points')->orderBy('id')->get()->map(fn (LoyaltyReward $reward): array => [
                 'id' => $reward->id, 'name' => $reward->name(), 'icon' => $reward->kind->icon(), 'kind' => $reward->kind->getLabel(),
-                'points' => Points::text($reward->points), 'stock' => $reward->stock,
+                'points' => Points::text($reward->points), 'price' => $reward->points, 'stock' => $reward->stock,
                 'missing' => $reward->points > $points ? __('loyalty.app.missing', ['points' => Points::text($reward->points - $points)]) : null,
             ]),
             'requests' => $driver->loyaltyRequests()->with('reward')->latest('id')->limit(10)->get()->map(fn (LoyaltyRequest $choice): array => [

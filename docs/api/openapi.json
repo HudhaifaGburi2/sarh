@@ -1331,6 +1331,10 @@
                 "properties": {
                   "reward": {
                     "type": "integer"
+                  },
+                  "points": {
+                    "type": "integer",
+                    "description": "The price the driver saw: refused with reward_changed when it is another one now"
                   }
                 }
               }
@@ -2594,6 +2598,10 @@
                 },
                 "points": {
                   "type": "string"
+                },
+                "price": {
+                  "type": "integer",
+                  "description": "The points as a number, sent back when choosing"
                 },
                 "stock": {
                   "type": [

@@ -27,7 +27,9 @@ class LoyaltyController extends Controller
     public function choose(Request $request, ChooseReward $choose): LoyaltyResource
     {
         $driver = $this->member($request);
-        $choose($driver, LoyaltyReward::query()->findOrFail($request->validate(['reward' => ['required', 'integer']])['reward']), $this->origin($request));
+        $wish = $request->validate(['reward' => ['required', 'integer'], 'points' => ['nullable', 'integer']]);
+        // One the office deleted meanwhile is refused with a reason, like one that is hidden.
+        $choose($driver, LoyaltyReward::withTrashed()->findOrFail($wish['reward']), $this->origin($request), isset($wish['points']) ? (int) $wish['points'] : null);
 
         return new LoyaltyResource($driver);
     }
