@@ -53,6 +53,20 @@ final class TripPapers
         };
     }
 
+    /** What the driver has to do about the delivery receipt. Without one they may say so and go on. */
+    public static function receipt(Shipment $shipment): PaperState
+    {
+        $shipment->loadMissing('papers');
+        $has = $shipment->paper(ShipmentPaperKind::Receipt) !== null;
+
+        return match (true) {
+            $shipment->status === ShipmentStatus::Arrived => PaperState::Wanted,
+            $shipment->status !== ShipmentStatus::Delivered => $has ? PaperState::Confirmed : PaperState::None,
+            $shipment->delivery_confirmed_at !== null => $has ? PaperState::Confirmed : PaperState::None,
+            default => $has ? PaperState::Sent : PaperState::Wanted,
+        };
+    }
+
     public function received(ShipmentPaper $paper, PaperReading $answer): void
     {
         $paper->fill(['model' => $answer->model, 'input_tokens' => $answer->inputTokens, 'output_tokens' => $answer->outputTokens]);

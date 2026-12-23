@@ -56,6 +56,8 @@ class ManageLogisticsSettings extends SettingsPage
             ]),
             Section::make(__('loads.settings.trips'))->columns(2)->columnSpanFull()->schema([
                 $number('weight_far_percent', 1, 100)->helperText(__('loads.settings.weight_far_percent_hint')),
+                TextInput::make('shortage_percent')->label(__('loads.settings.shortage_percent'))->helperText(__('loads.settings.shortage_percent_hint'))
+                    ->numeric()->step(0.01)->minValue(0)->maxValue(20)->required(),
             ]),
         ]);
     }

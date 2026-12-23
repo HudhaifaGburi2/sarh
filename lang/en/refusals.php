@@ -17,6 +17,11 @@ return [
     'needs_certificate' => 'Photograph the loading certificate first.',
     'certificate_done' => 'Certificate :number is confirmed for this trip.',
     'certificate_blocked' => 'The certificate cannot be confirmed: :problem',
+    'needs_delivery' => 'Confirm what arrived at the customer first.',
+    'delivery_done' => 'The delivery of this trip is confirmed. No other photo is needed.',
+    'no_fee' => 'This shipment has no fee. Set it first.',
+    'above_fee' => 'This is more than what is left of the fee: :left.',
+    'below_paid' => ':paid was paid. The fee cannot be lower or in another currency.',
     'below_taken' => ':count places are given out. The number cannot be lower.',
     'has_trips' => 'This driver has trips on record and cannot be deleted. Suspend them instead.',
     'staff' => [

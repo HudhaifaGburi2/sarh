@@ -16,6 +16,10 @@ final class Journal
     /** @param array<string, mixed> $data */
     public static function write(Shipment $shipment, ShipmentEventType $type, Origin $by, array $data = [], ?Position $position = null): ShipmentEvent
     {
+        if ($position) {
+            RecordPosition::keep($shipment, $position, $by);
+        }
+
         return ShipmentEvent::query()->create([
             'shipment_id' => $shipment->id,
             'type' => $type,

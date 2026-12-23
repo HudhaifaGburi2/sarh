@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Shipments;
 
 use App\Enums\CertificateStatus;
+use App\Enums\PayState;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Filament\Resources\Drivers\DriverResource;
@@ -12,7 +13,9 @@ use App\Filament\Resources\Shipments\Pages\CreateShipment;
 use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Filament\Support\CertificateActions;
+use App\Filament\Support\DeliveryActions;
 use App\Filament\Support\LogisticsFields;
+use App\Filament\Support\PayActions;
 use App\Filament\Support\TonsInput;
 use App\Loads\GroupMessage;
 use App\Models\Load;
@@ -37,6 +40,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /** Every truck with its load, where it stands and what happened on the way. */
 class ShipmentResource extends Resource
@@ -118,6 +122,7 @@ class ShipmentResource extends Resource
                     ->description(fn (Shipment $record): string => $record->loadingSite->name),
                 TextColumn::make('planned_loading_on')->label(__('shipments.fields.planned_loading_on'))->date('Y-m-d')->sortable()->placeholder('—'),
                 TextColumn::make('status')->label(__('shipments.fields.status'))->badge()->sortable(),
+                TextColumn::make('pay')->label(__('pay.section'))->badge()->state(fn (Shipment $record): PayState => $record->payState())->toggleable(),
                 TextColumn::make('events_max_occurred_at')->label(__('shipments.fields.updated'))->since($tz)->dateTimeTooltip('Y-m-d H:i', $tz)->sortable(),
             ])
             ->filters([
@@ -147,7 +152,6 @@ class ShipmentResource extends Resource
                         $load('loadingSite', 'loading_site')->state(fn (Shipment $record): string => LogisticsFields::siteLabel($record->loadingSite))->url(fn (Shipment $record): ?string => $record->loadingSite->mapUrl())->openUrlInNewTab(),
                         $load('destination')->state(fn (Shipment $record): string => LogisticsFields::siteLabel($record->destination))->url(fn (Shipment $record): ?string => $record->destination->mapUrl())->openUrlInNewTab(),
                         $entry('planned_loading_on')->date('Y-m-d'),
-                        $entry('driver_fee')->formatStateUsing(fn (Shipment $record): ?string => LogisticsFields::money($record->driver_fee, $record->driver_fee_currency)),
                         $entry('order')->state(fn (Shipment $record): string => $record->order ? OrderResource::label($record->order) : __('loads.fields.order_none'))
                             ->url(fn (Shipment $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                         $entry('load')->state(fn (Shipment $record): ?string => $record->load_id ? __('loads.number', ['number' => $record->load_id]) : null)
@@ -161,13 +165,22 @@ class ShipmentResource extends Resource
                         $entry('trailer_plate')->extraAttributes(['dir' => 'ltr']),
                         $entry('carrier.name', 'carrier')->placeholder(__('shipments.fields.independent')),
                     ]),
-                    Section::make(__('certificates.resources.one'))->key('certificate-section')->headerActions(CertificateActions::all())->schema([
+                    Section::make(Str::ucfirst(__('certificates.resources.one')))->key('certificate-section')->headerActions(CertificateActions::all())->schema([
                         ViewEntry::make('certificate')->hiddenLabel()->view('filament.shipments.certificate', ['tz' => $tz]),
                     ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
+                    Section::make(__('shipments.sections.delivery'))->key('delivery-section')->headerActions(DeliveryActions::all())->schema([
+                        ViewEntry::make('delivery')->hiddenLabel()->view('filament.shipments.delivery', ['tz' => $tz]),
+                    ])->visible(fn (Shipment $record): bool => ! $record->status->isBeforeLoading() && $record->status !== ShipmentStatus::Cancelled),
+                    Section::make(__('pay.section'))->key('pay-section')->headerActions(PayActions::all())->schema([
+                        ViewEntry::make('pay')->hiddenLabel()->view('filament.shipments.pay'),
+                    ])->visible(fn (Shipment $record): bool => $record->driver_id !== null),
                 ])->columnSpan(['lg' => 2]),
                 Group::make([
                     Section::make(__('shipments.sections.status'))->schema([
                         $entry('status')->badge(),
+                        $entry('last_location')->state(fn (Shipment $record): ?string => $record->lastLocation?->recorded_at->setTimezone($tz)->format('Y-m-d H:i'))
+                            ->placeholder(__('shipments.delivery.no_location'))->url(fn (Shipment $record): ?string => $record->lastLocation?->mapUrl())->openUrlInNewTab()
+                            ->visible(fn (Shipment $record): bool => $record->driver_id !== null),
                     ]),
                     Section::make(__('shipments.sections.timeline'))->schema([
                         ViewEntry::make('timeline')->hiddenLabel()->view('filament.shipments.timeline', ['tz' => $tz]),

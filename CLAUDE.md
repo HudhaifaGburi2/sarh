@@ -52,6 +52,9 @@ section for the delivery step you are on before changing code.
 - بوجر (ADR 0013): only the actions in `app/Certificates` write a certificate, and it is locked after
   the shipment. New headings in manufacturers' files go in `Sheet\Columns`. Tests make one with
   `giveCertificate($trip)`.
+- Delivery and pay (ADR 0014): `ConfirmDelivery` ends a shipment's delivery, and only `app/Shipments/Pay`
+  touches money: strings and bcmath through `Support\Money`, never floats, and a payment is voided, never
+  edited or deleted. Merchants never see fees: show them an allowlist of event types.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
   queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.

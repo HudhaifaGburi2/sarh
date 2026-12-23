@@ -284,6 +284,27 @@ What to know:
 - Try the first file of each manufacturer on staging. If a column is not recognised it shows under
   "Other columns in the manufacturer's file" on the shipment: tell the developer its heading (`Columns::ALSO`).
 
+### 1.14 Deliveries and paying drivers
+
+Each day, in Admin › Transport › Shipments, the tabs show what waits:
+
+- **Delivery to confirm**: open the shipment, look at the photo of the receipt, and enter the received
+  weight and the seals. If the receipt came another way, add its photo there. A shortage above the limit
+  is shown in red.
+- **Pay due**: "Record a payment" for each payment, also for an advance. A wrong one is voided with a
+  reason, then written again. If the fee was agreed anew, change it with a reason.
+- **Ready to close**: delivered, confirmed and with a بوجر. Close it with "Update status".
+
+Admin › Transport › Driver payments lists every payment, with a total for each currency.
+
+What to know:
+
+- The driver sees their pay in the app under "My pay". For a truck of a cargo company the pay goes to the company.
+- "Last seen" is where the phone was at the driver's last step, or the last time the app was open. It is
+  not live. If it is empty, the driver did not allow it.
+- `php artisan trips:forget` runs each night and deletes places 90 days after the delivery.
+- The shortage limit (0.5%) is in Admin › Settings › Loads and trips.
+
 ## 2. Releasing
 
 ### 2.1 Staging

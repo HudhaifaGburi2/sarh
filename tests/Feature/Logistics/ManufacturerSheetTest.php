@@ -27,7 +27,7 @@ function truckAt(Site $site, ShipmentStatus $status = ShipmentStatus::Assigned, 
 /** @param list<list<mixed>> $rows */
 function importRows(Site $site, array $rows): SheetImport
 {
-    return app(ImportSheet::class)($site, Spreadsheet::store($rows), 'بوجر.xlsx', Origin::staff(User::factory()->create(), Source::Excel));
+    return app(ImportSheet::class)($site, Spreadsheet::store($rows), 'بوجر.xlsx', new Origin(User::factory()->create(), Source::Excel));
 }
 
 /** @return list<string> "row result why,why" for each row */

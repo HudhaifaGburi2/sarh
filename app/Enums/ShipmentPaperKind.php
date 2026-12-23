@@ -7,6 +7,14 @@ enum ShipmentPaperKind: string
 {
     /** البوجر: the manufacturer's loading certificate. */
     case Certificate = 'certificate';
+    /** The delivery receipt, signed by the customer. People look at it; nothing is read from it. */
+    case Receipt = 'receipt';
+
+    /** Sent to the reading provider. */
+    public function isRead(): bool
+    {
+        return $this === self::Certificate;
+    }
 
     public function label(?string $locale = null): string
     {

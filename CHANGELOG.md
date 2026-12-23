@@ -14,6 +14,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 14: the delivery, the driver's pay and where the truck is, phase 2c-1 of the transport
+  platform. See ADR 0014 and `docs/RUNBOOK.md` 1.14.
+  - The driver ends the trip with a photo of the customer's receipt, or says that there was none. "My pay"
+    shows what is owed, what was paid and every past trip.
+  - Admin › Transport › Shipments: confirm the received weight and the seals, with the shortage against
+    the بوجر; record, void and list payments; change the fee with a reason. Tabs show what waits.
+  - The place of the truck is saved at each step and while the app is open, only during the trip, and
+    deleted 90 days after the delivery. The privacy page says so.
+  - A shipment can be closed only after its delivery is confirmed.
 - Delivery step 13: بوجر, the manufacturer's loading certificate, phase 2b of the transport platform.
   See ADR 0013 and `docs/RUNBOOK.md` 1.13.
   - The driver photographs the بوجر in the app and drives on. It is read by AI and held against the

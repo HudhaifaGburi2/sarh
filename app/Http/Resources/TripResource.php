@@ -11,6 +11,7 @@ use App\Models\Shipment;
 use App\Models\ShipmentEvent;
 use App\Models\Site;
 use App\Shipments\Papers\TripPapers;
+use App\Shipments\RecordPosition;
 use App\Shipments\TripRules;
 use App\Support\Phone;
 use App\Support\Weight;
@@ -47,6 +48,9 @@ class TripResource extends JsonResource
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],
             'next' => $next ? ['value' => $next->value, 'label' => __("driver.trip.steps.{$next->value}")] : null,
             'certificate' => $this->certificate($trip),
+            'receipt' => ($receipt = TripPapers::receipt($trip)) === PaperState::None ? null : ['state' => $receipt->value],
+            // The phone may say where it is.
+            'locate' => RecordPosition::isWanted($trip),
             'stages' => $this->stages($trip),
             'can_leave' => $canLeave,
             'leaving_is_late' => $canLeave && app(LeaveLoad::class)->isLate($trip->announcement),

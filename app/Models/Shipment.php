@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CertificateStatus;
+use App\Enums\PayState;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
@@ -26,18 +27,24 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $departed_at
  * @property Carbon|null $delivered_at
  * @property Carbon|null $closed_at
+ * @property bool|null $seals_intact
+ * @property Carbon|null $delivery_confirmed_at
+ * @property numeric-string|null $driver_fee
+ * @property numeric-string $driver_paid
+ * @property Carbon|null $driver_paid_at
  */
 #[Fillable([
     'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'driver_id', 'vehicle_id',
     'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'driver_fee', 'driver_fee_currency',
-    'assigned_at', 'departed_at', 'delivered_at', 'closed_at',
+    'assigned_at', 'departed_at', 'delivered_at', 'closed_at', 'received_kg', 'seals_intact', 'delivery_note', 'delivery_confirmed_at', 'delivery_confirmed_by',
+    'driver_paid', 'driver_paid_at',
 ])]
 class Shipment extends Model
 {
     /** @use HasFactory<ShipmentFactory> */
     use HasFactory;
 
-    protected $attributes = ['status' => 'planned', 'driver_fee_currency' => 'USD'];
+    protected $attributes = ['status' => 'planned', 'driver_fee_currency' => 'USD', 'driver_paid' => '0.00'];
 
     protected function casts(): array
     {
@@ -50,6 +57,11 @@ class Shipment extends Model
             'departed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'closed_at' => 'datetime',
+            'received_kg' => 'integer',
+            'seals_intact' => 'boolean',
+            'delivery_confirmed_at' => 'datetime',
+            'driver_paid' => 'decimal:2',
+            'driver_paid_at' => 'datetime',
         ];
     }
 
@@ -134,6 +146,74 @@ class Shipment extends Model
     public function paper(ShipmentPaperKind $kind): ?ShipmentPaper
     {
         return $this->papers->firstWhere('kind', $kind);
+    }
+
+    /** @return HasMany<DriverPayment, $this> voided ones too, the newest first */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(DriverPayment::class)->latest('paid_on')->latest('id');
+    }
+
+    /** @return HasMany<ShipmentLocation, $this> */
+    public function locations(): HasMany
+    {
+        return $this->hasMany(ShipmentLocation::class);
+    }
+
+    /** @return HasOne<ShipmentLocation, $this> where the truck was last seen */
+    public function lastLocation(): HasOne
+    {
+        return $this->hasOne(ShipmentLocation::class)->latestOfMany('recorded_at');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function deliveryConfirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivery_confirmed_by');
+    }
+
+    /** @return numeric-string what is left of the fee */
+    public function unpaid(): string
+    {
+        return bcsub($this->driver_fee ?? '0', $this->driver_paid, 2);
+    }
+
+    public function payState(): PayState
+    {
+        $hasPaid = bccomp($this->driver_paid, '0', 2) > 0;
+
+        return match (true) {
+            $this->driver_fee === null => PayState::None,
+            $this->driver_paid_at !== null => PayState::Paid,
+            $this->status === ShipmentStatus::Cancelled, bccomp($this->driver_fee, '0', 2) === 0 => $hasPaid ? PayState::Part : PayState::None,
+            ! $this->isDelivered() => PayState::Later,
+            default => $hasPaid ? PayState::Part : PayState::Due,
+        };
+    }
+
+    public function isDelivered(): bool
+    {
+        return in_array($this->status, [ShipmentStatus::Delivered, ShipmentStatus::Closed], true);
+    }
+
+    /** @param Builder<Shipment> $query delivered, and the driver still has money to get */
+    public function scopePayDue(Builder $query): void
+    {
+        $query->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->whereColumn('driver_paid', '<', 'driver_fee');
+    }
+
+    /** What the manufacturer loaded and the customer did not get. Less than zero when they weighed more; null when one weight is missing. */
+    public function shortageKg(): ?int
+    {
+        $loaded = $this->certificate?->net_kg;
+
+        return $loaded === null || $this->received_kg === null ? null : $loaded - $this->received_kg;
+    }
+
+    /** "0.3": of the loaded weight. */
+    public function shortagePercent(): float
+    {
+        return round(100 * max(0, (int) $this->shortageKg()) / max(1, (int) $this->certificate?->net_kg), 2);
     }
 
     /** Whose certificate numbers and seals these are. */

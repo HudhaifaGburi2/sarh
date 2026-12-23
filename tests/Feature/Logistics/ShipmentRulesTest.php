@@ -18,6 +18,7 @@ use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
 use App\Shipments\CancelShipment;
+use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Shipments\StartShipment;
 use App\Shipments\TripRules;
@@ -97,7 +98,7 @@ it('lets a driver skip a step they forgot, never go back, and never leave before
         // These come from papers or from the office.
         ->and(refusal(fn () => move($waiting, ShipmentStatus::Loaded)))->toBe(Refusal::NeedsCertificate)
         ->and(refusal(fn () => move($waiting, ShipmentStatus::Loaded, office())))->toBe(Refusal::NeedsCertificate)
-        ->and(refusal(fn () => move($trip, ShipmentStatus::Delivered)))->toBe(Refusal::WrongStep)
+        ->and(refusal(fn () => move(trip(ShipmentStatus::AtBorder), ShipmentStatus::Delivered)))->toBe(Refusal::WrongStep)
         ->and(refusal(fn () => move($trip, ShipmentStatus::Cancelled, office())))->toBe(Refusal::WrongStep)
         ->and($waiting->refresh()->status)->toBe(ShipmentStatus::Assigned);
 });
@@ -113,7 +114,9 @@ it('lets the office move a trip by hand to its end', function () {
     move($trip, ShipmentStatus::Delivered, office());
     expect($trip->refresh()->delivered_at)->not->toBeNull()->and($trip->departed_at)->not->toBeNull()
         ->and($trip->driver->liveTrip())->toBeNull()
-        ->and(move($trip, ShipmentStatus::Closed, office())->closed_at)->not->toBeNull()
+        ->and(refusal(fn () => move($trip, ShipmentStatus::Closed, office())))->toBe(Refusal::NeedsDelivery);
+    app(ConfirmDelivery::class)($trip, office(), 34000, true);
+    expect(move($trip, ShipmentStatus::Closed, office())->closed_at)->not->toBeNull()
         ->and(TripRules::forStaff($trip->refresh()->load(['loadingSite', 'destination'])))->toBe([])
         ->and(refusal(fn () => app(CancelShipment::class)($trip, office(), 'خطأ')))->toBe(Refusal::TooLate);
 });
@@ -141,6 +144,7 @@ it('asks for no certificate where there is none to give: a port or our own store
         ->and(refusal(fn () => giveCertificate($trip)))->toBe(Refusal::WrongStep);
     $trip = move($trip, ShipmentStatus::Loaded);
     move($trip, ShipmentStatus::Delivered, office());
+    app(ConfirmDelivery::class)($trip, office(), null, null);
     expect(move($trip, ShipmentStatus::Closed, office())->status)->toBe(ShipmentStatus::Closed);
 });
 

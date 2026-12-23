@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sarh Al-Ofuq API",
-    "version": "1.2.0",
-    "description": "The driver app's API (ADR 0009, 0010, 0012 and 0013). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
+    "version": "1.3.0",
+    "description": "The driver app's API (ADR 0009, 0010, 0012, 0013 and 0014). Sign-in is the site's session cookie; send the XSRF-TOKEN cookie back as the X-XSRF-TOKEN header on every POST, PUT and DELETE. Accept-Language (ar or en) chooses the language of messages. The whole API answers 404 while SARH_FEATURE_DRIVER_APP is off."
   },
   "servers": [
     {
@@ -937,6 +937,48 @@
         }
       }
     },
+    "/me/trips": {
+      "get": {
+        "summary": "The driver's last 50 trips that are over, with their pay",
+        "responses": {
+          "200": {
+            "description": "The newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PastTrip"
+                      }
+                    },
+                    "delivered": {
+                      "type": "integer",
+                      "description": "All trips the driver ever delivered"
+                    },
+                    "owed": {
+                      "type": "array",
+                      "description": "What is left to pay for delivered trips, in each currency",
+                      "items": {
+                        "$ref": "#/components/schemas/Pay"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
     "/me/trips/{tracking}/steps": {
       "post": {
         "summary": "Report a step of the trip",
@@ -970,9 +1012,10 @@
                       "loaded",
                       "at_border",
                       "in_transit",
-                      "arrived"
+                      "arrived",
+                      "delivered"
                     ],
-                    "description": "\"loaded\" only where the site gives no loading certificate"
+                    "description": "\"loaded\" only where the site gives no loading certificate; \"delivered\" at the customer, when there is no receipt to photograph"
                   },
                   "at": {
                     "type": "string",
@@ -1028,7 +1071,7 @@
     "/me/trips/{tracking}/papers/{paper}": {
       "post": {
         "summary": "Send a photo of a paper of the trip",
-        "description": "The driver goes on at once; the photo is read afterwards. Sending the loading certificate (بوجر) lets the trip go on from the loading site.",
+        "description": "The driver goes on at once; a loading certificate (بوجر) is read afterwards, and sending it lets the trip go on from the loading site. The customer's receipt ends the trip; another photo may follow until staff have confirmed the delivery.",
         "parameters": [
           {
             "name": "tracking",
@@ -1045,7 +1088,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "certificate"
+                "certificate",
+                "receipt"
               ]
             }
           },
@@ -1092,6 +1136,69 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "409": {
+            "$ref": "#/components/responses/refused"
+          }
+        }
+      }
+    },
+    "/me/trips/{tracking}/position": {
+      "post": {
+        "summary": "Where the truck is",
+        "description": "Sent after a step, and now and then while the app is open. Kept only between loading and delivery; at other times the answer is the same and nothing is kept. Deleted 90 days after the trip.",
+        "parameters": [
+          {
+            "name": "tracking",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "properties": {
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  },
+                  "accuracy": {
+                    "type": "number",
+                    "description": "Metres"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Heard"
           },
           "401": {
             "$ref": "#/components/responses/401"
@@ -1689,6 +1796,27 @@
               }
             }
           },
+          "receipt": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the driver has to do about the customer's receipt",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "wanted",
+                  "sent",
+                  "confirmed"
+                ]
+              }
+            }
+          },
+          "locate": {
+            "type": "boolean",
+            "description": "The trip is under way, so the phone may send where it is"
+          },
           "stages": {
             "type": "array",
             "items": {
@@ -1725,6 +1853,122 @@
           "leaving_is_late": {
             "type": "boolean",
             "description": "Leaving now counts as a late cancellation"
+          }
+        }
+      },
+      "PastTrip": {
+        "type": "object",
+        "properties": {
+          "tracking_no": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "Town and country"
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "enum": [
+                  "delivered",
+                  "closed",
+                  "cancelled"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "receipt": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "wanted",
+                  "sent",
+                  "confirmed"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          "pay": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "later",
+                  "due",
+                  "part",
+                  "paid",
+                  "company"
+                ],
+                "description": "\"company\": the driver's cargo company is paid, and nothing else is told"
+              },
+              "text": {
+                "type": "string"
+              },
+              "fee": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "paid": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "left": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string"
+                    },
+                    "on": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "method": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

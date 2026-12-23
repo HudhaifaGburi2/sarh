@@ -293,6 +293,10 @@
             @include('driver.partials.trip')
         </template>
 
+        <template x-if="view === 'pay'">
+            @include('driver.partials.pay')
+        </template>
+
         {{-- My file --}}
         <template x-if="view === 'file' && me.personal">
             <section data-view="file" class="flex flex-col gap-s-5">
@@ -320,17 +324,17 @@
 
         <p x-show="view === 'file' && me && !me.personal" x-cloak class="text-md">{{ __('driver.offline_start_text') }}</p>
 
-        <div x-show="me && ['home', 'load', 'trip', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
+        <div x-show="me && ['home', 'load', 'trip', 'pay', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
             <a href="{{ \App\Support\WhatsApp::link() }}" class="flex min-h-12 items-center gap-s-2 text-md font-semibold text-link"><x-icon name="whatsapp" :size="22" />{{ __('driver.file.help') }}</a>
             <button type="button" x-on:click="signOut()" class="flex min-h-12 items-center text-md font-semibold text-ink-muted" data-sign-out>{{ __('driver.file.sign_out') }}</button>
         </div>
     </main>
 
-    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
+    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'pay', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
         class="fixed inset-x-0 bottom-0 z-(--z-nav) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-        <div class="mx-auto grid max-w-xl grid-cols-3">
-            @foreach (['home' => 'truck', 'trip' => 'route', 'file' => 'user'] as $tab => $icon)
-                <button type="button" x-on:click="show(@js($tab))" x-bind:aria-current="view === @js($tab) @if ($tab === 'home') || view === 'load' @endif ? 'page' : null" data-tab="{{ $tab }}"
+        <div class="mx-auto grid max-w-xl grid-cols-4">
+            @foreach (['home' => 'truck', 'trip' => 'route', 'pay' => 'banknote', 'file' => 'user'] as $tab => $icon)
+                <button type="button" x-on:click="openTab(@js($tab))" x-bind:aria-current="view === @js($tab) @if ($tab === 'home') || view === 'load' @endif ? 'page' : null" data-tab="{{ $tab }}"
                     class="flex min-h-16 flex-col items-center justify-center gap-1 text-sm font-semibold text-ink-muted aria-[current=page]:text-teal-700"><x-icon :name="$icon" :size="24" />{{ __('driver.tabs.'.$tab) }}</button>
             @endforeach
         </div>

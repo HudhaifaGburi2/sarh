@@ -8,6 +8,7 @@ use App\Models\Driver;
 use App\Models\Product;
 use App\Models\Site;
 use App\Support\Countries;
+use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 
@@ -71,6 +72,6 @@ final class LogisticsFields
     /** "1,250 USD". */
     public static function money(string|float|null $amount, string $currency): ?string
     {
-        return $amount === null ? null : rtrim(rtrim(number_format((float) $amount, 2), '0'), '.').' '.$currency;
+        return $amount === null ? null : Money::text($amount, $currency);
     }
 }

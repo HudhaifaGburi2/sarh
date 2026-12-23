@@ -46,6 +46,9 @@ Schedule::command('whatsapp:remind')->dailyAt('17:00')->timezone($tz)->onOneServ
     ->when(fn (): bool => (bool) config('sarh.features.whatsapp_bot'));
 Schedule::call(fn (): int => WhatsAppMessage::forgetOldTexts())->name('whatsapp:forget')->dailyAt('03:40')->timezone($tz)->onOneServer();
 
+// Where trucks were, 90 days after their trip (ADR 0014).
+Schedule::command('trips:forget')->dailyAt('03:35')->timezone($tz)->onOneServer();
+
 // Housekeeping.
 Schedule::command('model:prune')->dailyAt('03:30')->timezone($tz)->onOneServer();
 Schedule::command('activitylog:clean')->weeklyOn(5, '04:00')->timezone($tz)->onOneServer();

@@ -14,11 +14,12 @@ use App\Support\Refused;
  * The trip's state machine. It only goes forward. A driver may skip a step they forgot to
  * report (it then shows as "not reported"), but nobody drives on from a manufacturer before
  * the certificate (بوجر) is at least photographed, and only a confirmed one means "loaded".
+ * A trip is closed once what arrived is confirmed (App\Shipments\ConfirmDelivery).
  */
 final class TripRules
 {
     /** What a driver can report. The other steps come from papers or from us. */
-    private const BY_DRIVER = [ShipmentStatus::AtLoading, ShipmentStatus::AtBorder, ShipmentStatus::InTransit, ShipmentStatus::Arrived];
+    private const BY_DRIVER = [ShipmentStatus::AtLoading, ShipmentStatus::AtBorder, ShipmentStatus::InTransit, ShipmentStatus::Arrived, ShipmentStatus::Delivered];
 
     private const AT_BORDER = [ShipmentStatus::AtBorder, ShipmentStatus::CustomsCleared, ShipmentStatus::InTransit];
 
@@ -43,6 +44,12 @@ final class TripRules
     {
         return ! $shipment->status->isBeforeLoading()
             || in_array(TripPapers::certificate($shipment), [PaperState::Reading, PaperState::Sent, PaperState::Confirmed, PaperState::Optional], true);
+    }
+
+    /** They said they arrived, or that is their next button and they forgot it. */
+    public static function isAtCustomer(Shipment $shipment): bool
+    {
+        return $shipment->status === ShipmentStatus::Arrived || self::next($shipment) === ShipmentStatus::Arrived;
     }
 
     /** @return list<ShipmentStatus> where staff can move it by hand */
@@ -81,6 +88,8 @@ final class TripRules
             $to === ShipmentStatus::Closed && $from !== ShipmentStatus::Delivered => Refusal::WrongStep,
             in_array($to, [ShipmentStatus::Loaded, ShipmentStatus::Closed], true) && $needsPaper && ! $certificate => Refusal::NeedsCertificate,
             ! $staff && ! in_array($to, self::BY_DRIVER, true) && $to !== ShipmentStatus::Loaded && ! ($to === ShipmentStatus::Departed && $certificate?->left_at) => Refusal::WrongStep,
+            ! $staff && $to === ShipmentStatus::Delivered && ! self::isAtCustomer($shipment) => Refusal::WrongStep,
+            $to === ShipmentStatus::Closed && ! $shipment->delivery_confirmed_at => Refusal::NeedsDelivery,
             in_array($to, self::AT_BORDER, true) && ! $shipment->crossesBorder() => Refusal::WrongStep,
             $to->isAfter(ShipmentStatus::Loaded) && ! self::isLoaded($shipment) => $needsPaper ? Refusal::NeedsCertificate : Refusal::WrongStep,
             default => null,

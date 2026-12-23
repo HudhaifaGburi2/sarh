@@ -22,6 +22,7 @@ use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
+use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use App\Support\PersonName;
@@ -170,7 +171,7 @@ it('notes a certificate that comes after the truck, without moving the trip', fu
 it('does not close a trip whose certificate was taken back', function () {
     $trip = loadingTrip();
     $certificate = giveCertificate($trip);
-    app(MoveShipment::class)($trip, ShipmentStatus::Delivered, officer());
+    app(ConfirmDelivery::class)(app(MoveShipment::class)($trip, ShipmentStatus::Delivered, officer()), officer(), 33950, true);
     app(VoidCertificate::class)($certificate, officer(), 'خطأ في الرقم');
 
     expect(refusal(fn () => app(MoveShipment::class)($trip, ShipmentStatus::Closed, officer())))->toBe(Refusal::NeedsCertificate);

@@ -63,13 +63,16 @@ it('describes every API route in docs/api/openapi.json', function () {
 it('has the same texts in Arabic and English', function (string $file) {
     $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/{$file}.php")));
     expect($keys('ar'))->toEqualCanonicalizing($keys('en'));
-})->with(['account', 'certificates', 'driver', 'loads', 'logistics', 'refusals', 'shipments']);
+})->with(['account', 'certificates', 'driver', 'loads', 'logistics', 'pay', 'refusals', 'shipments']);
 
 it('rolls the tables back', function () {
     $migration = require database_path('migrations/2026_12_23_100100_create_logistics_tables.php');
     $readings = require database_path('migrations/2026_12_23_100300_create_driver_readings_table.php');
     $loads = require database_path('migrations/2026_12_23_200000_create_loads_and_shipments_tables.php');
     $certificates = require database_path('migrations/2026_12_24_100000_create_loading_certificates_tables.php');
+    $delivery = require database_path('migrations/2026_12_25_100000_add_delivery_and_driver_pay.php');
+    $delivery->down();
+    expect(Schema::hasColumn('shipments', 'driver_paid'))->toBeFalse();
     $certificates->down();
     expect(Schema::hasColumn('products', 'density_min'))->toBeFalse();
     $loads->down();
@@ -80,5 +83,14 @@ it('rolls the tables back', function () {
     $readings->up();
     $loads->up();
     $certificates->up();
-    expect(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();
+    $delivery->up();
+    expect(Schema::hasTable('driver_payments'))->toBeTrue()->and(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();
+});
+
+it('lets only the driver app ask where the phone is', function () {
+    config(['sarh.features.driver_app' => true]);
+    foreach (['/driver', '/driver/en'] as $app) {
+        expect($this->get($app)->assertOk()->headers->get('Permissions-Policy'))->toContain('geolocation=(self)');
+    }
+    expect($this->get('/admin/login')->headers->get('Permissions-Policy'))->toContain('geolocation=()');
 });
