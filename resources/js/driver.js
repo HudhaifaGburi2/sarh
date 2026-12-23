@@ -11,6 +11,7 @@ import { read, remove, write } from './driver/store.js';
 
 const API = '/api/v1';
 const SNAPSHOT = 'sarh.driver.me';
+const CODE_SENT = 'sarh.driver.code-sent';
 const INSTALL_LATER = 'sarh.driver.install-later';
 const STEPS = ['personal', 'truck', 'work', 'photos'];
 const FORM = 'driver_form';
@@ -79,9 +80,9 @@ const remember = (me) => {
   write(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
 };
 
-const recall = () => {
+const recall = (key = SNAPSHOT) => {
   try {
-    return JSON.parse(read(SNAPSHOT));
+    return JSON.parse(read(key));
   } catch {
     return null;
   }
@@ -193,12 +194,23 @@ Alpine.data('driverApp', (texts, labels) => ({
     this.answers = {};
     this.form = {};
     this.code = '';
-    this.show(this.view === 'code' ? 'code' : 'phone', true);
+    this.show(this.view === 'code' || this.recallCode() ? 'code' : 'phone', true);
+  },
+
+  /** While the driver reads the code in WhatsApp, a small phone closes the app: back to where they were. */
+  recallCode() {
+    const sent = ['loading', 'offline'].includes(this.view) ? recall(CODE_SENT) : null;
+    if (!(sent?.until > Date.now())) return false;
+    this.sentTo = sent.phone;
+    this.wanted ||= sent.wanted;
+    this.countDown(Math.ceil((sent.again - Date.now()) / 1000));
+    return true;
   },
 
   // ---- Moving between screens. The address keeps the place, so the phone's back button works.
   show(view, replace = false) {
     this.view = view;
+    if (view !== 'code') remove(CODE_SENT);
     this.errors = {};
     this.sure = '';
     this.payForm = null;
@@ -297,7 +309,8 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   sendCode() {
     return this.run(async () => {
-      const { phone, resend_in: wait } = await api('POST', '/auth/otp', { phone: this.phone });
+      const { phone, resend_in: wait, expires_in: lasts } = await api('POST', '/auth/otp', { phone: this.phone || this.sentTo });
+      write(CODE_SENT, JSON.stringify({ phone, until: Date.now() + lasts * 1000, again: Date.now() + wait * 1000, wanted: this.wanted }));
       this.sentTo = phone;
       this.code = '';
       this.countDown(wait);

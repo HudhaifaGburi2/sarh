@@ -12,6 +12,7 @@ use App\Enums\ReadingStatus;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Jobs\ReadDriverPaper;
 use App\Models\Driver;
+use App\Models\Load;
 use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Models\Vehicle;
@@ -122,6 +123,22 @@ it('waits for the reading, and lets the driver type when it fails', function (st
         ->fill('#d-make', 'Volvo')->fill('#d-registration-no', 'REG-1')->fill('#d-registration-expires-on', $next)
         ->click('[data-save]')->wait(1)->assertPresent('[data-step="work"]');
 })->with(['ar', 'en']);
+
+it('comes back to the code when the phone closed the app meanwhile', function () {
+    $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
+    $driver->user->forceFill(['phone_e164' => '+9647700000001', 'phone_verified_at' => now()])->save();
+    $load = Load::factory()->open()->create();
+
+    $page = driverAt("load-{$load->id}")->fill('#d-phone', '0770 000 0001')->click('[data-send]')->wait(0.8)->assertVisible('#d-code');
+    $page->navigate('/driver')->wait(1.5)->assertVisible('#d-code')->assertSeeIn('[data-view="code"]', '+9647700000001')
+        ->fill('#d-code', end(ArrayOtpChannel::$codes))->click('[data-verify]')->wait(1.5)->assertPresent('[data-view="load"]')->assertSeeIn('[data-number]', (string) $load->id)
+        ->assertNoJavaScriptErrors();
+
+    // A number typed wrong can still be changed, and stays changed.
+    $page->click('[data-tab="file"]')->wait(0.4)->click('[data-sign-out]')->wait(1)
+        ->fill('#d-phone', '0770 000 0002')->click('[data-send]')->wait(0.8)->click('[data-view="code"] .link')->wait(0.3);
+    $page->navigate('/driver')->wait(1.5)->assertVisible('#d-phone');
+});
 
 it('asks for a new code after a month', function () {
     $driver = Driver::factory()->complete(DriverStatus::Approved)->create();
