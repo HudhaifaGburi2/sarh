@@ -15,6 +15,7 @@ use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Filament\Resources\Loads\RelationManagers\PlacesRelationManager;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\LoadsRelationManager;
 use App\Filament\Resources\QuoteRequests\Pages\ViewQuoteRequest;
@@ -37,6 +38,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Settings\LogisticsSettings;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -123,6 +125,21 @@ it('writes a load in tons, checks it and announces it', function () {
     expect($load->refresh()->only('driver_fee', 'trucks_needed', 'product_id'))->toBe(['driver_fee' => '1400.00', 'trucks_needed' => 5, 'product_id' => $order->product_id])
         // Typed in Baghdad's time.
         ->and($load->closes_at->format('Y-m-d H:i'))->toBe('2027-03-13 15:00');
+});
+
+it('still saves a load and an order whose place or product was deleted since', function () {
+    transportAdmin();
+    $load = Load::factory()->open()->create();
+    $order = Order::factory()->create();
+    collect([$load->loadingSite, $load->destination, $order->product, $order->destination])->each->delete();
+    $gone = $load->loadingSite->name;
+
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['note' => 'بوابة 3'])->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['notes' => 'اتصل أولاً'])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->note)->toBe('بوابة 3')->and($order->refresh()->notes)->toBe('اتصل أولاً');
+
+    // Nobody can choose it anew.
+    Livewire::test(CreateLoad::class)->assertFormFieldExists('loading_site_id', fn (Select $field): bool => ! str_contains(implode(' ', $field->getOptions()), $gone));
 });
 
 it('announces to chosen drivers only', function () {

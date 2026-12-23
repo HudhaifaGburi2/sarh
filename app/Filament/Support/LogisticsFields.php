@@ -11,6 +11,8 @@ use App\Support\Countries;
 use App\Support\Money;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /** Fields shared by the orders, loads and shipments forms. */
 final class LogisticsFields
@@ -21,7 +23,21 @@ final class LogisticsFields
     public static function product(string $name = 'product_id'): Select
     {
         return Select::make($name)->label(__('loads.fields.product'))->searchable()
-            ->options(fn (): array => Product::query()->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+            ->options(fn (mixed $state): array => self::keeping(Product::query()->ordered(), $state)->get()->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+    }
+
+    /**
+     * With the choice already saved, also when it was deleted since: the form could not be saved again without it.
+     *
+     * @template T of Product|Site
+     *
+     * @param  Builder<T>  $choices
+     * @return Builder<T>
+     */
+    private static function keeping(Builder $choices, mixed $saved): Builder
+    {
+        return $choices->when($saved, fn (Builder $any): Builder => $any->withoutGlobalScope(SoftDeletingScope::class)
+            ->where(fn (Builder $one): Builder => $one->whereNull('deleted_at')->orWhere('id', $saved)));
     }
 
     /**
@@ -32,8 +48,8 @@ final class LogisticsFields
     public static function site(string $name, string $label, ?array $countries = null, ?SiteType $type = null): Select
     {
         return Select::make($name)->label($label)->searchable()
-            ->options(fn (): array => Site::query()->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
-                ->when($type, fn ($sites) => $sites->where('type', $type))->orderBy('name')->get()
+            ->options(fn (mixed $state): array => self::keeping(Site::query()->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
+                ->when($type, fn ($sites) => $sites->where('type', $type)), $state)->orderBy('name')->get()
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());
     }
 
