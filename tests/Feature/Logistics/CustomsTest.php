@@ -439,6 +439,7 @@ it('packs everything into one file, with zeros and formulas kept as text', funct
     expect($names)->toBe(['00-declaration.xlsx', '01-invoice.pdf', '02-passport.jpg'])
         ->and($rows->firstWhere(0, 'السيلات')[1])->toBe('00123')
         ->and($rows->firstWhere(0, 'الفاتورة التجارية')[1])->toBe('=1+1 · موجودة')
+        ->and($rows->firstWhere(0, 'البوجر')[1])->toBe('B-9 · مسجّل عندنا')
         ->and($rows->pluck(0))->toContain('رقم الجواز')
         ->and(Activity::query()->where('log_name', 'customs')->where('event', 'downloaded')->count())->toBe(1);
 
