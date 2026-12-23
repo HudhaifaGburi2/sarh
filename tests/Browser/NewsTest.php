@@ -175,6 +175,15 @@ it('sends the steps in the order they happened when the phone puts its clock bac
     expect($trip->events()->whereNotNull('to_status')->orderBy('id')->pluck('to_status')->map->value->intersect(['at_border', 'in_transit'])->values()->all())->toBe(['at_border', 'in_transit']);
 });
 
+it('does not sign a driver out long after they asked', function () {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    $page = phoneOffline(driverAt('trip'))->click('[data-step]')->wait(0.6)->assertPresent('[data-status="at_loading"]')->click('[data-tab="file"]')->wait(0.3);
+    // The network takes the step and never answers.
+    $page->script('(() => { window.fetch = () => new Promise(() => {}); })()');
+    $page->click('[data-sign-out]')->wait(9)->assertSee(__('driver.unsent_first', locale: 'ar'))->assertPresent('[data-view="file"]');
+});
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);

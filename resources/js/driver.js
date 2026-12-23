@@ -470,7 +470,7 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   async signOut() {
     if (this.waiting.length) {
-      await this.sendWaiting();
+      await this.sendForAWhile();
       if (this.waiting.length) {
         this.notice = texts.unsent;
         window.scrollTo(0, 0);

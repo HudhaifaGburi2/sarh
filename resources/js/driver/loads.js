@@ -135,10 +135,14 @@ export default (api, texts) => ({
     await outbox.keep(item);
     if (tracking === this.kept?.tracking_no) this.sendPlace(tracking, item.id);
     await this.recallWaiting();
-    await Promise.race([this.sendWaiting(), new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]);
+    await this.sendForAWhile();
     if (this.waiting.length) this.askForSync();
     window.scrollTo(0, 0);
     this.busy = false;
+  },
+
+  sendForAWhile() {
+    return Promise.race([this.sendWaiting(), new Promise((resolve) => { setTimeout(resolve, PATIENCE); })]);
   },
 
   /** One after the other, and only one round at a time. */
