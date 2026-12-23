@@ -42,7 +42,9 @@ export default (api, texts) => ({
     this.wanted = LINK.test(location.hash) ? location.hash : '';
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.load(); });
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !this.busy && ['home', 'load', 'trip', 'pay', 'news', 'points'].includes(this.view)) this.refreshWork();
+      if (document.visibilityState !== 'visible' || this.busy) return;
+      if (!this.online && (this.me || this.view === 'offline')) this.load();
+      else if (['home', 'load', 'trip', 'pay', 'news', 'points'].includes(this.view)) this.refreshWork();
     }, REFRESH);
   },
 
@@ -65,7 +67,8 @@ export default (api, texts) => ({
       this.sayWhere();
     } catch (error) {
       if (error.status === 401) this.forget();
-      else if (this.loads === null && error.status) this.notice = texts.failed;
+      else if (error.status === 0) this.online = false;
+      else if (this.loads === null) this.notice = texts.failed;
     }
   },
 

@@ -15,6 +15,8 @@ const STEPS = ['personal', 'truck', 'work', 'photos'];
 const FORM = 'driver_form';
 /** How often to ask whether a photo has been read. */
 const ASK_AGAIN = 2500;
+/** A phone may show bars while nothing gets through: after this long the driver sees what it keeps. */
+const PATIENCE = 5000;
 /** The rows of the form shown at once; the others are one tap away. */
 const MAIN_ROWS = ['full_name', 'birth_date', 'national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'registration_expires_on'];
 const DIGITS = ['national_id', 'plate_number', 'plate_region_code', 'model_year', 'phone', 'ration_card_no'];
@@ -130,26 +132,36 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   async load() {
     const known = localStorage.getItem(SNAPSHOT) !== null;
+    const late = setTimeout(() => this.showKept(), PATIENCE);
     try {
-      this.receive(await api('GET', '/me'));
+      const me = await api('GET', '/me');
+      clearTimeout(late);
+      this.online = true;
+      this.receive(me);
       await this.recallWaiting();
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
       await this.refreshWork();
     } catch (error) {
+      clearTimeout(late);
       if (error.status === 401 || error.status === 403) {
+        this.online = true;
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
         else if (known) this.notice = texts.signedOut;
         return;
       }
-      if (this.me) {
-        this.watch();
-        return;
-      }
-      this.me = recall();
-      await this.recallTrip();
-      this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
+      await this.showKept();
+      this.watch();
     }
+  },
+
+  /** We were not reached, or not yet: what the phone keeps, and a line that says so. */
+  async showKept() {
+    this.online = false;
+    if (this.me) return;
+    this.me = recall();
+    await this.recallTrip();
+    if (this.view === 'loading') this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
   },
 
   receive({ data }) {

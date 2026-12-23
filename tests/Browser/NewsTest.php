@@ -105,6 +105,27 @@ it('keeps a step when something else answers in our place', function (string $an
     'half an answer' => 'new Response("{\"data\":", { headers: { "Content-Type": "application/json" } })',
 ]);
 
+it('shows what the phone keeps when it has bars and nothing gets through', function () {
+    $trip = roadOf();
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip')->assertPresent('[data-status="assigned"]');
+
+    // Opened again: we never answer.
+    $page->script(<<<'JS'
+        (() => {
+            const app = document.querySelector('[x-data^=driverApp]')._x_dataStack[0];
+            Object.assign(app, { me: null, kept: null, trip: null, loads: null, view: 'loading' });
+            window.realFetch = window.fetch;
+            window.fetch = () => new Promise(() => {});
+            app.load();
+        })()
+        JS);
+    $page->wait(6)->assertPresent('[data-status="assigned"]')->assertSeeIn('[data-site="from"]', 'معمل بيجي التجريبي')->assertVisible('[data-offline]');
+    $page->click('[data-tab="home"]')->wait(0.5)->assertMissing('[data-view="home"] .animate-spin');
+
+    phoneOnline($page)->wait(1.5)->assertMissing('[data-offline]')->assertNoJavaScriptErrors();
+});
+
 it('shows the step that was just sent, not the trip as it was asked for before', function () {
     $trip = roadOf();
     $this->actingAs($trip->driver->user);
