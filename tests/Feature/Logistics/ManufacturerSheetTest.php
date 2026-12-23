@@ -17,6 +17,8 @@ use App\Models\Site;
 use App\Models\User;
 use App\Support\Origin;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Tests\Support\Spreadsheet;
 
 function truckAt(Site $site, ShipmentStatus $status = ShipmentStatus::Assigned, string $name = 'سائق تجريبي أول المثال'): Shipment
@@ -172,6 +174,23 @@ it('reads headings on two lines', function () {
 
     expect(told($sheet))->toBe(['3 confirmed'])
         ->and($trip->certificate()->sole()->only('net_kg', 'volume_l', 'seals'))->toBe(['net_kg' => 34810, 'volume_l' => 36000, 'seals' => ['11', '12']]);
+});
+
+it('reads every page of the file that people see', function () {
+    [$one, $two, $hidden] = [truckAt($this->site), truckAt($this->site), truckAt($this->site)];
+    $path = Storage::disk(SheetImport::DISK)->path(Spreadsheet::store([Columns::headings()]));
+    $writer = new Writer;
+    $writer->openToFile($path);
+    $writer->addRow(Row::fromValues(Columns::headings()));
+    foreach ([['الأول', $one, 'B-1', true], ['قديم', $hidden, 'B-2', false], ['الثاني', $two, 'B-3', true]] as [$name, $trip, $number, $isVisible]) {
+        $writer->addNewSheetAndMakeItCurrent()->setName($name)->setIsVisible($isVisible);
+        $writer->addRow(Row::fromValues(Columns::headings()));
+        $writer->addRow(Row::fromValues(filledRow($trip, ['certificate_no' => $number])));
+    }
+    $writer->close();
+    $sheet = app(ImportSheet::class)($this->site, 'sheets/test.xlsx', 'x.xlsx', new Origin(User::factory()->create(), Source::Excel));
+
+    expect(told($sheet))->toBe(['الأول 2 confirmed', 'الثاني 2 confirmed'])->and($hidden->certificate()->exists())->toBeFalse();
 });
 
 it('reads the rest of the file when a year is mistyped in the time of leaving', function (string $left) {

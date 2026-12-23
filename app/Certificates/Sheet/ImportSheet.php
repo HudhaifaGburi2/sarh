@@ -50,7 +50,7 @@ final class ImportSheet
     }
 
     /**
-     * @param  array{line: int, cells: array<string, string>, raw: array<string, string>}  $row
+     * @param  array{line: int|string, cells: array<string, string>, raw: array<string, string>}  $row
      * @param  Collection<int, Shipment>  $waiting
      * @return array{result: string, number: string|null, tracking: string|null, why: list<string>} $why: keys in the certificates texts, or a sentence
      */

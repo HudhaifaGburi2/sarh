@@ -29,7 +29,7 @@ final class SheetReader
     private const BLANK_ROWS = 200;
 
     /**
-     * @return list<array{line: int, cells: array<string, string>, raw: array<string, string>}>
+     * @return list<array{line: int|string, cells: array<string, string>, raw: array<string, string>}> line: with the page's name in front when several pages have rows
      *
      * @throws SheetNotRead
      */
@@ -37,14 +37,16 @@ final class SheetReader
     {
         // With the blank rows, so that a row has the same number here as in Excel.
         $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
+        $pages = [];
 
         try {
             self::assertSize($path);
             $reader->open($path);
 
             foreach ($reader->getSheetIterator() as $sheet) {
-                if (($rows = self::rows($sheet->getRowIterator())) !== null) {
-                    return $rows;
+                // Who fills in the file does not see a hidden page, so nobody means it.
+                if ($sheet->isVisible() && ($rows = self::rows($sheet->getRowIterator())) !== null) {
+                    $pages[$sheet->getName()] = $rows;
                 }
             }
         } catch (SheetNotRead $e) {
@@ -56,7 +58,18 @@ final class SheetReader
             $reader->close();
         }
 
-        throw new SheetNotRead('columns');
+        if ($pages === []) {
+            throw new SheetNotRead('columns');
+        }
+        if (array_sum(array_map(count(...), $pages)) > self::MAX_ROWS) {
+            throw new SheetNotRead('rows', self::MAX_ROWS);
+        }
+
+        $pages = array_filter($pages);
+
+        return count($pages) < 2 ? array_merge(...array_values($pages)) : array_merge(...array_map(
+            fn (string $page, array $rows): array => array_map(fn (array $row): array => [...$row, 'line' => "{$page} {$row['line']}"], $rows), array_map(strval(...), array_keys($pages)), $pages,
+        ));
     }
 
     /**
