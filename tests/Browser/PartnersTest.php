@@ -39,16 +39,6 @@ function partnerDriver(string $name, array $with = []): Driver
     return Driver::factory()->complete(DriverStatus::Approved)->create(['full_name' => $name, 'is_available' => true, ...$with]);
 }
 
-/** Every page is checked on a desktop and on a phone, for accessibility and for scrolling sideways. */
-function partnerScreen(mixed $page, string $name): void
-{
-    foreach (['desktop' => [1440, 900], 'mobile' => [390, 844]] as $device => [$width, $height]) {
-        $page->resize($width, $height)->script('window.scrollTo({ top: 0, behavior: "instant" })');
-        $page->wait(0.4)->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(2)
-            ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)->screenshot(true, "{$name}-{$device}");
-    }
-}
-
 it('lets a merchant follow the trucks and confirm what arrived', function (string $locale) {
     openAccounts($locale);
     $merchant = Organization::factory()->create(['name' => $locale === 'ar' ? 'شركة طرق تجريبية' : 'Example Roads Co.']);

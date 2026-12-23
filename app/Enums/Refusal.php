@@ -37,6 +37,11 @@ enum Refusal: string
     case NoReward = 'no_reward';
     case FewPoints = 'few_points';
     case RewardSettled = 'reward_settled';
+    // Customs
+    case NoBorder = 'no_border';
+    case NeedsDeclaration = 'needs_declaration';
+    case CustomsDone = 'customs_done';
+    case NoOrder = 'no_order';
     // Staff
     case BelowTaken = 'below_taken';
     case HasTrips = 'has_trips';

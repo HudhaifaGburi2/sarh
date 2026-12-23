@@ -20,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -27,7 +28,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 
-/** Merchants, manufacturers and cargo companies. */
+/** Merchants, manufacturers, cargo companies and customs brokers. */
 class OrganizationResource extends Resource
 {
     protected static ?string $model = Organization::class;
@@ -59,11 +60,13 @@ class OrganizationResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->label(__('logistics.fields.name'))->required()->maxLength(190)->columnSpanFull(),
-            Select::make('type')->label(__('logistics.fields.type'))->options(OrganizationType::class)->required()->native(false),
+            Select::make('type')->label(__('logistics.fields.type'))->options(OrganizationType::class)->required()->native(false)->live(),
             Select::make('status')->label(__('logistics.fields.status'))->options(OrganizationStatus::class)->required()->native(false)
                 ->default(OrganizationStatus::Approved),
             Select::make('country_iso3')->label(__('logistics.fields.country'))->options(fn (): array => Countries::all())->searchable()->required()->default('IRQ'),
             TextInput::make('registration_no')->label(__('logistics.fields.registration_number'))->maxLength(60)->extraInputAttributes(['dir' => 'ltr']),
+            TextInput::make('licence_no')->label(__('customs.fields.licence_no'))->maxLength(60)->extraInputAttributes(['dir' => 'ltr'])
+                ->visible(fn (Get $get): bool => in_array($get('type'), [OrganizationType::Broker, OrganizationType::Broker->value], true)),
             TextInput::make('contact_name')->label(__('logistics.fields.contact_name'))->maxLength(120),
             PhoneInput::make('contact_phone_e164')->label(__('logistics.fields.contact_phone')),
             Textarea::make('notes')->label(__('logistics.fields.notes'))->rows(3)->maxLength(5000)->columnSpanFull(),
@@ -80,6 +83,7 @@ class OrganizationResource extends Resource
                 TextEntry::make('contact_name')->label(__('logistics.fields.contact_name'))->placeholder('—'),
                 TextEntry::make('contact_phone_e164')->label(__('logistics.fields.contact_phone'))->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
                 TextEntry::make('registration_no')->label(__('logistics.fields.registration_number'))->extraAttributes(['dir' => 'ltr'])->placeholder('—'),
+                TextEntry::make('licence_no')->label(__('customs.fields.licence_no'))->placeholder('—')->visible(fn (Organization $record): bool => $record->type === OrganizationType::Broker),
                 TextEntry::make('notes')->label(__('logistics.fields.notes'))->columnSpanFull()->placeholder('—'),
             ]),
         ]);

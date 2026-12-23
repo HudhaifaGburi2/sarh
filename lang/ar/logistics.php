@@ -3,7 +3,7 @@
 // Drivers, companies and sites: enum labels and the admin (group "النقل").
 return [
     'nav_group' => 'النقل',
-    'organization_type' => ['merchant' => 'تاجر', 'manufacturer' => 'مصنع', 'carrier' => 'شركة نقل'],
+    'organization_type' => ['merchant' => 'تاجر', 'manufacturer' => 'مصنع', 'carrier' => 'شركة نقل', 'broker' => 'مخلّص كمركي'],
     'organization_status' => ['pending' => 'قيد المراجعة', 'approved' => 'معتمد', 'suspended' => 'موقوف'],
     'site_type' => ['manufacturer' => 'موقع مصنع', 'border' => 'منفذ حدودي', 'port' => 'ميناء', 'customer' => 'موقع عميل', 'warehouse' => 'مخزن'],
     'driver_status' => ['draft' => 'لم يكتمل', 'submitted' => 'بانتظار الموافقة', 'approved' => 'معتمد', 'rejected' => 'أُعيد للتصحيح', 'suspended' => 'موقوف'],

@@ -2,7 +2,7 @@
 
 return [
     'nav_group' => 'Transport',
-    'organization_type' => ['merchant' => 'Merchant', 'manufacturer' => 'Manufacturer', 'carrier' => 'Cargo company'],
+    'organization_type' => ['merchant' => 'Merchant', 'manufacturer' => 'Manufacturer', 'carrier' => 'Cargo company', 'broker' => 'Customs broker'],
     'organization_status' => ['pending' => 'Under review', 'approved' => 'Approved', 'suspended' => 'Suspended'],
     'site_type' => ['manufacturer' => 'Manufacturer site', 'border' => 'Border crossing', 'port' => 'Port', 'customer' => 'Customer site', 'warehouse' => 'Warehouse'],
     'driver_status' => ['draft' => 'Not finished', 'submitted' => 'Waiting for approval', 'approved' => 'Approved', 'rejected' => 'Sent back', 'suspended' => 'Suspended'],

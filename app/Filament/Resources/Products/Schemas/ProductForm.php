@@ -94,6 +94,7 @@ class ProductForm
                     ->helperText(__('admin.hints.density'))->extraInputAttributes(['dir' => 'ltr'])->requiredWith('density_max'),
                 TextInput::make('density_max')->label(__('admin.fields.density_max'))->numeric()->minValue(0.1)->maxValue(5)->gte('density_min')
                     ->extraInputAttributes(['dir' => 'ltr'])->requiredWith('density_min'),
+                TextInput::make('hs_code')->label(__('customs.fields.hs_code'))->helperText(__('customs.hints.hs_code'))->regex('/^[0-9.]{4,12}$/')->extraInputAttributes(['dir' => 'ltr']),
                 CheckboxList::make('packing_options')->label(__('admin.fields.packing_options'))
                     ->options(fn (): array => PackingType::query()->ordered()->get()
                         ->mapWithKeys(fn (PackingType $type): array => [$type->key => $type->name])->all())

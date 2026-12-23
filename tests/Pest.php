@@ -2,12 +2,17 @@
 
 use App\Certificates\CertificateFacts;
 use App\Certificates\RecordCertificate;
+use App\Customs\OpenClearance;
 use App\Drivers\Reading\PaperReader;
 use App\Enums\CertificateBasis;
+use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\OrganizationType;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
+use App\Enums\SiteType;
 use App\Enums\Source;
+use App\Models\CustomsClearance;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\LoadingCertificate;
@@ -15,7 +20,9 @@ use App\Models\Organization;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Shipment;
+use App\Models\Site;
 use App\Models\User;
+use App\Settings\CustomsSettings;
 use App\Settings\LoyaltySettings;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -215,6 +222,53 @@ function pastTrips(Driver $driver, int $count, int $monthsAgo = 1): void
 }
 
 /** The address of the driver app. */
+/** A border crossing, and a truck that leaves the country there. */
+function borderTrip(ShipmentStatus $status = ShipmentStatus::Loaded, array $with = [], ?Driver $driver = null): Shipment
+{
+    $border = Site::query()->firstWhere('type', SiteType::Border) ?? Site::factory()->create(['type' => SiteType::Border, 'name' => 'منفذ طريبيل التجريبي', 'city' => 'الرطبة']);
+
+    return Shipment::factory()->driven($status, $driver)->create(['border_site_id' => $border->id, ...$with]);
+}
+
+/** Its customs file, opened by our staff; with a broker when one is given. */
+function customsFile(?Shipment $trip = null, ?Organization $broker = null): CustomsClearance
+{
+    $trip ??= borderTrip();
+    $clearance = app(OpenClearance::class)($trip, $trip->border, Origin::staff(User::factory()->create()));
+    $broker && $clearance->update(['broker_id' => $broker->id]);
+
+    return $clearance->refresh();
+}
+
+/** A customs broker's company. */
+function broker(array $with = []): Organization
+{
+    return Organization::factory()->create(['type' => OrganizationType::Broker, 'name' => 'مكتب التخليص التجريبي', ...$with]);
+}
+
+/** @param array<string, mixed> $change */
+function customsSettings(array $change): void
+{
+    $settings = app(CustomsSettings::class);
+    foreach ($change as $name => $value) {
+        $settings->{$name} = $value;
+    }
+    $settings->save();
+}
+
+/** A PDF small enough to write by hand. */
+function pdf(string $name = 'paper.pdf'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
+}
+
+/** A photo of one of the driver's own papers, in their file. */
+function driverPhoto(Driver $driver, DriverDocument $document): void
+{
+    $driver->addMedia(UploadedFile::fake()->image('photo.jpg', 900, 600))->toMediaCollection($document->value);
+    $driver->unsetRelation('media');
+}
+
 function driverPath(string $locale): string
 {
     return $locale === 'ar' ? '/driver' : '/driver/en';
@@ -242,6 +296,16 @@ function phoneOnline(mixed $page): mixed
     $page->script('(() => { window.fetch = window.realFetch; window.dispatchEvent(new Event("online")); })()');
 
     return $page;
+}
+
+/** Every page is checked on a desktop and on a phone, for accessibility and for scrolling sideways. */
+function partnerScreen(mixed $page, string $name): void
+{
+    foreach (['desktop' => [1440, 900], 'mobile' => [390, 844]] as $device => [$width, $height]) {
+        $page->resize($width, $height)->script('window.scrollTo({ top: 0, behavior: "instant" })');
+        $page->wait(0.4)->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(2)
+            ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)->screenshot(true, "{$name}-{$device}");
+    }
 }
 
 /** Axe on the screen as it stands, without motion. */

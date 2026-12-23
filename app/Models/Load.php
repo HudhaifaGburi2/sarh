@@ -32,7 +32,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $filled_at
  */
 #[Fillable([
-    'order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'total_quantity_kg', 'show_total_quantity',
+    'order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'total_quantity_kg', 'show_total_quantity',
     'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_fee_currency', 'loading_from', 'loading_to',
     'audience', 'early_access', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
 ])]
@@ -94,6 +94,12 @@ class Load extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Site::class, 'destination_site_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<Site, $this> where it leaves the country, once we know it */
+    public function border(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'border_site_id')->withTrashed();
     }
 
     /** @return BelongsTo<User, $this> */

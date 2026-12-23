@@ -2125,6 +2125,48 @@
               }
             }
           },
+          "customs": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Where the customs papers for leaving the country stand: for a truck at the border, or once they are cleared",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "cleared"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The number of the customs declaration"
+              },
+              "contact": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The customs broker"
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
           "locate": {
             "type": "boolean",
             "description": "The trip is under way, so the phone may send where it is"

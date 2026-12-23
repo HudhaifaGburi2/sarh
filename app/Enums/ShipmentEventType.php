@@ -13,6 +13,7 @@ enum ShipmentEventType: string
     case Delivery = 'delivery';                 // staff or the customer confirmed what arrived
     case Fee = 'fee';                           // the driver's fee was changed
     case Expected = 'expected';                 // staff said when it will arrive; the note is the day
+    case Customs = 'customs';                   // a step of its customs file; the note says which
 
     public function label(): string
     {

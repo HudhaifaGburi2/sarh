@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\Customs\BrokerDesk;
+use App\Customs\Pack;
+use App\Customs\PackFile;
 use App\Enums\OrganizationType;
 use App\Enums\ShipmentPaperKind;
 use App\Merchants\MerchantAccount;
 use App\Merchants\MerchantOrders;
+use App\Models\CustomsClearance;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\User;
 use App\Partners\PartnerPage;
 use App\Partners\Partners;
 use App\PhoneLogin\PhoneLogin;
+use App\Support\PrivateFile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The account area of the website (ADR 0016): merchants, cargo companies and manufacturers sign in
+ * The account area of the website (ADR 0016): merchants, cargo companies, manufacturers and brokers sign in
  * by phone and see their own company. The pages themselves are App\Livewire\Account.
  */
 class AccountController extends Controller
@@ -73,9 +78,54 @@ class AccountController extends Controller
         $trip = MerchantOrders::truck($this->company($company, OrganizationType::Merchant), $tracking) ?? abort(404);
         $photo = $trip->paper(ShipmentPaperKind::Receipt)?->photo() ?? abort(404);
 
-        return Storage::disk($photo->disk)->response($photo->getPathRelativeToRoot(), "{$tracking}-{$photo->file_name}", [
-            'Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex',
+        return PrivateFile::show($photo, "{$tracking}-{$photo->file_name}");
+    }
+
+    /** A truck's customs file, for the broker who clears it. */
+    public function clearance(int $company, int $clearance): View|RedirectResponse
+    {
+        if (! self::user()) {
+            return $this->signInFirst();
+        }
+
+        $company = $this->company($company, OrganizationType::Broker);
+        $clearance = BrokerDesk::find($company, $clearance) ?? abort(404);
+
+        return view('pages.account.company', [
+            'company' => $company, 'companies' => Partners::of(self::user()), 'page' => PartnerPage::Clearances, 'screen' => 'account.clearance', 'with' => ['clearance' => $clearance->id],
         ]);
+    }
+
+    /** One paper of it. The driver's own can be opened while the file is open, and each opening is logged. */
+    public function customsPaper(int $company, int $clearance, string $paper, int $side = 1): StreamedResponse
+    {
+        [$clearance, $pack] = $this->customsPack($company, $clearance);
+        $item = $pack->find($paper) ?? abort(404);
+        $file = $item->files[$side - 1] ?? abort(404);
+
+        if ($item->kind->isDrivers()) {
+            activity('customs')->performedOn($clearance)->causedBy(self::user())->event('viewed_document')->withProperties(['document' => $item->kind->value])->log('viewed_document');
+        }
+
+        return PrivateFile::show($file, "{$clearance->shipment->tracking_no}-{$file->file_name}");
+    }
+
+    public function customsPackFile(int $company, int $clearance): BinaryFileResponse
+    {
+        [$clearance, $pack] = $this->customsPack($company, $clearance);
+        $withDriver = $clearance->status->isOpen();
+
+        activity('customs')->performedOn($clearance)->causedBy(self::user())->event('downloaded')->withProperties(['driver_papers' => $withDriver])->log('downloaded');
+
+        return PackFile::download($clearance, $pack, app()->getLocale(), $withDriver);
+    }
+
+    /** @return array{0: CustomsClearance, 1: Pack} */
+    private function customsPack(int $company, int $clearance): array
+    {
+        $clearance = BrokerDesk::find($this->company($company, OrganizationType::Broker), $clearance) ?? abort(404);
+
+        return [$clearance, Pack::forBroker($clearance)];
     }
 
     public function signOut(): RedirectResponse

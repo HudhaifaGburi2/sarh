@@ -6,7 +6,7 @@ return [
     'nav' => 'Account sections',
     'companies' => 'Your companies',
     'pages' => [
-        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates',
+        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
     ],
     'empty' => [
         'title' => 'There is no company for this number', 'text' => 'Request a quotation with this number and it appears here. If your company works with us, write to us and we add you to it.',

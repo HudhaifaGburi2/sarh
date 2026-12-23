@@ -19,10 +19,10 @@ class Media extends BaseMedia
 {
     use ClearsResponseCache;
 
-    /** Photos of drivers' papers are private: every upload would empty the site's cache. */
+    /** Papers of drivers, trips and customs are private: every upload would empty the site's cache. */
     protected function isOnPublicPages(): bool
     {
-        return $this->model_type !== (new Driver)->getMorphClass();
+        return ! in_array($this->model_type, array_map(fn (string $model): string => (new $model)->getMorphClass(), [Driver::class, ShipmentPaper::class, CustomsPaper::class]), true);
     }
 
     public function caption(?string $locale = null): ?string
