@@ -16,6 +16,7 @@ use App\Enums\ShipmentStatus;
 use App\Enums\Source;
 use App\Events\CertificateConfirmed;
 use App\Events\CertificateNeedsReview;
+use App\Http\Resources\PastTripResource;
 use App\Models\CertificateSeal;
 use App\Models\Driver;
 use App\Models\LoadingCertificate;
@@ -27,6 +28,7 @@ use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use App\Support\PersonName;
+use App\Support\Weight;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -167,6 +169,20 @@ it('notes a certificate that comes after the truck, without moving the trip', fu
 
     expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder)
         ->and($trip->events()->sole()->only('type', 'to_status'))->toBe(['type' => ShipmentEventType::Certificate, 'to_status' => null]);
+});
+
+it('shows the loaded weight and the shortage only once the certificate is confirmed', function () {
+    $trip = loadingTrip(ShipmentStatus::Arrived);
+    $certificate = giveCertificate($trip, ['netKg' => 20000]);
+    app(ConfirmDelivery::class)($trip, officer(), 33900, true);
+    $trip->refresh();
+
+    expect([$trip->shortageKg(), $trip->shortagePercent()])->toBe([null, 0.0])
+        ->and((new PastTripResource($trip))->resolve()['weight'])->toBe(Weight::label($trip->planned_kg));
+
+    app(VoidCertificate::class)($certificate, officer(), 'خطأ');
+    giveCertificate($trip, ['netKg' => 34000]);
+    expect($trip->refresh()->shortageKg())->toBe(100);
 });
 
 it('does not close a trip whose certificate was taken back', function () {

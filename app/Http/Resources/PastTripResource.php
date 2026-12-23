@@ -31,7 +31,7 @@ class PastTripResource extends JsonResource
         return [
             'tracking_no' => $trip->tracking_no,
             'product' => $trip->product->localized('name')->text,
-            'weight' => Weight::label($trip->certificate->net_kg ?? $trip->planned_kg),
+            'weight' => Weight::label($trip->loadedKg() ?? $trip->planned_kg),
             'to' => GroupMessage::place($trip->destination, app()->getLocale()),
             'date' => ($trip->delivered_at ?? $trip->assigned_at)?->toIso8601String(),
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],
