@@ -6,6 +6,8 @@ use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Events\DriverPaperRead;
 use App\Events\DriverReviewed;
+use App\Filament\Resources\Drivers\DriverResource;
+use App\Filament\Support\StaffTray;
 use App\Jobs\AnswerWhatsApp;
 use App\Models\WhatsAppConversation;
 use App\WhatsApp\Bot\Bot;
@@ -32,6 +34,14 @@ class TellDriverOnWhatsApp implements ShouldQueue
 
         $chat->update(['state' => array_diff_key($chat->state ?? [], ['reading' => true]) ?: null]);
         $this->bot->showCurrent($chat);
+
+        if ($event->reading->needsStaff()) {
+            StaffTray::send(
+                __('logistics.notify.unread', ['phone' => (string) $chat->phone_e164], 'ar'), __('logistics.notify.unread_hint', [], 'ar'),
+                'heroicon-o-document-text', 'warning', __('logistics.notify.open', [], 'ar'),
+                DriverResource::getUrl('view', ['record' => $event->reading->driver], panel: 'admin'),
+            );
+        }
     }
 
     public function handleReviewed(DriverReviewed $event): void
@@ -48,10 +58,10 @@ class TellDriverOnWhatsApp implements ShouldQueue
 
         // They came for a load, from the link in the group: straight back to it.
         $load = $chat->state['load'] ?? null;
-        $chat->update(['state' => array_diff_key($chat->state ?? [], ['load' => true]) ?: null]);
+        $chat->update(['state' => array_diff_key($chat->state ?? [], ['load' => true, 'paper' => true]) ?: null]);
 
         $this->bot->inItsLanguage($chat, fn () => $driver->status === DriverStatus::Approved
-            ? $this->messenger->tell($chat, Reply::text(__('bot.approved', ['name' => $name]))->buttons([$load ? "load.show:{$load}" : 'load.list' => __($load ? 'bot.buttons.show_load' : 'bot.buttons.loads')]), Template::Approved, [$name], $once)
+            ? $this->messenger->tell($chat, Reply::text(__('bot.approved', ['name' => $name]))->buttons([$load ? "load.show:{$load}" : 'load.list' => __($load ? 'bot.buttons.show_load' : 'bot.buttons.loads')]), Template::Approved, [$name], $once, (string) $load)
             : $this->messenger->tell($chat, Reply::text(__('bot.sent_back', ['reason' => (string) $driver->rejection_reason]))
                 ->buttons(['reg.fix' => __('bot.buttons.fix'), 'human' => __('bot.buttons.human')]),
                 Template::SentBack, [$name, (string) $driver->rejection_reason], $once));

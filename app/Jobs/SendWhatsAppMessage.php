@@ -46,7 +46,11 @@ class SendWhatsAppMessage implements ShouldQueue
             $id = $gateway->send(Recipient::of($message->conversation()->firstOrFail()), $message->payload ?? []);
         } catch (GatewayError $e) {
             $again = $e->retry && $message->attempts < self::MAX_ATTEMPTS;
-            $message->update(['status' => $again ? MessageStatus::Queued : MessageStatus::Failed, 'error' => mb_substr($e->getMessage(), 0, 190)]);
+            $message->update([
+                'status' => $again ? MessageStatus::Queued : MessageStatus::Failed, 'error' => mb_substr($e->getMessage(), 0, 190),
+                // It may hold personal values, and nothing sends it again.
+                'payload' => $again || Simulator::isOn() ? $message->payload : null,
+            ]);
 
             if ($again) {
                 $this->release(5 * 3 ** ($message->attempts - 1));

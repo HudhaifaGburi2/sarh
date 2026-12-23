@@ -13,7 +13,10 @@ use Illuminate\Support\Carbon;
 final class RemindOfPapers
 {
     /** Days before the end. Each is told once, also when the schedule missed a day. */
-    private const BEFORE = [3, 14, 30];
+    private const BEFORE = [3, 14, self::FIRST];
+
+    /** From here on the driver may also send the photo of the new paper. */
+    public const FIRST = 30;
 
     /** @return int how many papers are close to their end */
     public function __invoke(): int
