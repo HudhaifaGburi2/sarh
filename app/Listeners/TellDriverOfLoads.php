@@ -3,17 +3,23 @@
 namespace App\Listeners;
 
 use App\Enums\DriverStatus;
+use App\Enums\PaperState;
 use App\Enums\PlaceStatus;
+use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Enums\Source;
+use App\Events\DriverPaid;
 use App\Events\PlaceLeft;
 use App\Events\PlaceOffered;
 use App\Events\PlaceTaken;
 use App\Events\ShipmentMoved;
+use App\Events\ShipmentPaperRead;
 use App\Jobs\AnswerWhatsApp;
 use App\Models\Driver;
 use App\Models\Shipment;
 use App\Models\WhatsAppConversation;
+use App\Shipments\Papers\TripPapers;
+use App\Support\Money;
 use App\Support\QuietHours;
 use App\WhatsApp\Bot\Bot;
 use App\WhatsApp\Bot\Cards;
@@ -94,13 +100,48 @@ class TellDriverOfLoads implements ShouldQueue
         match ($to) {
             ShipmentStatus::Assigned => $this->given($trip),
             ShipmentStatus::Loaded => $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
-                Cards::trip($trip)->after(__('bot.trip.loaded')), Template::TripLoaded, [self::number($trip), $trip->destination->name], $once, $trip->tracking_no)),
-            ShipmentStatus::Delivered => $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
-                Reply::text(__('bot.trip.delivered', ['number' => self::number($trip)]))->buttons(['load.list' => __('bot.buttons.loads')]), null, [], $once)),
+                Cards::trip($trip)->after(__('bot.trip.loaded')),
+                // After their photo they have driven on already: it is said only when it costs little.
+                $trip->paper(ShipmentPaperKind::Certificate) ? null : Template::TripLoaded, [self::number($trip), $trip->destination->name], $once, $trip->tracking_no)),
+            ShipmentStatus::Delivered => $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat, Cards::delivered($trip), null, [], $once)),
             // With an announcement the driver's place ends too, and says so.
             ShipmentStatus::Cancelled => $trip->load_id === null ? $this->cancelled($trip->driver, self::number($trip), $event->event->note, $once) : null,
             default => null,
         };
+    }
+
+    /** Only what the driver has to do again. A good photo needs no more words. */
+    public function handleShipmentPaperRead(ShipmentPaperRead $event): void
+    {
+        $paper = $event->paper;
+        $trip = $paper->shipment;
+
+        if ($paper->source !== Source::WhatsApp || TripPapers::certificate($trip) !== PaperState::Again) {
+            return;
+        }
+
+        $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
+            Reply::text(__('bot.trip.certificate.again'))->buttons(["trip.show:{$trip->tracking_no}" => __('bot.buttons.my_trip'), 'human' => __('bot.buttons.human')]),
+            null, [], "paper:{$paper->id}:again"));
+    }
+
+    /** Money for a company's truck went to the company, so the driver hears nothing of it. */
+    public function handleDriverPaid(DriverPaid $event): void
+    {
+        $payment = $event->payment;
+        $trip = $payment->shipment;
+
+        if ($payment->isVoid() || $trip->carrier_id !== null) {
+            return;
+        }
+
+        $this->to($trip->driver, function (WhatsAppConversation $chat) use ($payment, $trip): void {
+            $money = fn (string $amount): string => __("driver.load.currency.{$payment->currency}", ['amount' => Money::number($amount)]);
+            $left = bccomp($trip->unpaid(), '0', 2) > 0 ? $money($trip->unpaid()) : __('bot.trip.nothing_left');
+            $values = ['amount' => $money($payment->amount), 'number' => self::number($trip), 'left' => $left];
+            $this->messenger->tell($chat, Reply::text(__('bot.trip.paid', $values))->buttons(['human' => __('bot.buttons.human')]),
+                Template::DriverPaid, array_values($values), "payment:{$payment->id}");
+        });
     }
 
     private function given(Shipment $trip): void

@@ -2,12 +2,16 @@
 
 namespace App\WhatsApp\Bot;
 
+use App\Enums\PaperState;
 use App\Enums\Refusal;
+use App\Enums\ShipmentPaperKind;
+use App\Enums\ShipmentStatus;
 use App\Http\Resources\DriverLoadResource;
 use App\Http\Resources\TripResource;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Shipment;
+use App\Shipments\TripRules;
 use App\WhatsApp\Reply;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -53,7 +57,8 @@ final class Cards
         $data = (new TripResource($trip->loadMissing(TripResource::RELATIONS)))->resolve(new Request);
         $tracking = $trip->tracking_no;
         // Where the driver is going now. The other end only makes the message longer.
-        $isBefore = $trip->status->isBeforeLoading();
+        $isBefore = ! TripRules::isLoaded($trip);
+        $needsReceipt = $data['receipt'] !== null && $data['receipt']['state'] === PaperState::Wanted->value;
         $site = $data[$isBefore ? 'from' : 'to'];
         $lines = self::lines([
             __('bot.trip.title', ['number' => $trip->load_id ?? $tracking, 'product' => $data['product']]),
@@ -69,14 +74,27 @@ final class Cards
             $site['map'],
             '',
             __('bot.trip.status', ['status' => $data['status']['label']]),
-            trans()->has($wait = "bot.trip.wait.{$trip->status->value}") ? __($wait) : null,
+            // The paper the trip waits for: البوجر until they drive off, the receipt at the customer.
+            ! $trip->status->isAfter(ShipmentStatus::Departed) && trans()->has($paper = 'bot.trip.certificate.'.($data['certificate']['state'] ?? '')) ? __($paper) : null,
+            $needsReceipt ? __('bot.trip.receipt') : null,
         ]);
 
         return Reply::text($lines)->buttons([
             ...$data['next'] ? ["trip.{$data['next']['value']}:{$tracking}" => __("bot.trip.steps.{$data['next']['value']}")] : [],
+            ...$needsReceipt ? ["trip.delivered:{$tracking}" => __('bot.buttons.no_receipt')] : [],
             ...$data['can_leave'] ? ["trip.leave:{$tracking}" => __('bot.buttons.leave_trip')] : [],
             'human' => __('bot.buttons.human'),
         ]);
+    }
+
+    /** The trip is over. A receipt that was missing can still come. */
+    public static function delivered(Shipment $trip): Reply
+    {
+        $hasReceipt = $trip->paper(ShipmentPaperKind::Receipt) !== null;
+        $text = __('bot.trip.delivered', ['number' => $trip->load_id ?? $trip->tracking_no]);
+
+        return Reply::text($hasReceipt ? $text : $text."\n".__('bot.trip.receipt_later'))
+            ->buttons(['load.list' => __('bot.buttons.loads'), 'human' => __('bot.buttons.human')]);
     }
 
     /** 14:30 in Baghdad, with the day when it is not today. */

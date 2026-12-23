@@ -14,6 +14,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 15: the trip's papers, the truck's place and the pay in the drivers' WhatsApp bot. See ADR 0011.
+  - The driver photographs the بوجر in the chat and drives on; the chat asks again when the photo shows
+    something else. The photo of the receipt ends the trip, "I have no receipt" too, and the photo can still
+    come for two weeks.
+  - A location sent in the chat during a trip is kept with it. The driver is told what was paid and what is left.
+  - At 17:00 a driver whose بوجر or receipt is missing since the day before is reminded once.
+  - Two new templates need Meta's approval (`php artisan whatsapp:templates`).
 - Delivery step 14: the delivery, the driver's pay and where the truck is, phase 2c-1 of the transport
   platform. See ADR 0014 and `docs/RUNBOOK.md` 1.14.
   - The driver ends the trip with a photo of the customer's receipt, or says that there was none. "My pay"
