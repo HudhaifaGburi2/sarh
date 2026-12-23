@@ -344,6 +344,19 @@ it('takes a place for a driver of the company, who is told', function () {
         ->and($driver->user->notifications()->where('type', DriverNews::class)->get()->pluck('data.kind')->all())->toContain('trip_given');
 });
 
+it('says so when a place is gone before the company presses', function () {
+    $load = Load::factory()->open()->create();
+    [$company, $driver] = carrierFor($load);
+    $place = app(AcceptLoad::class)($load, $driver, asDriver($driver));
+    asPartner($company);
+    $page = Livewire::test(Loads::class, ['company' => $company])->assertSeeHtml('data-place="taken"');
+    app(LeaveLoad::class)($place, asDriver($driver));
+
+    foreach (['leave', 'accept'] as $press) {
+        $page->call($press, $place->id)->assertOk()->assertDispatched('toast', type: 'info', message: __('partners.loads.gone', ['name' => $driver->full_name]))->assertDontSeeHtml('data-place=');
+    }
+});
+
 it('lets a company act only for its own drivers', function () {
     $load = Load::factory()->open()->create();
     [$company] = carrierFor($load);
