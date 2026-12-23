@@ -1,0 +1,23 @@
+<?php
+
+// News for the driver, in the app and on the phone's screen (App\Enums\NewsKind). No amounts and no customers: others see the screen too.
+return [
+    'title' => 'News', 'new' => 'New', 'none' => 'No news yet', 'none_text' => 'New loads and everything about your trip arrive here.', 'open' => 'News, :count new',
+    'reason' => 'Reason: :reason',
+    'approved' => ['title' => 'You are approved', 'text' => 'Welcome. Look at the loads and take one that suits you.'],
+    'sent_back' => ['title' => 'Your registration needs a correction', 'text' => ':reason'],
+    'new_load' => ['title' => 'New load: :product', 'text' => 'From :from to :to. The first driver gets it.'],
+    'place_offered' => ['title' => 'A place is free for you', 'text' => ':product from :from to :to. Answer before :time.'],
+    'offer_expired' => ['title' => 'The load is no longer available', 'text' => ':product from :from to :to.'],
+    'trip_given' => ['title' => 'You have a new trip', 'text' => ':product from :from to :to. Open "My trip" for the details.'],
+    'trip_cancelled' => ['title' => 'Your trip is cancelled', 'text' => ':product from :from to :to. :reason'],
+    'certificate_again' => ['title' => 'Photograph the certificate again', 'text' => 'We did not find the certificate in the photo. Take the whole paper, clearly, before you drive on.'],
+    'paid' => ['title' => 'We recorded a payment for you', 'text' => ':product to :to. The details are in "My pay".'],
+    'fee_changed' => ['title' => 'The pay for your trip has changed', 'text' => ':product to :to. Open the app to see the new pay.'],
+    'paper_expiring' => ['title' => ':paper: expires soon', 'text' => 'It expires on :date. Renew it and send its photo, so that you do not miss loads.'],
+    'push' => [
+        'title' => 'Shall we tell you about new loads?', 'text' => 'Your phone rings for a new load or a place that came free, and never at night.', 'yes' => 'Yes, tell me', 'later' => 'Later',
+        'on' => 'Notifications are on for this phone.', 'blocked' => 'Notifications are blocked on your phone. Allow them in the browser\'s settings for this site.',
+        'waiting' => ['title' => 'The internet is back', 'text' => 'Open the app so that we can send your trip\'s steps.'],
+    ],
+];

@@ -8,6 +8,7 @@ use App\Support\BrandTokens;
 use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Vite;
 
 /**
@@ -69,10 +70,16 @@ class DriverAppController extends Controller
             ]),
         ];
 
-        // The page's own text is part of the version, so a new wording reaches phones too.
-        $version = substr(sha1(implode('|', $files).filemtime(resource_path('views/driver/app.blade.php')).config('sentry.release')), 0, 12);
+        // What the phone says by itself when the internet is back and the app is closed.
+        $waiting = collect(Locales::codes())->mapWithKeys(fn (string $locale): array => [$locale => [
+            'title' => __('news.push.waiting.title', [], $locale), 'body' => __('news.push.waiting.text', [], $locale),
+            'icon' => '/icon-192.png', 'tag' => 'outbox', 'lang' => $locale, 'dir' => Locales::dir($locale), 'data' => ['path' => self::path($locale).'#trip'],
+        ]])->all();
 
-        return response(view('driver.service-worker', ['version' => $version, 'files' => $files])->render(), 200, [
+        // The page's own text is part of the version, so a new wording reaches phones too.
+        $version = substr(sha1(implode('|', $files).collect(File::allFiles(resource_path('views/driver')))->max->getMTime().config('sentry.release')), 0, 12);
+
+        return response(view('driver.service-worker', ['version' => $version, 'files' => $files, 'waiting' => $waiting])->render(), 200, [
             'Content-Type' => 'text/javascript; charset=utf-8',
             'Service-Worker-Allowed' => '/driver',
             'Cache-Control' => 'no-cache',

@@ -22,6 +22,9 @@ class LogisticsSettings extends Settings
     /** Less than this missing at the customer is normal for a liquid in a tank. */
     public float $shortage_percent;
 
+    /** A truck on the road that says nothing for this long is shown as late. */
+    public int $silent_hours;
+
     public static function group(): string
     {
         return 'logistics';

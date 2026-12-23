@@ -40,13 +40,14 @@ class SecurityHeaders
         // The Vite dev server serves scripts from another port: no policy while it runs.
         if ($mode !== 'off' && ! Vite::isRunningHot()) {
             $name = $mode === 'report' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
-            $headers->set($name, self::policy($request->isSecure()));
+            $headers->set($name, self::policy($request->isSecure(), $request->is('admin/truck-map') ? config('sarh.map_tiles') : null));
         }
 
         return $response;
     }
 
-    public static function policy(bool $secure = true): string
+    /** @param string|null $tiles the map pictures' address, on the page that shows them */
+    public static function policy(bool $secure = true, ?string $tiles = null): string
     {
         $analytics = self::origin(config('sarh.analytics.script'));
         // Photos and films use the media disk's address (APP_URL): the same origin unless
@@ -60,7 +61,7 @@ class SecurityHeaders
             'default-src' => "'self'",
             'script-src' => $sources("'unsafe-inline'", "'unsafe-eval'", $analytics, $turnstile),
             'style-src' => "'self' 'unsafe-inline'",
-            'img-src' => $sources($media, 'data:', 'blob:'),
+            'img-src' => $sources($media, self::origin($tiles), 'data:', 'blob:'),
             'font-src' => "'self' data:",
             'connect-src' => $sources($analytics, $turnstile),
             'media-src' => $sources($media, 'blob:'),

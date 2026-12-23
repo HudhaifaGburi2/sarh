@@ -47,6 +47,9 @@ class TripResource extends JsonResource
             'to' => $this->site($trip->destination),
             'status' => ['value' => $trip->status->value, 'label' => $trip->status->label()],
             'next' => $next ? ['value' => $next->value, 'label' => __("driver.trip.steps.{$next->value}")] : null,
+            // Every button of this road in its order, so that the app goes on without internet (outbox.js).
+            'road' => array_map(fn (ShipmentStatus $step): array => ['value' => $step->value, 'label' => __("driver.trip.steps.{$step->value}")], TripRules::buttons($trip)),
+            'needs_certificate' => $trip->needsCertificate(),
             'certificate' => $this->certificate($trip),
             'receipt' => ($receipt = TripPapers::receipt($trip)) === PaperState::None ? null : ['state' => $receipt->value],
             // The phone may say where it is.

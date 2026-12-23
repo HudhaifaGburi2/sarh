@@ -2,6 +2,8 @@
 
 use App\Filament\Pages\Backups;
 use App\Models\WhatsAppMessage;
+use App\Notifications\DriverNews;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Health\Commands\RunHealthChecksCommand;
@@ -23,7 +25,7 @@ Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
 // Loads open and close on time, and a place nobody answered for goes to the next driver (ADR 0012).
 Schedule::command('loads:tick')->everyMinute()->onOneServer()->withoutOverlapping(5);
 
-// A certificate photo whose reading was lost goes to a person (ADR 0013).
+// A certificate photo whose reading was lost goes to a person (ADR 0013); the office hears of late trucks (ADR 0015).
 Schedule::command('trips:tick')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
 
 // Backups: the database and the uploaded files, encrypted, off the server (config/backup.php).
@@ -45,6 +47,13 @@ Schedule::command('whatsapp:loads')->everyFiveMinutes()->onOneServer()->withoutO
 Schedule::command('whatsapp:remind')->dailyAt('17:00')->timezone($tz)->onOneServer()
     ->when(fn (): bool => (bool) config('sarh.features.whatsapp_bot'));
 Schedule::call(fn (): int => WhatsAppMessage::forgetOldTexts())->name('whatsapp:forget')->dailyAt('03:40')->timezone($tz)->onOneServer();
+
+// Papers that run out soon, told in the morning (ADR 0015).
+Schedule::command('drivers:remind')->dailyAt('09:15')->timezone($tz)->onOneServer();
+
+// What drivers were told half a year ago.
+Schedule::call(fn () => DatabaseNotification::query()->where('type', DriverNews::class)->where('created_at', '<', now()->subDays(180))->delete())
+    ->name('news:forget')->dailyAt('03:45')->timezone($tz)->onOneServer();
 
 // Where trucks were, 90 days after their trip (ADR 0014).
 Schedule::command('trips:forget')->dailyAt('03:35')->timezone($tz)->onOneServer();

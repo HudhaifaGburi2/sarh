@@ -193,6 +193,21 @@ function driverAt(string $hash, string $locale = 'ar', mixed $page = null): mixe
     return $page->wait(2);
 }
 
+/** The phone loses its internet, until phoneOnline(). The page must have loaded before. */
+function phoneOffline(mixed $page): mixed
+{
+    $page->script('(() => { window.realFetch ??= window.fetch; window.fetch = () => Promise.reject(new TypeError("offline")); window.dispatchEvent(new Event("offline")); })()');
+
+    return $page;
+}
+
+function phoneOnline(mixed $page): mixed
+{
+    $page->script('(() => { window.fetch = window.realFetch; window.dispatchEvent(new Event("online")); })()');
+
+    return $page;
+}
+
 /** Axe on the screen as it stands, without motion. */
 function driverScreen(mixed $page, string $name): mixed
 {

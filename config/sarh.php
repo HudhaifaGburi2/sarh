@@ -136,6 +136,9 @@ return [
     // Drivers are not asked for an answer, or sent new loads, between these hours in Baghdad.
     'quiet_hours' => [22, 7],
 
+    // Pictures under the admin's truck map (ADR 0015). Empty: only the borders, and no request leaves for them.
+    'map_tiles' => env('SARH_MAP_TILES', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+
     // Countries a driver can say they go to (ISO 3166 alpha-3), in this order.
     'driver_countries' => ['IRQ', 'JOR', 'SYR', 'TUR', 'KWT', 'SAU', 'LBN'],
 

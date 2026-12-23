@@ -7,6 +7,7 @@ use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Models\Shipment;
+use App\Shipments\LateTrips;
 use Closure;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -29,6 +30,7 @@ class ListShipments extends ListRecords
         return [
             'all' => Tab::make(__('shipments.tabs.all')),
             'live' => self::tab('live', fn (Builder $query) => $query->scopes(['live'])),
+            'late' => self::tab('late', app(LateTrips::class)->only(...), 'danger'),
             'to_confirm' => self::tab('to_confirm', fn (Builder $query) => $query->where('status', ShipmentStatus::Delivered)->whereNull('delivery_confirmed_at'), 'warning'),
             'pay_due' => self::tab('pay_due', fn (Builder $query) => $query->scopes(['payDue']), 'warning'),
             'to_close' => self::tab('to_close', fn (Builder $query) => $query->where('status', ShipmentStatus::Delivered)->whereNotNull('delivery_confirmed_at')

@@ -77,17 +77,6 @@ it('hears the answer by itself while the photo is being read', function () {
     $page->wait(4)->assertPresent('[data-certificate="again"]');
 });
 
-it('keeps the driver where they are when the photo does not get through', function () {
-    $trip = certificateTrip(Site::factory()->create(), 'سائق تجريبي أول المثال');
-    $this->actingAs($trip->driver->user);
-    $page = driverAt('trip')->assertPresent('[data-certificate="wanted"]');
-    $page->script('(() => { const real = window.fetch; window.fetch = () => Promise.reject(new TypeError("offline")); window.back = () => { window.fetch = real; }; })()');
-    $page->attach('[data-take-certificate]', resource_path(CERTIFICATE_PHOTO))->wait(2)->assertPresent('[data-certificate="wanted"]')->assertSee(__('driver.offline_action', locale: 'ar'));
-    $page->script('window.back()');
-    $page->attach('[data-take-certificate]', resource_path(CERTIFICATE_PHOTO))->wait(2.5)->assertPresent('[data-certificate="sent"]');
-    expect($trip->papers()->count())->toBe(1);
-});
-
 it('shows staff what the photo and the manufacturer say, and the returned sheet', function (string $locale) {
     $admin = staff('admin');
     $admin->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP', 'name' => 'Sarh Admin'])->save();

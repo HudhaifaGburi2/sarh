@@ -33,12 +33,17 @@
     @endforeach
     @vite(['resources/css/app.css', 'resources/js/driver.js'])
 </head>
-<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB']), @js($labels))">
+<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'unsent' => __('driver.unsent_first'), 'paper' => ['wanted' => __('driver.trip.certificate.wanted'), 'kept' => __('driver.trip.certificate.unsent')], 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', 'pushKey' => config('webpush.vapid.public_key')]), @js($labels))">
     @include('partials.icon-sprite')
 
     <header class="sticky top-0 z-(--z-nav) bg-navy-900 pt-[env(safe-area-inset-top)] text-sand-50">
         <div class="mx-auto flex h-16 max-w-xl items-center justify-between gap-s-4 px-s-5">
             <x-logo variant="reverse" :width="160" />
+            <button type="button" x-show="me?.status === 'approved' && view !== 'loading'" x-cloak x-on:click="openTab('news')" data-bell x-bind:data-unread="unread"
+                class="relative ms-auto flex size-11 items-center justify-center rounded-sm" x-bind:aria-label="@js(__('news.open')).replace(':count', unread)">
+                <x-icon name="bell" :size="26" />
+                <span x-show="unread" aria-hidden="true" x-text="unread > 9 ? '9+' : unread" class="absolute end-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-pill bg-accent px-1 text-xs font-semibold text-navy-900"></span>
+            </button>
             <a href="{{ $other === 'ar' ? '/driver' : "/driver/{$other}" }}" lang="{{ $other }}" class="inline-flex min-h-11 items-center px-s-2 text-sm font-semibold">{{ __('driver.other_language') }}</a>
         </div>
         <p x-show="!online" x-cloak role="status" class="flex items-center justify-center gap-s-2 bg-amber-100 px-s-5 py-s-2 text-sm font-semibold text-navy-900" data-offline>
@@ -235,6 +240,10 @@
                     </div>
                 </div>
 
+                <template x-if="['submitted', 'approved'].includes(me.status) && !install">
+                    @include('driver.partials.push', ['always' => false])
+                </template>
+
                 <div x-show="me.status === 'draft'" class="flex flex-col gap-s-5">
                     <h1 tabindex="-1" class="heading text-h2 outline-none">{{ __('driver.home.draft') }}</h1>
                     <p class="text-lg text-ink-muted">{{ __('driver.home.draft_text') }}</p>
@@ -297,6 +306,10 @@
             @include('driver.partials.pay')
         </template>
 
+        <template x-if="view === 'news'">
+            @include('driver.partials.news')
+        </template>
+
         {{-- My file --}}
         <template x-if="view === 'file' && me.personal">
             <section data-view="file" class="flex flex-col gap-s-5">
@@ -313,6 +326,7 @@
                         <div class="flex justify-between gap-s-4" x-show="me.{{ $field }}"><dt>{{ __('logistics.expiry.'.$paper) }}</dt><dd class="font-semibold"><bdi dir="ltr" x-text="me.{{ $field }}"></bdi></dd></div>
                     @endforeach
                 </dl>
+                @include('driver.partials.push', ['always' => true])
                 <h2 class="text-lg font-semibold">{{ __('driver.file.work') }}</h2>
                 <p class="text-md" x-text="me.work.countries.map((code) => @js($countryNames)[code]).join(@js(\App\Support\Locales::listSeparator($locale)))"></p>
                 <x-driver.button variant="secondary" x-on:click="openStep('work')" data-edit-work>{{ __('driver.file.edit_work') }}</x-driver.button>
@@ -324,13 +338,13 @@
 
         <p x-show="view === 'file' && me && !me.personal" x-cloak class="text-md">{{ __('driver.offline_start_text') }}</p>
 
-        <div x-show="me && ['home', 'load', 'trip', 'pay', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
+        <div x-show="me && ['home', 'load', 'trip', 'pay', 'news', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
             <a href="{{ \App\Support\WhatsApp::link() }}" class="flex min-h-12 items-center gap-s-2 text-md font-semibold text-link"><x-icon name="whatsapp" :size="22" />{{ __('driver.file.help') }}</a>
             <button type="button" x-on:click="signOut()" class="flex min-h-12 items-center text-md font-semibold text-ink-muted" data-sign-out>{{ __('driver.file.sign_out') }}</button>
         </div>
     </main>
 
-    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'pay', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
+    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'pay', 'news', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
         class="fixed inset-x-0 bottom-0 z-(--z-nav) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
         <div class="mx-auto grid max-w-xl grid-cols-4">
             @foreach (['home' => 'truck', 'trip' => 'route', 'pay' => 'banknote', 'file' => 'user'] as $tab => $icon)

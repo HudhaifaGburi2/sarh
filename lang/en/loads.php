@@ -51,6 +51,7 @@ return [
         'late_cancel_hours' => 'Late cancellation: less than this before loading (hours)', 'show_full_hours' => 'A full load stays visible for (hours)', 'show_full_hours_hint' => 'For each new load. You can change it on the load itself.',
         'trips' => 'Trips', 'weight_far_percent' => 'Difference in weight that needs a look (%)', 'weight_far_percent_hint' => 'Between the certificate and the planned load.',
         'shortage_percent' => 'Shortage allowed at the customer (%)', 'shortage_percent_hint' => 'Of the weight in the certificate. More than this is shown in red.',
+        'silent_hours' => 'A truck on the road without news for (hours)', 'silent_hours_hint' => 'After that the shipment is under "Late" and the bell tells you. A note you write counts as news.',
     ],
     'notify' => ['filled' => 'Load :number is full', 'left' => ':name gave up load :number', 'left_body' => 'Free now: :free of :needed', 'open' => 'Open the load'],
     'places_empty' => 'Nobody has taken it yet',

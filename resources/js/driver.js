@@ -4,6 +4,7 @@
 
 import Alpine from 'alpinejs';
 import work from './driver/loads.js';
+import news from './driver/news.js';
 import { shrink } from './driver/photo.js';
 
 const API = '/api/v1';
@@ -66,8 +67,8 @@ async function api(method, path, body, headers) {
 
 /** Kept for opening without internet: what the home page shows, and nothing from the forms. */
 const remember = (me) => {
-  const { status, reason, available, plate, company } = me;
-  localStorage.setItem(SNAPSHOT, JSON.stringify({ status, reason, available, plate, company, name: me.personal.full_name }));
+  const { key, status, reason, available, plate, company } = me;
+  localStorage.setItem(SNAPSHOT, JSON.stringify({ key, status, reason, available, plate, company, name: me.personal.full_name }));
 };
 
 const recall = () => {
@@ -87,8 +88,9 @@ window.addEventListener('beforeinstallprompt', (event) => {
 
 Alpine.data('driverApp', (texts, labels) => ({
   ...work(api, texts),
+  ...news(api, texts),
   labels,
-  view: 'loading', // loading | offline | phone | code | paper | step | home | load | trip | pay | file
+  view: 'loading', // loading | offline | phone | code | paper | step | home | load | trip | pay | file | news
   step: 'personal',
   me: null,
   options: null,
@@ -113,13 +115,16 @@ Alpine.data('driverApp', (texts, labels) => ({
     window.addEventListener('popstate', () => this.fromHash());
     this.offerInstall();
     this.watchWork();
+    this.watchNews();
     await this.load();
+    await this.offerPush();
   },
 
   async load() {
     const known = localStorage.getItem(SNAPSHOT) !== null;
     try {
       this.receive(await api('GET', '/me'));
+      await this.recallWaiting();
       if (['loading', 'offline', 'phone', 'code'].includes(this.view)) this.fromHash();
       await this.refreshWork();
     } catch (error) {
@@ -134,7 +139,7 @@ Alpine.data('driverApp', (texts, labels) => ({
         return;
       }
       this.me = recall();
-      this.recallTrip();
+      await this.recallTrip();
       this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
     }
   },
@@ -175,7 +180,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     this.view = view;
     this.errors = {};
     this.sure = '';
-    const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'paper', 'pay', 'trip'].includes(view) ? `#${view}` : '';
+    const hash = view === 'step' ? `#${this.step}` : view === 'load' ? `#load-${this.open.number}` : ['file', 'news', 'paper', 'pay', 'trip'].includes(view) ? `#${view}` : '';
     history[replace ? 'replaceState' : 'pushState'](null, '', location.pathname + hash);
     window.scrollTo(0, 0);
     this.$nextTick(() => document.querySelector(`[data-view="${view}"] h1`)?.focus({ preventScroll: true }));
@@ -187,7 +192,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       if (this.view === 'code') this.show('phone', true);
       return;
     }
-    if (['file', 'pay', 'trip'].includes(place) && this.hasWork()) this.openTab(place, true);
+    if (['file', 'news', 'pay', 'trip'].includes(place) && this.hasWork()) this.openTab(place, true);
     else if (this.linkedLoad(location.hash)) this.openLoad(this.linkedLoad(location.hash), true);
     else if (STEPS.includes(place) && this.canOpen(place)) this.openStep(place, true);
     else this.show(this.needsPaper() ? 'paper' : 'home', true);
@@ -289,7 +294,10 @@ Alpine.data('driverApp', (texts, labels) => ({
       this.receive(await api('POST', '/auth/verify', { phone: this.sentTo, code: this.code }));
       this.show(this.needsPaper() ? 'paper' : 'home', true);
     }).then(async (signedIn) => {
-      if (signedIn && !this.openWanted()) await this.refreshWork();
+      if (!signedIn) return;
+      await this.recallWaiting();
+      if (!this.openWanted()) await this.refreshWork();
+      await this.offerPush();
     });
   },
 
@@ -411,7 +419,19 @@ Alpine.data('driverApp', (texts, labels) => ({
   },
 
   async signOut() {
-    if (await this.run(() => api('POST', '/auth/logout'))) this.forget();
+    if (this.waiting.length) {
+      await this.sendWaiting();
+      if (this.waiting.length) {
+        this.notice = texts.unsent;
+        window.scrollTo(0, 0);
+        return;
+      }
+    }
+    const left = await this.run(async () => {
+      await this.stopRinging();
+      await api('POST', '/auth/logout');
+    });
+    if (left) this.forget();
   },
 
   // ---- Installing: Android asks; on iPhone the driver adds it from the Share menu.

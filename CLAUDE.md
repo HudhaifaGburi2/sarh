@@ -55,6 +55,9 @@ section for the delivery step you are on before changing code.
 - Delivery and pay (ADR 0014): `ConfirmDelivery` ends a shipment's delivery, and only `app/Shipments/Pay`
   touches money: strings and bcmath through `Support\Money`, never floats, and a payment is voided, never
   edited or deleted. Merchants never see fees: show them an allowlist of event types.
+- News and offline (ADR 0015): tell a driver something only through `DriverNews::tell()` from the listener
+  `TellDriverInApp`, without amounts or customers' names. A step or photo in the driver app goes through
+  `act()` and the outbox, never straight to the API. Browser tests use `phoneOffline()` and `phoneOnline()`.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
   queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.
