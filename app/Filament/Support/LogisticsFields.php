@@ -61,7 +61,7 @@ final class LogisticsFields
     /** What an order, a load or a shipment has stays in its form after it was deleted; otherwise nothing in that form could be saved. */
     private static function kept(?Model $record, string $name): ?int
     {
-        return $record instanceof Order || $record instanceof Load || $record instanceof Shipment ? $record->getAttribute($name) : null;
+        return $record instanceof Order || $record instanceof Load || $record instanceof Shipment ? $record->getRawOriginal($name) : null;
     }
 
     public static function siteLabel(Site $site): string
