@@ -162,6 +162,18 @@ it('takes the net weight although the gross is named as our own column', functio
     expect($trip->certificate()->sole()->net_kg)->toBe(34810);
 });
 
+it('reads headings on two lines', function () {
+    $trip = truckAt($this->site);
+    $sheet = importRows($this->site, [
+        ['رقم البوجر', 'التاريخ', 'رقم السيارة', 'الوزن', '', 'رقم السيلات', ''],
+        ['', '', '', 'لتر', 'طن', 1, 2],
+        ['B-1', '10/03/2027', $trip->vehicle->plate_number, 36000, 34.81, '11', '12'],
+    ]);
+
+    expect(told($sheet))->toBe(['3 confirmed'])
+        ->and($trip->certificate()->sole()->only('net_kg', 'volume_l', 'seals'))->toBe(['net_kg' => 34810, 'volume_l' => 36000, 'seals' => ['11', '12']]);
+});
+
 it('reads the rest of the file when a year is mistyped in the time of leaving', function (string $left) {
     [$wrong, $right] = [truckAt($this->site), truckAt($this->site)];
     $sheet = importRows($this->site, [Columns::headings(), filledRow($wrong, ['left_at' => $left]), filledRow($right, ['certificate_no' => 'B-2', 'left_at' => '14:30'])]);

@@ -92,6 +92,7 @@ final class SheetReader
         $headings = [];
         $rows = [];
         $blank = 0;
+        $isUnder = false;
 
         foreach ($lines as $line => $row) {
             $cells = array_map(self::text(...), array_slice($row->cells, 0, self::MAX_COLUMNS));
@@ -118,6 +119,13 @@ final class SheetReader
 
             $blank = 0;
 
+            // Headings on two lines: "weight" over "litres" and "tons".
+            if ($rows === [] && ! $isUnder && ($under = self::under($cells, $columns)) !== []) {
+                [$columns, $headings, $isUnder] = [$under + $columns, array_intersect_key($cells, $under) + $headings, true];
+
+                continue;
+            }
+
             if (count($rows) >= self::MAX_ROWS) {
                 throw new SheetNotRead('rows', self::MAX_ROWS);
             }
@@ -126,6 +134,18 @@ final class SheetReader
         }
 
         return $columns === null ? null : $rows;
+    }
+
+    /**
+     * The second line of the headings, when it is one: names of columns, and no certificate's number.
+     *
+     * @param  array<int, string>  $cells
+     * @param  array<int, string|null>  $columns
+     * @return array<int, string>
+     */
+    private static function under(array $cells, array $columns): array
+    {
+        return ($cells[(int) array_search('certificate_no', $columns, true)] ?? '') === '' ? array_filter(array_map(Columns::named(...), $cells)) : [];
     }
 
     /**
