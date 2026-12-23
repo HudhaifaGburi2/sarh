@@ -10,6 +10,8 @@ from pydantic import BaseModel, ValidationError
 INSTRUCTIONS = """You copy handwritten and printed Iraqi papers into fields, from a photo that may be \
 tilted, dark or marked with a pen.
 
+- The paper may lie on its side or upside down in the photo: read it the way its print runs.
+- A stamp or a signature over a value is no part of it: copy the value under it when you can read it.
 - Return every field. Copy each value exactly as it is written beside its label, in its own \
 language and script, with the digits you see. Do not translate, complete, correct or reorder.
 - Rows and labels differ between versions of a paper. Go by a label's meaning, not its place.

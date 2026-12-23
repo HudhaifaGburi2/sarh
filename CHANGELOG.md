@@ -15,6 +15,20 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Review of loads, trips and pay before the first tests with real drivers:
+  - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
+    comma between thousands is dropped now; anything else is refused with a message.
+  - Fixed, weight: a بوجر that nobody had confirmed already counted as the loaded weight, in the shortage, in
+    the merchant's total and in the driver's past trips.
+  - Fixed, pay: a cancelled trip with an advance showed an amount still to pay. A payment form that was open
+    while a colleague changed the currency recorded the amount in the new currency.
+  - Fixed, places: a driver who had finished a trip on a load could ask for a second place and was told it was
+    theirs. Drivers who only waited were told that their trip was cancelled. A driver's papers must now be valid
+    until the last loading day. Drivers of a cargo company that was deleted could still take loads.
+  - Fixed, admin: opening a load again with a last day before its first gave an error page, a load whose
+    announcement time was cleared stayed "scheduled" for ever, and a load or order could not be saved after its
+    product or place had been deleted.
+  - The paper reader is told about scans lying on their side, stamps over numbers, and a certificate with one weight.
 - WhatsApp: `php artisan whatsapp:check` says what is ready and what is missing between the server and Meta, and
   `whatsapp:register` opens a new number for sending. `whatsapp:templates` also sends the template of the sign-in
   code, and prints Meta's reason for a refusal. The steps are in the right order in `docs/RUNBOOK.md` 1.11.

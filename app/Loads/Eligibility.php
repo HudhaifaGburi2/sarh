@@ -45,7 +45,7 @@ final class Eligibility
             }
         }
 
-        return self::driverRefusal($driver, self::day($load->loading_from), $load->loadingSite->country_iso3 !== $load->destination->country_iso3, $by);
+        return self::driverRefusal($driver, self::day($load->loading_to), $load->loadingSite->country_iso3 !== $load->destination->country_iso3, $by);
     }
 
     /** What has to be right about a driver for any trip that loads on $day. */
@@ -53,7 +53,7 @@ final class Eligibility
     {
         $driver->loadMissing(['vehicle', 'organization']);
 
-        if ($driver->status !== DriverStatus::Approved || ($driver->organization && $driver->organization->status !== OrganizationStatus::Approved)) {
+        if ($driver->status !== DriverStatus::Approved || ($driver->organization_id && $driver->organization?->status !== OrganizationStatus::Approved)) {
             return new Refused(Refusal::NotApproved);
         }
         if (! $driver->vehicle) {
@@ -78,9 +78,9 @@ final class Eligibility
         return $driver->is_available || $by->source->decidesForDriver() ? null : new Refused(Refusal::NotAvailable);
     }
 
-    /** The first loading day, or today when loading has begun. */
-    private static function day(Carbon $from): Carbon
+    /** Papers must last until the end of loading, whichever day the truck comes. */
+    private static function day(Carbon $lastDay): Carbon
     {
-        return $from->max(Carbon::parse(Load::today()));
+        return $lastDay->max(Carbon::parse(Load::today()));
     }
 }

@@ -8,7 +8,7 @@
     $trip = $getRecord();
     $state = $trip->payState();
     $payments = $trip->payments()->with('creator')->get();
-    $figures = $trip->driver_fee === null ? [] : ['fee' => $trip->driver_fee, 'paid' => $trip->driver_paid, 'left' => $trip->unpaid()];
+    $figures = $trip->driver_fee === null ? [] : ['fee' => $trip->driver_fee, 'paid' => $trip->driver_paid, 'left' => $trip->owed()];
 @endphp
 <div data-pay="{{ $state->value }}" style="display: grid; gap: 1rem; font-size: .875rem;">
     <div style="display: flex; flex-wrap: wrap; gap: .75rem 2rem; align-items: end;">

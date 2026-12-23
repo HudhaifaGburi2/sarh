@@ -16,11 +16,14 @@ final class Digits
         return strtr($value, self::MAP);
     }
 
-    /** "5,000" or "٥٬٠٠٠" to "5000"; anything else is returned trimmed, for the validator to refuse. */
+    /**
+     * "5,000" or "٥٬٠٠٠" to "5000". Anything else keeps its commas, for the validator to refuse:
+     * "12,50" can mean 12.50, and must never become 1250.
+     */
     public static function number(string $value): string
     {
-        $value = str_replace([',', ' ', "\u{00A0}"], '', self::latin(trim($value)));
+        $value = str_replace([' ', "\u{00A0}"], '', self::latin(trim($value)));
 
-        return $value;
+        return preg_match('/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/', $value) ? str_replace(',', '', $value) : $value;
     }
 }
