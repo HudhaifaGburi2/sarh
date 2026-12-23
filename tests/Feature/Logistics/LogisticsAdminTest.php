@@ -112,7 +112,7 @@ it('approves from the paper form alone, and says that the licence is missing', f
     $driver = Driver::factory()->complete()->create(['licence_expires_on' => null]);
 
     Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSee(__('logistics.steps.licence'))
-        ->mountAction('approve')->assertSee(__('logistics.actions.approve_no_licence'))
+        ->mountAction('approve')->assertMountedActionModalSee(__('logistics.actions.approve_no_licence'))
         ->callMountedAction()->assertHasNoErrors();
     expect($driver->refresh()->status)->toBe(DriverStatus::Approved);
 });
