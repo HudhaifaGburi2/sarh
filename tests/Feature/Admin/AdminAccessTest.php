@@ -57,3 +57,10 @@ it('says in Arabic that a list is empty', function (string $list, Closure $with,
     'points' => [PointsRelationManager::class, fn () => ['ownerRecord' => Driver::factory()->create(), 'pageClass' => ViewDriver::class], 'لا نقاط بعد'],
     'server health' => [ServerHealth::class, fn () => [], 'لا نتائج بعد'],
 ]);
+
+it('names the driver at the top of their file', function () {
+    $driver = Driver::factory()->create(['full_name' => 'سائق له اسم']);
+
+    $this->actingAs(staff('sales'));
+    expect(Livewire::test(ViewDriver::class, ['record' => $driver->id])->instance()->getTitle())->toContain('سائق له اسم');
+});

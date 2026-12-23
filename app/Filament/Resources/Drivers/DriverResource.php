@@ -65,6 +65,12 @@ class DriverResource extends Resource
         return __('logistics.nav_group');
     }
 
+    /** There is no title column: a driver who has just signed up has a phone and no name. */
+    public static function hasRecordTitle(): bool
+    {
+        return true;
+    }
+
     public static function getRecordTitle(?Model $record): string
     {
         return $record instanceof Driver ? ($record->full_name ?? (string) $record->user->phone_e164) : '';
