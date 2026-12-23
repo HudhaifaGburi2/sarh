@@ -38,7 +38,7 @@ class ProductCategoryForm
                     ]),
                 Section::make(__('admin.fields.hero'))
                     ->columnSpanFull()
-                    ->schema([PhotoUpload::make('hero')->hiddenLabel()]),
+                    ->schema([PhotoUpload::make('hero')->label(__('admin.fields.hero'))->hiddenLabel()]),
                 Section::make(__('admin.tabs.seo'))
                     ->columnSpanFull()
                     ->collapsed()

@@ -78,7 +78,7 @@ class ManageSiteSettings extends SettingsPage
                 )->all()),
             ]),
             Section::make(__('pages.settings.stats'))->description(__('pages.settings.stats_hint'))->columnSpanFull()->collapsible()->schema([
-                Repeater::make('stats')->hiddenLabel()->defaultItems(0)->maxItems(4)->reorderableWithButtons()
+                Repeater::make('stats')->label(__('pages.settings.stats'))->hiddenLabel()->defaultItems(0)->maxItems(4)->reorderableWithButtons()
                     ->addActionLabel(__('pages.settings.add_stat'))
                     ->itemLabel(fn (array $state): ?string => filled($state['value'] ?? null) ? $state['value'].($state['suffix'] ?? '').' · '.($state['label']['ar'] ?? '') : null)
                     ->schema([
@@ -91,7 +91,7 @@ class ManageSiteSettings extends SettingsPage
                     ]),
             ]),
             Section::make(__('pages.settings.partners'))->description(__('pages.settings.partners_hint'))->columnSpanFull()->collapsible()->schema([
-                Repeater::make('partners')->hiddenLabel()->defaultItems(0)->maxItems(12)->reorderableWithButtons()
+                Repeater::make('partners')->label(__('pages.settings.partners'))->hiddenLabel()->defaultItems(0)->maxItems(12)->reorderableWithButtons()
                     ->addActionLabel(__('pages.settings.add_partner'))
                     ->itemLabel(fn (array $state): ?string => $state['name'] ?? null)
                     ->schema([

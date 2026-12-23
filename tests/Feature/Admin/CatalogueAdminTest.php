@@ -324,3 +324,15 @@ it('keeps photos and documents uploaded in a form where visitors can open them',
     expect($product->fresh()->media->pluck('disk', 'collection_name')->sortKeys()->all())->toBe(['hero' => 'media', 'spec_sheet' => 'media'])
         ->and($page->fresh()->getFirstMedia('film')?->disk)->toBe('media');
 });
+
+it('names a refused file in Arabic', function () {
+    $this->actingAs(staff('editor'));
+    app()->setLocale('ar');
+    $product = Product::factory()->create(['packing_options' => []]);
+
+    $form = Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['hero' => UploadedFile::fake()->create('letter.txt', 5, 'text/plain')])
+        ->call('save')->assertHasFormErrors(['hero']);
+
+    expect(json_encode($form->errors()->messages(), JSON_UNESCAPED_UNICODE))->toContain('«الصورة الرئيسية»');
+});

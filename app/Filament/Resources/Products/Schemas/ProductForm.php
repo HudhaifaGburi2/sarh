@@ -104,7 +104,7 @@ class ProductForm
                 Toggle::make('is_featured')->label(__('admin.fields.is_featured')),
                 SortInput::make(),
             ]),
-            Section::make(__('admin.fields.hero'))->schema([PhotoUpload::make('hero')->hiddenLabel()]),
+            Section::make(__('admin.fields.hero'))->schema([PhotoUpload::make('hero')->label(__('admin.fields.hero'))->hiddenLabel()]),
         ];
     }
 
