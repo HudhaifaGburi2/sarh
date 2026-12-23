@@ -15,6 +15,7 @@ use App\Models\SheetImport;
 use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
+use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use Illuminate\Support\Facades\Storage;
 use OpenSpout\Common\Entity\Row;
@@ -216,6 +217,19 @@ it('does not send a truck on before the time it leaves', function () {
 
     expect($trip->certificate()->sole()->isConfirmed())->toBeTrue()->and($trip->refresh()->status)->toBe(ShipmentStatus::Loaded)->and($trip->departed_at)->toBeNull();
 });
+
+it('puts the time of leaving on the next day when the truck came in the evening', function (string $came, string $left, string $at) {
+    $trip = truckAt($this->site);
+    $this->travelTo("2027-03-{$came}");
+    app(MoveShipment::class)($trip, ShipmentStatus::AtLoading, Origin::staff(User::factory()->create()));
+    $this->travelTo('2027-03-12 06:00:00');
+    importRows($this->site, [Columns::headings(), filledRow($trip, ['left_at' => $left])]);
+
+    expect($trip->certificate()->sole()->left_at->format('d H:i'))->toBe($at)->and($trip->refresh()->status)->toBe(ShipmentStatus::Departed);
+})->with([
+    // In Baghdad: came at 22:00 and left at 00:30; came at 08:00; told us at 11:05 what was at 11:00.
+    ['10 19:00:00', '00:30', '10 21:30'], ['10 05:00:00', '11:00', '10 08:00'], ['10 08:05:00', '11:00', '10 08:00'],
+]);
 
 it('judges every row alone and says what is wrong with it', function () {
     [$good, $odd, $twice] = [truckAt($this->site), truckAt($this->site), truckAt($this->site)];
