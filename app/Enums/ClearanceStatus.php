@@ -13,7 +13,7 @@ enum ClearanceStatus: string implements HasColor, HasLabel
     case Query = 'query';                       // customs ask for something
     case Cleared = 'cleared';
     case Rejected = 'rejected';                 // refused; a new declaration can follow
-    case Cancelled = 'cancelled';               // the trip was called off
+    case Cancelled = 'cancelled';               // the trip was called off, or the file was opened by mistake
 
     public function getLabel(): string
     {
@@ -57,7 +57,8 @@ enum ClearanceStatus: string implements HasColor, HasLabel
             self::Rejected => [self::Submitted, self::Cleared, self::Cancelled],
             // Pressed by mistake.
             self::Cleared => [self::Submitted],
-            self::Cancelled => [],
+            // Opened again at the same border.
+            self::Cancelled => [self::Collecting],
         };
     }
 }

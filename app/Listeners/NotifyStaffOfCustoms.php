@@ -20,7 +20,8 @@ class NotifyStaffOfCustoms implements ShouldQueue
     {
         $clearance = $event->clearance;
 
-        if ($clearance->status === ClearanceStatus::Cancelled && $event->from !== ClearanceStatus::Collecting) {
+        // Whoever cancels a file by hand knows it; a cancelled trip takes its files with it.
+        if (! $event->byStaff && $clearance->status === ClearanceStatus::Cancelled && $event->from !== ClearanceStatus::Collecting) {
             $this->send($clearance, 'withdraw', (string) $clearance->declaration_no, 'warning');
         } elseif (! $event->byStaff && in_array($clearance->status, [ClearanceStatus::Query, ClearanceStatus::Rejected], true)) {
             $this->send($clearance, $clearance->status->value, $clearance->remark, $clearance->status === ClearanceStatus::Query ? 'warning' : 'danger');
@@ -29,11 +30,16 @@ class NotifyStaffOfCustoms implements ShouldQueue
 
     public function handleShipmentMoved(ShipmentMoved $event): void
     {
+        // Its file stays "cleared", with what it cost; the declaration still has to be withdrawn.
+        if ($event->event->to_status === ShipmentStatus::Cancelled) {
+            $event->shipment->clearances()->where('status', ClearanceStatus::Cleared)->with(['border', 'shipment'])->get()
+                ->each(fn (CustomsClearance $clearance) => $this->send($clearance, 'withdraw', (string) $clearance->declaration_no, 'warning'));
+        }
         if ($event->event->to_status !== ShipmentStatus::AtBorder) {
             return;
         }
 
-        $event->shipment->clearances()->whereIn('status', [ClearanceStatus::Collecting, ClearanceStatus::Query, ClearanceStatus::Rejected])->with(Pack::RELATIONS)->get()
+        $event->shipment->clearances()->whereIn('status', [ClearanceStatus::Collecting, ClearanceStatus::Query, ClearanceStatus::Rejected])->with(['border', ...Pack::RELATIONS])->get()
             ->each(function (CustomsClearance $clearance): void {
                 $missing = (new Pack($clearance))->missing()->map(fn (PackItem $item): string => $item->kind->label('ar'))->implode('، ');
                 $this->send($clearance, 'at_border', implode(' · ', array_filter([$clearance->status->label('ar'), $missing ? __('customs.notify.missing', ['papers' => $missing], 'ar') : null])), 'danger');
