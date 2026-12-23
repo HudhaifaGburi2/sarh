@@ -216,6 +216,14 @@ it('shows a link a visitor writes as text in the e-mail to the sales team', func
     expect($html)->toContain('Sign in to the admin')->not->toContain('href="https://evil.test')->not->toContain('src="https://evil.test');
 });
 
+it('shows a link a visitor writes as text in the bell of the admin', function () {
+    $sales = staff('sales');
+    QuoteRequested::dispatch(QuoteRequest::factory()->create(['company' => '<a href="https://evil.test">Sign in</a>']));
+
+    // What Filament draws from it.
+    expect(str($sales->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('Sign in')->not->toContain('<a');
+});
+
 it('marks WhatsApp as opened through the signed beacon only', function () {
     $quote = QuoteRequest::factory()->create();
 

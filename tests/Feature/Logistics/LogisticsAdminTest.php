@@ -6,6 +6,7 @@ use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
 use App\Enums\TruckOwnership;
+use App\Events\DriverSubmitted;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
@@ -247,4 +248,11 @@ it('keeps companies and sites', function () {
         ->callAction('create', ['name' => 'موقع التحميل', 'type' => 'manufacturer', 'organization_id' => $factory->id, 'country_iso3' => 'IRQ', 'latitude' => '33.3', 'longitude' => '44.4'])
         ->assertHasNoFormErrors();
     expect(Site::sole()->mapUrl())->toContain('33.3');
+});
+
+it('shows a name written like a link as text in the bell of the office', function () {
+    $admin = staff('admin');
+    DriverSubmitted::dispatch(Driver::factory()->complete()->create(['full_name' => '<a href="https://evil.test">سائق</a>']));
+
+    expect(str($admin->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('سائق')->not->toContain('<a');
 });

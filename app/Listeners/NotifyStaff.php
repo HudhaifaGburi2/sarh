@@ -24,8 +24,9 @@ class NotifyStaff implements ShouldQueue
         }
 
         Notification::make()
-            ->title("{$quote->reference}: {$quote->company}")
-            ->body(implode(' · ', array_filter([$quote->productName(), $quote->quantityLabel('ar'), $quote->countryName('ar')])))
+            // Filament reads both as HTML, and anyone can write to us.
+            ->title(e("{$quote->reference}: {$quote->company}"))
+            ->body(e(implode(' · ', array_filter([$quote->productName(), $quote->quantityLabel('ar'), $quote->countryName('ar')]))))
             ->icon('heroicon-o-inbox-arrow-down')
             ->iconColor('warning')
             ->actions([
