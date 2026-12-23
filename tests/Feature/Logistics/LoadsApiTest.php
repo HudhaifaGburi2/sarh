@@ -8,6 +8,7 @@ use App\Loads\LeaveLoad;
 use App\Loads\RunLoad;
 use App\Models\Driver;
 use App\Models\Load;
+use App\Models\Organization;
 use App\Models\Shipment;
 use App\Models\User;
 use App\Support\Origin;
@@ -164,4 +165,13 @@ it('warns before a late cancellation', function () {
 
     $this->actingAs($driver->user)->getJson('/api/v1/me/trip')->assertJsonPath('data.leaving_is_late', true);
     expect(app(LeaveLoad::class)($place, asDriver($driver))->is_late)->toBeTrue();
+});
+
+it('does not tell a cargo company\'s driver what the company is paid', function () {
+    $load = Load::factory()->open()->create();
+    $driver = driverFor($load, ['organization_id' => Organization::factory()->carrier()->create()->id]);
+
+    $this->actingAs($driver->user)->getJson('/api/v1/loads')->assertJsonPath('data.0.number', $load->id)->assertJsonPath('data.0.pay', null);
+    app(AcceptLoad::class)($load, $driver, asDriver($driver));
+    $this->getJson('/api/v1/me/trip')->assertJsonPath('data.load', $load->id)->assertJsonPath('data.pay', null);
 });
