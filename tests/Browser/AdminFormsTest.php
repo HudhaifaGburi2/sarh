@@ -6,7 +6,9 @@
  */
 
 use App\Filament\Pages\ManageLogisticsSettings;
+use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Loads\LoadResource;
+use App\Models\Driver;
 
 it('says in the language of the panel what is missing', function (string $locale) {
     $staff = staff('admin');
@@ -34,4 +36,7 @@ it('takes Arabic digits typed in a number field', function () {
         ->clear('[id="form.shortage_percent"]')->typeSlowly('[id="form.shortage_percent"]', '٠٫٧٥')
         ->assertValue('[id="form.offer_minutes"]', '45')->assertValue('[id="form.shortage_percent"]', '0.75')
         ->assertNoJavaScriptErrors();
+
+    visit(DriverResource::getUrl('edit', ['record' => Driver::factory()->create()]))->resize(1440, 1000)->wait(1)
+        ->typeSlowly('[id="form.vehicle.plate_number"]', '١٢٣٤٥')->assertValue('[id="form.vehicle.plate_number"]', '12345');
 });
