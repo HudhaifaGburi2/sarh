@@ -29,7 +29,18 @@ final class Refused extends DomainException implements ShouldntReport
     /** The same reason, said to staff about the driver. */
     public function forStaff(): string
     {
-        $key = "refusals.staff.{$this->reason->value}";
+        return $this->saidTo('staff');
+    }
+
+    /** The same reason, said to a company about its driver, or to a merchant about its truck. */
+    public function forCompany(): string
+    {
+        return $this->saidTo('company');
+    }
+
+    private function saidTo(string $whom): string
+    {
+        $key = "refusals.{$whom}.{$this->reason->value}";
 
         return trans()->has($key) ? __($key, $this->with) : $this->text();
     }

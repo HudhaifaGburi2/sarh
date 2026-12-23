@@ -10,6 +10,7 @@ use App\Enums\Source;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\LoadingCertificate;
+use App\Models\Organization;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Shipment;
@@ -90,6 +91,17 @@ function driverFor(Load $load, array $with = []): Driver
 function asDriver(Driver $driver, ?string $key = null): Origin
 {
     return new Origin($driver->user, Source::App, $key);
+}
+
+/** Someone who works for this company and has confirmed their phone, signed in. */
+function asPartner(Organization $company): User
+{
+    $user = User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => '+96279'.fake()->unique()->numerify('0######')]);
+    $user->forceFill(['phone_verified_at' => now()])->save();
+    $company->users()->attach($user);
+    test()->actingAs($user);
+
+    return $user;
 }
 
 /** The reason a rule gives for saying no, or null when it does not. */

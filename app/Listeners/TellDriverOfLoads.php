@@ -65,7 +65,7 @@ class TellDriverOfLoads implements ShouldQueue
     {
         $place = $event->place;
 
-        if ($place->source === Source::Admin && $place->shipment) {
+        if ($place->source->decidesForDriver() && $place->shipment) {
             $this->given($place->shipment);
         }
     }

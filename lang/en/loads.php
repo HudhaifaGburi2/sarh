@@ -56,4 +56,5 @@ return [
     'notify' => ['filled' => 'Load :number is full', 'left' => ':name gave up load :number', 'left_body' => 'Free now: :free of :needed', 'open' => 'Open the load'],
     'places_empty' => 'Nobody has taken it yet',
     'errors' => ['tons' => 'Write the weight in tons, like 34.5', 'window' => 'It must be on or after the first loading day.', 'same_site' => 'The destination is the loading site.', 'past' => 'This day has passed.'],
+    'by_company' => 'Cancelled by the driver\'s company',
 ];

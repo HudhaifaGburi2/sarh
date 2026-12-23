@@ -9,18 +9,22 @@ use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Filament\Support\Attempt;
 use App\Filament\Support\LogisticsFields;
 use App\Models\Driver;
+use App\Models\Load;
 use App\Models\Shipment;
 use App\Shipments\CancelShipment;
 use App\Shipments\Journal;
 use App\Shipments\MoveShipment;
+use App\Shipments\SetExpectedArrival;
 use App\Shipments\StartShipment;
 use App\Shipments\TripRules;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 
 /** @property Shipment $record */
 class ViewShipment extends ViewRecord
@@ -45,6 +49,14 @@ class ViewShipment extends ViewRecord
                 ])
                 ->action(fn (Shipment $record, array $data, MoveShipment $move) => $this->change(
                     fn () => $move($record, ShipmentStatus::from($data['status']), ViewLoad::by(), note: $data['note'] ?? null),
+                )),
+            $this->button('expected', Heroicon::OutlinedCalendarDays)->label(__('partners.expected.action'))->modalWidth('md')
+                ->visible(fn (Shipment $record): bool => $record->status === ShipmentStatus::Planned || ($record->status->isLive() && $record->status !== ShipmentStatus::Arrived))
+                ->fillForm(fn (Shipment $record): array => ['day' => $record->expected_on?->toDateString()])
+                ->schema([DatePicker::make('day')->label(__('partners.expected.day'))->helperText(__('partners.expected.hint'))->rule(fn (): string => 'after_or_equal:'.Load::today())
+                    ->validationMessages(['after_or_equal' => __('loads.errors.past')])])
+                ->action(fn (Shipment $record, array $data, SetExpectedArrival $expect) => $this->change(
+                    fn () => $expect($record, $data['day'] ? Carbon::parse($data['day']) : null, ViewLoad::by()),
                 )),
             $this->button('note', Heroicon::OutlinedPencilSquare)->modalWidth('md')
                 ->schema([Textarea::make('note')->label(__('shipments.fields.note'))->required()->rows(3)->maxLength(500)])

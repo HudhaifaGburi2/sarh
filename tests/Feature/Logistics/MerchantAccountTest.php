@@ -3,7 +3,8 @@
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
 use App\Enums\QuoteStatus;
-use App\Livewire\MerchantRequests;
+use App\Livewire\Account\Requests;
+use App\Livewire\Account\SignIn;
 use App\Merchants\MerchantAccount;
 use App\Models\Organization;
 use App\Models\QuoteRequest;
@@ -13,20 +14,25 @@ use Livewire\Livewire;
 beforeEach(fn () => openPhoneLogin());
 
 it('opens an account from the phone of a request, once the code is confirmed', function () {
+    $this->refreshApplicationWithLocale('ar');
+    openPhoneLogin();
     $mine = QuoteRequest::factory()->create(['phone_e164' => '+962790000001', 'company' => 'شركة تجريبية']);
     $spam = QuoteRequest::factory()->status(QuoteStatus::Spam)->create(['phone_e164' => '+962790000001']);
     $other = QuoteRequest::factory()->create();
     expect(Organization::count())->toBe(0);
 
-    $page = Livewire::test(MerchantRequests::class)->assertDontSee($mine->reference)
+    $page = Livewire::test(SignIn::class)
         ->set('phone', '+962 79 000 0001')->call('sendCode')->assertHasNoErrors()
         ->set('code', '1')->call('verify')->assertHasErrors('code');
     expect(Organization::count())->toBe(0);
     $page->set('code', sentCode())->call('verify')->assertRedirect(route('account'));
 
-    Livewire::test(MerchantRequests::class)->assertSee($mine->reference)->assertDontSee($other->reference)->assertDontSee($spam->reference);
-
+    // Nothing is agreed yet, so the requests open first.
+    $home = $this->get(route('account'));
     $company = Organization::sole();
+    $home->assertRedirect(route('account.page', [$company, 'requests']));
+    Livewire::test(Requests::class, ['company' => $company])->assertSee($mine->reference)->assertDontSee($other->reference)->assertDontSee($spam->reference);
+
     expect($company->name)->toBe('شركة تجريبية')
         ->and($company->type)->toBe(OrganizationType::Merchant)
         ->and($company->status)->toBe(OrganizationStatus::Pending)

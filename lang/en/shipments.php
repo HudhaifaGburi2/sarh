@@ -5,8 +5,8 @@ return [
         'planned' => 'Planned', 'assigned' => 'Waiting to load', 'at_loading' => 'At the loading site', 'loaded' => 'Loaded', 'departed' => 'Departed', 'at_border' => 'At the border',
         'customs_cleared' => 'Customs cleared', 'in_transit' => 'Crossed the border', 'arrived' => 'Arrived', 'delivered' => 'Delivered', 'closed' => 'Closed', 'cancelled' => 'Cancelled',
     ],
-    'event' => ['created' => 'Created', 'status' => 'New status', 'note' => 'Note', 'paper' => 'A photo arrived', 'certificate' => 'Certificate confirmed', 'certificate_void' => 'Certificate voided', 'delivery' => 'Delivery confirmed', 'fee' => 'The driver\'s fee changed'],
-    'source' => ['app' => 'Driver app', 'admin' => 'Admin', 'company' => 'Company page', 'whatsapp' => 'WhatsApp', 'excel' => 'Excel file', 'api' => 'Partner system', 'system' => 'Automatic'],
+    'event' => ['created' => 'Created', 'status' => 'New status', 'note' => 'Note', 'paper' => 'A photo arrived', 'certificate' => 'Certificate confirmed', 'certificate_void' => 'Certificate voided', 'delivery' => 'Delivery confirmed', 'fee' => 'The driver\'s fee changed', 'expected' => 'Expected arrival'],
+    'source' => ['app' => 'Driver app', 'admin' => 'Admin', 'company' => 'Company account', 'whatsapp' => 'WhatsApp', 'excel' => 'Excel file', 'api' => 'Partner system', 'system' => 'Automatic'],
     'resources' => ['one' => 'shipment', 'many' => 'Shipments'],
     'sections' => ['trip' => 'Shipment', 'carrier' => 'Driver and truck', 'timeline' => 'What happened', 'status' => 'Status', 'delivery' => 'Delivery'],
     'fields' => [

@@ -8,7 +8,6 @@ use App\Enums\PaperState;
 use App\Enums\PlaceStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
-use App\Enums\Source;
 use App\Events\DriverPaid;
 use App\Events\DriverReviewed;
 use App\Events\FeeChanged;
@@ -70,7 +69,7 @@ class TellDriverInApp implements ShouldQueue
 
     public function handlePlaceTaken(PlaceTaken $event): void
     {
-        if ($event->place->source === Source::Admin && $event->place->shipment) {
+        if ($event->place->source->decidesForDriver() && $event->place->shipment) {
             $this->given($event->place->shipment);
         }
     }

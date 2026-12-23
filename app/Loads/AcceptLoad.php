@@ -48,8 +48,9 @@ final class AcceptLoad
             }
 
             $shipment = $this->start->forLoad($load, $driver, $by);
-            $place ??= new LoadPlace(['load_id' => $load->id, 'driver_id' => $driver->id, 'source' => $by->source, 'created_by' => $by->user?->id]);
-            $place->fill(['vehicle_id' => $driver->vehicle_id, 'shipment_id' => $shipment->id, 'status' => PlaceStatus::Taken, 'offer_expires_at' => null])->save();
+            $place ??= new LoadPlace(['load_id' => $load->id, 'driver_id' => $driver->id, 'created_by' => $by->user?->id]);
+            // Who took it, also when the driver had been waiting for it: the driver hears of it when it was not them.
+            $place->fill(['source' => $by->source, 'vehicle_id' => $driver->vehicle_id, 'shipment_id' => $shipment->id, 'status' => PlaceStatus::Taken, 'offer_expires_at' => null])->save();
 
             $load->trucks_taken++;
             if ($load->trucks_taken === $load->trucks_needed) {

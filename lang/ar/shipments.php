@@ -6,8 +6,8 @@ return [
         'planned' => 'مخطط لها', 'assigned' => 'بانتظار التحميل', 'at_loading' => 'في موقع التحميل', 'loaded' => 'حُمّلت', 'departed' => 'غادرت', 'at_border' => 'على الحدود',
         'customs_cleared' => 'أُنجز التخليص', 'in_transit' => 'عبرت الحدود', 'arrived' => 'وصلت', 'delivered' => 'سُلّمت', 'closed' => 'أُغلقت', 'cancelled' => 'ملغاة',
     ],
-    'event' => ['created' => 'أُنشئت', 'status' => 'تغيّرت الحالة', 'note' => 'ملاحظة', 'paper' => 'وصلت صورة', 'certificate' => 'تأكد البوجر', 'certificate_void' => 'أُلغي البوجر', 'delivery' => 'تأكد ما وصل', 'fee' => 'تغيّرت أجرة السائق'],
-    'source' => ['app' => 'تطبيق السواق', 'admin' => 'لوحة الإدارة', 'company' => 'صفحة الشركة', 'whatsapp' => 'واتساب', 'excel' => 'ملف إكسل', 'api' => 'نظام شريك', 'system' => 'تلقائياً'],
+    'event' => ['created' => 'أُنشئت', 'status' => 'تغيّرت الحالة', 'note' => 'ملاحظة', 'paper' => 'وصلت صورة', 'certificate' => 'تأكد البوجر', 'certificate_void' => 'أُلغي البوجر', 'delivery' => 'تأكد ما وصل', 'fee' => 'تغيّرت أجرة السائق', 'expected' => 'الوصول المتوقع'],
+    'source' => ['app' => 'تطبيق السواق', 'admin' => 'لوحة الإدارة', 'company' => 'حساب الشركة', 'whatsapp' => 'واتساب', 'excel' => 'ملف إكسل', 'api' => 'نظام شريك', 'system' => 'تلقائياً'],
     'resources' => ['one' => 'شحنة', 'many' => 'الشحنات'],
     'sections' => ['trip' => 'الشحنة', 'carrier' => 'السائق والسيارة', 'timeline' => 'ما حدث', 'status' => 'الحالة', 'delivery' => 'التسليم'],
     'fields' => [

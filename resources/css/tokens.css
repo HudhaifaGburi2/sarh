@@ -32,7 +32,7 @@
   --accent:var(--amber-500); --accent-hover:var(--amber-400); --accent-ink:var(--amber-700);
   --link:var(--teal-600); --link-inverse:var(--teal-300);
   --focus:var(--amber-500);
-  --success:#2F7D4F; --warning:var(--amber-600); --danger:#B3402E; --info:var(--teal-600);
+  --success:#2F7D4F; --success-ink:#256340; --warning:var(--amber-600); --warning-ink:#7E4B08; --danger:#B3402E; --info:var(--teal-600);
   --whatsapp:#25D366;   /* only on the WhatsApp icon, never as a large surface */
   --scrim:rgba(10,32,48,.55); --scrim-strong:rgba(10,32,48,.72);
 

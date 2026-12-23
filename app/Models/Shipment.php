@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  *
  * @property ShipmentStatus $status
  * @property Carbon|null $planned_loading_on
+ * @property Carbon|null $expected_on
  * @property Carbon|null $assigned_at
  * @property Carbon|null $departed_at
  * @property Carbon|null $delivered_at
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'driver_id', 'vehicle_id',
-    'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'driver_fee', 'driver_fee_currency',
+    'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'expected_on', 'driver_fee', 'driver_fee_currency',
     'assigned_at', 'departed_at', 'delivered_at', 'closed_at', 'received_kg', 'seals_intact', 'delivery_note', 'delivery_confirmed_at', 'delivery_confirmed_by',
     'driver_paid', 'driver_paid_at',
 ])]
@@ -53,6 +54,7 @@ class Shipment extends Model
             'status' => ShipmentStatus::class,
             'planned_kg' => 'integer',
             'planned_loading_on' => 'date',
+            'expected_on' => 'date',
             'driver_fee' => 'decimal:2',
             'assigned_at' => 'datetime',
             'departed_at' => 'datetime',

@@ -63,7 +63,7 @@ it('describes every API route in docs/api/openapi.json', function () {
 it('has the same texts in Arabic and English', function (string $file) {
     $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/{$file}.php")));
     expect($keys('ar'))->toEqualCanonicalizing($keys('en'));
-})->with(['account', 'certificates', 'driver', 'loads', 'logistics', 'news', 'pay', 'refusals', 'shipments']);
+})->with(['account', 'certificates', 'driver', 'loads', 'logistics', 'news', 'partners', 'pay', 'refusals', 'shipments']);
 
 it('rolls the tables back', function () {
     $migration = require database_path('migrations/2026_12_23_100100_create_logistics_tables.php');
@@ -72,6 +72,9 @@ it('rolls the tables back', function () {
     $certificates = require database_path('migrations/2026_12_24_100000_create_loading_certificates_tables.php');
     $delivery = require database_path('migrations/2026_12_25_100000_add_delivery_and_driver_pay.php');
     $push = require database_path('migrations/2026_12_26_100000_add_push_and_late_trips.php');
+    $expected = require database_path('migrations/2026_12_27_100000_add_expected_arrival.php');
+    $expected->down();
+    expect(Schema::hasColumn('shipments', 'expected_on'))->toBeFalse();
     $push->down();
     expect(Schema::hasTable('push_subscriptions'))->toBeFalse()->and(Schema::hasColumn('shipments', 'late_told_at'))->toBeFalse();
     $delivery->down();
@@ -88,6 +91,7 @@ it('rolls the tables back', function () {
     $certificates->up();
     $delivery->up();
     $push->up();
+    $expected->up();
     expect(Schema::hasTable('driver_payments'))->toBeTrue()->and(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();
 });
 

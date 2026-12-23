@@ -14,6 +14,16 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 17: accounts for merchants, cargo companies and manufacturers on the website, phase 2d of the
+  transport platform. See ADR 0016 and `docs/RUNBOOK.md` 1.16.
+  - A merchant sees how much of an order has arrived, every truck with its stages and expected day, and
+    confirms the weight and the seals. Never the driver, our supplier or a price we pay.
+  - A cargo company takes places on open loads for its own drivers, waits, cancels, and sees each trip with
+    what is paid and what we owe.
+  - A manufacturer writes the بوجر for the trucks at its sites, or sends the Excel file, and sees at once what
+    was accepted.
+  - Admin › Transport › Companies: a page for each company with the people who may sign in, and an invitation
+    for WhatsApp. Shipments have an expected arrival.
 - Delivery step 16: news on the driver's phone, trips without internet, late trucks and a map, phase 2c-2 of
   the transport platform. See ADR 0015 and `docs/RUNBOOK.md` 1.15.
   - The app has a list of news with a bell, and the phone rings for it when the driver allows that: new loads,

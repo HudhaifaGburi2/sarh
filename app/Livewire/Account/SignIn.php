@@ -1,10 +1,8 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Account;
 
 use App\Http\Controllers\AccountController;
-use App\Merchants\MerchantAccount;
-use App\Models\User;
 use App\PhoneLogin\PhoneLogin;
 use App\Support\Digits;
 use App\Support\Phone;
@@ -12,8 +10,8 @@ use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/** /account: sign in with the phone a request was sent from, then follow those requests. */
-class MerchantRequests extends Component
+/** /account before signing in: a phone number, then the code we send to it. */
+class SignIn extends Component
 {
     /** Set by the quote form after a request, so the phone need not be typed again. */
     public const PHONE_KEY = 'account.phone';
@@ -54,23 +52,8 @@ class MerchantRequests extends Component
         $this->resetValidation();
     }
 
-    public function signOut(): void
-    {
-        PhoneLogin::signOut();
-        $this->redirectRoute('account');
-    }
-
     public function render(): View
     {
-        $user = auth()->user();
-        $user = $user instanceof User && $user->isPhoneUser() ? $user : null;
-        $company = $user ? MerchantAccount::claim($user) : null;
-
-        return view('livewire.merchant-requests', [
-            'user' => $user,
-            'company' => $company,
-            'requests' => $company ? MerchantAccount::requests($company) : collect(),
-            'masked' => $this->sentTo ? Phone::masked($this->sentTo) : null,
-        ]);
+        return view('livewire.account.sign-in', ['masked' => $this->sentTo ? Phone::masked($this->sentTo) : null]);
     }
 }

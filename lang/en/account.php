@@ -1,8 +1,6 @@
 <?php
 
 return [
-    'title' => 'My requests',
-    'lead' => 'Follow the quotation requests you sent. Sign in with the phone number you wrote in the request.',
     'phone' => 'Phone number',
     'phone_hint' => 'The number you use on WhatsApp, with the country code, such as +962 79 123 4567',
     'send' => 'Send the code on WhatsApp',
@@ -12,7 +10,6 @@ return [
     'resend' => 'Send a new code',
     'change_phone' => 'Change the number',
     'sign_out' => 'Sign out',
-    'welcome' => 'Welcome, :name',
     'pending' => 'We are reviewing your company account. You can follow your requests now.',
     'empty_title' => 'No requests from this number',
     'empty_text' => 'When you request a quotation with this number, it appears here with its status.',

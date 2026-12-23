@@ -34,5 +34,18 @@ return [
         'certificate_done' => 'Certificate :number is confirmed for this shipment and says something else. Void it first if it is wrong.',
         'too_late' => 'This trip is over, so it cannot be cancelled.',
     ],
+    'company' => [
+        'full' => 'All places are taken. You can put the driver on the waiting list.',
+        'not_for_driver' => 'This load is for chosen drivers.',
+        'not_approved' => 'The driver\'s file is not approved yet.',
+        'wrong_product' => 'The driver did not choose :product. They can change it in their app.',
+        'wrong_country' => 'The driver did not choose this country. They can change it in their app.',
+        'no_truck' => 'There is no truck in the driver\'s file. Write to us to add it.',
+        'expired_document' => 'The :paper ran out on :date. Send us its photo after renewing it.',
+        'busy' => 'The driver has a trip that is not finished yet.',
+        'too_late' => 'This cannot be cancelled after loading. Write to us on WhatsApp.',
+        'certificate_done' => 'Certificate :number is confirmed for this truck and says something else. Write to us to correct it.',
+        'delivery_done' => 'This delivery is confirmed already.',
+    ],
     'key_used' => 'This was already sent. Refresh the page and try again.',
 ];
