@@ -18,16 +18,23 @@ final class ChooseReward
 {
     public function __construct(private readonly Program $program) {}
 
-    /** @throws Refused */
-    public function __invoke(Driver $driver, LoyaltyReward $reward, Origin $by): LoyaltyRequest
+    /**
+     * @param  int|null  $shown  the points the driver said yes to: never more is taken
+     *
+     * @throws Refused
+     */
+    public function __invoke(Driver $driver, LoyaltyReward $reward, Origin $by, ?int $shown = null): LoyaltyRequest
     {
-        return Once::run($by, 'loyalty.choose', function () use ($driver, $reward, $by): LoyaltyRequest {
+        return Once::run($by, 'loyalty.choose', function () use ($driver, $reward, $by, $shown): LoyaltyRequest {
             // Always the driver first, then the reward.
             $driver = Driver::query()->lockForUpdate()->findOrFail($driver->id);
             $reward = LoyaltyReward::query()->offered()->lockForUpdate()->find($reward->id);
 
             if (! $reward || ! $this->program->isOpen()) {
                 throw new Refused(Refusal::NoReward);
+            }
+            if ($shown !== null && $shown !== $reward->points) {
+                throw new Refused(Refusal::RewardChanged, ['points' => Points::text($reward->points)]);
             }
             if (($missing = $reward->points - Points::of($driver)) > 0) {
                 throw new Refused(Refusal::FewPoints, ['points' => Points::text($missing)]);
