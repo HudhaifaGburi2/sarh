@@ -3,13 +3,19 @@
 use App\Enums\LoadStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
+use App\Enums\ShipmentStatus;
 use App\Loads\AcceptLoad;
 use App\Loads\JoinWaitingList;
+use App\Loads\RunLoad;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Models\User;
+use App\Shipments\MoveShipment;
+use App\Support\Origin;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -104,4 +110,25 @@ it('gives the first trucks of one order to drivers who press together', function
 
     expect(pressTogether($presses))->toBe(array_fill(0, 8, 'taken'))
         ->and($order->refresh()->status)->toBe(OrderStatus::InProgress);
+});
+
+it('never calls off a truck whose certificate photo comes at that moment', function () {
+    $load = Load::factory()->open(1)->create();
+    $trip = app(AcceptLoad::class)($load, $driver = driverFor($load), asDriver($driver))->shipment;
+    app(MoveShipment::class)($trip, ShipmentStatus::AtLoading, asDriver($driver));
+    $phone = someoneElse();
+    $staff = Origin::staff(User::factory()->create());
+    $sent = null;
+
+    // The photo is written just after the load's papers were looked at.
+    DB::listen(function (QueryExecuted $query) use (&$sent, $phone, $trip): void {
+        if ($sent === null && $query->connectionName !== 'someone_else' && str_starts_with($query->sql, 'select * from `shipment_papers`')) {
+            $sent = rescue(fn (): bool => $phone->table('shipment_papers')->insert(['shipment_id' => $trip->id, 'kind' => 'certificate', 'status' => 'queued', 'source' => 'app']), false, report: false);
+        }
+    });
+    app(RunLoad::class)->cancel($load, $staff, 'test');
+
+    // Either the photo was first and the trip goes on, or the load was and the photo has to wait.
+    expect($sent)->not->toBeNull()
+        ->and($trip->refresh()->status === ShipmentStatus::Cancelled)->toBe(! $sent);
 });
