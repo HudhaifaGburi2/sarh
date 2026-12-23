@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DriverController;
 use App\Http\Controllers\Api\V1\LoadController;
+use App\Http\Controllers\Api\V1\LoyaltyController;
 use App\Http\Controllers\Api\V1\NewsController;
 use App\Http\Controllers\Api\V1\TripController;
 use App\Http\Middleware\EnsurePhoneUser;
@@ -39,6 +40,11 @@ Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function ()
     Route::post('me/trips/{tracking}/steps', [TripController::class, 'step'])->name('trip.step');
     Route::post('me/trips/{tracking}/papers/{paper}', [TripController::class, 'paper'])->middleware('throttle:40,60,photos')->name('trip.paper');
     Route::post('me/trips/{tracking}/position', [TripController::class, 'locate'])->middleware('throttle:60,60,positions')->name('trip.position');
+
+    // Points and rewards (ADR 0017).
+    Route::get('me/loyalty', [LoyaltyController::class, 'show'])->name('loyalty');
+    Route::post('me/loyalty/requests', [LoyaltyController::class, 'choose'])->name('loyalty.choose');
+    Route::delete('me/loyalty/requests/{choice}', [LoyaltyController::class, 'cancel'])->whereNumber('choice')->name('loyalty.cancel');
 
     // News, and notifications on the phone (ADR 0015).
     Route::get('me/news', [NewsController::class, 'index'])->name('news');

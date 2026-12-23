@@ -9,6 +9,7 @@ use App\Enums\ReadingStatus;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
+use App\Filament\Resources\Drivers\RelationManagers\PointsRelationManager;
 use App\Filament\Resources\Drivers\Schemas\DriverForm;
 use App\Filament\Resources\Shipments\RelationManagers\ShipmentsRelationManager;
 use App\Models\Driver;
@@ -205,7 +206,7 @@ class DriverResource extends Resource
 
     public static function getRelations(): array
     {
-        return [ShipmentsRelationManager::class];
+        return [ShipmentsRelationManager::class, PointsRelationManager::class];
     }
 
     public static function getPages(): array

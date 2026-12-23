@@ -5,6 +5,9 @@ namespace App\Http\Resources;
 use App\Drivers\DriverProfile;
 use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
+use App\Enums\DriverStatus;
+use App\Loyalty\Points;
+use App\Loyalty\Program;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
 use App\Support\Phone;
@@ -39,6 +42,7 @@ class DriverProfileResource extends JsonResource
             'company' => $driver->organization?->name,
             'plate' => $vehicle?->plate(),
             'missing' => DriverProfile::blocking($driver),
+            'loyalty' => $this->loyalty($driver),
             'personal' => [
                 'full_name' => $driver->full_name,
                 'birth_date' => $driver->birth_date?->format('Y-m-d'),
@@ -76,5 +80,14 @@ class DriverProfileResource extends JsonResource
             'can_add' => collect(DriverDocument::cases())->filter(fn (DriverDocument $document): bool => DriverProfile::canAdd($driver, $document))->map->value->values(),
             'readings' => (object) app(DriverPapers::class)->forDriver($driver),
         ];
+    }
+
+    /** @return array{points: string, level: string}|null null until the program is open and the driver is approved */
+    private function loyalty(Driver $driver): ?array
+    {
+        $program = app(Program::class);
+
+        return $program->isOpen() && $driver->status === DriverStatus::Approved
+            ? ['points' => Points::text(Points::of($driver)), 'level' => $program->standing($driver)->level->name()] : null;
     }
 }

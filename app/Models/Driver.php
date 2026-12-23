@@ -129,6 +129,24 @@ class Driver extends Model implements HasMedia
         return $this->hasMany(LoadPlace::class);
     }
 
+    /** @return HasMany<LoyaltyEntry, $this> */
+    public function loyaltyEntries(): HasMany
+    {
+        return $this->hasMany(LoyaltyEntry::class);
+    }
+
+    /** @return HasMany<LoyaltyRequest, $this> */
+    public function loyaltyRequests(): HasMany
+    {
+        return $this->hasMany(LoyaltyRequest::class);
+    }
+
+    /** @return BelongsTo<Driver, $this> the driver whose invitation they followed */
+    public function inviter(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'invited_by_id');
+    }
+
     /** The trip the driver is on now. The database allows only one. */
     public function liveTrip(): ?Shipment
     {

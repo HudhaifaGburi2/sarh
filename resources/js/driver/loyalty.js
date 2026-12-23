@@ -1,0 +1,52 @@
+// Points, levels and rewards: part of the driver app (../driver.js). The rules live on the
+// server (App\Loyalty); the screen is there once the office has opened the program.
+
+/** The code of the driver who sent this one a link, kept until they sign in. */
+const FROM = 'sarh.driver.from';
+
+export default (api, texts) => ({
+  loyalty: null, // null until we have asked
+  choosing: null, // the reward while we ask "are you sure?"
+  chosen: false, // just asked for one
+
+  /** /driver?from=CODE: remembered, and taken out of the address before it is shared again. */
+  watchInvite() {
+    const address = new URL(location.href);
+    const from = address.searchParams.get('from');
+    if (!from) return;
+    localStorage.setItem(FROM, from.slice(0, 12));
+    address.searchParams.delete('from');
+    history.replaceState(null, '', address);
+  },
+
+  invitedBy() {
+    const from = localStorage.getItem(FROM);
+    return from ? { from } : {};
+  },
+
+  forgetInvite() {
+    localStorage.removeItem(FROM);
+  },
+
+  async refreshLoyalty() {
+    this.loyalty = (await api('GET', '/me/loyalty')).data;
+  },
+
+  async choose(reward) {
+    const done = await this.run(async () => { this.loyalty = await this.press('POST', '/me/loyalty/requests', { reward: reward.id }); });
+    this.choosing = null;
+    this.chosen = done;
+    if (done) window.scrollTo(0, 0);
+    this.load();
+  },
+
+  async callOff(request) {
+    await this.run(async () => { this.loyalty = await this.press('DELETE', `/me/loyalty/requests/${request.id}`); });
+    this.chosen = false;
+    this.load();
+  },
+
+  inviteLink() {
+    return `https://wa.me/?text=${encodeURIComponent(`${texts.invite} ${this.loyalty.invite.link}`)}`;
+  },
+});

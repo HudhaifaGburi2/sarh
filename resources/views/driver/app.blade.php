@@ -33,7 +33,7 @@
     @endforeach
     @vite(['resources/css/app.css', 'resources/js/driver.js'])
 </head>
-<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'unsent' => __('driver.unsent_first'), 'paper' => ['wanted' => __('driver.trip.certificate.wanted'), 'kept' => __('driver.trip.certificate.unsent')], 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', 'pushKey' => config('webpush.vapid.public_key')]), @js($labels))">
+<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'unsent' => __('driver.unsent_first'), 'paper' => ['wanted' => __('driver.trip.certificate.wanted'), 'kept' => __('driver.trip.certificate.unsent')], 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', 'pushKey' => config('webpush.vapid.public_key'), 'invite' => __('loyalty.app.invite_message')]), @js($labels))">
     @include('partials.icon-sprite')
 
     <header class="sticky top-0 z-(--z-nav) bg-navy-900 pt-[env(safe-area-inset-top)] text-sand-50">
@@ -288,6 +288,12 @@
                                 <span class="absolute start-1 top-1 size-7 rounded-pill bg-white transition-[inset-inline-start] duration-(--dur-2) group-aria-checked:start-8"></span>
                             </span>
                         </button>
+                        <button type="button" x-show="me.loyalty" x-on:click="openTab('points')" data-open-points
+                            class="flex min-h-16 w-full items-center gap-s-4 rounded-md border border-border bg-surface px-s-5 py-s-3 text-start active:bg-surface-alt">
+                            <x-icon name="star" :size="28" class="shrink-0 text-accent-ink" />
+                            <span class="min-w-0 flex-1"><span class="block text-md font-semibold">{{ __('loyalty.app.open') }}</span><span class="block text-md text-ink-muted"><span x-text="me.loyalty?.points"></span> · <span x-text="me.loyalty?.level"></span></span></span>
+                            <x-icon name="chevron-right" :size="24" class="shrink-0" />
+                        </button>
                         @include('driver.partials.loads')
                     </div>
                 </template>
@@ -308,6 +314,10 @@
 
         <template x-if="view === 'news'">
             @include('driver.partials.news')
+        </template>
+
+        <template x-if="view === 'points'">
+            @include('driver.partials.points')
         </template>
 
         {{-- My file --}}
@@ -338,13 +348,13 @@
 
         <p x-show="view === 'file' && me && !me.personal" x-cloak class="text-md">{{ __('driver.offline_start_text') }}</p>
 
-        <div x-show="me && ['home', 'load', 'trip', 'pay', 'news', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
+        <div x-show="me && ['home', 'load', 'trip', 'pay', 'news', 'points', 'file', 'paper'].includes(view)" x-cloak class="flex flex-col gap-s-3 border-t border-border pt-s-5">
             <a href="{{ \App\Support\WhatsApp::link() }}" class="flex min-h-12 items-center gap-s-2 text-md font-semibold text-link"><x-icon name="whatsapp" :size="22" />{{ __('driver.file.help') }}</a>
             <button type="button" x-on:click="signOut()" class="flex min-h-12 items-center text-md font-semibold text-ink-muted" data-sign-out>{{ __('driver.file.sign_out') }}</button>
         </div>
     </main>
 
-    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'pay', 'news', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
+    <nav x-show="me?.status === 'approved' && ['home', 'load', 'trip', 'pay', 'news', 'points', 'file'].includes(view)" x-cloak aria-label="{{ __('driver.app_name') }}"
         class="fixed inset-x-0 bottom-0 z-(--z-nav) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
         <div class="mx-auto grid max-w-xl grid-cols-4">
             @foreach (['home' => 'truck', 'trip' => 'route', 'pay' => 'banknote', 'file' => 'user'] as $tab => $icon)

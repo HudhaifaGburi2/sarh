@@ -349,6 +349,25 @@ They sign in at `/account` with their phone and a WhatsApp code, once step 1.9 i
 
 The office gets a bell when a merchant confirms a delivery, in red when weight or seals are not right.
 
+### 1.17 The drivers' loyalty program
+
+It is closed until you open it, but points are counted from the first closed trip, so nobody loses any.
+
+1. Admin › Driver loyalty › **Rewards**: add what drivers can choose, with the points and what it costs us. A reward with
+   a stock disappears when it runs out.
+2. Admin › Driver loyalty › **Loyalty program**: check the points, the levels and what a point is worth, and enter this
+   year's **Eid days**. Do that every year: they are not calculated.
+3. Switch on **The program is open to drivers**. They see their points on the first page of the app.
+
+Requests come with a bell to Admin › Driver loyalty › **Reward requests**. Approve, then press **Handed over** when the
+driver has it. Refusing asks for a reason, which the driver reads, and gives the points back. To put a mistake right, open
+the driver › Points › **Correct the points**.
+
+New loads open first to the higher levels once the program is open. For one urgent load, switch that off in its form.
+A driver who cancels late or does not come three times in 90 days loses this until the time has passed (both numbers are in
+the same settings). Had they a good reason? Open the load › Drivers › **Accept the excuse**, and it no longer counts.
+`php artisan loyalty:count` runs every night for trips that were closed while the queue was down.
+
 ## 2. Releasing
 
 ### 2.1 Staging

@@ -28,11 +28,12 @@ return [
         'trucks_needed' => 'Trucks needed', 'places' => 'Places', 'planned_kg' => 'Load per truck (t)', 'driver_fee' => 'Driver\'s pay', 'currency' => 'Currency',
         'loading_from' => 'Loading from', 'loading_to' => 'Loading to', 'loading' => 'Loading', 'publish_at' => 'Announce at', 'closes_at' => 'Bookings close at',
         'show_full_hours' => 'Hours it stays visible once full', 'audience' => 'Who sees it', 'drivers' => 'Drivers', 'note' => 'Note to drivers', 'status' => 'Status',
-        'driver' => 'Driver', 'plate' => 'Truck', 'since' => 'Since', 'offer_until' => 'Answer due by', 'reason' => 'Reason', 'late' => 'Late cancellation', 'trip' => 'Shipment', 'opened_at' => 'Announced', 'created_by' => 'Created by',
+        'driver' => 'Driver', 'plate' => 'Truck', 'since' => 'Since', 'offer_until' => 'Answer due by', 'reason' => 'Reason', 'late' => 'Late cancellation', 'trip' => 'Shipment', 'opened_at' => 'Announced', 'public_at' => 'Open to every level from', 'early_access' => 'Opens to the higher loyalty levels first', 'created_by' => 'Created by',
         'merchant' => 'Merchant', 'new_merchant' => ':name (new company from the request)', 'new_place' => ':place (new site from the request)', 'quote' => 'Quotation request', 'contract_reference' => 'Contract number', 'quantity' => 'Quantity (t)', 'incoterm' => 'Delivery term', 'notes' => 'Internal notes',
         'arranged' => 'Transport arranged', 'left' => 'Not arranged yet', 'trucks_moving' => 'Trucks on the road', 'group_text' => 'Text for the drivers\' group', 'free' => ':free of :needed free',
     ],
     'hints' => [
+        'early_access' => 'Everyone sees it at once, and drivers of a higher level can take their place some minutes before the others. Turn it off for an urgent load.',
         'trucks_needed' => 'For this round only. You can raise it at any time.', 'publish_at' => 'Leave empty to announce as soon as you press “Announce”.', 'closes_at' => 'Optional. After it no places are given, even if not full.',
         'driver_fee' => 'Only approved drivers see it. It is not in the group text.', 'drivers' => 'Only these drivers see this load.', 'group_text' => 'Copy it to the drivers\' WhatsApp group.',
         'no_order' => 'Leave empty when moving our own stock.', 'show_full_hours' => 'It is marked “Full”. Zero hides it at once.',

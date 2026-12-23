@@ -55,6 +55,7 @@
             <p class="text-md font-semibold" x-text="item.refusal.message"></p>
             <x-driver.button x-show="item.refusal.reason === 'not_available'" x-on:click="becomeAvailable()" data-available-now>{{ __('driver.load.fix_available') }}</x-driver.button>
             <x-driver.button x-show="['wrong_product', 'wrong_country'].includes(item.refusal.reason)" variant="secondary" x-on:click="openStep('work')">{{ __('driver.load.fix_work') }}</x-driver.button>
+            <p x-show="item.refusal.reason === 'not_yet'" class="text-md">{{ __('loyalty.app.not_yet') }}</p>
             <x-driver.button x-show="item.refusal.reason === 'busy'" variant="secondary" x-on:click="show('trip')">{{ __('driver.load.open_trip') }}</x-driver.button>
         </div>
     </template>

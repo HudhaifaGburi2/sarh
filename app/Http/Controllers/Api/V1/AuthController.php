@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Drivers\DriverProfile;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DriverProfileResource;
+use App\Loyalty\Invitations;
 use App\PhoneLogin\PhoneLogin;
 use App\Support\Digits;
 use Illuminate\Http\JsonResponse;
@@ -25,7 +26,10 @@ class AuthController extends Controller
         $code = (string) preg_replace('/\D+/', '', Digits::latin((string) $request->string('code')));
         $user = $login->verify((string) $request->string('phone'), $code);
 
-        return new DriverProfileResource(DriverProfile::for($user));
+        $driver = DriverProfile::for($user);
+        Invitations::accept($driver, (string) $request->string('from'));
+
+        return new DriverProfileResource($driver);
     }
 
     public function logout(): Response

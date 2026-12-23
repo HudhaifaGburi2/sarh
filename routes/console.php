@@ -51,6 +51,9 @@ Schedule::call(fn (): int => WhatsAppMessage::forgetOldTexts())->name('whatsapp:
 // Papers that run out soon, told in the morning (ADR 0015).
 Schedule::command('drivers:remind')->dailyAt('09:15')->timezone($tz)->onOneServer();
 
+// Points of trips that were closed while the queue was down (ADR 0017).
+Schedule::command('loyalty:count')->dailyAt('04:10')->timezone($tz)->onOneServer();
+
 // What drivers were told half a year ago.
 Schedule::call(fn () => DatabaseNotification::query()->where('type', DriverNews::class)->where('created_at', '<', now()->subDays(180))->delete())
     ->name('news:forget')->dailyAt('03:45')->timezone($tz)->onOneServer();
