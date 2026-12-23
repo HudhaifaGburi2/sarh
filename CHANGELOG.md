@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
 - Delivery step 22: القبان, the slip of the factory's scale, as its own paper. See ADR 0019.
   - The driver photographs it in the app, also without internet. The trip does not wait for it.
   - Staff see it beside its photo with what does not fit, and confirm or correct the weight (Shipments, tab "To weigh").

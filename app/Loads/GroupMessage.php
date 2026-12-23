@@ -2,6 +2,7 @@
 
 namespace App\Loads;
 
+use App\Enums\TruckBody;
 use App\Models\Load;
 use App\Models\Site;
 use App\Support\Countries;
@@ -21,6 +22,7 @@ final class GroupMessage
             __('loads.group.title', ['number' => $load->id, 'product' => $load->product->localized('name', $locale)->text, 'to' => self::place($load->destination, $locale)], $locale),
             $load->show_total_quantity && $load->total_quantity_kg ? __('loads.group.total', ['tons' => Weight::label($load->total_quantity_kg, $locale)], $locale) : null,
             __('loads.group.loading', ['from' => self::place($load->loadingSite, $locale), 'dates' => self::dates($load, $locale)], $locale),
+            $load->truck_body === TruckBody::Flatbed ? __('loads.group.body', ['body' => __('logistics.truck_body.flatbed', [], $locale)], $locale) : null,
             trans_choice('loads.group.trucks', $load->trucks_needed - $load->trucks_taken, [], $locale),
             __('loads.group.link', [], $locale),
             app(GroupLink::class)->to($load, $locale),

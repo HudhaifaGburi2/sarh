@@ -23,6 +23,7 @@ final class LoadBoard
                 ->whereHas('places', fn (Builder $place) => self::pending($place, $driver))
                 ->orWhere(fn (Builder $board) => $board->onBoard()
                     ->whereIn('product_id', $driver->products()->select('products.id'))
+                    ->when($driver->vehicle, fn (Builder $its) => $its->where('truck_body', $driver->vehicle->body))
                     ->whereHas('destination', fn (Builder $site) => $site->whereIn('country_iso3', $driver->destinations()))
                     // The one they are driving is under "my trip".
                     ->whereDoesntHave('places', fn (Builder $place) => $place->where('driver_id', $driver->id)->where('status', PlaceStatus::Taken))))

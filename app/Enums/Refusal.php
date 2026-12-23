@@ -16,6 +16,7 @@ enum Refusal: string
     case NotAvailable = 'not_available';
     case WrongProduct = 'wrong_product';
     case WrongCountry = 'wrong_country';
+    case WrongTruck = 'wrong_truck';
     case NoTruck = 'no_truck';
     case ExpiredDocument = 'expired_document';
     case Busy = 'busy';

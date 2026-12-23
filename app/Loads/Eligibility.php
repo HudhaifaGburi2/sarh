@@ -45,6 +45,11 @@ final class Eligibility
             }
         }
 
+        // Also for our staff: barrels cannot go in a tank, whoever asks.
+        if ($driver->vehicle && $driver->vehicle->body !== $load->truck_body) {
+            return new Refused(Refusal::WrongTruck, ['needed' => $load->truck_body->getLabel()]);
+        }
+
         return self::driverRefusal($driver, self::day($load->loading_to), $load->loadingSite->country_iso3 !== $load->destination->country_iso3, $by);
     }
 
