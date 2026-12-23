@@ -5,13 +5,18 @@ namespace App\Filament\Support;
 use App\Enums\DriverStatus;
 use App\Enums\SiteType;
 use App\Models\Driver;
+use App\Models\Load;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\Shipment;
 use App\Models\Site;
 use App\Support\Countries;
 use App\Support\Money;
 use App\Support\Phone;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /** Fields shared by the orders, loads and shipments forms. */
 final class LogisticsFields
@@ -22,7 +27,23 @@ final class LogisticsFields
     public static function product(string $name = 'product_id'): Select
     {
         return Select::make($name)->label(__('loads.fields.product'))->searchable()
-            ->options(fn (): array => Product::query()->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+            ->options(fn (?Model $record): array => self::choices(Product::query(), $record, $name)->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+    }
+
+    /**
+     * What can be chosen, and what the order, load or shipment already has although it was deleted
+     * since: without it the form could not be saved any more.
+     *
+     * @template TModel of Product|Site
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    private static function choices(Builder $query, ?Model $record, string $name): Builder
+    {
+        $current = $record instanceof Order || $record instanceof Load || $record instanceof Shipment ? $record->getRawOriginal($name) : null;
+
+        return $current === null ? $query : $query->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', $current));
     }
 
     /** The products a driver carries or a site has. The relationship itself could be searched by slug only. */
@@ -44,7 +65,7 @@ final class LogisticsFields
     public static function site(string $name, string $label, ?array $countries = null, ?SiteType $type = null): Select
     {
         return Select::make($name)->label($label)->searchable()
-            ->options(fn (): array => Site::query()->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
+            ->options(fn (?Model $record): array => self::choices(Site::query(), $record, $name)->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
                 ->when($type, fn ($sites) => $sites->where('type', $type))->orderBy('name')->get()
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());
     }

@@ -10,11 +10,13 @@ use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Sites\Pages\ManageSites;
 use App\Filament\Resources\Sites\SiteResource;
 use App\Models\Driver;
+use App\Models\Order;
 use App\Models\Organization;
 use App\Models\Product;
 use App\Models\Site;
@@ -242,4 +244,15 @@ it('writes numbers in Arabic with the same digits as everywhere else', function 
     $driver->vehicle->update(['tank_capacity_l' => 36000]);
 
     Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSee('36,000')->assertDontSee('٣٦');
+});
+
+it('still saves an order whose product and place were deleted since', function () {
+    $this->actingAs(staff('owner'));
+    $order = Order::factory()->create();
+    $order->product->delete();
+    $order->destination->delete();
+
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['contract_reference' => 'C-12'])->call('save')->assertHasNoFormErrors();
+
+    expect($order->fresh()->contract_reference)->toBe('C-12');
 });
