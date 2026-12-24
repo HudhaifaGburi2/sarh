@@ -6,7 +6,7 @@ return [
         'planned' => 'مخطط لها', 'assigned' => 'بانتظار التحميل', 'at_loading' => 'في موقع التحميل', 'loaded' => 'حُمّلت', 'departed' => 'غادرت', 'at_border' => 'على الحدود',
         'customs_cleared' => 'أُنجز التخليص', 'in_transit' => 'عبرت الحدود', 'arrived' => 'وصلت', 'delivered' => 'سُلّمت', 'closed' => 'أُغلقت', 'cancelled' => 'ملغاة',
     ],
-    'event' => ['created' => 'أُنشئت', 'status' => 'تغيّرت الحالة', 'note' => 'ملاحظة', 'paper' => 'وصلت صورة', 'certificate' => 'تأكد البوجر', 'certificate_void' => 'أُلغي البوجر', 'delivery' => 'تأكد ما وصل', 'fee' => 'تغيّرت أجرة السائق', 'expected' => 'الوصول المتوقع', 'customs' => 'التخليص الكمركي'],
+    'event' => ['created' => 'أُنشئت', 'status' => 'تغيّرت الحالة', 'note' => 'ملاحظة', 'paper' => 'وصلت صورة', 'certificate' => 'تأكد البوجر', 'certificate_void' => 'أُلغي البوجر', 'weigh_slip' => 'تأكد وزن القبان', 'delivery' => 'تأكد ما وصل', 'fee' => 'تغيّرت أجرة السائق', 'expected' => 'الوصول المتوقع', 'customs' => 'التخليص الكمركي'],
     'source' => ['app' => 'تطبيق السواق', 'admin' => 'لوحة الإدارة', 'company' => 'حساب الشركة', 'whatsapp' => 'واتساب', 'excel' => 'ملف إكسل', 'api' => 'نظام شريك', 'system' => 'تلقائياً'],
     'resources' => ['one' => 'شحنة', 'many' => 'الشحنات'],
     'sections' => ['trip' => 'الشحنة', 'carrier' => 'السائق والسيارة', 'timeline' => 'ما حدث', 'status' => 'الحالة', 'delivery' => 'التسليم'],
@@ -20,7 +20,7 @@ return [
         'not_weighed' => 'لم يُوزن عند الزبون', 'shortage' => 'النقص :kg كغم (:percent%)', 'short_by' => ':kg كغم (:percent%)', 'more' => 'أكثر بـ :kg كغم', 'seals_intact' => 'السيلات سليمة', 'seals_broken' => 'السيلات غير سليمة', 'no_receipt' => 'بلا وصل تسليم',
         'waiting' => 'لم يتأكد بعد ما وصل إلى الزبون.', 'not_yet' => 'لم تصل السيارة بعد.', 'too_short' => 'أكثر من المسموح', 'no_location' => 'لم يصل موقع بعد',
     ],
-    'tabs' => ['all' => 'الكل', 'live' => 'الجارية', 'late' => 'متأخرة', 'to_confirm' => 'تسليم ينتظر التأكيد', 'pay_due' => 'أجور لم تُدفع', 'to_close' => 'جاهزة للإغلاق'],
+    'tabs' => ['all' => 'الكل', 'live' => 'الجارية', 'late' => 'متأخرة', 'to_weigh' => 'قبان ينتظر التأكيد', 'to_confirm' => 'تسليم ينتظر التأكيد', 'pay_due' => 'أجور لم تُدفع', 'to_close' => 'جاهزة للإغلاق'],
     'notify' => ['delivered' => 'سُلّمت الشحنة :tracking', 'open' => 'تأكيد التسليم', 'late' => 'الشحنة :tracking متأخرة', 'open_trip' => 'فتح الشحنة'],
     'delay' => ['not_loading' => 'مضى موعد التحميل ولم تصل إلى الموقع', 'silent' => 'لا خبر عنها منذ مدة'],
     'map' => [

@@ -18,6 +18,7 @@ use App\Filament\Support\DeliveryActions;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\PayActions;
 use App\Filament\Support\TonsInput;
+use App\Filament\Support\WeighSlipActions;
 use App\Loads\GroupMessage;
 use App\Models\Load;
 use App\Models\Order;
@@ -176,6 +177,9 @@ class ShipmentResource extends Resource
                     Section::make(Str::ucfirst(__('certificates.resources.one')))->key('certificate-section')->headerActions(CertificateActions::all())->schema([
                         ViewEntry::make('certificate')->hiddenLabel()->view('filament.shipments.certificate', ['tz' => $tz]),
                     ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
+                    Section::make(__('weighing.section'))->key('weigh-slip-section')->headerActions(WeighSlipActions::all())->schema([
+                        ViewEntry::make('weighSlip')->hiddenLabel()->view('filament.shipments.weigh-slip', ['tz' => $tz]),
+                    ])->visible(fn (Shipment $record): bool => $record->needsCertificate() && $record->driver_id !== null),
                     Section::make(__('customs.sections.shipment'))->key('customs-section')->headerActions([CustomsActions::open()])->schema([
                         ViewEntry::make('customs')->hiddenLabel()->view('filament.customs.shipment'),
                     ])->visible(fn (Shipment $record): bool => $record->crossesBorder()),

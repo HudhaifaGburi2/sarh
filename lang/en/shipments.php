@@ -5,7 +5,7 @@ return [
         'planned' => 'Planned', 'assigned' => 'Waiting to load', 'at_loading' => 'At the loading site', 'loaded' => 'Loaded', 'departed' => 'Departed', 'at_border' => 'At the border',
         'customs_cleared' => 'Customs cleared', 'in_transit' => 'Crossed the border', 'arrived' => 'Arrived', 'delivered' => 'Delivered', 'closed' => 'Closed', 'cancelled' => 'Cancelled',
     ],
-    'event' => ['created' => 'Created', 'status' => 'New status', 'note' => 'Note', 'paper' => 'A photo arrived', 'certificate' => 'Certificate confirmed', 'certificate_void' => 'Certificate voided', 'delivery' => 'Delivery confirmed', 'fee' => 'The driver\'s fee changed', 'expected' => 'Expected arrival', 'customs' => 'Customs clearance'],
+    'event' => ['created' => 'Created', 'status' => 'New status', 'note' => 'Note', 'paper' => 'A photo arrived', 'certificate' => 'Certificate confirmed', 'certificate_void' => 'Certificate voided', 'weigh_slip' => 'Weighbridge weight confirmed', 'delivery' => 'Delivery confirmed', 'fee' => 'The driver\'s fee changed', 'expected' => 'Expected arrival', 'customs' => 'Customs clearance'],
     'source' => ['app' => 'Driver app', 'admin' => 'Admin', 'company' => 'Company account', 'whatsapp' => 'WhatsApp', 'excel' => 'Excel file', 'api' => 'Partner system', 'system' => 'Automatic'],
     'resources' => ['one' => 'shipment', 'many' => 'Shipments'],
     'sections' => ['trip' => 'Shipment', 'carrier' => 'Driver and truck', 'timeline' => 'What happened', 'status' => 'Status', 'delivery' => 'Delivery'],
@@ -19,7 +19,7 @@ return [
         'not_weighed' => 'Not weighed at the customer', 'shortage' => ':kg kg short (:percent%)', 'short_by' => ':kg kg (:percent%)', 'more' => ':kg kg more', 'seals_intact' => 'Seals whole', 'seals_broken' => 'Seals not whole', 'no_receipt' => 'No delivery receipt',
         'waiting' => 'What arrived at the customer is not confirmed yet.', 'not_yet' => 'The truck has not arrived yet.', 'too_short' => 'More than allowed', 'no_location' => 'No place received yet',
     ],
-    'tabs' => ['all' => 'All', 'live' => 'Running', 'late' => 'Late', 'to_confirm' => 'Delivery to confirm', 'pay_due' => 'Pay due', 'to_close' => 'Ready to close'],
+    'tabs' => ['all' => 'All', 'live' => 'Running', 'late' => 'Late', 'to_weigh' => 'Weights to confirm', 'to_confirm' => 'Delivery to confirm', 'pay_due' => 'Pay due', 'to_close' => 'Ready to close'],
     'notify' => ['delivered' => 'Shipment :tracking was delivered', 'open' => 'Confirm the delivery', 'late' => 'Shipment :tracking is late', 'open_trip' => 'Open the shipment'],
     'delay' => ['not_loading' => 'Its loading day passed and it has not arrived there', 'silent' => 'No news for a while'],
     'map' => [

@@ -71,6 +71,11 @@ return [
             'none' => 'Unloaded, and I got no receipt', 'none_sure' => 'Is everything unloaded, and did the customer give you no receipt?', 'none_yes' => 'Yes, delivered without a receipt',
         ],
         'place_note' => 'We save where you are at each step and when you open the app during the trip. We do not follow you after delivery.',
+        'weigh_slip' => [
+            'button' => 'Photograph the weighbridge slip', 'again_button' => 'Photograph the slip again',
+            'wanted' => 'Photograph the weighbridge slip the factory gave you. Its weight is the weight of your load.', 'sent' => 'We have the photo of the weighbridge slip.',
+            'confirmed' => 'The weighbridge weight is confirmed.', 'unsent' => 'The photo of the slip is kept on your phone. We send it when the internet is back.',
+        ],
         'certificate' => [
             'button' => 'Photograph the certificate', 'again_button' => 'Photograph the certificate again',
             'wanted' => 'After loading, take a photo of the whole loading certificate (بوجر), then drive on.', 'optional' => 'We have the certificate from the manufacturer. Please photograph your copy too if you can.',

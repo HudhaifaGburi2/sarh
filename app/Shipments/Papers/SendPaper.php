@@ -19,6 +19,7 @@ use App\Support\Once;
 use App\Support\Origin;
 use App\Support\PaperPhoto;
 use App\Support\Refused;
+use App\WeighSlips\RecordWeighSlip;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -39,8 +40,12 @@ final class SendPaper
 
         try {
             return Once::run($by, 'shipment.paper', function () use ($shipment, $kind, $photo, $by): ShipmentPaper {
-                $shipment = Shipment::query()->with(['loadingSite', 'destination', 'driver', 'papers'])->lockForUpdate()->findOrFail($shipment->id);
-                $kind === ShipmentPaperKind::Certificate ? self::assertCertificateWanted($shipment, $by) : self::assertReceiptWanted($shipment, $by);
+                $shipment = Shipment::query()->with(['loadingSite', 'destination', 'driver', 'papers', 'weighSlip'])->lockForUpdate()->findOrFail($shipment->id);
+                match ($kind) {
+                    ShipmentPaperKind::Certificate => self::assertCertificateWanted($shipment, $by),
+                    ShipmentPaperKind::WeighSlip => self::assertWeighSlipWanted($shipment, $by),
+                    ShipmentPaperKind::Receipt => self::assertReceiptWanted($shipment, $by),
+                };
 
                 // They photograph the paper at the loading place, so they are there.
                 if ($shipment->status === ShipmentStatus::Assigned) {
@@ -93,6 +98,18 @@ final class SendPaper
         }
         if (TripPapers::certificate($shipment) === PaperState::Confirmed) {
             throw new Refused(Refusal::CertificateDone, ['number' => (string) $shipment->certificate?->certificate_no]);
+        }
+    }
+
+    /**
+     * From the loading until staff have confirmed the weight. It holds up nothing.
+     *
+     * @throws Refused
+     */
+    private static function assertWeighSlipWanted(Shipment $shipment, Origin $by): void
+    {
+        if (! RecordWeighSlip::isOpen($shipment) || (! $by->isStaff() && $shipment->weighSlip?->isConfirmed())) {
+            throw new Refused(Refusal::WrongStep, ['status' => $shipment->status->getLabel()]);
         }
     }
 

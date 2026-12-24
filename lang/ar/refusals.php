@@ -21,6 +21,7 @@ return [
     'needs_certificate' => 'صوّر البوجر أولاً.',
     'certificate_done' => 'البوجر :number مؤكد لهذه النقلة.',
     'certificate_blocked' => 'لا يمكن تأكيد البوجر: :problem',
+    'slip_blocked' => 'لا يمكن تأكيد ورقة القبان: :problem',
     'needs_delivery' => 'أكّد ما وصل إلى الزبون أولاً.',
     'delivery_done' => 'تأكد التسليم لهذه النقلة، فلا حاجة إلى صورة أخرى.',
     'no_fee' => 'لم تُحدد أجرة لهذه الشحنة. حددها أولاً.',

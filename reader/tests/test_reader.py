@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from sarh_reader.__main__ import answer
-from sarh_reader.papers import DriverForm, DrivingLicence, LoadingCertificate, check, iso_date, written
+from sarh_reader.papers import DriverForm, DrivingLicence, LoadingCertificate, WeighSlip, check, iso_date, written
 
 FORM = {
     "full_name": "سائق تجريبي أول المثال", "birth_date": "٥ / ٥ / ١٩٨٥", "birth_place": "البصرة", "governorate": "البصرة / المثال",
@@ -190,3 +190,16 @@ def test_a_loading_certificate_keeps_its_number_and_separates_its_seals():
 )
 def test_a_certificate_needs_a_number_a_date_and_a_weight(change, problems):
     assert check(LoadingCertificate, certificate(**change))[1] == problems
+
+
+def weigh_slip(**change):
+    slip = {"slip_no": "٤١٠٢", "weighed_on": "24/12/2026", "driver_name": "سائق تجريبي أول", "plate": "90001", "empty": "15,200", "total": "49,150", "net": "33,950"}
+    return written(WeighSlip)(is_this_paper=True, unreadable=[], **{**slip, **change})
+
+
+def test_a_weigh_slip_needs_only_its_net_weight():
+    values, problems = check(WeighSlip, weigh_slip())
+    assert problems == {}
+    assert (values["slip_no"], values["net"]) == ("4102", "33,950")
+    assert check(WeighSlip, weigh_slip(slip_no="", empty="", total=""))[1] == {}
+    assert check(WeighSlip, weigh_slip(net=""))[1] == {"net": "missing"}
