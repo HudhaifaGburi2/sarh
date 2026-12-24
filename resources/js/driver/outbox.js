@@ -18,8 +18,18 @@ const open = () => (opening ??= new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error);
 }));
 
+/** A phone closes the store of an app that was long in the background: open it again. */
+async function begin(mode) {
+  try {
+    return (await open()).transaction(STORE, mode);
+  } catch {
+    opening = undefined;
+    return (await open()).transaction(STORE, mode);
+  }
+}
+
 async function run(mode, task) {
-  const store = (await open()).transaction(STORE, mode).objectStore(STORE);
+  const store = (await begin(mode)).objectStore(STORE);
   return new Promise((resolve, reject) => {
     const request = task(store);
     store.transaction.oncomplete = () => resolve(request.result);

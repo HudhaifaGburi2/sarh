@@ -49,7 +49,8 @@ section for the delivery step you are on before changing code.
 - Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
   place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their
-  events after the commit. In the admin wrap them in `Attempt::run()`.
+  events after the commit. Under a load's lock read places without `lockForUpdate`: locking a row that does not
+  exist yet makes others deadlock. In the admin wrap them in `Attempt::run()`.
 - بوجر (ADR 0013): only the actions in `app/Certificates` write a certificate, and it is locked after
   the shipment. New headings in manufacturers' files go in `Sheet\Columns`. Tests make one with
   `giveCertificate($trip)`.

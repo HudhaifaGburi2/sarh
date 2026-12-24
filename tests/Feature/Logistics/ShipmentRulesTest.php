@@ -5,6 +5,7 @@ use App\Enums\DriverStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\Refusal;
+use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Enums\Source;
@@ -19,6 +20,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Shipments\CancelShipment;
 use App\Shipments\ConfirmDelivery;
+use App\Shipments\Journal;
 use App\Shipments\MoveShipment;
 use App\Shipments\StartShipment;
 use App\Shipments\TripRules;
@@ -132,6 +134,19 @@ it('keeps the time a phone gives for a step, within reason', function () {
     $trip = move(trip(), ShipmentStatus::AtLoading, new Origin(User::factory()->create(), Source::App, at: CarbonImmutable::parse('2027-03-10 11:00:00')));
     giveCertificate($trip, ['leftAt' => CarbonImmutable::parse('2027-03-10 10:00:00')]);
     expect($trip->events()->get()->map(fn ($event) => $event->to_status->value.' '.$event->occurred_at->format('H:i'))->all())->toBe(['at_loading 11:00', 'loaded 11:00', 'departed 11:00']);
+});
+
+it('does not move a step to the time of a note the office wrote meanwhile', function () {
+    $this->travelTo('2027-03-10 08:00:00');
+    $trip = move(trip(), ShipmentStatus::AtLoading);
+    $this->travelTo('2027-03-10 12:00:00');
+    giveCertificate($trip, ['leftAt' => CarbonImmutable::parse('2027-03-10 09:00:00')]);
+    Journal::write($trip, ShipmentEventType::Note, office(), ['note' => 'اتصلنا به']);
+
+    // Pressed without internet at ten, sent at two.
+    $this->travelTo('2027-03-10 14:00:00');
+    move($trip->refresh(), ShipmentStatus::AtBorder, new Origin($trip->driver->user, Source::App, at: CarbonImmutable::parse('2027-03-10 10:00:00')));
+    expect($trip->events()->where('to_status', ShipmentStatus::AtBorder)->sole()->occurred_at->format('H:i'))->toBe('10:00');
 });
 
 it('asks for no certificate where there is none to give: a port or our own store', function () {

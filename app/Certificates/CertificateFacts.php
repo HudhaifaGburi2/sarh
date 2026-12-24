@@ -11,6 +11,9 @@ use Throwable;
 /** What a certificate says, whoever says it: the manufacturer's row, our staff, or a photo. */
 final readonly class CertificateFacts
 {
+    /** No truck leaves so many days before or after its certificate: a mistyped year. */
+    private const LEAVES_WITHIN_DAYS = 60;
+
     /**
      * @param  string|null  $issuedOn  Y-m-d
      * @param  list<string>  $seals
@@ -39,8 +42,10 @@ final readonly class CertificateFacts
         ?string $number, ?string $issuedOn, ?string $driverName, ?string $plate, ?string $product, ?string $consignee,
         ?string $volume, ?string $weight, ?string $seals, ?string $leftAt, ?array $raw = null,
     ): self {
+        [$number, $issuedOn, $driverName, $plate, $product, $consignee, $volume, $weight, $seals, $leftAt] = array_map(self::visible(...),
+            [$number, $issuedOn, $driverName, $plate, $product, $consignee, $volume, $weight, $seals, $leftAt]);
         $text = fn (?string $value, int $length = 190): ?string => ($value = mb_substr(trim((string) $value), 0, $length)) === '' ? null : $value;
-        $day = TypedDate::parse((string) $issuedOn);
+        $day = self::day($issuedOn);
 
         return new self(
             number: self::code((string) $number), issuedOn: $day, driverName: $text($driverName, 160), plate: $text($plate, 60),
@@ -63,7 +68,7 @@ final readonly class CertificateFacts
     /** One spelling of a number people type with spaces, dashes or Arabic digits. */
     public static function code(string $value): ?string
     {
-        $code = mb_strtoupper((string) preg_replace('/[\s\x{200E}\x{200F}]+/u', '', Digits::latin($value)));
+        $code = mb_strtoupper((string) preg_replace('/\s+/u', '', Digits::latin(self::visible($value))));
 
         return $code === '' ? null : mb_substr($code, 0, 60);
     }
@@ -76,24 +81,48 @@ final readonly class CertificateFacts
         return array_values(array_filter(array_map(self::code(...), $parts), fn (?string $seal): bool => $seal !== null && preg_match('/\d/', $seal) === 1));
     }
 
+    /** Without the signs nobody sees: copied Arabic text carries marks for its direction. */
+    private static function visible(?string $text): string
+    {
+        return (string) preg_replace('/\p{Cf}+/u', '', (string) $text);
+    }
+
+    /** As TypedDate reads it, also with a time beside it, or as "23/12/26": a certificate is of these years. */
+    private static function day(string $text): ?string
+    {
+        $text = (string) preg_replace('/\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?/', ' ', Digits::latin($text));
+
+        return TypedDate::parse($text)
+            ?? (preg_match('~^\D*(\d{1,2}\s*[/\-.\\\\]\s*\d{1,2}\s*[/\-.\\\\]\s*)(\d{2})\D*$~u', $text, $m) ? TypedDate::parse("{$m[1]}20{$m[2]}") : null);
+    }
+
     /** "14:30" on the certificate's day, or a full date and time, in the office's time. */
     private static function moment(string $text, ?string $day): ?CarbonImmutable
     {
         $text = trim(Digits::latin($text));
-        $date = TypedDate::parse((string) preg_replace('/\d{1,2}:\d{2}.*$/', '', $text)) ?? $day;
+        $date = self::day($text) ?? $day;
 
-        if (! $date || ! preg_match('/(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm|ص|م)?/iu', $text, $m)) {
+        // The word for morning or evening stands after the time or before it: "2:30 م", "مساءً 2:30".
+        if (! $date || ! preg_match('/(?:(?<![\p{L}\p{N}])(صباح|مساء|ص|م)\p{M}*ا?\p{M}*\s*)?(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(am|pm|a\.m|p\.m|ص|م)?/iu', $text, $m)) {
             return null;
         }
 
-        $hour = match (mb_strtolower($m[3] ?? '')) {
-            'pm', 'م' => (int) $m[1] % 12 + 12,
-            'am', 'ص' => (int) $m[1] % 12,
-            default => (int) $m[1],
+        [, $before, $hour, $minutes] = $m;
+        $hour = match (mb_strtolower(($m[4] ?? '') ?: $before)) {
+            'pm', 'p.m', 'م', 'مساء' => (int) $hour % 12 + 12,
+            'am', 'a.m', 'ص', 'صباح' => (int) $hour % 12,
+            default => (int) $hour,
         };
 
+        // "24:00" ends the day. "25:99" is a mistake, not two o'clock tomorrow.
+        if ($minutes > 59 || $hour > 23 && "{$hour}:{$minutes}" !== '24:00') {
+            return null;
+        }
+
         try {
-            return CarbonImmutable::createFromFormat('!Y-m-d H:i', sprintf('%s %02d:%s', $date, $hour, $m[2]), (string) config('sarh.display_timezone'))->utc();
+            $at = CarbonImmutable::createFromFormat('!Y-m-d H:i', sprintf('%s %02d:%s', $date, $hour, $minutes), (string) config('sarh.display_timezone'))->utc();
+
+            return abs($at->diffInDays($day ?? now())) <= self::LEAVES_WITHIN_DAYS ? $at : null;
         } catch (Throwable) {
             return null;
         }
