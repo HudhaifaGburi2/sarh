@@ -40,6 +40,7 @@ enum Refusal: string
     // Points and rewards
     case NoReward = 'no_reward';
     case FewPoints = 'few_points';
+    case RewardChanged = 'reward_changed';
     case RewardSettled = 'reward_settled';
     // Customs
     case NoBorder = 'no_border';

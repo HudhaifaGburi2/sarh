@@ -235,7 +235,8 @@ it('takes an invitation only from a driver who has just begun', function () {
 it('shows a driver nothing of it until the owner opens the program', function () {
     $driver = member();
     $this->actingAs($driver->user)->getJson('/api/v1/me/loyalty')->assertNotFound();
-    $this->postJson('/api/v1/me/loyalty/requests', ['reward' => LoyaltyReward::factory()->create()->id])->assertNotFound();
+    $this->postJson('/api/v1/me/loyalty/requests', ['reward' => LoyaltyReward::factory()->create()->id], ['Accept-Language' => 'ar'])
+        ->assertNotFound()->assertJsonPath('message', 'البرنامج متوقف الآن، ونقاطك محفوظة. عندك سؤال عن مكافأة؟ راسلنا.');
     $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.loyalty', null);
 
     loyaltyProgram();
@@ -261,6 +262,13 @@ it('gives the app everything on the page, and nothing about what it costs us', f
         ->and(array_column($page['rewards'], 'missing'))->toBe([null, '35 points short'])->and(array_column($page['rewards'], 'name'))->toBe(['Fuel card', 'بطاقة وقود'])
         ->and($page['rewards'][0]['stock'])->toBe(3)->and($page['history'][0]['about'])->toBe($trip->tracking_no)
         ->and(json_encode($page))->not->toContain('cost')->not->toContain('6.5')->not->toContain('usd');
+});
+
+it('promises nothing for an invitation when the owner gives no points for it', function () {
+    $program = loyaltyProgram();
+    $this->actingAs(member()->user)->getJson('/api/v1/me/loyalty', ['Accept-Language' => 'ar'])->assertJsonPath('data.invite.points', '20 نقطة');
+    loyaltyProgram(change: ['points' => [...$program->points, 'invite' => 0]]);
+    $this->getJson('/api/v1/me/loyalty')->assertOk()->assertJsonPath('data.invite', null);
 });
 
 it('takes the points when a reward is chosen, once for one press', function () {
@@ -295,6 +303,26 @@ it('refuses a reward that is gone', function () {
     expect($choose($last))->toBeNull()->and($choose($last))->toBe(Refusal::NoReward)->and(Points::of($driver))->toBe(400);
     loyaltyProgram(false);
     expect($choose(LoyaltyReward::factory()->create()))->toBe(Refusal::NoReward);
+});
+
+it('takes no more points than the driver said yes to', function () {
+    loyaltyProgram();
+    $driver = member();
+    app(CorrectPoints::class)($driver, 500, 'هدية البداية', User::factory()->create());
+    $reward = LoyaltyReward::factory()->create(['points' => 20]);
+    $seen = $this->actingAs($driver->user)->getJson('/api/v1/me/loyalty')->assertOk()->json('data.rewards.0.price');
+    expect($seen)->toBe(20);
+    $choose = fn (int $points) => $this->postJson('/api/v1/me/loyalty/requests', ['reward' => $reward->id, 'points' => $points], ['Accept-Language' => 'ar']);
+
+    // The office raises it while the driver reads "we take 20 points".
+    $reward->update(['points' => 400]);
+    $choose($seen)->assertConflict()->assertJson(['reason' => 'reward_changed', 'message' => 'تغيّرت نقاط هذه المكافأة، وهي الآن 400 نقطة. لم نأخذ شيئاً من رصيدك.']);
+    expect(Points::of($driver))->toBe(500)->and(LoyaltyRequest::query()->count())->toBe(0);
+    $choose(400)->assertOk()->assertJsonPath('data.points', 100);
+
+    // Deleted: a reason the driver can read, not an error of ours.
+    $reward->delete();
+    $choose(400)->assertConflict()->assertJson(['reason' => 'no_reward', 'message' => 'لم تعد هذه المكافأة متاحة.']);
 });
 
 it('gives points and stock back when a reward is called off or refused', function () {

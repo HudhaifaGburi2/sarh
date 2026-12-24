@@ -106,7 +106,9 @@ repository. This record covers that change and the choices around it. The steps 
   Horizon's dashboard asks fonts.bunny.net for its web font; the policy blocks that, and
   the staff-only page uses the system font instead.
 - **Staging** sits behind one shared password (`SARH_STAGING_PASSWORD`), with `noindex` on
-  every answer, but `/up` stays open for Coolify and the uptime monitor.
+  every answer, but `/up` stays open for Coolify and the uptime monitor, and so do the addresses
+  Meta calls, which are signed. A browser that gave the password is remembered with a cookie for
+  30 days: Chrome fetches the driver app's service worker without the password.
 
 ## 5. Watching and backups
 

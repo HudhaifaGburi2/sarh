@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Filament\Support\StaleAction;
 use App\Http\Controllers\Admin\CustomsFileController;
 use App\Http\Controllers\Admin\DriverDocumentController;
 use App\Http\Controllers\Admin\ShipmentPaperController;
@@ -11,6 +12,8 @@ use App\Http\Middleware\EnsureStaffTwoFactor;
 use App\Http\Middleware\SetAdminLocale;
 use App\Support\BrandTokens;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -21,18 +24,23 @@ use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Table;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Vite as ViteTags;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 
@@ -40,6 +48,15 @@ class AdminPanelProvider extends PanelProvider
 {
     public function boot(): void
     {
+        // Arabic pages would write ١٬٢٣٤ in numeric() columns, beside the 1,234 of everything else.
+        Table::configureUsing(fn (Table $table): Table => $table->defaultNumberLocale('en'));
+        Schema::configureUsing(fn (Schema $schema): Schema => $schema->defaultNumberLocale('en'));
+        // delete() is false when a record is KeptWhileUsed, and Filament would say nothing.
+        foreach ([DeleteAction::class, ForceDeleteAction::class] as $action) {
+            $action::configureUsing(fn (DeleteAction|ForceDeleteAction $delete) => $delete
+                ->failureNotificationTitle(__('admin.actions.in_use'))->failureNotificationBody(__('admin.actions.in_use_text')));
+        }
+        StaleAction::listen();
         // A switch in a table saves at once and, unlike a button, asks no policy by itself.
         ToggleColumn::configureUsing(fn (ToggleColumn $column): ToggleColumn => $column
             ->disabled(fn (Model $record): bool => ! (auth()->user()?->can('update', $record) ?? false)));
@@ -73,14 +90,15 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => Color::hex(BrandTokens::get('amber-500')),
-                // Filament makes a vivid scale of any hex value: from navy-500 all small text turned
-                // sky blue, too pale to read. Slate is its quiet scale nearest to our navy.
-                'gray' => Color::Slate,
+                // Shades of the token itself: hex() keeps its hue only and makes a bright blue that is hard to read.
+                'gray' => Color::generateV3Palette(BrandTokens::get('navy-500')),
                 'info' => Color::hex(BrandTokens::get('teal-600')),
                 'success' => Color::hex(BrandTokens::get('success')),
                 'warning' => Color::hex(BrandTokens::get('amber-600')),
                 'danger' => Color::hex(BrandTokens::get('danger')),
             ])
+            // Arabic digits in number fields.
+            ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): HtmlString => app(ViteTags::class)('resources/js/admin.js'))
             // Content is edited one language at a time, Arabic first; the choice is remembered.
             ->plugin(SpatieTranslatablePlugin::make()->defaultLocales(['ar', 'en'])->persist())
             // Interface language (Arabic by default), switched from the user menu.

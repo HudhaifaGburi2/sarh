@@ -9,6 +9,7 @@ use App\Events\ClearanceMoved;
 use App\Models\CustomsClearance;
 use App\Models\Shipment;
 use App\Shipments\Journal;
+use App\Support\Digits;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -23,7 +24,7 @@ final class MoveClearance
     /** Declared to customs, for the first time or again. @throws Refused */
     public function submit(CustomsClearance $clearance, Origin $by, string $declarationNo): CustomsClearance
     {
-        return $this->move($clearance, ClearanceStatus::Submitted, $by, $declarationNo, ['declaration_no' => trim($declarationNo), 'remark' => null, 'cleared_at' => null]);
+        return $this->move($clearance, ClearanceStatus::Submitted, $by, $declarationNo, ['declaration_no' => Digits::latin(trim($declarationNo)), 'remark' => null, 'cleared_at' => null]);
     }
 
     /** Customs ask for something. @throws Refused */
@@ -42,7 +43,7 @@ final class MoveClearance
     public function clear(CustomsClearance $clearance, Origin $by, ?string $declarationNo = null, ?string $feeUsd = null): CustomsClearance
     {
         return $this->move($clearance, ClearanceStatus::Cleared, $by, null, [
-            'remark' => null, 'cleared_at' => $by->at, ...filled($declarationNo) ? ['declaration_no' => trim($declarationNo)] : [], ...$feeUsd !== null ? ['fee_usd' => $feeUsd] : [],
+            'remark' => null, 'cleared_at' => $by->at, ...filled($declarationNo) ? ['declaration_no' => Digits::latin(trim($declarationNo))] : [], ...$feeUsd !== null ? ['fee_usd' => $feeUsd] : [],
         ]);
     }
 
@@ -52,10 +53,16 @@ final class MoveClearance
         return $this->move($clearance, ClearanceStatus::Rejected, $by, $reason, ['remark' => $reason]);
     }
 
-    /** The trip was called off. @throws Refused */
+    /** The trip was called off, or the file is for a border the truck does not use. @throws Refused */
     public function cancel(CustomsClearance $clearance, Origin $by): CustomsClearance
     {
         return $this->move($clearance, ClearanceStatus::Cancelled, $by, null, []);
+    }
+
+    /** The truck uses this border after all: a cancelled file begins again. @throws Refused */
+    public function reopen(CustomsClearance $clearance, Origin $by): CustomsClearance
+    {
+        return $this->move($clearance, ClearanceStatus::Collecting, $by, null, ['declaration_no' => null, 'remark' => null, 'submitted_at' => null]);
     }
 
     /** @param array<string, mixed> $change */
@@ -68,6 +75,11 @@ final class MoveClearance
             $from = $clearance->status;
 
             if ($from === $to) {
+                // Someone else declared it meanwhile with another number: say so instead of losing this one.
+                if ($to === ClearanceStatus::Submitted && ($change['declaration_no'] ?? null) !== $clearance->declaration_no) {
+                    throw new Refused(Refusal::WrongStep, ['status' => $from->getLabel()]);
+                }
+
                 return $clearance;
             }
             // Only our staff take back what was done by mistake.
@@ -75,9 +87,11 @@ final class MoveClearance
                 throw new Refused($from === ClearanceStatus::Cleared ? Refusal::CustomsDone : Refusal::WrongStep, ['status' => $from->getLabel()]);
             }
 
-            $clearance->fill(['status' => $to, ...$change, ...$to === ClearanceStatus::Submitted ? ['submitted_at' => $by->at] : []]);
+            // An answer to customs, or "not cleared yet", is still the same declaration: the wait goes on from its first day.
+            $isNew = $to === ClearanceStatus::Submitted && ($clearance->submitted_at === null || in_array($from, [ClearanceStatus::Collecting, ClearanceStatus::Rejected], true));
+            $clearance->fill(['status' => $to, ...$change, ...$isNew ? ['submitted_at' => $by->at] : []]);
 
-            if ($to !== ClearanceStatus::Cancelled && blank($clearance->declaration_no)) {
+            if (! in_array($to, [ClearanceStatus::Cancelled, ClearanceStatus::Collecting], true) && blank($clearance->declaration_no)) {
                 throw new Refused(Refusal::NeedsDeclaration);
             }
 

@@ -43,6 +43,22 @@ it('asks for the staging password everywhere but the health check', function () 
     $this->get('/up')->assertOk();
 });
 
+it('remembers a browser that gave the staging password: the service worker is fetched without it', function () {
+    $this->refreshApplicationWithLocale('ar');
+    config(['sarh.staging_password' => 'horizon-2026', 'sarh.features.driver_app' => true]);
+    $this->get('/driver/sw.js')->assertUnauthorized()->assertCookieMissing(ProtectStaging::COOKIE);
+
+    $cookie = (string) $this->withBasicAuth(ProtectStaging::USER, 'horizon-2026')->get('/driver')->assertOk()
+        ->assertCookieNotExpired(ProtectStaging::COOKIE)->getCookie(ProtectStaging::COOKIE, decrypt: false)?->getValue();
+
+    $this->flushHeaders();
+    $this->withUnencryptedCookie(ProtectStaging::COOKIE, $cookie)->get('/driver/sw.js')->assertOk();
+    $this->withUnencryptedCookie(ProtectStaging::COOKIE, 'made-up')->get('/driver/sw.js')->assertUnauthorized();
+
+    config(['sarh.staging_password' => 'another-2027']);
+    $this->withUnencryptedCookie(ProtectStaging::COOKIE, $cookie)->get('/driver/sw.js')->assertUnauthorized();
+});
+
 it('is open when no staging password is set', function () {
     $this->refreshApplicationWithLocale('ar');
 

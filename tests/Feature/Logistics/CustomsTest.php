@@ -121,6 +121,14 @@ it('goes through its steps and keeps what customs said', function () {
         ->and($clearance->shipment->events()->where('type', ShipmentEventType::Customs)->pluck('note')->all())->toContain('الكمرك يطلب شيئاً · شهادة المنشأ غير واضحة', 'رُفضت · رقم السيارة خطأ', 'خلصت');
 });
 
+it('keeps numbers typed with Arabic digits in Latin ones, so that they are found', function () {
+    $clearance = app(MoveClearance::class)->submit(customsFile(), $this->office, 'ت-٠٠١٢٣');
+    expect($clearance->declaration_no)->toBe('ت-00123')
+        ->and(app(UpdateClearance::class)($clearance, $this->office, ['declaration_no' => '٠٤٥'])->declaration_no)->toBe('045')
+        ->and(app(MoveClearance::class)->clear($clearance, $this->office, '٠٤٦')->declaration_no)->toBe('046')
+        ->and(app(AddPaper::class)($clearance, CustomsPaperKind::Invoice, pdf(), $this->office, '٠٠٧')->number)->toBe('007');
+});
+
 it('takes a step only once for one press of a button', function () {
     $clearance = customsFile();
     $by = new Origin(User::factory()->create(), Source::Company, 'one-press');
@@ -128,6 +136,13 @@ it('takes a step only once for one press of a button', function () {
     app(MoveClearance::class)->submit($clearance, $by, 'D-1');
 
     expect($clearance->shipment->events()->where('note', 'like', 'قُدّمت%')->count())->toBe(1);
+});
+
+it('does not say "saved" to a second declaration with another number', function () {
+    $clearance = app(MoveClearance::class)->submit(customsFile(), $this->office, 'D-1');
+
+    expect(app(MoveClearance::class)->submit($clearance, $this->office, 'D-1')->declaration_no)->toBe('D-1')
+        ->and(refusal(fn () => app(MoveClearance::class)->submit($clearance, $this->office, 'D-2')))->toBe(Refusal::WrongStep);
 });
 
 it('lets only our staff take back "cleared"', function () {
@@ -257,7 +272,7 @@ it('says what is known for the declaration, and leaves out the driver\'s numbers
 
     $facts = Declaration::of($clearance, 'en');
     expect($facts)->toMatchArray(['consignee' => 'شركة المستلم', 'hs_code' => '2713.20', 'net_kg' => 33810, 'certificate_no' => 'B-8', 'seals' => ['00881', '00882'], 'passport_no' => 'T0000001', 'direction' => 'Export', 'country' => 'Jordan'])
-        ->and(Declaration::of($clearance, 'en', withDriver: false))->not->toHaveKeys(['passport_no', 'licence_no', 'driver']);
+        ->and(Declaration::of($clearance, 'en', withDriver: false))->not->toHaveKeys(['passport_no', 'licence_no', 'driver', 'registration_no']);
 });
 
 it('asks the driver once a day for the photos only they can take', function () {
@@ -294,6 +309,31 @@ it('counts what clearing trucks ourselves saves', function () {
     app(UpdateClearance::class)($third, $this->office, ['fee_usd' => '100.00']);
     expect(Report::thisYear()->saving)->toBe('629.50')
         ->and($third->shipment->events()->where('type', ShipmentEventType::Customs)->reorder('id', 'desc')->value('note'))->toBe('كلفة التخليص (دولار): 100.00');
+});
+
+it('counts the time from the declaration, also when customs asked for something in between', function () {
+    $move = app(MoveClearance::class);
+    $by = fn (): Origin => Origin::staff($this->office->user);
+    $clearance = $move->submit(customsFile(), $by(), 'D-1');
+    $this->travel(20)->hours();
+    $move->ask($clearance, $by(), 'سؤال');
+    $this->travel(27)->hours();
+    $move->submit($clearance, $by(), 'D-1');
+    $this->travel(1)->hours();
+    $move->clear($clearance, $by());
+    expect(Report::thisYear()->hours)->toBe(48.0);
+
+    // Pressed by mistake: it is cleared later, and the wait has been longer.
+    $move->submit($clearance, $by(), 'D-1');
+    $this->travel(2)->hours();
+    $move->clear($clearance, $by());
+    expect(Report::thisYear()->hours)->toBe(50.0);
+
+    // A refused declaration is over; the next one begins its own time.
+    $again = $move->submit(customsFile(), $by(), 'D-2');
+    $move->reject($again, $by(), 'خطأ');
+    $this->travel(5)->hours();
+    expect($move->submit($again, $by(), 'D-3')->submitted_at->diffInHours(now()))->toBeLessThan(1);
 });
 
 // The broker.
@@ -350,6 +390,17 @@ it('lets the broker declare, ask and clear, and tells the driver', function () {
         ->and($trip->events()->where('type', ShipmentEventType::Customs)->reorder('id', 'desc')->first()->source)->toBe(Source::Company);
 });
 
+it('takes the broker back to the list when the file was taken away while its page was open', function () {
+    $broker = broker();
+    $clearance = customsFile(broker: $broker);
+    asPartner($broker);
+    $page = Livewire::test(Clearance::class, ['company' => $broker, 'clearance' => $clearance->id])->assertOk();
+    app(UpdateClearance::class)($clearance, $this->office, ['broker_id' => broker()->id]);
+
+    $page->call('choose', 'submit')->assertStatus(302);
+    expect($clearance->refresh()->status)->toBe(ClearanceStatus::Collecting);
+});
+
 it('never tells the broker what clearing cost before', function () {
     customsSettings(['usual_usd' => '7777.00']);
     $broker = broker();
@@ -366,17 +417,18 @@ it('shows a broker the driver\'s papers only while the file is open, and logs ea
     $trip = borderTrip();
     driverPhoto($trip->driver, DriverDocument::Passport);
     $trip->driver->privateDetails->update(['passport_no' => 'T0000001']);
+    $trip->vehicle->update(['registration_no' => 'REG-0042']);
     $clearance = customsFile($trip, $broker);
     $user = asPartner($broker);
     $passport = route('account.customs-paper', [$broker, $clearance->id, 'passport']);
 
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertSee('T0000001')->assertSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertSee(['T0000001', 'REG-0042'])->assertSee($passport, false);
     $response = $this->get($passport)->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(Activity::query()->where('log_name', 'customs')->where('causer_id', $user->id)->sole()->properties['document'])->toBe('passport');
 
     app(MoveClearance::class)->clear($clearance, $this->office, 'D-1');
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee('T0000001')->assertDontSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee(['T0000001', 'REG-0042'])->assertDontSee($passport, false);
     $this->get($passport)->assertNotFound();
 });
 
@@ -438,6 +490,7 @@ it('packs everything into one file, with zeros and formulas kept as text', funct
     expect($names)->toBe(['00-declaration.xlsx', '01-invoice.pdf', '02-passport.jpg'])
         ->and($rows->firstWhere(0, 'السيلات')[1])->toBe('00123')
         ->and($rows->firstWhere(0, 'الفاتورة التجارية')[1])->toBe('=1+1 · موجودة')
+        ->and($rows->firstWhere(0, 'البوجر')[1])->toBe('B-9 · مسجّل عندنا')
         ->and($rows->pluck(0))->toContain('رقم الجواز')
         ->and(Activity::query()->where('log_name', 'customs')->where('event', 'downloaded')->count())->toBe(1);
 

@@ -29,6 +29,7 @@ return [
     'other_currency' => 'The fee was changed to :currency after this form was opened. Close it and open it again.',
     'no_reward' => 'This reward is no longer available.',
     'few_points' => 'You do not have enough points: :points missing.',
+    'reward_changed' => 'This reward now costs :points. We have taken nothing from your balance.',
     'reward_settled' => 'The request is now: :status. It cannot be changed.',
     'no_border' => 'This trip stays in the country, so it needs no customs clearance.',
     'needs_declaration' => 'Write the declaration number first.',

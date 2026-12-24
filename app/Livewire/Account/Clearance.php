@@ -14,6 +14,7 @@ use App\Enums\OrganizationType;
 use App\Enums\Source;
 use App\Models\CustomsClearance;
 use App\Models\Organization;
+use App\Partners\PartnerPage;
 use App\Support\Digits;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -135,6 +136,7 @@ class Clearance extends CompanyPage
 
     private function file(): CustomsClearance
     {
-        return BrokerDesk::find($this->company, $this->clearance) ?? abort(404);
+        // Cancelled, or given to someone else, while the page was open: back to the list, which no longer has it.
+        return BrokerDesk::find($this->company, $this->clearance) ?? abort(redirect()->route('account.page', [$this->company, PartnerPage::Clearances->value]));
     }
 }

@@ -32,14 +32,14 @@ class PageForm
                             ->description(__('pages.hints.film'))
                             ->compact()
                             ->schema([
-                                SpatieMediaLibraryFileUpload::make('film')->hiddenLabel()
+                                SpatieMediaLibraryFileUpload::make('film')->disk(config('media-library.disk_name'))->label(__('pages.fields.film'))->hiddenLabel()
                                     ->collection('film')
                                     ->acceptedFileTypes(['video/mp4', 'video/webm'])
                                     ->maxSize(25 * 1024),
                             ]),
                     ]),
                     Tab::make(__('pages.fields.content'))->key('content')->schema([
-                        Builder::make('blocks')->hiddenLabel()
+                        Builder::make('blocks')->label(__('pages.fields.content'))->hiddenLabel()
                             ->blocks(BlockSchemas::blocks())
                             ->blockNumbers(false)
                             ->collapsible()

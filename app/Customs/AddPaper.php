@@ -7,6 +7,7 @@ use App\Enums\Refusal;
 use App\Models\CustomsClearance;
 use App\Models\CustomsPaper;
 use App\Models\Shipment;
+use App\Support\Digits;
 use App\Support\Origin;
 use App\Support\PaperPhoto;
 use App\Support\Refused;
@@ -42,7 +43,7 @@ final class AddPaper
             return DB::transaction(function () use ($clearance, $orderId, $kind, $path, $by, $number): CustomsPaper {
                 $paper = CustomsPaper::query()->create([
                     'customs_clearance_id' => $orderId ? null : $clearance->id, 'order_id' => $orderId, 'kind' => $kind,
-                    'number' => trim((string) $number) ?: null, 'source' => $by->source, 'created_by' => $by->user?->id,
+                    'number' => Digits::latin(trim((string) $number)) ?: null, 'source' => $by->source, 'created_by' => $by->user?->id,
                 ]);
                 $paper->keepFile($path);
 

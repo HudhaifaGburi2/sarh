@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProductCategories\Schemas;
 use App\Enums\ProductColor;
 use App\Filament\Support\PhotoUpload;
 use App\Filament\Support\SeoFields;
+use App\Filament\Support\SortInput;
 use App\Models\ProductCategory;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -32,12 +33,12 @@ class ProductCategoryForm
                         Textarea::make('description')->label(__('admin.fields.description'))->rows(4)->columnSpanFull(),
                         Select::make('product_color')->label(__('admin.fields.product_color'))
                             ->options(ProductColor::class)->default(ProductColor::Custom)->required(),
-                        TextInput::make('sort')->label(__('admin.fields.sort'))->numeric()->minValue(0)->default(0),
+                        SortInput::make(),
                         Toggle::make('is_published')->label(__('admin.fields.is_published')),
                     ]),
                 Section::make(__('admin.fields.hero'))
                     ->columnSpanFull()
-                    ->schema([PhotoUpload::make('hero')->hiddenLabel()]),
+                    ->schema([PhotoUpload::make('hero')->label(__('admin.fields.hero'))->hiddenLabel()]),
                 Section::make(__('admin.tabs.seo'))
                     ->columnSpanFull()
                     ->collapsed()

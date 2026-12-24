@@ -219,3 +219,12 @@ it('prefers the company phone, and shows no phone line when neither number is se
         ->assertDontSee('7XX')
         ->assertDontSee('href="tel:', false);
 });
+
+it('leaves no dead WhatsApp button on the contact page while there is no number', function () {
+    $this->refreshApplicationWithLocale('ar');
+    $contact = 'href="'.url('/ar/contact').'"  data-track="whatsapp_open"';
+
+    $this->get('/ar/about')->assertOk()->assertSee($contact, false);
+    $this->get('/ar/contact')->assertOk()->assertDontSee($contact, false)
+        ->assertSee('href="'.url('/ar/quote').'"  data-track="whatsapp_open"', false);
+});
