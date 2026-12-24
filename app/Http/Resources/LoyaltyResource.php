@@ -52,7 +52,7 @@ class LoyaltyResource extends JsonResource
                 ->map(fn (PointReason $reason): array => ['reason' => $reason->value, 'text' => __("loyalty.how.{$reason->value}"), 'points' => $program->points($reason)])->values(),
             'rewards' => LoyaltyReward::query()->offered()->orderBy('points')->orderBy('id')->get()->map(fn (LoyaltyReward $reward): array => [
                 'id' => $reward->id, 'name' => $reward->name(), 'icon' => $reward->kind->icon(), 'kind' => $reward->kind->getLabel(),
-                'points' => Points::text($reward->points), 'stock' => $reward->stock,
+                'points' => Points::text($reward->points), 'price' => $reward->points, 'stock' => $reward->stock,
                 'missing' => $reward->points > $points ? __('loyalty.app.missing', ['points' => Points::text($reward->points - $points)]) : null,
             ]),
             'requests' => $driver->loyaltyRequests()->with('reward')->latest('id')->limit(10)->get()->map(fn (LoyaltyRequest $choice): array => [
@@ -64,7 +64,8 @@ class LoyaltyResource extends JsonResource
                 // Another driver's trip is not theirs to see.
                 'about' => $line->note ?? $line->request?->reward->name() ?? ($line->reason === PointReason::Invite ? null : $line->shipment?->tracking_no),
             ]),
-            'invite' => ['link' => Invitations::link($driver), 'points' => Points::text($program->points(PointReason::Invite))],
+            // Nothing to promise while an invitation earns nothing.
+            'invite' => $program->points(PointReason::Invite) > 0 ? ['link' => Invitations::link($driver), 'points' => Points::text($program->points(PointReason::Invite))] : null,
         ];
     }
 }

@@ -66,7 +66,11 @@ final class PackFile
         $row('', null);
         $row(__('customs.sheet.papers', [], $locale), null);
         foreach ($pack->items as $item) {
-            $row($item->kind->label($locale), implode(' · ', array_filter([$item->number, __('customs.sheet.'.($item->isThere() ? 'there' : 'missing'), [], $locale)])));
+            // "Included" only when the ZIP has a file of it.
+            $state = match (true) {
+                $item->files !== [] => 'sheet.there', $item->isKnown => 'pack.known', default => 'sheet.missing'
+            };
+            $row($item->kind->label($locale), implode(' · ', array_filter([$item->number, __("customs.{$state}", [], $locale)])));
         }
 
         $writer->close();

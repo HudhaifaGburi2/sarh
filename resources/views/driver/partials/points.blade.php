@@ -71,11 +71,13 @@
                 </ul>
             </div>
 
-            <div class="{{ $card }}" data-invite>
-                <h2 class="text-lg font-semibold">{{ __('loyalty.app.invite') }}</h2>
-                <p class="text-md" x-text="@js(__('loyalty.app.invite_text')).replace(':points', loyalty.invite.points)"></p>
-                <a x-bind:href="inviteLink()" target="_blank" rel="noopener" class="flex min-h-14 items-center justify-center gap-s-3 rounded-sm bg-navy-900 px-s-5 text-md font-semibold text-sand-50 active:bg-navy-800"><x-icon name="whatsapp" :size="22" />{{ __('loyalty.app.invite_button') }}</a>
-            </div>
+            <template x-if="loyalty.invite">
+                <div class="{{ $card }}" data-invite>
+                    <h2 class="text-lg font-semibold">{{ __('loyalty.app.invite') }}</h2>
+                    <p class="text-md" x-text="@js(__('loyalty.app.invite_text')).replace(':points', loyalty.invite.points)"></p>
+                    <a x-bind:href="inviteLink()" target="_blank" rel="noopener" class="flex min-h-14 items-center justify-center gap-s-3 rounded-sm bg-navy-900 px-s-5 text-md font-semibold text-sand-50 active:bg-navy-800"><x-icon name="whatsapp" :size="22" />{{ __('loyalty.app.invite_button') }}</a>
+                </div>
+            </template>
 
             <div class="flex flex-col gap-s-4">
                 <h2 class="text-lg font-semibold">{{ __('loyalty.app.earn') }}</h2>
@@ -102,7 +104,7 @@
                 <ul x-show="loyalty.history.length" class="{{ $card }} text-md">
                     <template x-for="line in loyalty.history" x-bind:key="line.id">
                         <li class="flex justify-between gap-s-4" data-line>
-                            <span class="min-w-0"><span class="block" x-text="line.text"></span><span class="block text-sm text-ink-muted"><span x-text="day(line.at)"></span><span x-show="line.about"> · <bdi x-text="line.about"></bdi></span></span></span>
+                            <span class="min-w-0"><span class="block" x-text="line.text"></span><span class="block text-sm text-ink-muted"><span x-text="day(line.at)"></span><span x-show="line.about"> · <bdi class="inline-block" x-text="line.about"></bdi></span></span></span>
                             <bdi dir="ltr" class="shrink-0 font-semibold" x-bind:class="line.points > 0 ? 'text-teal-700' : 'text-ink'" x-text="(line.points > 0 ? '+' : '') + line.points"></bdi>
                         </li>
                     </template>

@@ -31,11 +31,20 @@ export default (api, texts) => ({
   },
 
   async refreshLoyalty() {
-    this.loyalty = (await api('GET', '/me/loyalty')).data;
+    try {
+      this.loyalty = (await api('GET', '/me/loyalty')).data;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      // The office closed the program while this screen was open.
+      this.loyalty = null;
+      if (this.me) this.me.loyalty = null;
+      this.notice = error.message;
+      this.leaveScreen();
+    }
   },
 
   async choose(reward) {
-    const done = await this.run(async () => { this.loyalty = await this.press('POST', '/me/loyalty/requests', { reward: reward.id }); });
+    const done = await this.run(async () => { this.loyalty = await this.press('POST', '/me/loyalty/requests', { reward: reward.id, points: reward.price }); });
     this.choosing = null;
     this.chosen = done;
     if (done) window.scrollTo(0, 0);

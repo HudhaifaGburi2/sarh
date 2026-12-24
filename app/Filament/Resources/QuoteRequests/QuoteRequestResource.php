@@ -13,6 +13,7 @@ use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Support\Countries;
+use App\Support\Phone;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -106,7 +107,8 @@ class QuoteRequestResource extends Resource
                 TextColumn::make('created_at')->label(__('quote.admin.fields.received'))
                     ->since($tz)->dateTimeTooltip('Y-m-d H:i', $tz)->sortable(),
                 TextColumn::make('company')->label(__('quote.admin.fields.customer'))
-                    ->searchable(['company', 'customer_name', 'phone_e164', 'email'])
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereAny(['company', 'customer_name', 'email'], 'like', "%{$search}%")
+                        ->orWhere('phone_e164', 'like', Phone::pattern($search)))
                     ->description(fn (QuoteRequest $record): string => $record->customer_name),
                 TextColumn::make('product_snapshot')->label(__('quote.admin.fields.product'))
                     ->state(fn (QuoteRequest $record): string => $record->productName() ?: __('quote.admin.widgets.general')),

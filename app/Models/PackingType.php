@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\HasTranslationStatus;
+use App\Models\Concerns\KeptWhileUsed;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Contracts\ReportsTranslationStatus;
 use Database\Factories\PackingTypeFactory;
@@ -19,7 +20,7 @@ use Spatie\Translatable\HasTranslations;
 class PackingType extends Model implements ReportsTranslationStatus
 {
     /** @use HasFactory<PackingTypeFactory> */
-    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
+    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, KeptWhileUsed, LogsChanges;
 
     /** @var list<string> */
     public array $translatable = ['name', 'description'];
@@ -49,5 +50,11 @@ class PackingType extends Model implements ReportsTranslationStatus
     public static function byKey(): Collection
     {
         return once(fn (): Collection => self::query()->ordered()->get()->keyBy('key'));
+    }
+
+    /** A product offers it. Products keep the key. */
+    public function isUsed(): bool
+    {
+        return Product::withTrashed()->whereJsonContains('packing_options', $this->key)->exists();
     }
 }

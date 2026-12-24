@@ -63,6 +63,11 @@ it('takes a person off the company', function () {
     expect($this->company->users()->count())->toBe(0)->and(User::query()->whereKey($person->id)->exists())->toBeTrue();
 });
 
+it('takes a phone in Arabic digits, or as WhatsApp copies it', function (string $typed) {
+    people($this->company)->callAction(TestAction::make('invite')->table(), ['name' => 'مسؤول التحميل', 'phone_e164' => $typed])->assertHasNoFormErrors();
+    expect($this->company->users()->sole()->phone_e164)->toBe('+9647700000015');
+})->with(['٠٧٧٠ ٠٠٠ ٠٠١٥', "\u{202A}+964 770 000 0015\u{202C}"]);
+
 it('keeps a person out who was taken off, also when they were the contact of the company', function (bool $hasOthers) {
     openPhoneLogin();
     $merchant = Organization::factory()->create(['contact_phone_e164' => '+9647700000014']);

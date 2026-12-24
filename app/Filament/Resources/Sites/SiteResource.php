@@ -4,8 +4,8 @@ namespace App\Filament\Resources\Sites;
 
 use App\Enums\SiteType;
 use App\Filament\Resources\Sites\Pages\ManageSites;
+use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\PhoneInput;
-use App\Models\Product;
 use App\Models\Site;
 use App\Support\Countries;
 use BackedEnum;
@@ -63,8 +63,7 @@ class SiteResource extends Resource
             TextInput::make('longitude')->label(__('logistics.fields.longitude'))->numeric()->minValue(-180)->maxValue(180)->requiredWith('latitude'),
             TextInput::make('contact_name')->label(__('logistics.fields.contact_name'))->maxLength(120),
             PhoneInput::make('contact_phone_e164')->label(__('logistics.fields.contact_phone')),
-            Select::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->multiple()->preload()
-                ->getOptionLabelFromRecordUsing(fn (Product $record): string => $record->localized('name')->text)->columnSpanFull(),
+            LogisticsFields::products()->columnSpanFull(),
         ]);
     }
 

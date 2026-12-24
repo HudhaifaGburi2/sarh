@@ -41,6 +41,13 @@ it('sends the unit with the quantity', function () {
         ->assertSee('<option value="drums" selected>', false);
 });
 
+it('takes a quantity typed with Arabic digits, which a number field swallows', function () {
+    $this->blade('<x-number-unit name="qty" label="Quantity" />')
+        ->assertSee('type="text"', false)
+        ->assertSee('inputmode="decimal"', false)
+        ->assertDontSee('type="number"', false);
+});
+
 it('renders radio tiles, or checkboxes when multiple', function () {
     $this->blade('<x-radio-tiles name="packing" legend="Packing" :options="[\'drums\' => \'Drums\', \'bulk\' => \'Bulk\']" value="bulk" />')
         ->assertSee('<legend', false)

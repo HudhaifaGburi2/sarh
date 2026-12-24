@@ -46,6 +46,7 @@ use Livewire\Livewire;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
+use Tests\Support\Spreadsheet;
 
 beforeEach(function () {
     $this->refreshApplicationWithLocale('ar');
@@ -358,6 +359,19 @@ it('takes a place for a driver of the company, who is told', function () {
         ->and($driver->user->notifications()->where('type', DriverNews::class)->get()->pluck('data.kind')->all())->toContain('trip_given');
 });
 
+it('says so when a place is gone before the company presses', function () {
+    $load = Load::factory()->open()->create();
+    [$company, $driver] = carrierFor($load);
+    $place = app(AcceptLoad::class)($load, $driver, asDriver($driver));
+    asPartner($company);
+    $page = Livewire::test(Loads::class, ['company' => $company])->assertSeeHtml('data-place="taken"');
+    app(LeaveLoad::class)($place, asDriver($driver));
+
+    foreach (['leave', 'accept'] as $press) {
+        $page->call($press, $place->id)->assertOk()->assertDispatched('toast', type: 'info', message: __('partners.loads.gone', ['name' => $driver->full_name]))->assertDontSeeHtml('data-place=');
+    }
+});
+
 it('lets a company act only for its own drivers', function () {
     $load = Load::factory()->open()->create();
     [$company] = carrierFor($load);
@@ -475,6 +489,15 @@ it('shows a company what it is owed and paid, for the trips made while the drive
         ->assertSee('1,700.50')->assertSee(trans_choice('partners.trips.due_trips', 2))->assertSeeHtml('data-pay="part"')->assertSeeHtml('data-pay="due"');
 });
 
+it('leads to the older trips on the next page', function () {
+    $company = Organization::factory()->carrier()->create();
+    Shipment::factory()->count(21)->create(['status' => ShipmentStatus::Closed, 'carrier_id' => $company->id, 'delivered_at' => now()]);
+    asPartner($company);
+    $page = route('account.page', [$company, 'trips']);
+    $this->get($page)->assertOk()->assertSee("href=\"{$page}?page=2\"", false);
+    expect(substr_count((string) $this->get("{$page}?page=2")->assertOk()->getContent(), 'data-trip='))->toBe(1);
+});
+
 it('lists the company\'s drivers without their ID numbers', function () {
     $load = Load::factory()->open()->create();
     [$company, $driver] = carrierFor($load);
@@ -522,6 +545,26 @@ it('keeps the form open for a number that was used, and sends a doubtful weight 
     $page->call('write', $trip->tracking_no)->assertSet('form.weight', '20000')->set('form.weight', '34')->call('save')->assertDispatched('toast', type: 'success');
     expect($trip->certificate()->sole()->isConfirmed())->toBeTrue()->and($staff->notifications()->count())->toBeGreaterThan(0);
 });
+
+it('says so when a truck got its certificate from someone else meanwhile', function () {
+    [$company, , $trip] = manufacturerTruck();
+    asPartner($company);
+    $first = Livewire::test(Trucks::class, ['company' => $company]);
+    $second = Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)->set('form.number', 'B-2')->set('form.weight', '34');
+    giveCertificate($trip, ['number' => 'B-1']);
+
+    $first->call('write', $trip->tracking_no)->assertOk()->assertSet('open', null)->assertDispatched('toast', type: 'info', message: __('partners.trucks.not_waiting'));
+    $second->call('save')->assertOk()->assertSet('open', null)->assertDispatched('toast', type: 'info', message: __('partners.trucks.not_waiting'));
+    expect($trip->certificate()->sole()->certificate_no)->toBe('B-1');
+});
+
+it('refuses a time that no clock shows', function (string $time) {
+    [$company, , $trip] = manufacturerTruck();
+    asPartner($company);
+    Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
+        ->set('form.number', 'B-1')->set('form.weight', '34')->set('form.left_at', $time)->call('save')->assertHasErrors('form.left_at');
+    expect(LoadingCertificate::count())->toBe(0);
+})->with(['25:70', '٢٤:٣٠', '9:75']);
 
 it('still asks our staff about another driver in their file when they save the form again', function () {
     [$company, , $trip] = manufacturerTruck();
@@ -592,6 +635,22 @@ it('downloads the sheet, takes it back filled and shows the result of every row'
         ->assertSeeHtml('data-result="confirmed"')->assertSee('X-55');
     expect($trip->certificate()->sole()->certificate_no)->toBe('X-55')->and(SheetImport::sole()->source)->toBe(Source::Excel);
     Livewire::test(Certificates::class, ['company' => $company])->assertSee('بواجر.xlsx');
+});
+
+it('says so when nothing was written in the sheet, and in words for the manufacturer when a row differs', function () {
+    [$company, $site, $trip] = manufacturerTruck();
+    asPartner($company);
+    $heads = ['رقم البوجر', 'تاريخ البوجر', 'وزن بالطن', 'رقم الشحنة'];
+    $file = fn (array ...$rows) => UploadedFile::fake()->createWithContent('sheet.xlsx', (string) Storage::disk('local')->get(Spreadsheet::store([$heads, ...$rows])));
+
+    $page = Livewire::test(Trucks::class, ['company' => $company])
+        ->set('file', $file(['', '', '', $trip->tracking_no]))->call('send')->assertHasNoErrors()->assertSee(__('certificates.sheet.nothing'));
+    // The result of that file does not stay under the error of the next one.
+    $page->set('file', UploadedFile::fake()->createWithContent('other.xlsx', 'not a zip'))->call('send')->assertHasErrors('file')->assertDontSeeHtml('data-report');
+
+    giveCertificate($trip, ['number' => 'B-1']);
+    $page->set('file', $file(['B-1', now('Asia/Baghdad')->toDateString(), 30, $trip->tracking_no]))->call('send')->assertSeeHtml('data-result="refused"')
+        ->assertSee(__('refusals.company.certificate_done', ['number' => 'B-1']))->assertDontSee(__('refusals.staff.certificate_done', ['number' => 'B-1']));
 });
 
 it('says so when the file is not a sheet, and keeps nothing of it', function () {

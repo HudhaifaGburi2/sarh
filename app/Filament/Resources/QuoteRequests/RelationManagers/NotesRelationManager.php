@@ -52,7 +52,7 @@ class NotesRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('body')->label(__('quote.admin.fields.note'))->wrap(),
                 TextColumn::make('author.name')->label(__('quote.admin.fields.author'))->placeholder('—'),
-                TextColumn::make('created_at')->since($tz)->dateTimeTooltip('Y-m-d H:i', $tz),
+                TextColumn::make('created_at')->label(__('quote.admin.fields.written_at'))->since($tz)->dateTimeTooltip('Y-m-d H:i', $tz),
             ])
             ->headerActions([
                 CreateAction::make()

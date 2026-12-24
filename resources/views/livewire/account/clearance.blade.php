@@ -2,7 +2,7 @@
 @php($trip = $customs->shipment)
 <div class="flex flex-col gap-s-6" data-account-page="clearance">
     <a href="{{ route('account.page', [$company, 'clearances']) }}" wire:navigate class="link inline-flex min-h-11 items-center gap-s-2 self-start text-sm font-semibold">
-        <x-icon name="arrow-right" :size="18" class="ltr:rotate-180" />{{ __('customs.broker.back') }}
+        <x-icon name="arrow-right" :size="18" class="rotate-180" />{{ __('customs.broker.back') }}
     </a>
     <div class="flex flex-col gap-s-2">
         <div class="flex flex-wrap items-center gap-s-3">
