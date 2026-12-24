@@ -1,10 +1,21 @@
 <?php
 
 use App\Enums\LoadStatus;
+use App\Enums\OrderStatus;
 use App\Enums\PlaceStatus;
+use App\Enums\ShipmentStatus;
+use App\Loads\AcceptLoad;
+use App\Loads\JoinWaitingList;
+use App\Loads\RunLoad;
 use App\Models\Load;
+use App\Models\Order;
 use App\Models\Shipment;
+use App\Models\User;
+use App\Shipments\MoveShipment;
+use App\Support\Origin;
 use Illuminate\Contracts\Process\InvokedProcess;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -37,6 +48,15 @@ function pressTogether(array $presses, string $key = '-'): array
         })->all();
 }
 
+/** Another person's connection, which soon gives up when it has to wait. */
+function someoneElse(): Connection
+{
+    config(['database.connections.someone_else' => config('database.connections.'.config('database.default'))]);
+    DB::connection('someone_else')->statement('SET SESSION innodb_lock_wait_timeout = 1');
+
+    return DB::connection('someone_else');
+}
+
 it('gives five places to thirty drivers who press together', function () {
     $load = Load::factory()->open(5)->create();
     $drivers = array_map(fn (): int => driverFor($load)->id, range(1, 30));
@@ -67,4 +87,60 @@ it('gives one driver one trip when two loads are taken at once', function () {
     expect(pressTogether([[$first, [$driver->id]], [$second, [$driver->id]]]))->toEqualCanonicalizing(['taken', 'busy'])
         ->and(Shipment::query()->count())->toBe(1)
         ->and((int) Load::query()->sum('trucks_taken'))->toBe(1);
+});
+
+it('does not hold up the drivers of another load', function (string $action) {
+    [$load, $other] = Load::factory()->open(1)->count(2)->create()->all();
+    [$driver, $next] = [driverFor($load), driverFor($other)];
+
+    DB::beginTransaction();
+    app($action)($load, $driver, asDriver($driver));
+    $wrote = rescue(fn (): bool => someoneElse()->table('load_places')->insert([
+        'load_id' => $other->id, 'driver_id' => $next->id, 'vehicle_id' => $next->vehicle_id, 'status' => 'waiting', 'source' => 'app',
+    ]), false, report: false);
+    DB::rollBack();
+
+    expect($wrote)->toBeTrue();
+})->with(['takes a place' => AcceptLoad::class, 'waits' => JoinWaitingList::class]);
+
+it('gives the first trucks of one order to drivers who press together', function () {
+    $order = Order::factory()->create();
+    $presses = Load::factory()->open(1)->count(8)->create(['order_id' => $order->id, 'product_id' => $order->product_id])
+        ->map(fn (Load $load): array => [$load, [driverFor($load)->id]])->all();
+
+    expect(pressTogether($presses))->toBe(array_fill(0, 8, 'taken'))
+        ->and($order->refresh()->status)->toBe(OrderStatus::InProgress);
+});
+
+it('never calls off a truck whose certificate photo comes at that moment', function () {
+    $load = Load::factory()->open(1)->create();
+    $trip = app(AcceptLoad::class)($load, $driver = driverFor($load), asDriver($driver))->shipment;
+    app(MoveShipment::class)($trip, ShipmentStatus::AtLoading, asDriver($driver));
+    $phone = someoneElse();
+    $staff = Origin::staff(User::factory()->create());
+    $sent = null;
+
+    // The photo is written just after the load's papers were looked at.
+    DB::listen(function (QueryExecuted $query) use (&$sent, $phone, $trip): void {
+        if ($sent === null && $query->connectionName !== 'someone_else' && str_starts_with($query->sql, 'select * from `shipment_papers`')) {
+            $sent = rescue(fn (): bool => $phone->table('shipment_papers')->insert(['shipment_id' => $trip->id, 'kind' => 'certificate', 'status' => 'queued', 'source' => 'app']), false, report: false);
+        }
+    });
+    app(RunLoad::class)->cancel($load, $staff, 'test');
+
+    // Either the photo was first and the trip goes on, or the load was and the photo has to wait.
+    expect($sent)->not->toBeNull()
+        ->and($trip->refresh()->status === ShipmentStatus::Cancelled)->toBe(! $sent);
+});
+
+it('does not hold up the certificate of another truck', function () {
+    [$trip, $other] = Shipment::factory()->driven(ShipmentStatus::AtLoading)->count(2)->create()->all();
+    $waiting = giveCertificate($other, ['netKg' => 1000]);
+
+    DB::beginTransaction();
+    giveCertificate($trip, ['seals' => ['5001', '5002']]);
+    $wrote = rescue(fn (): bool => someoneElse()->table('certificate_seals')->insert(['loading_certificate_id' => $waiting->id, 'issuer' => $waiting->issuer, 'seal_no' => '1001']), false, report: false);
+    DB::rollBack();
+
+    expect($wrote)->toBeTrue();
 });

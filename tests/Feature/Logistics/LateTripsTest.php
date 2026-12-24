@@ -2,6 +2,7 @@
 
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
+use App\Enums\Source;
 use App\Enums\TripDelay;
 use App\Filament\Pages\ManageLogisticsSettings;
 use App\Filament\Pages\TruckMap;
@@ -82,6 +83,15 @@ it('finds a truck that says nothing for a day', function () {
     $this->travel(3)->hours();
     expect(lateOnes())->toBe([$trip->id]);
     $trip->update(['status' => ShipmentStatus::Delivered]);
+    expect(lateOnes())->toBe([]);
+});
+
+it('does not call a truck silent whose old step has just reached us', function () {
+    $trip = movingTrip(ShipmentStatus::AtBorder);
+    $this->travel(30)->hours();
+    expect(lateOnes())->toBe([$trip->id]);
+
+    app(MoveShipment::class)($trip, ShipmentStatus::InTransit, new Origin($trip->driver->user, Source::App, at: now()->subHours(28)));
     expect(lateOnes())->toBe([]);
 });
 

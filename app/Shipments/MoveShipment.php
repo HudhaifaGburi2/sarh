@@ -31,7 +31,8 @@ final class MoveShipment
 
             TripRules::assertMay($shipment, $to, $by);
 
-            if ($last = $shipment->events()->reorder()->latest('occurred_at')->latest('id')->first()) {
+            // Only another step holds it back: a note from the office says nothing about when this happened.
+            if ($last = $shipment->events()->whereNotNull('to_status')->reorder()->latest('occurred_at')->latest('id')->first()) {
                 $by = $by->notBefore($last->occurred_at);
             }
 

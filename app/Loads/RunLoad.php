@@ -11,6 +11,7 @@ use App\Events\LoadOpened;
 use App\Loyalty\Program;
 use App\Models\Load;
 use App\Models\LoadPlace;
+use App\Models\Shipment;
 use App\Shipments\TripRules;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -86,7 +87,10 @@ final class RunLoad
             }
 
             $wasPrivate = $load->status->isPrivate();
-            $places = $load->places()->live()->with(['shipment.loadingSite', 'shipment.papers', 'shipment.certificate'])->orderBy('id')->lockForUpdate()->get();
+            $places = $load->places()->live()->orderBy('id')->lockForUpdate()->get();
+            // The trips are locked before anything is read of them: a driver may be sending the photo of the certificate now.
+            Shipment::query()->whereKey($places->pluck('shipment_id')->filter())->orderBy('id')->lockForUpdate()->get();
+            $places->load(['shipment.loadingSite', 'shipment.papers', 'shipment.certificate']);
 
             foreach ($places as $place) {
                 if ($place->status !== PlaceStatus::Taken || ! TripRules::isLoaded($place->shipment)) {
@@ -154,7 +158,7 @@ final class RunLoad
 
         // Also a driver who was busy when a place came free and is free now.
         $this->each($running->whereHas('places', fn ($place) => $place->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered]))->pluck('id'), function (Load $load): void {
-            $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->lockForUpdate()->get()
+            $load->places()->where('status', PlaceStatus::Offered)->where('offer_expires_at', '<=', now())->get()
                 ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
             ($this->offer)($load);
         });
@@ -181,7 +185,7 @@ final class RunLoad
 
     private function shut(Load $load): void
     {
-        $load->places()->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered])->lockForUpdate()->get()
+        $load->places()->whereIn('status', [PlaceStatus::Waiting, PlaceStatus::Offered])->get()
             ->each(fn (LoadPlace $place) => $this->leave->release($load, $place, PlaceStatus::Expired, Origin::system(), null));
         $load->forceFill(['status' => LoadStatus::Closed])->save();
     }

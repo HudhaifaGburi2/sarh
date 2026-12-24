@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Loads\Pages;
 use App\Customs\OpenClearance;
 use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Loads\LoadResource;
+use App\Filament\Support\SavesOnlyChanges;
 use App\Loads\RunLoad;
 use App\Models\Load;
 use App\Models\Shipment;
@@ -14,6 +15,8 @@ use Filament\Resources\Pages\EditRecord;
 /** @property Load $record */
 class EditLoad extends EditRecord
 {
+    use SavesOnlyChanges;
+
     protected static string $resource = LoadResource::class;
 
     protected function getHeaderActions(): array

@@ -24,9 +24,19 @@ final class Quantity
 
     private static function whole(string|int|float|null $written): ?int
     {
-        // A unit after the number, or a word before it, changes nothing.
-        $text = (string) preg_replace('/[^\d.,]+/u', '', Digits::latin((string) $written));
-        $value = Digits::number(trim($text, '.,'));
+        // A unit after the number, or a word before it, changes nothing. The 3 of "m3" is no amount.
+        $text = (string) preg_replace('/(?<!\p{L})[mم]\s*3(?!\d)/iu', '', Digits::latin((string) $written));
+        // Written twice, "34.81 (34810)", it must be the same amount. Two different ones are not for us to choose from.
+        preg_match_all('/\d{1,3}(?: \d{3})+(?!\d)|\d[\d.,]*/', (string) preg_replace('/\s/u', ' ', $text), $found);
+        $amounts = array_unique(array_map(self::amount(...), $found[0]));
+
+        return count($amounts) === 1 ? $amounts[0] : null;
+    }
+
+    private static function amount(string $written): ?int
+    {
+        // "34,81": a comma with no thousand after it is a decimal point.
+        $value = Digits::number((string) preg_replace('/^(\d+),(\d{1,2})$/', '$1.$2', rtrim($written, '.,')));
 
         if (! is_numeric($value)) {
             return null;

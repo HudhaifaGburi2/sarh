@@ -564,7 +564,16 @@ it('refuses a time that no clock shows', function (string $time) {
     Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
         ->set('form.number', 'B-1')->set('form.weight', '34')->set('form.left_at', $time)->call('save')->assertHasErrors('form.left_at');
     expect(LoadingCertificate::count())->toBe(0);
-})->with(['25:70', '٢٤:٠٠', '9:75']);
+})->with(['25:70', '٢٤:٣٠', '9:75']);
+
+it('still asks our staff about another driver in their file when they save the form again', function () {
+    [$company, , $trip] = manufacturerTruck();
+    asPartner($company);
+    giveCertificate($trip, ['number' => 'B-1', 'driverName' => 'شخص مختلف تماماً']);
+    Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)->call('save')->assertDispatched('toast', type: 'info');
+
+    expect($trip->certificate()->sole()->only('status', 'driver_name'))->toBe(['status' => CertificateStatus::NeedsReview, 'driver_name' => 'شخص مختلف تماماً']);
+});
 
 it('refuses what is not a date, a weight, a volume or a time', function () {
     [$company, , $trip] = manufacturerTruck();
@@ -572,6 +581,8 @@ it('refuses what is not a date, a weight, a volume or a time', function () {
     Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
         ->set('form', ['number' => 'B-1', 'issued_on' => 'أمس', 'weight' => '500', 'volume' => 'كثير', 'seals' => '', 'left_at' => 'الظهر'])
         ->call('save')->assertHasErrors(['form.issued_on', 'form.weight', 'form.volume', 'form.left_at']);
+    Livewire::test(Trucks::class, ['company' => $company])->call('write', $trip->tracking_no)
+        ->set('form.number', 'B-1')->set('form.weight', '34')->set('form.left_at', '25:99')->call('save')->assertHasErrors(['form.left_at']);
     expect(LoadingCertificate::count())->toBe(0);
 });
 

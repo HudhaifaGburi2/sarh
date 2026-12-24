@@ -1,5 +1,6 @@
 <?php
 
+use App\Certificates\CertificateChecks;
 use App\Certificates\CertificateFacts;
 use App\Certificates\ConfirmCertificate;
 use App\Certificates\Quantity;
@@ -15,6 +16,7 @@ use App\Enums\ShipmentStatus;
 use App\Enums\Source;
 use App\Events\CertificateConfirmed;
 use App\Events\CertificateNeedsReview;
+use App\Http\Resources\PastTripResource;
 use App\Models\CertificateSeal;
 use App\Models\Driver;
 use App\Models\LoadingCertificate;
@@ -26,6 +28,7 @@ use App\Shipments\ConfirmDelivery;
 use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use App\Support\PersonName;
+use App\Support\Weight;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -168,6 +171,20 @@ it('notes a certificate that comes after the truck, without moving the trip', fu
         ->and($trip->events()->sole()->only('type', 'to_status'))->toBe(['type' => ShipmentEventType::Certificate, 'to_status' => null]);
 });
 
+it('shows the loaded weight and the shortage only once the certificate is confirmed', function () {
+    $trip = loadingTrip(ShipmentStatus::Arrived);
+    $certificate = giveCertificate($trip, ['netKg' => 20000]);
+    app(ConfirmDelivery::class)($trip, officer(), 33900, true);
+    $trip->refresh();
+
+    expect([$trip->shortageKg(), $trip->shortagePercent()])->toBe([null, 0.0])
+        ->and((new PastTripResource($trip))->resolve()['weight'])->toBe(Weight::label($trip->planned_kg));
+
+    app(VoidCertificate::class)($certificate, officer(), 'خطأ');
+    giveCertificate($trip, ['netKg' => 34000]);
+    expect($trip->refresh()->shortageKg())->toBe(100);
+});
+
 it('does not close a trip whose certificate was taken back', function () {
     $trip = loadingTrip();
     $certificate = giveCertificate($trip);
@@ -185,11 +202,21 @@ it('takes no certificate for a trip without a driver or one that was cancelled',
         ->and(refusal(fn () => giveCertificate(loadingTrip(ShipmentStatus::Cancelled))))->toBe(Refusal::WrongStep);
 });
 
+it('knows a truck by its long number', function (string $plate, string $written, bool $same) {
+    $trip = loadingTrip();
+    $trip->vehicle->update(['plate_number' => $plate]);
+    expect(CertificateChecks::samePlate($written, $trip))->toBe($same);
+})->with([
+    ['11', '11 أ 54321', false], ['54321', '11 أ 54321', true], ['11', '11 أ', true], ['054321', '٥٤٣٢١ أربيل', true], ['98765', '54321 / 98765', true], ['5432', '54321', false], ['321', '54321', false],
+]);
+
 it('reads amounts as they are written', function (string|int|float|null $written, ?int $amount) {
     expect(Quantity::kg($written))->toBe($amount);
 })->with([
     ['34810', 34810], ['34,810', 34810], ['34.810', 34810], ['34.81', 34810], [34.5, 34500], [34810, 34810], ['٣٤٫٨١', 34810], ['٣٤٬٨١٠', 34810], ['34.8 طن', 34800], ['34810 كغم.', 34810],
     ['500', null], ['', null], [null, null], ['0', null], ['طن', null], ['-', null], ['2000000', null],
+    ['34,81', 34810], ['٣٤،٨١', 34810], ['34 810', 34810], ["34\u{00A0}810 كغم", 34810], ['34.81 طن (34810)', 34810], ['34.81 (34,800)', null], ['48.2 34.81', null], ['34 طن 50 كغم', null],
+    ['34 م3', 34000], ['34 م³', 34000], ['34m3', 34000], ['34,000 لتر', 34000],
 ]);
 
 it('reads numbers, dates and times as they are written', function () {
@@ -207,9 +234,31 @@ it('reads numbers, dates and times as they are written', function () {
         ->and($facts->differences(new CertificateFacts(number: '701', netKg: 34000, seals: ['001'])))->toBe(['number', 'net_kg', 'seals']);
 });
 
+it('reads a date however it stands in the cell', function (string $written) {
+    expect(CertificateFacts::fromText('1', $written, null, null, null, null, null, null, null, null)->issuedOn)->toBe('2027-03-10');
+})->with(['2027-03-10 08:30', '10/03/2027 08:30:00', '08:30 10/03/2027', '2027-03-10T00:00:00', '10/3/27', '10-3-27', '١٠/٣/٢٧', "10\u{200F}/3\u{200F}/2027", '10/3/2027م', 'الأربعاء 10/3/2027']);
+
+it('reads the time of leaving however it stands in the cell', function (string $written, string $inBaghdad) {
+    $at = CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, $written)->leftAt;
+    expect($at?->setTimezone('Asia/Baghdad')->format('d H:i'))->toBe($inBaghdad);
+})->with([
+    ['2:30 p.m.', '10 14:30'], ['2:30 a.m.', '10 02:30'], ['مساءً 2:30', '10 14:30'], ['م 2:30', '10 14:30'], ['2:30 مساءً', '10 14:30'], ['صباحاً 8:15', '10 08:15'], ['موعد 8:15', '10 08:15'],
+    ['14:30:00', '10 14:30'], ['00:30 11/3/2027', '11 00:30'], ['11/3/2027م 08:30', '11 08:30'], ["\u{202B}2:30 م\u{202C}", '10 14:30'],
+]);
+
+it('takes no time that is on no clock', function () {
+    $left = fn (string $written) => CertificateFacts::fromText('1', '10/3/2027', null, null, null, null, null, null, null, $written)->leftAt?->toDateTimeString();
+    expect([$left('25:30'), $left('14:75'), $left('24:00')])->toBe([null, null, '2027-03-10 21:00:00']);
+});
+
+it('sees through signs that nobody sees in a number', function () {
+    $facts = CertificateFacts::fromText("\u{202A}B-77\u{202C}", null, null, null, null, null, null, null, "\u{2066}11\u{2069} \u{FEFF}12", null);
+    expect($facts->number)->toBe('B-77')->and($facts->seals)->toBe(['11', '12']);
+});
+
 it('knows a driver by two names', function (string $written, bool $same) {
     expect(PersonName::alike($written, 'سائق تجريبي أول المثال'))->toBe($same);
-})->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);
+})->with([['سائق تجريبي', true], ['سائق المثال', true], ['سايق أوّل المثال', true], ['سائق تجریبی', true], ['سائق آخر', false], ['شخص آخر', false], ['سائق', true]]);
 
 it('understands a certificate that has no litres and no seals, with kilograms beside the word ton', function () {
     $trip = loadingTrip(data: ['planned_kg' => 24500]);

@@ -9,6 +9,7 @@ use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Events\CertificateConfirmed;
+use App\Models\CertificateSeal;
 use App\Models\LoadingCertificate;
 use App\Models\Shipment;
 use App\Shipments\Journal;
@@ -59,7 +60,8 @@ final class ConfirmCertificate
 
         try {
             $certificate->update(['status' => CertificateStatus::Confirmed, 'confirmed_by' => $by->user?->id, 'confirmed_at' => now()]);
-            $certificate->sealRows()->delete();
+            // By their keys: deleting where there is none would lock the gap the next certificate writes its seals into (a deadlock).
+            CertificateSeal::destroy($certificate->sealRows()->pluck('id'));
             $certificate->sealRows()->createMany(array_map(fn (string $seal): array => ['issuer' => $certificate->issuer, 'seal_no' => $seal], $certificate->seals));
         } catch (UniqueConstraintViolationException $e) {
             // Two trips with the same number at the same second: the database lets one through.
@@ -73,7 +75,7 @@ final class ConfirmCertificate
         return $certificate;
     }
 
-    /** The trip moves to "loaded", and to "departed" when we know when it left. */
+    /** The trip moves to "loaded", and to "departed" when it has left. */
     private function goOn(Shipment $shipment, LoadingCertificate $certificate, Origin $by): void
     {
         $note = __('certificates.journal', ['number' => $certificate->certificate_no, 'weight' => Weight::label($certificate->net_kg, 'ar')], 'ar');
@@ -88,7 +90,8 @@ final class ConfirmCertificate
         $at = $certificate->left_at ?? $shipment->paper(ShipmentPaperKind::Certificate)->created_at ?? $by->at;
         ($this->move)($shipment, ShipmentStatus::Loaded, $by->step($at), note: $note);
 
-        if ($certificate->left_at) {
+        // Some write down when it is going to leave. It has not left before that.
+        if ($certificate->left_at && ! $certificate->left_at->isFuture()) {
             ($this->move)($shipment, ShipmentStatus::Departed, $by->step($at));
         }
     }
