@@ -123,3 +123,35 @@ it('shows staff what the photo and the manufacturer say, and the returned sheet'
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "admin-certificate-{$locale}-mobile");
     $page->navigate(LoadingCertificateResource::getUrl())->wait(1)->screenshot(true, "admin-certificates-{$locale}-mobile");
 })->with(['ar', 'en']);
+
+it('takes the slip of the factory scale beside the certificate, also without internet', function (string $locale) {
+    $trip = certificateTrip(Site::factory()->create(['name' => 'معمل بيجي التجريبي', 'city' => 'بيجي']), 'سائق تجريبي أول المثال', ShipmentStatus::Assigned);
+    $this->actingAs($trip->driver->user);
+    $page = driverAt('trip', $locale)->assertMissing('[data-weigh-slip]');
+    phoneOffline($page)->click('[data-step]')->wait(0.8)->assertPresent('[data-weigh-slip="wanted"]');
+    $page->attach('[data-take-weigh-slip]', resource_path(CERTIFICATE_PHOTO))->wait(1.5)->assertPresent('[data-weigh-slip="unsent"]')->assertPresent('[data-certificate="wanted"]');
+    driverScreen($page, "driver-weigh-slip-offline-{$locale}-mobile");
+    expect($trip->papers()->count())->toBe(0);
+    phoneOnline($page)->wait(4)->assertPresent('[data-weigh-slip="sent"]')->assertPresent('[data-certificate="wanted"]');
+    driverScreen($page, "driver-weigh-slip-{$locale}-mobile");
+    expect($trip->weighSlip()->sole()->net_kg)->toBe(33950);
+    $page->resize(1440, 900)->wait(0.3);
+    driverScreen($page, "driver-weigh-slip-{$locale}-desktop");
+})->with(['ar', 'en']);
+
+it('lets staff compare the slip of the scale with its photo and confirm the weight', function (string $locale) {
+    $admin = staff('admin');
+    $admin->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP', 'name' => 'Sarh Admin'])->save();
+    $trip = certificateTrip(Site::factory()->create(['name' => $locale === 'ar' ? 'معمل بيجي التجريبي' : 'Example Refinery, Baiji']), $locale === 'ar' ? 'سائق تجريبي أول المثال' : 'Example Driver');
+    giveCertificate($trip, ['netKg' => 34000]);
+    app(SendPaper::class)($trip->refresh()->load('driver.user'), ShipmentPaperKind::WeighSlip, resource_path(CERTIFICATE_PHOTO), asDriver($trip->driver));
+
+    $this->actingAs($admin);
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $page = visit(ShipmentResource::getUrl('view', ['record' => $trip]))->resize(1440, 900)->wait(1)->assertPresent('[data-weigh-slip="waiting"]')->assertPresent('[data-weigh-slip] [data-problems]')
+        ->assertNoJavaScriptErrors()->screenshot(true, "admin-weigh-slip-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "admin-weigh-slip-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.3)->click(__('weighing.actions.confirm', locale: $locale))->wait(1)->screenshot(false, "admin-weigh-slip-form-{$locale}-desktop");
+    $page->click('.fi-modal-footer button[type="submit"]')->wait(1.5)->assertPresent('[data-weigh-slip="confirmed"]')->assertNoJavaScriptErrors();
+    expect($trip->refresh()->loadedKg())->toBe(33950);
+})->with(['ar', 'en']);

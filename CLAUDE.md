@@ -54,6 +54,8 @@ section for the delivery step you are on before changing code.
 - بوجر (ADR 0013): only the actions in `app/Certificates` write a certificate, and it is locked after
   the shipment. New headings in manufacturers' files go in `Sheet\Columns`. Tests make one with
   `giveCertificate($trip)`.
+- القبان (ADR 0019): only `RecordWeighSlip` writes a weigh slip, and a person confirms every weight. What was loaded is
+  always `Shipment::loadedKg()`, never the certificate's `net_kg`.
 - Delivery and pay (ADR 0014): `ConfirmDelivery` ends a shipment's delivery, and only `app/Shipments/Pay`
   touches money: strings and bcmath through `Support\Money`, never floats, and a payment is voided, never
   edited or deleted. Merchants never see fees: show them an allowlist of event types.

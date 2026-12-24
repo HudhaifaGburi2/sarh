@@ -64,6 +64,7 @@ export function ahead(trip, item, texts) {
 
   if (item.kind === 'paper') {
     if (item.name === 'receipt') return { ...trip, next: null, receipt: null, over: true };
+    if (item.name === 'weigh_slip') return { ...trip, weigh_slip: { state: 'unsent', text: texts.slip } };
     const from = trip.status.value === 'assigned' ? ahead(trip, { kind: 'step', name: 'at_loading', at: item.at }, texts) : trip;
     return { ...from, certificate: { state: 'unsent', text: texts.kept }, next: from.next ?? next('at_loading'), can_leave: false };
   }
@@ -86,6 +87,7 @@ export function ahead(trip, item, texts) {
     status: { value: item.name, label: stages[stage].label },
     next: paperFirst || item.name === 'arrived' ? null : next(item.name),
     certificate: paperFirst ? { state: 'wanted', text: texts.wanted } : trip.certificate,
+    weigh_slip: trip.weigh_slip ?? (item.name === 'at_loading' && trip.needs_certificate ? { state: 'wanted', text: texts.slipWanted } : null),
     receipt: item.name === 'arrived' ? { state: 'wanted' } : trip.receipt,
     can_leave: trip.can_leave && item.name === 'at_loading',
   };

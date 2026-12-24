@@ -33,7 +33,7 @@
     @endforeach
     @vite(['resources/css/app.css', 'resources/js/driver.js'])
 </head>
-<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'unsent' => __('driver.unsent_first'), 'paper' => ['wanted' => __('driver.trip.certificate.wanted'), 'kept' => __('driver.trip.certificate.unsent')], 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', 'pushKey' => config('webpush.vapid.public_key'), 'invite' => __('loyalty.app.invite_message')]), @js($labels))">
+<body class="min-h-svh bg-bg text-ink antialiased" x-data="driverApp(@js(['offline' => __('driver.offline_action'), 'failed' => __('driver.failed'), 'signedOut' => __('driver.signed_out'), 'unsent' => __('driver.unsent_first'), 'paper' => ['wanted' => __('driver.trip.certificate.wanted'), 'kept' => __('driver.trip.certificate.unsent'), 'slip' => __('driver.trip.weigh_slip.unsent'), 'slipWanted' => __('driver.trip.weigh_slip.wanted')], 'numbers' => $locale === 'ar' ? 'ar-IQ-u-nu-latn' : 'en-GB', 'pushKey' => config('webpush.vapid.public_key'), 'invite' => __('loyalty.app.invite_message')]), @js($labels))">
     @include('partials.icon-sprite')
 
     <header class="sticky top-0 z-(--z-nav) bg-navy-900 pt-[env(safe-area-inset-top)] text-sand-50">

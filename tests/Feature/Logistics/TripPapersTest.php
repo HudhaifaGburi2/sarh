@@ -231,7 +231,7 @@ it('takes the photo from the driver app and shows what comes next', function () 
     $this->getJson('/api/v1/me')->assertOk();
 });
 
-it('says on the privacy page that this photo is read outside Iraq too', function (string $locale, string $sentence) {
+it('says on the privacy page that these photos are read outside Iraq too', function (string $locale, string $sentence) {
     $this->refreshApplicationWithLocale($locale);
     $this->get("/{$locale}/legal/privacy")->assertOk()->assertSee($sentence);
-})->with([['ar', 'صورة الاستمارة وصورة الإجازة وصورة البوجر'], ['en', 'the form, the driving licence and the loading certificate']]);
+})->with([['ar', 'صورة الاستمارة وصورة الإجازة وصورة البوجر وصورة ورقة القبان'], ['en', 'the form, the driving licence, the loading certificate and the weighbridge slip']]);

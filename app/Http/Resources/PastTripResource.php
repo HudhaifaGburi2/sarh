@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class PastTripResource extends JsonResource
 {
-    public const RELATIONS = ['product', 'destination', 'payments', 'papers', 'certificate', 'carrier'];
+    public const RELATIONS = ['product', 'destination', 'payments', 'papers', 'certificate', 'weighSlip', 'carrier'];
 
     /** @return array<string, mixed> */
     public function toArray(Request $request): array

@@ -33,7 +33,7 @@ final class AwardTrip
                 return;
             }
 
-            $trip->loadMissing(['loadingSite', 'destination', 'papers', 'certificate', 'events']);
+            $trip->loadMissing(['loadingSite', 'destination', 'papers', 'certificate', 'weighSlip', 'events']);
             $reasons = array_filter([
                 $trip->crossesBorder() ? PointReason::TripAbroad : PointReason::TripHome,
                 $this->isClean($trip) ? PointReason::CleanTrip : null,

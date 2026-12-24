@@ -146,6 +146,12 @@ class Shipment extends Model
         return $this->hasOne(LoadingCertificate::class)->where('status', '!=', CertificateStatus::Void);
     }
 
+    /** @return HasOne<WeighSlip, $this> القبان; counts once it is confirmed */
+    public function weighSlip(): HasOne
+    {
+        return $this->hasOne(WeighSlip::class);
+    }
+
     /** @return HasMany<ShipmentPaper, $this> photos of its papers, the newest first */
     public function papers(): HasMany
     {
@@ -224,10 +230,14 @@ class Shipment extends Model
         $query->whereIn('status', [ShipmentStatus::Delivered, ShipmentStatus::Closed])->whereColumn('driver_paid', '<', 'driver_fee');
     }
 
-    /** What the confirmed certificate says was loaded. One that waits for a look proves nothing yet. */
+    /** What was loaded: the net weight of the factory's scale (القبان) when it is confirmed, else what the confirmed بوجر says. What waits for a look proves nothing yet. */
     public function loadedKg(): ?int
     {
-        return $this->certificate?->isConfirmed() ? $this->certificate->net_kg : null;
+        return match (true) {
+            (bool) $this->weighSlip?->isConfirmed() => $this->weighSlip->net_kg,
+            (bool) $this->certificate?->isConfirmed() => $this->certificate->net_kg,
+            default => null,
+        };
     }
 
     /** What the manufacturer loaded and the customer did not get. Less than zero when they weighed more; null when one weight is missing. */

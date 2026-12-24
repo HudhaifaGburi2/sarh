@@ -291,6 +291,9 @@ What to know:
 
 ### 1.13 بوجر and the manufacturers' Excel files
 
+The slip of the factory's scale (القبان) is on the shipment's page under its own heading: compare it with the
+photo and press "Confirm the weight". Those that wait are in Shipments, tab "To weigh" (ADR 0019).
+
 Before the first truck: Admin › Transport › Sites, set the type of each loading place. A
 "manufacturer" gives a بوجر, a port or a store does not. In Admin › Products, enter the density
 range of the liquid products, or weight and litres are not compared.

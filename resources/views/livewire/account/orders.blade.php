@@ -55,7 +55,7 @@
                                     <span class="flex flex-col gap-0.5">
                                         <bdi dir="ltr" class="self-start text-sm font-semibold">{{ $trip->tracking_no }}</bdi>
                                         <span class="text-xs text-ink-muted">
-                                            @if ($trip->plate)<bdi dir="ltr">{{ $trip->plate }}</bdi> · @endif{{ Weight::label($trip->received_kg ?? ($trip->certificate?->isConfirmed() ? $trip->certificate->net_kg : null) ?? $trip->planned_kg) }}
+                                            @if ($trip->plate)<bdi dir="ltr">{{ $trip->plate }}</bdi> · @endif{{ Weight::label($trip->received_kg ?? $trip->loadedKg() ?? $trip->planned_kg) }}
                                         </span>
                                     </span>
                                     <span class="flex flex-wrap items-center gap-s-3">

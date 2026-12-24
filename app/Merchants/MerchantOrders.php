@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class MerchantOrders
 {
-    public const TRIP = ['product', 'loadingSite', 'destination', 'certificate', 'events', 'announcement'];
+    public const TRIP = ['product', 'loadingSite', 'destination', 'certificate', 'weighSlip', 'events', 'announcement'];
 
     /** @return Collection<int, Order> newest first, each with its trucks */
     public static function of(Organization $company): Collection

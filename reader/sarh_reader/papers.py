@@ -146,7 +146,7 @@ class DrivingLicence(Paper):
 class LoadingCertificate(Paper):
     """البوجر أو وصل التحميل: the certificate a manufacturer gives a truck driver after loading."""
 
-    certificate_no: Reference = Field(description="رقم البوجر: the certificate's own number, usually printed or stamped at the top")
+    certificate_no: Reference = Field(description="رقم البوجر: the certificate's own number, usually printed or stamped at the top. On a government manifest (منافيست) it is the serial number printed at the foot of the form, never the serial of the border post")
     issued_on: Date = Field(description="تاريخ البوجر: the date of the certificate")
     driver_name: Text = Field(description="اسم السائق")
     plate: Text = Field(description="رقم السيارة: the truck's plate, as written")
@@ -159,6 +159,18 @@ class LoadingCertificate(Paper):
     left_at: Text = Field(description="وقت المغادرة: the time the truck left, only when written")
 
 
+class WeighSlip(Paper):
+    """القبان: the slip a factory's weighbridge prints for a loaded truck, with its empty, total and net weight."""
+
+    slip_no: Reference = Field(description="رقم البطاقة أو رقم الوصل: the slip's own number")
+    weighed_on: Date = Field(description="the date of the last weighing, beside the total weight; only the day, without the time")
+    driver_name: Text = Field(description="اسم السائق")
+    plate: Text = Field(description="رقم السيارة: the truck's plate, as written")
+    empty: Amount = Field(description="الوزن الفارغ: the empty weight")
+    total: Amount = Field(description="الوزن الكلي أو القائم: the weight of the loaded truck")
+    net: Amount = Field(description="الوزن الصافي: the net weight, as printed. Never work it out")
+
+
 # What a file cannot do without. Blank anywhere else is an answer: many have no wife's name.
 REQUIRED: dict[type[Paper], frozenset[str]] = {
     DriverForm: frozenset(
@@ -167,9 +179,10 @@ REQUIRED: dict[type[Paper], frozenset[str]] = {
     ),
     DrivingLicence: frozenset(["licence_no", "licence_expires_on"]),
     LoadingCertificate: frozenset(["certificate_no", "issued_on", "weight"]),
+    WeighSlip: frozenset(["net"]),
 }
 
-PAPERS: dict[str, type[Paper]] = {"driver_form": DriverForm, "driving_licence": DrivingLicence, "certificate": LoadingCertificate}
+PAPERS: dict[str, type[Paper]] = {"driver_form": DriverForm, "driving_licence": DrivingLicence, "certificate": LoadingCertificate, "weigh_slip": WeighSlip}
 
 
 def written(paper: type[Paper]) -> type[BaseModel]:

@@ -27,7 +27,7 @@ final class ConfirmDelivery
     public function __invoke(Shipment $shipment, Origin $by, ?int $receivedKg, ?bool $sealsIntact, ?string $note = null): Shipment
     {
         return Once::run($by, 'shipment.delivery', function () use ($shipment, $by, $receivedKg, $sealsIntact, $note): Shipment {
-            $shipment = Shipment::query()->with(['certificate', 'loadingSite', 'destination'])->lockForUpdate()->findOrFail($shipment->id);
+            $shipment = Shipment::query()->with(['certificate', 'weighSlip', 'loadingSite', 'destination'])->lockForUpdate()->findOrFail($shipment->id);
 
             if (! in_array($shipment->status, [ShipmentStatus::Arrived, ShipmentStatus::Delivered], true)) {
                 throw new Refused(Refusal::WrongStep, ['status' => $shipment->status->getLabel()]);
@@ -36,7 +36,7 @@ final class ConfirmDelivery
                 throw new Refused(Refusal::DeliveryDone);
             }
             if ($shipment->status === ShipmentStatus::Arrived) {
-                $shipment = ($this->move)($shipment, ShipmentStatus::Delivered, $by->step())->loadMissing('certificate');
+                $shipment = ($this->move)($shipment, ShipmentStatus::Delivered, $by->step())->loadMissing(['certificate', 'weighSlip']);
             }
 
             $shipment->update([
