@@ -41,4 +41,6 @@ it('says what is wrong with a form in Arabic too', function () {
     app()->setLocale('ar');
     $errors = Validator::make(['weight' => 'x', 'name' => str_repeat('x', 9)], ['weight' => 'numeric', 'name' => 'max:5', 'day' => 'required'], attributes: ['weight' => 'الوزن', 'name' => 'الاسم', 'day' => 'اليوم'])->errors()->all();
     expect($errors)->toBe(['يجب أن يكون «الوزن» رقماً.', 'يجب ألا يزيد طول «الاسم» على 5 حرفاً.', 'هذا الحقل مطلوب: «اليوم».']);
+    // Livewire fills in the name of its own field, such as "file".
+    expect(trans('validation.uploaded', ['attribute' => 'file']))->not->toContain('file');
 });

@@ -40,6 +40,11 @@ class DriverController extends Controller
         ]);
     }
 
+    public function country(Request $request): DriverProfileResource
+    {
+        return $this->saved($request, fn (Driver $driver) => $this->profile->saveCountry($driver, $request->string('country')->toString()));
+    }
+
     public function personal(Request $request): DriverProfileResource
     {
         return $this->saved($request, fn (Driver $driver) => $this->profile->savePersonal($driver, $request->all()));

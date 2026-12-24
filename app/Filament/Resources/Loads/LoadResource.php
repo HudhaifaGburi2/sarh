@@ -6,6 +6,7 @@ use App\Enums\LoadAudience;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\SiteType;
+use App\Enums\TruckBody;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
 use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Loads\Pages\ListLoads;
@@ -109,6 +110,7 @@ class LoadResource extends Resource
             Section::make(__('loads.sections.trucks'))->columns(2)->columnSpanFull()->schema([
                 TextInput::make('trucks_needed')->label(__('loads.fields.trucks_needed'))->helperText(__('loads.hints.trucks_needed'))
                     ->integer()->minValue(1)->maxValue(500)->required()->disabled($seen),
+                Select::make('truck_body')->label(__('loads.fields.truck_body'))->helperText(__('loads.hints.truck_body'))->options(TruckBody::class)->default(TruckBody::Tank)->required()->selectablePlaceholder(false)->disabled($seen),
                 TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen),
                 ...LogisticsFields::fee(),
                 LogisticsFields::factoryRate()->columnSpanFull(),
@@ -184,6 +186,7 @@ class LoadResource extends Resource
                         $entry('loadingSite', 'loading_site')->state(fn (Load $record): string => LogisticsFields::siteLabel($record->loadingSite))->url(fn (Load $record): ?string => $record->loadingSite->mapUrl())->openUrlInNewTab(),
                         $entry('destination')->state(fn (Load $record): string => LogisticsFields::siteLabel($record->destination))->url(fn (Load $record): ?string => $record->destination->mapUrl())->openUrlInNewTab(),
                         $entry('loading')->state(fn (Load $record): string => GroupMessage::dates($record, app()->getLocale())),
+                        $entry('truck_body'),
                         $entry('planned_kg_per_truck', 'planned_kg')->formatStateUsing(fn (int $state): string => Weight::label($state)),
                         $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => DriverLoadResource::pay($record->driver_fee, $record->driver_fee_currency, $record->driver_rate)['text'] ?? null),
                         $entry('factory_rate')->label(__('factory_pay.fields.rate'))->formatStateUsing(fn (?string $state): ?string => LogisticsFields::money($state, 'USD')),

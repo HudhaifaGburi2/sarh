@@ -2,13 +2,15 @@
 
 namespace App\Filament\Resources\Drivers\Schemas;
 
+use App\Drivers\HomeCountry;
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
+use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
+use App\Filament\Support\LogisticsFields;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
-use App\Models\Product;
 use App\Models\Vehicle;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -40,9 +42,11 @@ final class DriverForm
                 Select::make('organization_id')->label(__('logistics.fields.carrier'))->placeholder(__('logistics.fields.independent'))
                     ->relationship('organization', 'name', fn (Builder $query) => $query->where('type', OrganizationType::Carrier))->searchable()->preload()
                     ->required(fn (Get $get): bool => self::isCompanyTruck($get('vehicle.ownership'))),
-                $date('birth_date')->before('-18 years'),
+                $date('birth_date')->before('-18 years')->validationMessages(['before' => __('driver.errors.age')]),
                 $text('birth_place', 120),
-                Select::make('governorate')->label(__('logistics.fields.governorate'))->options(Governorate::class)->searchable(),
+                Select::make('country_iso3')->label(__('logistics.fields.home_country'))->options(fn (): array => array_combine(HomeCountry::ALL, array_map(Countries::name(...), HomeCountry::ALL)))
+                    ->default(HomeCountry::IRAQ)->required()->selectablePlaceholder(false)->live()->native(false),
+                Select::make('governorate')->label(__('logistics.fields.governorate'))->options(Governorate::class)->searchable()->visible(fn (Get $get): bool => $get('country_iso3') === HomeCountry::IRAQ),
                 $text('licence_class', 30),
                 $date('licence_expires_on'),
                 $date('passport_expires_on'),
@@ -52,7 +56,7 @@ final class DriverForm
             Section::make(__('logistics.sections.private'))->description(__('logistics.sections.private_hint'))
                 ->visible(fn (): bool => auth()->user()?->can('drivers.private') ?? false)
                 ->statePath('private')->columns(2)->schema(array_map(fn (string $field): TextInput => match ($field) {
-                    'national_id' => $code($field, 12)->regex('/^\d{12}$/')->validationMessages(['regex' => __('logistics.errors.national_id')])
+                    'national_id' => $code($field, 20)->rules(fn (Get $get): array => HomeCountry::idRule((string) $get('../country_iso3'))['national_id'])->validationMessages(['regex' => __('logistics.errors.national_id')])
                         ->rule(fn (?Driver $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                             if (filled($value) && DriverPrivateDetail::isTaken((string) $value, $record?->id)) {
                                 $fail(__('logistics.errors.national_id_used'));
@@ -67,13 +71,14 @@ final class DriverForm
             // Saved only when there is a plate: a truck without one cannot be found again.
             Section::make(__('logistics.sections.truck'))->columns(3)
                 ->relationship('vehicle', fn (?array $state): bool => filled($state['plate_number'] ?? null))
+                ->mutateRelationshipDataBeforeCreateUsing(self::fromDriversCountry(...))->mutateRelationshipDataBeforeSaveUsing(self::fromDriversCountry(...))
                 ->schema([
-                    $code('plate_number', 7)->regex('/^\d{1,7}$/')
+                    $code('plate_number', 9)->regex(fn (Get $get): string => $get('../country_iso3') === HomeCountry::IRAQ ? '/^\d{1,7}$/' : '/^\d{3,9}$/')
                         ->required(fn (?Vehicle $record, Get $get): bool => $record !== null || filled($get('make')) || filled($get('registration_no')))
                         ->validationMessages(['required' => __('logistics.errors.plate_with_truck')])
                         ->rule(fn (?Vehicle $record, Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record, $get): void {
                             $used = Vehicle::query()->where([
-                                'plate_country_iso3' => $record->plate_country_iso3 ?? 'IRQ',
+                                'plate_country_iso3' => $get('../country_iso3'),
                                 'plate_number' => (string) $value,
                                 'plate_letter' => mb_strtoupper((string) $get('plate_letter')),
                                 'plate_region_code' => (string) self::latin($get('plate_region_code')),
@@ -84,7 +89,9 @@ final class DriverForm
                             }
                         }),
                     $code('plate_letter', 3)->dehydrateStateUsing(fn (?string $state): string => mb_strtoupper((string) $state)),
-                    $code('plate_region_code', 2)->regex('/^(1[1-9]|2\d)$/')->dehydrateStateUsing(fn (?string $state): string => (string) self::latin($state)),
+                    $code('plate_region_code', 4)->regex(fn (Get $get): string => $get('../country_iso3') === HomeCountry::IRAQ ? '/^(1[1-9]|2\d)$/' : '/^\d{1,4}$/')->dehydrateStateUsing(fn (?string $state): string => (string) self::latin($state)),
+                    Select::make('body')->label(__('logistics.fields.body'))->options(TruckBody::class)->default(TruckBody::Tank)
+                        ->required()->selectablePlaceholder(false)->native(false)->visible(fn (Get $get): bool => $get('../country_iso3') === HomeCountry::IRAQ),
                     Select::make('ownership')->label(__('logistics.fields.ownership'))->options(TruckOwnership::class)->default(TruckOwnership::Driver)
                         ->required()->selectablePlaceholder(false)->live()->native(false),
                     $text('owner_name', 160),
@@ -102,8 +109,7 @@ final class DriverForm
                 ]),
 
             Section::make(__('logistics.sections.work'))->columns(2)->schema([
-                Select::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->multiple()->preload()
-                    ->getOptionLabelFromRecordUsing(fn (Product $record): string => $record->localized('name')->text),
+                LogisticsFields::products(),
                 Select::make('countries')->label(__('logistics.fields.countries'))->multiple()
                     ->options(fn (): array => collect((array) config('sarh.driver_countries'))->mapWithKeys(fn (string $code): array => [$code => Countries::name($code)])->all()),
             ]),
@@ -114,6 +120,20 @@ final class DriverForm
     private static function latin(mixed $state): ?string
     {
         return $state === null ? null : Digits::latin(trim((string) $state));
+    }
+
+    /**
+     * The plate is of the driver's country, and a Syrian truck is a flatbed.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function fromDriversCountry(array $data, Get $get): array
+    {
+        $country = (string) $get('country_iso3');
+        $body = $data['body'] ?? null;
+
+        return [...$data, 'plate_country_iso3' => $country, 'body' => HomeCountry::body($country, $body instanceof TruckBody ? $body : TruckBody::tryFrom((string) $body))];
     }
 
     private static function isCompanyTruck(mixed $ownership): bool

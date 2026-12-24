@@ -7,18 +7,22 @@ use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use App\Events\DriverSubmitted;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Sites\Pages\ManageSites;
 use App\Filament\Resources\Sites\SiteResource;
 use App\Models\Driver;
+use App\Models\Order;
 use App\Models\Organization;
+use App\Models\Product;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -87,6 +91,8 @@ it('adds a driver by phone and fills in the file', function () {
         'vehicle' => ['plate_number' => '91234', 'plate_letter' => 'x', 'plate_region_code' => '14', 'ownership' => TruckOwnership::Company, 'make' => 'MAN', 'registration_no' => 'R1', 'registration_expires_on' => now()->addYear()->format('Y-m-d')],
         'countries' => ['IRQ', 'KWT'],
     ])->call('save')->assertHasFormErrors(['private.national_id']);
+    $form->fillForm(['birth_date' => now()->subYears(5)->toDateString()])->call('save')->assertSee(__('driver.errors.age'))->assertDontSee('-18 years');
+    $form->fillForm(['birth_date' => '1980-01-01']);
     $form->fillForm(['private' => ['national_id' => '100000000077', 'licence_no' => 'TEST-9', 'address' => 'عنوان']])->call('save')->assertHasNoFormErrors();
 
     $driver->refresh();
@@ -257,7 +263,7 @@ it('never shares a driver\'s photo through a public media link', function () {
 it('keeps companies and sites', function () {
     $this->actingAs(logisticsAdmin());
     Livewire::test(ManageOrganizations::class)
-        ->callAction('create', ['name' => 'مصنع تجريبي', 'type' => OrganizationType::Manufacturer->value, 'status' => 'approved', 'country_iso3' => 'IRQ', 'contact_phone_e164' => '0770 000 0011'])
+        ->callAction('create', ['name' => 'مصنع تجريبي', 'type' => OrganizationType::Manufacturer->value, 'status' => 'approved', 'country_iso3' => 'IRQ', 'contact_phone_e164' => '٠٧٧٠ ٠٠٠ ٠٠١١'])
         ->assertHasNoFormErrors();
     $factory = Organization::sole();
     expect($factory->contact_phone_e164)->toBe('+9647700000011');
@@ -268,9 +274,67 @@ it('keeps companies and sites', function () {
     expect(Site::sole()->mapUrl())->toContain('33.3');
 });
 
+it('finds a product by its name in the forms of drivers and sites', function () {
+    $this->actingAs(logisticsAdmin());
+    $sulfur = Product::factory()->create(['name' => ['ar' => 'كبريت حبيبي', 'en' => 'Granular sulfur'], 'slug' => 'granular']);
+    Product::factory()->create(['name' => ['ar' => 'بيتومين', 'en' => 'Bitumen']]);
+    app()->setLocale('ar');
+
+    $page = Livewire::test(EditDriver::class, ['record' => Driver::factory()->create()->id])->instance();
+    $select = $page->getSchema('form')->getFlatFields()['products'];
+    expect($select->getSearchResults('كبريت'))->toBe([$sulfur->id => 'كبريت حبيبي']);
+});
+
+it('finds drivers and companies by a phone number as people write it', function (string $typed) {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->create();
+    $driver->user->update(['phone_e164' => '+9647701234567']);
+    $company = Organization::factory()->create(['contact_phone_e164' => '+9647701234567']);
+    [$otherDriver, $otherCompany] = [Driver::factory()->create(), Organization::factory()->create(['contact_phone_e164' => '+9647809999999'])];
+
+    Livewire::test(ListDrivers::class)->searchTable($typed)->assertCanSeeTableRecords([$driver])->assertCanNotSeeTableRecords([$otherDriver]);
+    Livewire::test(ManageOrganizations::class)->searchTable($typed)->assertCanSeeTableRecords([$company])->assertCanNotSeeTableRecords([$otherCompany]);
+})->with(['0770 123 4567', '٠٧٧٠١٢٣٤٥٦٧', '+964 770 123 4567']);
+
+it('writes numbers in Arabic with the same digits as everywhere else', function () {
+    $this->actingAs(logisticsAdmin());
+    app()->setLocale('ar');
+    $driver = Driver::factory()->complete()->create();
+    $driver->vehicle->update(['tank_capacity_l' => 36000]);
+
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSee('36,000')->assertDontSee('٣٦');
+});
+
+it('still saves an order whose product and place were deleted since', function () {
+    $this->actingAs(staff('owner'));
+    $order = Order::factory()->create();
+    $order->product->delete();
+    $order->destination->delete();
+
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['contract_reference' => 'C-12'])->call('save')->assertHasNoFormErrors();
+
+    expect($order->fresh()->contract_reference)->toBe('C-12');
+});
+
 it('shows a name written like a link as text in the bell of the office', function () {
     $admin = staff('admin');
     DriverSubmitted::dispatch(Driver::factory()->complete()->create(['full_name' => '<a href="https://evil.test">سائق</a>']));
 
     expect(str($admin->notifications()->sole()->data['title'])->sanitizeHtml()->toString())->toContain('سائق')->not->toContain('<a');
+});
+
+it('saves a Syrian driver with their own numbers and a flatbed', function () {
+    $this->actingAs(logisticsAdmin());
+    $driver = Driver::factory()->create();
+    $edit = fn (array $data) => Livewire::test(EditDriver::class, ['record' => $driver->id])->fillForm($data)->call('save');
+    $truck = ['plate_number' => '900001', 'plate_letter' => '', 'plate_region_code' => '81', 'ownership' => 'driver'];
+
+    $edit(['private' => ['national_id' => '01020000001'], 'vehicle' => $truck])->assertHasFormErrors(['private.national_id', 'vehicle.plate_region_code']);
+    $edit(['country_iso3' => 'SYR', 'private' => ['national_id' => '01020000001'], 'vehicle' => $truck])->assertHasNoFormErrors();
+    expect($driver->refresh()->country_iso3)->toBe('SYR')->and($driver->vehicle)->plate_country_iso3->toBe('SYR')->body->toBe(TruckBody::Flatbed);
+    $this->get(DriverResource::getUrl('view', ['record' => $driver]))->assertOk()->assertSee(TruckBody::Flatbed->getLabel());
+
+    $edit(['country_iso3' => 'IRQ'])->assertHasFormErrors(['vehicle.plate_region_code']);
+    $edit(['country_iso3' => 'IRQ', 'private' => ['national_id' => '100000000001'], 'vehicle' => [...$truck, 'plate_region_code' => '11', 'body' => 'tank']])->assertHasNoFormErrors();
+    expect($driver->refresh()->vehicle)->plate_country_iso3->toBe('IRQ')->body->toBe(TruckBody::Tank);
 });

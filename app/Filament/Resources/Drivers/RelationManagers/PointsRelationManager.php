@@ -56,7 +56,7 @@ class PointsRelationManager extends RelationManager
                 Action::make('correct')->label(__('loyalty.actions.correct'))->icon(Heroicon::OutlinedPencilSquare)
                     ->authorize('create', LoyaltyEntry::class)->modalDescription(__('loyalty.hints.correct'))->modalWidth('md')
                     ->schema([
-                        TextInput::make('points')->label(__('loyalty.fields.points'))->helperText(__('loyalty.hints.correct_points'))->integer()->minValue(-100000)->maxValue(100000)->notIn([0])->required()->extraInputAttributes(['dir' => 'ltr']),
+                        TextInput::make('points')->label(__('loyalty.fields.points'))->helperText(__('loyalty.hints.correct_points'))->integer()->minValue(-100000)->maxValue(100000)->notIn([0])->validationMessages(['not_in' => __('loyalty.hints.correct_zero')])->required()->extraInputAttributes(['dir' => 'ltr']),
                         TextInput::make('note')->label(__('loyalty.fields.reason'))->required()->maxLength(200),
                     ])
                     ->action(function (array $data, CorrectPoints $correct): void {

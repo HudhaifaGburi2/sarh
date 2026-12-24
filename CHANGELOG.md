@@ -20,6 +20,11 @@ All notable changes to this project are recorded here. The format follows
     القبان is confirmed; a trip by the ton closes only then.
   - The factory's price for a ton, less the iron and packing of jumbo bags and barrels, gives what we owe it.
   - Factory accounts: owed, paid and left for each factory, with its payments and trucks.
+- A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
+- Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
+  their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
+  flatbed. See ADR 0009, section 4.
+  - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
 - Delivery step 22: القبان, the slip of the factory's scale, as its own paper. See ADR 0019.
   - The driver photographs it in the app, also without internet. The trip does not wait for it.
   - Staff see it beside its photo with what does not fit, and confirm or correct the weight (Shipments, tab "To weigh").
@@ -499,6 +504,53 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Review of the staff admin before the owner's own trial:
+  - Main photos, PDFs and films uploaded in a form appear on the site. They had been saved where visitors cannot open
+    them: files uploaded this way before must be uploaded again.
+  - A category, product, spec, packing type or quotation request that is in use can no longer be deleted by mistake,
+    and the admin says why. A category in the bin had broken the whole list of products.
+  - Arabic digits work in every number, phone, plate and ID field, and searches in lists find a phone number typed as
+    0770… or in Arabic digits.
+  - Products are found by their Arabic name in the driver and site forms.
+  - A button says so when a colleague was faster and nothing was done.
+  - Orders, loads and shipments can still be edited after their product or place was deleted.
+  - A new product can be saved without specs, and a number that is too large gets a clear message, not an error page.
+  - Arabic: the same digits everywhere, no English words left in headings and messages, readable grey hints.
+  - The board of quotation requests no longer scrolls the whole page sideways.
+- Review of the company accounts and the website before the owner's own trial:
+  - Drivers and companies stay signed in on their phone. They had needed a new code after two hours.
+  - Phone fields in the admin take Arabic digits and numbers copied from WhatsApp.
+  - Cargo companies can open the older pages of their finished trips.
+  - When a place on a load has gone, or a truck already has its بوجر, the page says so instead of showing an error.
+  - The بوجر form refuses times that do not exist, such as 25:70.
+  - The result of an Excel file says when nothing was filled in, never shows an earlier file's result, and speaks to
+    the manufacturer in its own words.
+  - When a session has ended, a company's page goes to the sign-in instead of showing "403 Forbidden".
+  - Error and maintenance pages in Arabic and English, with a way back to the site.
+  - Quote form: the quantity can be typed with Arabic digits.
+  - Before there is a WhatsApp number, the chat buttons on the contact page open the request form instead of doing
+    nothing. On phones the WhatsApp button no longer covers "Request quotation" in the menu.
+  - Test site: a browser that gave the password is remembered for 30 days, so the driver app works offline there.
+- Review of the driver rewards before the owner's own trial:
+  - A driver never pays more points for a reward than the screen showed, and hears when a reward was changed or removed.
+  - When the office closes the loyalty program, drivers read that it is paused and that their points are kept.
+  - Editing a reward no longer brings back stock that drivers have already chosen.
+  - Approving a request that the driver has just called off now says so.
+  - The loyalty pages use the same digits everywhere, and explain a correction of zero or a wrong Eid date.
+  - The invitation card is hidden while an invitation earns no points.
+- Review of customs:
+  - A truck with two customs files no longer causes an error on the test site when it reaches the border.
+  - A broker no longer sees the number of the سنوية after the file is cleared, as the privacy page promises.
+  - Staff can cancel a customs file that was opened at the wrong crossing, and open it again (`docs/RUNBOOK.md` 1.18).
+  - Adding the crossing to a load later also opens the files of the trucks already taken.
+  - The office is told to withdraw a declaration when a trip is cancelled after it was cleared.
+  - The usual clearing time counts from the declaration, also when customs asked for something.
+  - Declaration and paper numbers typed in Arabic digits are found by search.
+  - A broker reads it when a truck was declared meanwhile with another number, and goes back to the list when a
+    file was taken away.
+  - The Excel sheet no longer says that a بوجر is included when it has no photo.
+  - Sales staff can download a customs file, without the driver's papers.
+  - The savings box says what it waits for, and shows a loss correctly in Arabic.
 - Registration and the driver app, from the review before testing:
   - A step or photo of a trip was lost when a proxy or a Wi-Fi's sign-in page answered instead of our server,
     or when the phone's clock went back.

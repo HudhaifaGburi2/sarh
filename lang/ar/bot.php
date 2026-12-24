@@ -87,6 +87,7 @@ return [
 
     // Only where the app's sentence (refusals.php) speaks of the app's own buttons.
     'refused' => [
+        'wrong_truck' => 'هاي النقلة يرادلها :needed، وسيارتك غير نوع.',
         'full' => 'اكتمل العدد.',
         'not_available' => 'أنت مأشر «مو متاح». إذا تكدر تشتغل، اضغط الزر.',
         'wrong_product' => 'هاي المادة مو من المواد اللي سجلتها. إذا تنقلها، احچي وية موظفنا.',

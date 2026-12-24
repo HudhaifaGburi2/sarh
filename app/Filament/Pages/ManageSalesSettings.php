@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Incoterm;
 use App\Enums\PaymentTerms;
+use App\Filament\Support\PhoneInput;
 use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\QuoteRequest;
@@ -25,8 +26,6 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Propaganistas\LaravelPhone\PhoneNumber;
-use Throwable;
 
 /**
  * Settings › Sales: the WhatsApp Business number, the sales email, and the WhatsApp texts
@@ -69,15 +68,8 @@ class ManageSalesSettings extends SettingsPage
     {
         return $schema->components([
             Section::make(__('quote.settings.contact'))->columns(2)->columnSpanFull()->schema([
-                TextInput::make('whatsapp_number_e164')->label(__('quote.settings.whatsapp_number'))
-                    ->helperText(__('quote.settings.whatsapp_number_hint'))
-                    ->tel()->maxLength(20)->extraInputAttributes(['dir' => 'ltr'])
-                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                        if (filled($value) && self::e164((string) $value) === null) {
-                            $fail(__('quote.settings.invalid_number'));
-                        }
-                    })
-                    ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? self::e164($state) : null),
+                PhoneInput::make('whatsapp_number_e164')->label(__('quote.settings.whatsapp_number'))
+                    ->helperText(__('quote.settings.whatsapp_number_hint'))->maxLength(20),
                 TextInput::make('sales_email')->label(__('quote.settings.sales_email'))
                     ->helperText(__('quote.settings.sales_email_hint'))
                     ->email()->maxLength(190)->extraInputAttributes(['dir' => 'ltr']),
@@ -152,16 +144,5 @@ class ManageSalesSettings extends SettingsPage
             'payment_terms' => PaymentTerms::LetterOfCredit,
             'notes' => $sample['notes'] ?? '',
         ]);
-    }
-
-    private static function e164(string $value): ?string
-    {
-        try {
-            $number = new PhoneNumber($value);
-
-            return $number->isValid() ? $number->formatE164() : null;
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

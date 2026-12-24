@@ -127,6 +127,16 @@ it('lets a manufacturer write certificates and send the sheet', function (string
     partnerScreen($page, "account-certificates-{$locale}");
 })->with(['ar', 'en']);
 
+it('goes back to the sign-in when the session has ended, instead of an error', function () {
+    openAccounts('ar');
+    $company = $this->plant->organization;
+    $trip = Shipment::factory()->driven(ShipmentStatus::AtLoading, partnerDriver('سائق تجريبي'))->create(['loading_site_id' => $this->plant->id, 'product_id' => $this->product->id]);
+    asPartner($company);
+    $page = visit("/ar/account/{$company->id}/trucks")->resize(390, 844)->wait(0.8);
+    auth()->guard('web')->logout();
+    $page->click("[data-truck=\"{$trip->tracking_no}\"] [data-open]")->wait(1.5)->assertPathIs('/ar/account')->assertPresent('#f-phone');
+});
+
 it('shows staff who may open a company account', function (string $locale) {
     openAccounts();
     $company = $this->plant->organization;

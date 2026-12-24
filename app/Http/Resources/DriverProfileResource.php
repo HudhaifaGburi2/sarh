@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Drivers\DriverProfile;
+use App\Drivers\HomeCountry;
 use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
@@ -38,6 +39,7 @@ class DriverProfileResource extends JsonResource
             'phone' => Phone::international((string) $driver->user->phone_e164),
             'status' => $driver->status->value,
             'reason' => $driver->rejection_reason,
+            'country' => $driver->country_iso3,
             'editable' => $driver->status->isEditable(),
             'available' => $driver->is_available,
             'company' => $driver->organization?->name,
@@ -80,6 +82,8 @@ class DriverProfileResource extends JsonResource
             'work' => [
                 'products' => $driver->products->modelKeys(),
                 'countries' => $driver->destinations(),
+                // null when there is nothing to choose: a Syrian's truck is a flatbed, and a shared truck is not one driver's to change.
+                'body' => $driver->country_iso3 === HomeCountry::IRAQ && $vehicle?->drivers()->count() === 1 ? $vehicle->body->value : null,
             ],
             'documents' => collect(DriverDocument::cases())
                 ->mapWithKeys(fn (DriverDocument $document): array => [$document->value => $driver->document($document) !== null]),

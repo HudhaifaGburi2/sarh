@@ -76,7 +76,8 @@ class WhatsAppChatResource extends Resource
                 TextColumn::make('user.name')->label(__('bot.admin.sender'))->placeholder('—')->searchable()
                     ->description(fn (WhatsAppConversation $record): ?string => $record->user?->driver?->status->getLabel() ?? ($record->user?->organizations->pluck('name')->implode('، ') ?: null)),
                 TextColumn::make('needs_person_at')->label(__('bot.admin.needs_person'))->since()->sortable()->placeholder('—')->badge()->color('warning'),
-                TextColumn::make('phone_e164')->label(__('bot.admin.phone'))->placeholder(__('bot.admin.hidden'))->searchable()
+                TextColumn::make('phone_e164')->label(__('bot.admin.phone'))->placeholder(__('bot.admin.hidden'))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('phone_e164', 'like', Phone::pattern($search)))
                     ->formatStateUsing(fn (string $state): string => Phone::international($state))->extraCellAttributes(['dir' => 'ltr']),
                 TextColumn::make('last_inbound_at')->label(__('bot.admin.last'))->since()->sortable(),
             ])

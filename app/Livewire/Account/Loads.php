@@ -59,13 +59,19 @@ class Loads extends CompanyPage
     /** A place came free for a driver who was waiting. */
     public function accept(int $place, AcceptLoad $accept): void
     {
-        $place = $this->place($place);
+        if (! $place = $this->place($place)) {
+            return;
+        }
+
         $this->attempt(fn () => $accept($place->announcement, $place->driver, $this->by()), __('partners.loads.taken', ['name' => $place->driver->full_name]));
     }
 
     public function leave(int $place, LeaveLoad $leave): void
     {
-        $place = $this->place($place);
+        if (! $place = $this->place($place)) {
+            return;
+        }
+
         $this->attempt(fn () => $leave($place, $this->by(), __('loads.by_company', [], 'ar')), __('partners.loads.left', ['name' => $place->driver->full_name]));
     }
 
@@ -101,9 +107,17 @@ class Loads extends CompanyPage
         return [$load, $driver ?? throw ValidationException::withMessages(['driver' => __('partners.loads.pick')])];
     }
 
-    private function place(int $id): LoadPlace
+    /** Null when the offer ran out, or the driver or our staff was faster: the page says so and shows how it stands. */
+    private function place(int $id): ?LoadPlace
     {
-        return LoadPlace::query()->with(['driver', 'announcement'])->whereIn('status', PlaceStatus::live())
-            ->whereRelation('driver', 'organization_id', $this->company->id)->find($id) ?? abort(404);
+        $place = LoadPlace::query()->with(['driver', 'announcement'])->whereRelation('driver', 'organization_id', $this->company->id)->find($id) ?? abort(404);
+
+        if (! in_array($place->status, PlaceStatus::live(), true)) {
+            $this->say(__('partners.loads.gone', ['name' => $place->driver->full_name]), 'info');
+
+            return null;
+        }
+
+        return $place;
     }
 }

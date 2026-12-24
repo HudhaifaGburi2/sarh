@@ -266,7 +266,7 @@ it('judges every row alone and says what is wrong with it', function () {
 
     expect(told($sheet))->toBe([
         '2 confirmed', '3 needs_review problem.weight_far', '4 needs_review problem.number_used', '5 refused sheet.why.unknown_plate', '6 refused sheet.why.no_truck',
-        '7 refused sheet.why.unknown_tracking', '8 refused problem.number_missing', '9 empty', '10 refused '.__('refusals.staff.certificate_done', ['number' => 'B-1']),
+        '7 refused sheet.why.unknown_tracking', '8 refused problem.number_missing', '9 empty', '10 refused '.__('refusals.company.certificate_done', ['number' => 'B-1']),
     ])->and($elsewhere->certificate()->exists())->toBeFalse();
 });
 

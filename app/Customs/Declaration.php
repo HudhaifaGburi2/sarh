@@ -19,8 +19,8 @@ final class Declaration
     /** Codes and numbers, which read from left to right in Arabic text too. */
     public const LATIN = ['shipment', 'contract', 'incoterm', 'hs_code', 'net_kg', 'volume_l', 'certificate_no', 'certificate_day', 'seals', 'plate', 'trailer_plate', 'registration_no', 'passport_no', 'licence_no', 'declaration_no'];
 
-    /** The driver's own numbers, for whoever may see them. */
-    private const PRIVATE = ['driver', 'passport_no', 'licence_no'];
+    /** The driver's own numbers, for whoever may see them. The privacy page names each of them. */
+    private const PRIVATE = ['registration_no', 'driver', 'passport_no', 'licence_no'];
 
     /**
      * By field, in the order of a declaration; null when we do not know it (yet).

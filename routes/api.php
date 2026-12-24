@@ -21,6 +21,7 @@ Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout
 Route::middleware([EnsurePhoneUser::class, 'throttle:120,1'])->group(function (): void {
     Route::get('me', [DriverController::class, 'show'])->name('me');
     Route::get('driver/options', [DriverController::class, 'options'])->name('driver.options');
+    Route::put('me/driver/country', [DriverController::class, 'country'])->name('driver.country');
     Route::put('me/driver/personal', [DriverController::class, 'personal'])->name('driver.personal');
     Route::put('me/driver/truck', [DriverController::class, 'truck'])->name('driver.truck');
     Route::put('me/driver/work', [DriverController::class, 'work'])->name('driver.work');

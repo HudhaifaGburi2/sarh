@@ -7,6 +7,7 @@ use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
 use App\Models\Concerns\HasTranslationStatus;
+use App\Models\Concerns\KeptWhileUsed;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Contracts\HasShareImage;
 use App\Models\Contracts\ReportsTranslationStatus;
@@ -33,7 +34,7 @@ use Spatie\Translatable\HasTranslations;
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
-    use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, LogsChanges, SoftDeletes;
+    use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, KeptWhileUsed, LogsChanges, SoftDeletes;
 
     /** @var list<string> */
     public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];
@@ -108,5 +109,11 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** Its products have nowhere to be without it, also those in the bin. */
+    public function isUsed(): bool
+    {
+        return Product::withTrashed()->where('category_id', $this->id)->exists();
     }
 }

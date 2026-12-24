@@ -174,6 +174,8 @@ it('builds the menu from the catalogue and refreshes it when a category changes'
         ->assertSee('Asphalt bitumen')
         ->assertSee(url('/en/products/bitumen'), false);
 
+    // A category with products is kept, so they go first.
+    $category->products()->withTrashed()->get()->each->forceDelete();
     $category->delete();
     expect(CatalogueMenu::categories())->toBe([]);
 });

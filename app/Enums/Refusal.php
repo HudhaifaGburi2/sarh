@@ -16,6 +16,7 @@ enum Refusal: string
     case NotAvailable = 'not_available';
     case WrongProduct = 'wrong_product';
     case WrongCountry = 'wrong_country';
+    case WrongTruck = 'wrong_truck';
     case NoTruck = 'no_truck';
     case ExpiredDocument = 'expired_document';
     case Busy = 'busy';
@@ -41,6 +42,7 @@ enum Refusal: string
     // Points and rewards
     case NoReward = 'no_reward';
     case FewPoints = 'few_points';
+    case RewardChanged = 'reward_changed';
     case RewardSettled = 'reward_settled';
     // Customs
     case NoBorder = 'no_border';

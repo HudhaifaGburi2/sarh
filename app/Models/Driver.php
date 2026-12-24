@@ -27,6 +27,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * library on the private disk (App\Enums\DriverDocument).
  *
  * @property DriverStatus $status
+ * @property string $country_iso3 where the driver and their truck are from (App\Drivers\HomeCountry)
  * @property Governorate|null $governorate
  * @property PaymentMethod|null $pay_method how the driver wants to be paid; the number is in DriverPrivateDetail
  * @property Carbon|null $pay_changed_at
@@ -39,7 +40,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property Carbon|null $reviewed_at
  */
 #[Fillable([
-    'user_id', 'organization_id', 'vehicle_id', 'full_name', 'birth_date', 'birth_place', 'governorate',
+    'user_id', 'organization_id', 'vehicle_id', 'full_name', 'country_iso3', 'birth_date', 'birth_place', 'governorate',
     'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available', 'pay_method', 'pay_changed_at',
     'consent_at', 'reading_consent_at', 'consent_version', 'submitted_at', 'reviewed_by', 'reviewed_at',
 ])]
@@ -50,7 +51,7 @@ class Driver extends Model implements HasMedia
 
     public const DISK = 'local';
 
-    protected $attributes = ['status' => 'draft', 'is_available' => false];
+    protected $attributes = ['status' => 'draft', 'is_available' => false, 'country_iso3' => 'IRQ'];
 
     protected function casts(): array
     {

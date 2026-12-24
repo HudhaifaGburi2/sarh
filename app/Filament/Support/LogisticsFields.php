@@ -8,10 +8,12 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Shipment;
 use App\Models\Site;
 use App\Support\Countries;
 use App\Support\Digits;
 use App\Support\Money;
+use App\Support\Phone;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -32,6 +34,17 @@ final class LogisticsFields
                 ->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
     }
 
+    /** The products a driver carries or a site has. The relationship itself could be searched by slug only. */
+    public static function products(): Select
+    {
+        $label = fn (Product $product): string => $product->localized('name')->text;
+
+        return Select::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->multiple()->preload()
+            ->getOptionLabelFromRecordUsing($label)
+            ->getSearchResultsUsing(fn (string $search): array => Product::query()->ordered()->get()->mapWithKeys(fn (Product $product): array => [$product->id => $label($product)])
+                ->filter(fn (string $name): bool => mb_stripos($name, trim($search)) !== false)->all());
+    }
+
     /**
      * Places as "name · town, country".
      *
@@ -46,10 +59,10 @@ final class LogisticsFields
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());
     }
 
-    /** What an order or a load has stays in its form after it was deleted; otherwise nothing in that form could be saved. */
+    /** What an order, a load or a shipment has stays in its form after it was deleted; otherwise nothing in that form could be saved. */
     private static function kept(?Model $record, string $name): ?int
     {
-        return $record instanceof Order || $record instanceof Load ? $record->getAttribute($name) : null;
+        return $record instanceof Order || $record instanceof Load || $record instanceof Shipment ? $record->getRawOriginal($name) : null;
     }
 
     public static function siteLabel(Site $site): string
@@ -63,7 +76,7 @@ final class LogisticsFields
         return Select::make($name)->label(__('loads.fields.driver'))->searchable()
             ->getSearchResultsUsing(fn (string $search): array => Driver::query()->with(['user', 'vehicle'])->where('status', DriverStatus::Approved)
                 ->where(fn ($any) => $any->where('full_name', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('phone_e164', 'like', '%'.ltrim($search, '0+').'%'))
+                    ->orWhereHas('user', fn ($user) => $user->where('phone_e164', 'like', Phone::pattern($search)))
                     ->orWhereHas('vehicle', fn ($vehicle) => $vehicle->where('plate_number', 'like', "%{$search}%")))
                 ->orderBy('full_name')->limit(30)->get()->mapWithKeys(fn (Driver $driver): array => [$driver->id => self::driverLabel($driver)])->all())
             ->getOptionLabelUsing(fn (mixed $value): ?string => ($driver = Driver::query()->with('vehicle')->find($value)) ? self::driverLabel($driver) : null);

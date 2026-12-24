@@ -94,11 +94,11 @@ it('approves, hands over and refuses rewards', function () {
     expect($other->refresh()->status)->toBe(RewardStatus::Refused)->and(Points::of($other->driver))->toBe(150);
 });
 
-it('changes nothing when the driver called it off meanwhile', function () {
+it('changes nothing when the driver called it off meanwhile, and says so', function () {
     $request = chosenReward();
     $list = Livewire::test(ListLoyaltyRequests::class)->mountAction(TestAction::make('approve')->table($request));
     app(SettleReward::class)->cancel($request, asDriver($request->driver));
-    $list->callMountedAction();
+    $list->callMountedAction()->assertNotified(__('refusals.reward_settled', ['status' => RewardStatus::Cancelled->getLabel()]));
     expect($request->refresh()->status)->toBe(RewardStatus::Cancelled)->and($request->handled_by)->toBeNull();
 });
 
@@ -124,10 +124,27 @@ it('keeps the list of rewards', function () {
     $reward = LoyaltyReward::sole();
     expect($reward->only('points', 'cost_usd', 'stock'))->toBe(['points' => 800, 'cost_usd' => '200.00', 'stock' => null]);
 
+    app()->setLocale('ar');
+    Livewire::test(ManageLoyaltyRewards::class)->assertSee('800')->assertDontSee('٨٠٠');
     $page->assertCanSeeTableRecords([$reward])->assertSee('200 USD')
         ->callAction(TestAction::make('edit')->table($reward), ['is_active' => false, 'stock' => 3])->assertHasNoFormErrors()
         ->callAction(TestAction::make('delete')->table($reward));
     expect($reward->refresh()->trashed())->toBeTrue()->and($reward->is_active)->toBeFalse();
+});
+
+it('does not bring back what drivers chose while the office had the reward open', function () {
+    $reward = LoyaltyReward::factory()->create(['stock' => 5]);
+    $edit = TestAction::make('edit')->table($reward);
+    $page = Livewire::test(ManageLoyaltyRewards::class)->mountAction($edit);
+    $reward->decrement('stock', 2);
+    $page->fillForm(['cost_usd' => 27])->callMountedAction()->assertHasNoFormErrors();
+    expect($reward->refresh()->only('stock', 'cost_usd'))->toBe(['stock' => 3, 'cost_usd' => '27.00']);
+
+    // A number they typed is theirs.
+    $page->callAction($edit, ['stock' => 10])->assertHasNoFormErrors();
+    expect($reward->refresh()->stock)->toBe(10);
+    $page->callAction($edit, ['stock' => null])->assertHasNoFormErrors();
+    expect($reward->refresh()->stock)->toBeNull();
 });
 
 it('sets the program: opens it, changes points and levels, and adds Eid', function () {
@@ -138,7 +155,7 @@ it('sets the program: opens it, changes points and levels, and adds Eid', functi
     $page = Livewire::test(ManageLoyaltySettings::class)->assertSchemaStateSet(['is_open' => false, 'point_usd' => '0.25'])
         ->fillForm(['levels' => [$level(['trips' => 5])]])->call('save')->assertHasFormErrors(['levels'])
         ->fillForm(['levels' => [$level([]), $level(['trips' => 0])]])->call('save')->assertHasFormErrors()
-        ->fillForm(['levels' => [$level([]), $level(['name_ar' => 'ثانٍ', 'trips' => '12', 'early_minutes' => '15'])], 'holidays' => [['name' => 'عيد الأضحى', 'from' => '2027-05-16', 'to' => '2027-05-10']]])->call('save')->assertHasFormErrors();
+        ->fillForm(['levels' => [$level([]), $level(['name_ar' => 'ثانٍ', 'trips' => '12', 'early_minutes' => '15'])], 'holidays' => [['name' => 'عيد الأضحى', 'from' => '2027-05-16', 'to' => '2027-05-10']]])->call('save')->assertHasFormErrors()->assertSee(__('loyalty.settings.holiday_order'));
     expect(app(LoyaltySettings::class)->refresh()->is_open)->toBeFalse();
 
     $page->fillForm(['late_days' => '0'])->call('save')->assertHasFormErrors(['late_days']);

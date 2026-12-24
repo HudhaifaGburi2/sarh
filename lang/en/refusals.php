@@ -10,6 +10,7 @@ return [
     'not_available' => 'Switch on “I am available” first.',
     'wrong_product' => ':product is not one of the products you chose. Change them in My file.',
     'wrong_country' => 'This destination is not one of the countries you chose. Change them in My file.',
+    'wrong_truck' => 'This load needs another kind of truck: :needed.',
     'no_truck' => 'There is no truck in your file. Write to us on WhatsApp.',
     'expired_document' => 'Your :paper ran out on :date. Renew it and send us its photo on WhatsApp.',
     'busy' => 'You have a trip that is not finished yet.',
@@ -30,6 +31,7 @@ return [
     'other_currency' => 'The fee was changed to :currency after this form was opened. Close it and open it again.',
     'no_reward' => 'This reward is no longer available.',
     'few_points' => 'You do not have enough points: :points missing.',
+    'reward_changed' => 'This reward now costs :points. We have taken nothing from your balance.',
     'reward_settled' => 'The request is now: :status. It cannot be changed.',
     'no_border' => 'This trip stays in the country, so it needs no customs clearance.',
     'needs_declaration' => 'Write the declaration number first.',
@@ -38,6 +40,7 @@ return [
     'below_taken' => ':count places are given out. The number cannot be lower.',
     'has_trips' => 'This driver has trips on record and cannot be deleted. Suspend them instead.',
     'staff' => [
+        'wrong_truck' => 'This load needs another kind of truck than the driver\'s: :needed.',
         'few_points' => 'The driver is :points short.',
         'full' => 'All places are taken. Raise the number of trucks first.',
         'had_place' => 'This driver has already done a trip of this load. Make another round, or a shipment without an announcement.',
@@ -51,6 +54,7 @@ return [
         'wrong_step' => 'This step is not possible now. The status is: :status.',
     ],
     'company' => [
+        'wrong_truck' => 'This load needs another kind of truck than the driver\'s: :needed.',
         'not_yet' => 'This load is new and opens for this driver at :time.',
         'full' => 'All places are taken. You can put the driver on the waiting list.',
         'not_for_driver' => 'This load is for chosen drivers.',
