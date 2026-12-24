@@ -7,6 +7,7 @@ use App\Models\WhatsAppMessage;
 use App\Support\Phone;
 use App\WhatsApp\Cloud\Simulator;
 use App\WhatsApp\Inbox;
+use App\WhatsApp\Template;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -90,6 +91,15 @@ class WhatsAppSimulator extends Page
         $chat = WhatsAppConversation::query()->where('phone_e164', Phone::e164($this->phone))->first();
 
         return $chat ? $chat->messages()->latest('id')->limit(40)->get()->reverse()->values() : collect();
+    }
+
+    /** @return array<string, string> the buttons of a template: Meta holds their titles, the message only our ids */
+    public function templateButtons(WhatsAppMessage $message): array
+    {
+        $template = Template::tryFrom((string) $message->template);
+        $ids = array_column(array_column(array_filter($message->payload['template']['components'] ?? [], fn (array $part): bool => $part['type'] === 'button'), 'parameters'), 0);
+
+        return $template ? array_combine(array_column($ids, 'payload'), array_values($template->buttons((string) data_get($message->payload, 'template.language.code', 'ar')))) : [];
     }
 
     /** @param array<string, mixed> $message */

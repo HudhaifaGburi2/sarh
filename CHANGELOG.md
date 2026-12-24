@@ -51,6 +51,18 @@ All notable changes to this project are recorded here. The format follows
   - The list of loads has pages, and says which place is kept for the driver. The message of an approval has a button.
   - A driver who only waited for a load is no longer told that their trip was cancelled.
   - While a question is open, a word for staff, a greeting and the link of a load are understood.
+- WhatsApp: what a trial of merchants, staff and heavy load showed. See ADR 0011.
+  - Messages wait while our account does not work (an expired token, no payment method, a number that is not
+    registered, a template not approved yet) and go out by themselves when it does: news for a day, answers for an
+    hour. The health panel says why at once. Before, they were lost.
+  - "Talk to staff" can no longer lead back to the bot: Admin › Settings › WhatsApp bot refuses the bot's own number.
+  - Merchants: a tracking number is found however it is typed, a wrong tap on "I am a driver" is undone, a list
+    that is too short says where the rest is, and the first answer is in the language of their request.
+  - Cargo companies, manufacturers and brokers who write are shown the way to their account.
+  - The photo of a receipt is always one that WhatsApp takes (JPEG, at most 2000 pixels).
+  - "Try the bot" shows the buttons of approved messages. The chats show the company of a merchant.
+  - Phone fields in the admin take Arabic digits.
+  - Fixed: when many new people wrote at the same moment, some of their first messages ended in an error (170 of 480 in a test, now none).
 - Settings for the test site, ready to paste into Coolify: `docker/coolify.staging.env.example`. Six values to
   fill, and everything can be tried without WhatsApp or a mail provider (`docs/RUNBOOK.md` 1.4).
   - Fixed: a site that runs as `staging` had no queue workers, so photos, emails and the bot would have waited forever.

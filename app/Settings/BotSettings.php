@@ -38,6 +38,18 @@ class BotSettings extends Settings
 
     public function supportPhone(): ?string
     {
-        return $this->support_phone_e164 ?: (app(SalesSettings::class)->whatsapp_number_e164 ?: null);
+        return $this->person($this->support_phone_e164) ?? $this->salesPhone();
+    }
+
+    /** Where a merchant who wants a person is sent. */
+    public function salesPhone(): ?string
+    {
+        return $this->person(app(SalesSettings::class)->whatsapp_number_e164);
+    }
+
+    /** Nobody answers on the bot's own number: a button to it would lead back to the bot. */
+    private function person(?string $phone): ?string
+    {
+        return blank($phone) || $phone === $this->bot_phone_e164 ? null : $phone;
     }
 }

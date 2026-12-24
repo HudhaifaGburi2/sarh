@@ -19,6 +19,9 @@ final class CloudApi implements Gateway
     /** Too fast, or Meta's servers: worth another try. Everything else is refused for good. */
     private const RETRY_CODES = [1, 2, 4, 80007, 130429, 131000, 131016, 131056, 131057, 133004];
 
+    /** Our token, permission, payment, number or template: nothing is wrong with the message, and it can go later. */
+    private const ACCOUNT_CODES = [3, 10, 190, 131005, 131031, 131042, 131045, 132001, 132015, 133010];
+
     private const MAX_BYTES = 15 * 1024 * 1024;
 
     public function isReady(): bool
@@ -165,7 +168,11 @@ final class CloudApi implements Gateway
                 $error .= rtrim(' '.($response->json('error.error_user_msg') ?: $response->json('error.message')));
             }
 
-            throw new GatewayError($error, $response->serverError() || in_array($code, self::RETRY_CODES, true));
+            throw new GatewayError(
+                $error,
+                $response->serverError() || $response->tooManyRequests() || in_array($code, self::RETRY_CODES, true),
+                isOurs: $response->unauthorized() || in_array($code, self::ACCOUNT_CODES, true),
+            );
         }
 
         return $response;

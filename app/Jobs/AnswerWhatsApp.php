@@ -22,8 +22,8 @@ class AnswerWhatsApp implements ShouldQueue
 
     public const QUEUE = 'whatsapp';
 
-    /** Waiting for another worker counts as a try; that worker takes this message too. */
-    public int $tries = 40;
+    /** Waiting for another worker counts as a try. Two seconds each: longer than the lock a killed worker leaves. */
+    public int $tries = 60;
 
     public int $maxExceptions = 3;
 
