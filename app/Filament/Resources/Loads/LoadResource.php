@@ -109,7 +109,7 @@ class LoadResource extends Resource
             Section::make(__('loads.sections.trucks'))->columns(2)->columnSpanFull()->schema([
                 TextInput::make('trucks_needed')->label(__('loads.fields.trucks_needed'))->helperText(__('loads.hints.trucks_needed'))
                     ->integer()->minValue(1)->maxValue(500)->required()->disabled($seen),
-                Select::make('truck_body')->label(__('loads.fields.truck_body'))->helperText(__('loads.hints.truck_body'))->options(TruckBody::class)->default(TruckBody::Tank)->required()->selectablePlaceholder(false)->disabled($seen)->columnSpanFull(),
+                Select::make('truck_body')->label(__('loads.fields.truck_body'))->helperText(__('loads.hints.truck_body'))->options(TruckBody::class)->default(TruckBody::Tank)->required()->selectablePlaceholder(false)->disabled($seen),
                 TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen),
                 ...LogisticsFields::fee(),
             ]),
