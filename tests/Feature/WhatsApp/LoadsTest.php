@@ -75,16 +75,16 @@ it('takes a load from the link in the group and drives it to the customer', func
 
     taps("trip.at_loading:{$trip->tracking_no}");
     expect(botAnswer())->text->toStartWith(__('bot.trip.saved'))->toContain(__('bot.trip.certificate.wanted'))
-        ->buttons->toBe(["trip.leave:{$trip->tracking_no}", 'human']);
+        ->buttons->toBe(["trip.leave:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
 
     // The certificate is confirmed: the driver hears it with the next button.
     giveCertificate($trip);
-    expect(botAnswer())->text->toStartWith(__('bot.trip.loaded'))->toContain($load->destination->name)->buttons->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
+    expect(botAnswer())->text->toStartWith(__('bot.trip.loaded'))->toContain($load->destination->name)->buttons->toBe(["trip.at_border:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
 
     foreach (['at_border' => 'in_transit', 'in_transit' => 'arrived'] as $step => $next) {
         $this->travel(2)->hours();
         taps("trip.{$step}:{$trip->tracking_no}");
-        expect(botAnswer())->buttons->toBe(["trip.{$next}:{$trip->tracking_no}", 'human']);
+        expect(botAnswer())->buttons->toBe(["trip.{$next}:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
     }
 
     taps("trip.arrived:{$trip->tracking_no}");

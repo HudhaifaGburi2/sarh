@@ -61,7 +61,7 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->screenshot(true, "bot-question-{$locale}-mobile");
     $page->fill('#sim-text', '100000000001')->click('#sim-send')->wait(1)->assertPresent('[data-button="reg.right"]');
     $page->screenshot(true, "bot-check-{$locale}-mobile");
-    $page->click('[data-button="reg.right"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
+    $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
         ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('[data-button="reg.papers"]');
     expect(Driver::query()->sole()->status)->toBe(DriverStatus::Submitted);
     $page->click('#sim-voice')->wait(1)->assertPresent('#sim-chat a[href^="https://wa.me/9647800000009"]')->assertNoJavaScriptErrors();

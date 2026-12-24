@@ -20,7 +20,7 @@ use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
 
 /**
- * The trip the driver is on: one button for the next step, the photos of its two papers, where
+ * The trip the driver is on: one button for the next step, the photos of its papers, where
  * the truck is, and the way out before loading.
  */
 final class Trip implements Flow
@@ -67,7 +67,7 @@ final class Trip implements Flow
             return false;
         }
 
-        if (in_array($action, ['certificate', 'receipt'], true)) {
+        if (in_array($action, ['certificate', 'weigh_slip', 'receipt'], true)) {
             $photo = $chat->photo($key);
             $reply = $photo !== null ? $this->keep($chat, $trip, ShipmentPaperKind::from($action), $photo) : false;
             // Only now: when Meta was busy, the same tap is handled again.
@@ -82,6 +82,7 @@ final class Trip implements Flow
 
         try {
             return match (true) {
+                $action === 'slip' => $this->askWeighSlip($chat, $trip),
                 $action === 'leave' => $this->sure($trip),
                 $action === 'drop' => $this->drop($chat, $trip),
                 // One tap on "I have no receipt" must not end the trip of a truck that is still full.
@@ -97,6 +98,17 @@ final class Trip implements Flow
 
     // Papers ------------------------------------------------------------------------
 
+    private function askWeighSlip(Chat $chat, Shipment $trip): Reply
+    {
+        if (TripPapers::weighSlip($trip) !== PaperState::Wanted) {
+            return Cards::trip($trip);
+        }
+
+        $chat->expectWeighSlip();
+
+        return Reply::text(__('bot.trip.weigh_slip_send'));
+    }
+
     /** The trip waits for one paper: that is the photo. Otherwise we ask, and never pay AI to guess. */
     private function photo(Chat $chat, Incoming $incoming): Reply|false
     {
@@ -109,6 +121,13 @@ final class Trip implements Flow
             || ($isOptional && ! $trip->status->isAfter(ShipmentStatus::Departed));
         $wantsReceipt = $trip?->status === ShipmentStatus::Arrived;
         $hasNamedOne = $chat->expected() !== null;
+        $slip = $trip?->status->isLive() ? TripPapers::weighSlip($trip) : PaperState::None;
+
+        if ($trip && $slip === PaperState::Wanted && $chat->expectsWeighSlip()) {
+            $chat->put('paper', null);
+
+            return $this->keep($chat, $trip, ShipmentPaperKind::WeighSlip, (string) $incoming->mediaId);
+        }
 
         // The driver has just said which of their own papers comes. When the trip waits for one too, we ask.
         if (! $trip || ($hasNamedOne && ! $wantsCertificate && ! $wantsReceipt)) {
@@ -128,10 +147,13 @@ final class Trip implements Flow
             return $this->keep($chat, $trip, ShipmentPaperKind::Receipt, $mediaId);
         }
 
+        // The likeliest first: with "one of my papers" there is room for two.
         $mayBe = array_filter([
-            'certificate' => $trip->status->isLive() && $trip->needsCertificate() && ($isOptional || ! $trip->certificate?->isConfirmed()),
             'receipt' => ! $trip->status->isLive() || TripRules::isAtCustomer($trip),
+            'weigh_slip' => in_array($slip, [PaperState::Wanted, PaperState::Sent], true),
+            'certificate' => $trip->status->isLive() && $trip->needsCertificate() && ($isOptional || ! $trip->certificate?->isConfirmed()),
         ]);
+        $mayBe = array_slice($wantsCertificate ? array_reverse($mayBe) : $mayBe, 0, 2);
 
         if ($mayBe === []) {
             return false;

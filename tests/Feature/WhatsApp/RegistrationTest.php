@@ -6,6 +6,7 @@ use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\ReadingStatus;
+use App\Enums\TruckBody;
 use App\Events\DriverReviewed;
 use App\Models\Driver;
 use App\Models\User;
@@ -55,6 +56,8 @@ it('registers a driver with one photo and three taps', function () {
         ->and(theDriver()->user->phone_e164)->toBe('+9647700000001');
 
     taps('reg.right');
+    expect(botAnswer())->text->toBe(__('bot.body'))->buttons->toBe(['reg.body:tank', 'reg.body:flatbed']);
+    taps('reg.body:flatbed');
     expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'][0])->toBe('reg.carry:all');
     taps($carries['buttons'][1]);
     expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both']);
@@ -66,6 +69,7 @@ it('registers a driver with one photo and three taps', function () {
         ->and($driver->privateDetails->national_id)->toBe('100000000001')
         ->and($driver->destinations())->toBe(['IRQ'])
         ->and($driver->products)->not->toBeEmpty()
+        ->and($driver->vehicle->body)->toBe(TruckBody::Flatbed)
         ->and($driver->document(DriverDocument::DriverForm))->not->toBeNull()
         ->and($driver->user->hasAnyRole(['owner', 'sales']))->toBeFalse();
 
@@ -407,4 +411,34 @@ it('writes no ID number and no private text where staff or logs can read it', fu
     $seen = WhatsAppMessage::query()->get()->map(fn ($message) => json_encode([$message->body, $message->payload, $message->error], JSON_UNESCAPED_UNICODE))->implode(' ')
         .json_encode(WhatsAppConversation::query()->pluck('state'));
     expect($seen)->not->toContain('100000000001')->not->toContain('10000000001')->not->toContain('أم تجريبية');
+});
+
+it('registers a Syrian driver without a question about Iraqi numbers', function () {
+    $this->reader->change = ['governorate' => 'دمشق', 'national_id' => '01020000001', 'plate_number' => '900001_81', 'plate_letter' => '', 'plate_region_code' => ''];
+    $this->reader->problems = ['national_id' => 'check', 'governorate' => 'missing', 'plate_number' => 'check', 'plate_letter' => 'missing', 'plate_region_code' => 'missing'];
+    sendsPhoto();
+    expect(botAnswer())->text->toBe(__('bot.from'))->buttons->toBe(['reg.from:IRQ', 'reg.from:SYR']);
+    taps('reg.from:XXX');
+    expect(botAnswer())->text->toBe(__('bot.from'));
+
+    taps('reg.from:SYR');
+    expect(botAnswer())->text->toStartWith(__('bot.check'));
+    taps('reg.right');
+    // Their truck is a flatbed: no question.
+    expect(botAnswer())->text->toBe(__('bot.goes'));
+    taps('reg.go:both');
+    expect(botAnswer())->text->toBe(__('bot.submitted'))
+        ->and(theDriver())->status->toBe(DriverStatus::Submitted)->country_iso3->toBe('SYR')
+        ->and(theDriver()->vehicle)->body->toBe(TruckBody::Flatbed)->plate_country_iso3->toBe('SYR');
+});
+
+it('asks an Iraqi driver with unclear numbers once where they are from', function () {
+    $this->reader->change = ['national_id' => '1', 'plate_letter' => ''];
+    $this->reader->problems = ['national_id' => 'check', 'plate_letter' => 'missing'];
+    sendsPhoto();
+    expect(botAnswer())->text->toBe(__('bot.from'));
+    taps('reg.from:IRQ');
+    expect(botAnswer())->text->toContain(__('bot.rows.national_id'));
+    writes('100000000001');
+    expect(botAnswer())->text->toContain(__('bot.rows.plate_letter'));
 });

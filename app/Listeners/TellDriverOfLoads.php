@@ -131,7 +131,11 @@ class TellDriverOfLoads implements ShouldQueue
         }
 
         $this->to($trip->driver, fn (WhatsAppConversation $chat) => $this->messenger->tell($chat,
-            Reply::text(__('bot.trip.certificate.again'))->buttons(["trip.show:{$trip->tracking_no}" => __('bot.buttons.my_trip'), 'human' => __('bot.buttons.human')]),
+            Reply::text(__('bot.trip.certificate.again'))->buttons([
+                // They often take the slip of the scale for it.
+                ...TripPapers::weighSlip($trip) === PaperState::Wanted ? ["trip.slip:{$trip->tracking_no}" => __('bot.buttons.weigh_slip')] : [],
+                "trip.show:{$trip->tracking_no}" => __('bot.buttons.my_trip'), 'human' => __('bot.buttons.human'),
+            ]),
             null, [], "paper:{$paper->id}:again"));
     }
 
