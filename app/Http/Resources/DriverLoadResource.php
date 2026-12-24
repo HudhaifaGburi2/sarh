@@ -71,7 +71,8 @@ class DriverLoadResource extends JsonResource
             'trucks_free' => $load->freePlaces(),
             'weight' => Weight::label($load->planned_kg_per_truck),
             'total' => $load->show_total_quantity ? Weight::label($load->total_quantity_kg) ?: null : null,
-            'pay' => self::pay($load->driver_fee, $load->driver_fee_currency),
+            // A cargo company's pay goes to the company, and we do not tell its driver how much.
+            'pay' => $this->driver->organization_id !== null ? null : self::pay($load->driver_fee, $load->driver_fee_currency),
             'note' => $load->note,
             'place' => $place ? $this->place($place) : null,
             'refusal' => $this->when($this->withRefusal, $refused ? ['reason' => $refused->reason->value, 'message' => $refused->text()] : null),

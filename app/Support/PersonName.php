@@ -26,8 +26,12 @@ final class PersonName
     /** One spelling for searching and comparing; never shown. */
     public static function plain(string $name): string
     {
-        $name = (string) preg_replace('/[\x{064B}-\x{0652}\x{0640}]+/u', '', mb_strtolower($name));
-        $name = strtr($name, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ئ' => 'ي', 'ة' => 'ه', 'ؤ' => 'و']);
+        $name = (string) preg_replace('/[\x{064B}-\x{0652}\x{0640}\p{Cf}]+/u', '', mb_strtolower($name));
+        $name = strtr($name, [
+            'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ئ' => 'ي', 'ة' => 'ه', 'ؤ' => 'و',
+            // The same letters from a Kurdish or Persian keyboard.
+            'ی' => 'ي', 'ک' => 'ك', 'ە' => 'ه', 'ہ' => 'ه',
+        ]);
 
         return trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $name));
     }

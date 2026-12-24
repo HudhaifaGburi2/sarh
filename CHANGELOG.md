@@ -19,6 +19,22 @@ All notable changes to this project are recorded here. The format follows
   their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
   flatbed. See ADR 0009, section 4.
   - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
+- Review of البوجر, the manufacturers' Excel files and the driver's app without internet:
+  - Fixed, Excel files: tons beside kilograms, headings on two lines, "34,81" and "34.81 (34810)" gave wrong weights;
+    only the first page with our headings was read; one mistyped year stopped the whole file; the same file again
+    undid what our staff had corrected or taken back.
+  - Fixed, البوجر: the office could not enter a leaving time from the last three hours, a leaving time in the future
+    marked the truck as gone, and a manufacturer could confirm another driver's certificate by saving it unchanged.
+    More ways to write dates, times and headings are understood, also from Kurdish and Persian keyboards.
+  - Fixed, without internet: a step or photo was thrown away when something other than our server answered (a firewall,
+    a slow upload) or when the driver's account was stopped during a trip; one request that hung held up all others;
+    steps went out in the wrong order after the phone's clock moved back.
+  - Fixed, times: a note from the office changed the time of a driver's offline step, a truck whose old step had
+    just arrived was called silent, and phones rang in the morning for a place on a load cancelled in the night.
+  - Fixed, pay: a cargo company's driver saw what the company is paid.
+  - Fixed, many people at once: drivers of different loads who pressed together, the first trucks of one order,
+    certificates of several trucks and new orders could end in "server error"; calling off a load cancelled a truck
+    whose certificate photo had just come; an edit page that stood open undid what happened meanwhile.
 - Review of loads, trips and pay before the first tests with real drivers:
   - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
     comma between thousands is dropped now; anything else is refused with a message.

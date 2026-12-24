@@ -24,7 +24,8 @@ final class JoinWaitingList
     {
         return Once::run($by, 'load.wait', function () use ($load, $driver, $by): LoadPlace {
             $load = Load::query()->lockForUpdate()->findOrFail($load->id);
-            $place = $load->places()->live()->where('driver_id', $driver->id)->lockForUpdate()->first();
+            // Not locked, as in AcceptLoad: the load's lock guards its places.
+            $place = $load->places()->live()->where('driver_id', $driver->id)->first();
 
             $tooLate = $place?->status === PlaceStatus::Offered && ! $place->isOfferOpen();
 

@@ -42,7 +42,8 @@ class TripResource extends JsonResource
             'product' => $trip->product->localized('name')->text,
             'weight' => Weight::label($trip->planned_kg),
             'loading_on' => $trip->announcement ? GroupMessage::dates($trip->announcement, app()->getLocale()) : $trip->planned_loading_on?->locale(app()->getLocale() === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('j F'),
-            'pay' => DriverLoadResource::pay($trip->driver_fee, $trip->driver_fee_currency),
+            // A cargo company's pay goes to the company, and we do not tell its driver how much.
+            'pay' => $trip->carrier_id !== null ? null : DriverLoadResource::pay($trip->driver_fee, $trip->driver_fee_currency),
             'plate' => $trip->plate,
             'from' => $this->site($trip->loadingSite),
             'to' => $this->site($trip->destination),

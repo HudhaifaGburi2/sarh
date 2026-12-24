@@ -17,6 +17,9 @@ const STEPS = ['personal', 'truck', 'work', 'photos'];
 const FORM = 'driver_form';
 /** How often to ask whether a photo has been read. */
 const ASK_AGAIN = 2500;
+/** A line that is there but carries nothing: give up and try again later. A photo needs longer. */
+const GIVE_UP = 30000;
+const GIVE_UP_PHOTO = 5 * 60000;
 /** A phone may show bars while nothing gets through: after this long the driver sees what it keeps. */
 const PATIENCE = 5000;
 /** The rows of the form shown at once; the others are one tap away. */
@@ -49,6 +52,7 @@ async function send(method, path, body, headers = {}) {
         ...headers,
       },
       body: isForm ? body : body && JSON.stringify(body),
+      signal: AbortSignal.timeout?.(isForm ? GIVE_UP_PHOTO : GIVE_UP),
     });
   } catch {
     throw new ApiError(0);
@@ -145,7 +149,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       await this.refreshWork();
     } catch (error) {
       clearTimeout(late);
-      if (error.status === 401 || error.status === 403) {
+      if (error.status === 401 || (error.status === 403 && error.message)) {
         this.online = true;
         this.forget();
         if (error.status === 403) this.errors = { phone: error.message };
@@ -163,7 +167,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     if (this.me) return;
     this.me = recall();
     await this.recallTrip();
-    if (this.view === 'loading') this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
+    if (['loading', 'offline'].includes(this.view)) this.view = !this.me ? 'offline' : this.trip ? 'trip' : 'home';
   },
 
   receive({ data }) {
