@@ -3,10 +3,14 @@
 /* Customs clearance in the admin (ADR 0018). Every name and number here is invented. */
 
 use App\Customs\AddPaper;
+use App\Customs\BrokerDesk;
 use App\Customs\MoveClearance;
+use App\Customs\OpenClearance;
 use App\Enums\ClearanceStatus;
+use App\Enums\CustomsDirection;
 use App\Enums\CustomsPaperKind;
 use App\Enums\DriverDocument;
+use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Filament\Pages\ManageCustomsSettings;
@@ -15,6 +19,7 @@ use App\Filament\Resources\CustomsClearances\Pages\ListCustomsClearances;
 use App\Filament\Resources\CustomsClearances\Pages\ViewCustomsClearance;
 use App\Filament\Resources\CustomsClearances\Widgets\CustomsStats;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
+use App\Filament\Resources\Loads\Pages\EditLoad;
 use App\Filament\Resources\Organizations\Pages\ManageOrganizations;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
@@ -27,6 +32,7 @@ use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
 use App\Settings\CustomsSettings;
+use App\Shipments\CancelShipment;
 use App\Shipments\MoveShipment;
 use App\Support\Origin;
 use Filament\Actions\Testing\TestAction;
@@ -69,6 +75,7 @@ it('opens for staff who see trips, and shows the driver\'s papers only to those 
     $this->get($list)->assertOk();
     $this->get($view)->assertOk()->assertDontSee('T0000001')->assertDontSee($passport, false);
     $this->get($pack)->assertOk();
+    Livewire::test(ViewCustomsClearance::class, ['record' => $clearance->id])->assertActionVisible(onPapers('download'))->assertDontSee(__('customs.actions.add'))->assertActionHidden('submit');
     expect(Activity::query()->where('log_name', 'customs')->pluck('properties')->pluck('driver_papers')->all())->toEqualCanonicalizing([true, false]);
 
     $this->actingAs(staff('editor'));
@@ -164,6 +171,12 @@ it('gives a file to a broker, writes to them and asks the driver', function () {
     expect($clearance->shipment->driver->user->notifications()->get()->pluck('data.kind'))->toContain('customs_papers');
 });
 
+it('says what the saving still waits for', function () {
+    Livewire::test(CustomsStats::class)->assertSee(__('customs.stats.no_saving'));
+    customsSettings(['usual_usd' => '350.00']);
+    Livewire::test(CustomsStats::class)->assertSee(__('customs.stats.saving_later'))->assertDontSee(__('customs.stats.no_saving'));
+});
+
 it('lists files by what they wait for, with what they cost and save', function () {
     customsSettings(['usual_usd' => '350.00']);
     $move = app(MoveClearance::class);
@@ -177,6 +190,10 @@ it('lists files by what they wait for, with what they cost and save', function (
         ->set('activeTab', 'all')->assertCanSeeTableRecords([$collecting, $asked, $cleared])->searchTable('D-2')->assertCanSeeTableRecords([$cleared])->assertCanNotSeeTableRecords([$asked])->assertSee('200 USD');
     expect(CustomsClearanceResource::getNavigationBadge())->toBe('1');
     Livewire::test(CustomsStats::class)->assertSee('200 USD')->assertSee('150 USD');
+
+    // Dearer than before: the minus stays before the number in Arabic.
+    $move->clear($asked, $this->by, 'D-1', '600.00');
+    Livewire::test(CustomsStats::class)->assertSee("\u{200E}-50 USD");
 });
 
 it('keeps the settings, and takes them for new files only', function () {
@@ -226,4 +243,56 @@ it('rings the office for a truck at the border whose file is not ready, once cus
     app(MoveShipment::class)($late->refresh(), ShipmentStatus::AtBorder, $this->by);
     expect($bells())->toContain(__('customs.notify.at_border', ['tracking' => $late->tracking_no], 'ar'))
         ->and(CustomsClearance::query()->open()->count())->toBe(2);
+});
+
+it('rings the office for each file of a truck that has two at the border', function () {
+    $trip = borderTrip(ShipmentStatus::AtLoading);
+    giveCertificate($trip);
+    customsFile($trip);
+    app(OpenClearance::class)($trip, $trip->border, $this->by, CustomsDirection::Transit);
+    app(MoveShipment::class)($trip->refresh(), ShipmentStatus::AtBorder, $this->by);
+
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::AtBorder)
+        ->and($this->office->notifications()->get()->where('data.title', __('customs.notify.at_border', ['tracking' => $trip->tracking_no], 'ar')))->toHaveCount(2);
+});
+
+it('rings the office to withdraw a declaration that was cleared already when the trip is cancelled', function () {
+    $trip = borderTrip();
+    $clearance = app(MoveClearance::class)->clear(customsFile($trip), $this->by, 'D-77', '150.00');
+    app(CancelShipment::class)($trip, $this->by, 'تأجلت الطلبية');
+
+    $news = $this->office->notifications()->get()->firstWhere('data.title', __('customs.notify.withdraw', ['tracking' => $trip->tracking_no], 'ar'));
+    expect($news?->data['body'])->toContain('D-77')->and($clearance->refresh()->status)->toBe(ClearanceStatus::Cleared);
+});
+
+it('cancels a file at a wrong crossing, and opens it again', function () {
+    $broker = broker();
+    $trip = borderTrip();
+    $wrong = app(MoveClearance::class)->submit(customsFile($trip, $broker), $this->by, 'D-1');
+    Livewire::test(ViewCustomsClearance::class, ['record' => $wrong->id])->callAction('cancel')->assertNotified(__('customs.actions.done'))->assertActionHidden('cancel')->assertActionHidden('submit');
+
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Cancelled)->and(BrokerDesk::find($broker, $wrong->id))->toBeNull()
+        ->and($this->office->notifications()->count())->toBe(0);
+
+    $open = TestAction::make('customs_open')->schemaComponent('customs-section', 'infolist');
+    Livewire::test(ViewShipment::class, ['record' => $trip->tracking_no])->callAction($open, ['border' => $trip->border_site_id, 'direction' => 'export'])->assertHasNoFormErrors()->assertRedirect();
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Collecting)->and($wrong->declaration_no)->toBeNull()->and($wrong->submitted_at)->toBeNull()
+        ->and($trip->clearances()->count())->toBe(1);
+
+    // Not for a trip that was called off.
+    app(CancelShipment::class)($trip, $this->by, 'تأجلت الطلبية');
+    expect($wrong->refresh()->status)->toBe(ClearanceStatus::Cancelled)
+        ->and(refusal(fn () => app(OpenClearance::class)($trip, $trip->border, $this->by)))->toBe(Refusal::WrongStep);
+});
+
+it('opens the files of trucks that were taken before the load got its border', function () {
+    $border = borderTrip()->border;
+    $load = Load::factory()->open(4)->create();
+    $waiting = Shipment::factory()->driven(ShipmentStatus::AtLoading)->create(['load_id' => $load->id]);
+    $across = Shipment::factory()->driven(ShipmentStatus::InTransit)->create(['load_id' => $load->id]);
+    $own = borderTrip(with: ['load_id' => $load->id, 'border_site_id' => Site::factory()->create(['type' => SiteType::Border])->id]);
+    Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['border_site_id' => $border->id])->call('save')->assertHasNoFormErrors();
+
+    expect($waiting->refresh()->border_site_id)->toBe($border->id)->and($waiting->clearances()->sole()->border_site_id)->toBe($border->id)
+        ->and($across->clearances()->count())->toBe(0)->and($own->clearances()->count())->toBe(0);
 });

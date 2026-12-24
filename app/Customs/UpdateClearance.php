@@ -6,6 +6,7 @@ use App\Enums\ShipmentEventType;
 use App\Models\CustomsClearance;
 use App\Models\Shipment;
 use App\Shipments\Journal;
+use App\Support\Digits;
 use App\Support\Origin;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ final class UpdateClearance
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($clearance->shipment_id);
             $clearance = CustomsClearance::query()->lockForUpdate()->findOrFail($clearance->id);
             $clearance->fill(Arr::only($data, ['broker_id', 'declaration_no', 'fee_usd', 'usual_usd']));
+            $clearance->declaration_no = $clearance->declaration_no === null ? null : Digits::latin($clearance->declaration_no);
 
             if ($changed = array_keys($clearance->getDirty())) {
                 $clearance->save();

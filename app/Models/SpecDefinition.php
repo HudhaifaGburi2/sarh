@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SpecGroup;
 use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\HasTranslationStatus;
+use App\Models\Concerns\KeptWhileUsed;
 use App\Models\Concerns\LogsChanges;
 use App\Models\Contracts\ReportsTranslationStatus;
 use Database\Factories\SpecDefinitionFactory;
@@ -20,7 +21,7 @@ use Spatie\Translatable\HasTranslations;
 class SpecDefinition extends Model implements ReportsTranslationStatus
 {
     /** @use HasFactory<SpecDefinitionFactory> */
-    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, LogsChanges;
+    use ClearsResponseCache, HasFactory, HasTranslations, HasTranslationStatus, KeptWhileUsed, LogsChanges;
 
     /** @var list<string> */
     public array $translatable = ['label'];
@@ -48,5 +49,11 @@ class SpecDefinition extends Model implements ReportsTranslationStatus
     public function scopeOrdered(Builder $query): void
     {
         $query->orderBy('sort')->orderBy('id');
+    }
+
+    /** A product has a value for it. */
+    public function isUsed(): bool
+    {
+        return $this->productSpecs()->exists();
     }
 }

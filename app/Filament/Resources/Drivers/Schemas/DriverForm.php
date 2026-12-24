@@ -6,9 +6,9 @@ use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\TruckOwnership;
+use App\Filament\Support\LogisticsFields;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
-use App\Models\Product;
 use App\Models\Vehicle;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -40,7 +40,7 @@ final class DriverForm
                 Select::make('organization_id')->label(__('logistics.fields.carrier'))->placeholder(__('logistics.fields.independent'))
                     ->relationship('organization', 'name', fn (Builder $query) => $query->where('type', OrganizationType::Carrier))->searchable()->preload()
                     ->required(fn (Get $get): bool => self::isCompanyTruck($get('vehicle.ownership'))),
-                $date('birth_date')->before('-18 years'),
+                $date('birth_date')->before('-18 years')->validationMessages(['before' => __('driver.errors.age')]),
                 $text('birth_place', 120),
                 Select::make('governorate')->label(__('logistics.fields.governorate'))->options(Governorate::class)->searchable(),
                 $text('licence_class', 30),
@@ -102,8 +102,7 @@ final class DriverForm
                 ]),
 
             Section::make(__('logistics.sections.work'))->columns(2)->schema([
-                Select::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->multiple()->preload()
-                    ->getOptionLabelFromRecordUsing(fn (Product $record): string => $record->localized('name')->text),
+                LogisticsFields::products(),
                 Select::make('countries')->label(__('logistics.fields.countries'))->multiple()
                     ->options(fn (): array => collect((array) config('sarh.driver_countries'))->mapWithKeys(fn (string $code): array => [$code => Countries::name($code)])->all()),
             ]),

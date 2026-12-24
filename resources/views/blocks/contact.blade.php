@@ -16,7 +16,9 @@
                 <x-localized :text="$block->text('lead')" as="p" class="max-w-[46ch] text-lg text-ink-muted" />
             @endunless
             <div class="flex flex-wrap gap-s-3">
-                <x-button variant="whatsapp" size="lg" :href="\App\Support\WhatsApp::link(__('pages.contact.whatsapp_message'))" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
+                @if (\App\Support\WhatsApp::isConfigured())
+                    <x-button variant="whatsapp" size="lg" :href="\App\Support\WhatsApp::link(__('pages.contact.whatsapp_message'))" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
+                @endif
                 <x-button :href="route('quote.create')" variant="secondary" size="lg" data-track="quote_open">{{ __('site.cta.request_quotation') }}</x-button>
             </div>
             <dl class="grid gap-s-5 sm:grid-cols-2">

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\SpecDefinitions;
 
 use App\Enums\SpecGroup;
 use App\Filament\Resources\SpecDefinitions\Pages\ManageSpecDefinitions;
+use App\Filament\Support\SortInput;
 use App\Filament\Support\TranslationStatusColumn;
 use App\Models\SpecDefinition;
 use BackedEnum;
@@ -64,7 +65,7 @@ class SpecDefinitionResource extends Resource
                 TextInput::make('test_method')->label(__('admin.fields.test_method'))->maxLength(64)
                     ->placeholder('ASTM D5')->extraInputAttributes(['dir' => 'ltr']),
                 Select::make('group')->label(__('admin.fields.group'))->options(SpecGroup::class)->required(),
-                TextInput::make('sort')->label(__('admin.fields.sort'))->numeric()->minValue(0)->default(0),
+                SortInput::make(),
             ])
             ->columns(2);
     }

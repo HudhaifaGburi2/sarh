@@ -117,7 +117,7 @@ return [
     'string' => 'يجب أن يكون «:attribute» نصاً.',
     'timezone' => 'اختر منطقة زمنية صحيحة في «:attribute».',
     'unique' => '«:attribute» مستعمل من قبل.',
-    'uploaded' => 'لم يصل ملف «:attribute». حاول مرة أخرى.',
+    'uploaded' => 'لم يصل الملف. حاول مرة أخرى.',
     'uppercase' => 'يُكتب «:attribute» بحروف لاتينية كبيرة.',
     'url' => 'اكتب رابطاً صحيحاً في «:attribute».',
     'ulid' => 'يجب أن يكون «:attribute» معرّف ULID صحيحاً.',

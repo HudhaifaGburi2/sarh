@@ -72,6 +72,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->phone_e164 !== null && $this->suspended_at === null && ! $this->isStaff();
     }
 
+    /**
+     * Laravel forgets "remember me" for an account whose password is null, and people who sign in by
+     * phone have none: they would need a new code every two hours. An empty one never opens the door
+     * for a typed password.
+     */
+    public function getAuthPassword(): string
+    {
+        return (string) $this->password;
+    }
+
     /** @return HasOne<Driver, $this> */
     public function driver(): HasOne
     {

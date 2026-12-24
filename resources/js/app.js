@@ -29,6 +29,17 @@ Alpine.data('heroFilm', heroFilm);
 Alpine.data('showcase', showcase);
 Alpine.data('rail', rail);
 
+// A company's account whose session ended, or that was closed to this person, answers a press with an
+// error page. Instead of showing it, start again at the account's door: it asks to sign in, or says why.
+Livewire.interceptRequest(({ onError }) => onError(({ response, preventDefault }) => {
+    const [door] = location.pathname.match(/^\/(ar|en)\/account(?=\/|$)/) ?? [];
+
+    if (!door || ![403, 404, 419].includes(response.status)) return;
+    preventDefault();
+    if (response.status === 419) location.reload();
+    else location.assign(door);
+}));
+
 bootAnalytics();
 bootQuoteLinks();
 Livewire.start();

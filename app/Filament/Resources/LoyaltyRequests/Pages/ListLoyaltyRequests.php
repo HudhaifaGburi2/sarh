@@ -29,7 +29,9 @@ class ListLoyaltyRequests extends ListRecords
     public function getTabs(): array
     {
         $tab = fn (string $name, RewardStatus ...$statuses): Tab => Tab::make(__("loyalty.tabs.{$name}"))
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', $statuses));
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('status', $statuses))
+            // A request that left the tab while its form was open is still found, to say what became of it.
+            ->excludeQueryWhenResolvingRecord();
         $count = fn (RewardStatus $status): ?string => (string) (LoyaltyRequest::query()->where('status', $status)->count() ?: '') ?: null;
 
         return [

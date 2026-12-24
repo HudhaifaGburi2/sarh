@@ -2,6 +2,7 @@
 
 namespace App\Customs;
 
+use App\Enums\ClearanceStatus;
 use App\Enums\CustomsDirection;
 use App\Enums\OrganizationType;
 use App\Enums\Refusal;
@@ -18,10 +19,10 @@ use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
 
-/** Opens a truck's customs file at a border. The same one again gives back the file there is. */
+/** Opens a truck's customs file at a border. The same one again gives back the file there is; a cancelled one begins again. */
 final class OpenClearance
 {
-    public function __construct(private readonly CustomsSettings $settings) {}
+    public function __construct(private readonly CustomsSettings $settings, private readonly MoveClearance $move) {}
 
     /** @throws Refused for a trip inside the country, or one that is over */
     public function __invoke(Shipment $shipment, Site $border, Origin $by, CustomsDirection $direction = CustomsDirection::Export): CustomsClearance
@@ -29,7 +30,9 @@ final class OpenClearance
         return Once::run($by, 'customs.open', function () use ($shipment, $border, $by, $direction): CustomsClearance {
             $shipment = Shipment::query()->with(['loadingSite', 'destination'])->lockForUpdate()->findOrFail($shipment->id);
 
-            if ($there = $shipment->clearances()->where('border_site_id', $border->id)->where('direction', $direction)->first()) {
+            $there = $shipment->clearances()->where('border_site_id', $border->id)->where('direction', $direction)->first();
+
+            if ($there && $there->status !== ClearanceStatus::Cancelled) {
                 return $there;
             }
             if (! $shipment->crossesBorder()) {
@@ -37,6 +40,10 @@ final class OpenClearance
             }
             if (in_array($shipment->status, [ShipmentStatus::Cancelled, ShipmentStatus::Closed], true)) {
                 throw new Refused(Refusal::WrongStep, ['status' => $shipment->status->getLabel()]);
+            }
+
+            if ($there) {
+                return $this->move->reopen($there, $by->step());
             }
 
             $clearance = CustomsClearance::query()->create([

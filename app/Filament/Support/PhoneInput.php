@@ -11,9 +11,8 @@ final class PhoneInput
 {
     public static function make(string $name): TextInput
     {
-        return TextInput::make($name)->tel()
-            // Ours below knows Arabic digits; without a pattern here Filament uses its own, which does not.
-            ->telRegex('/.*/u')
+        // The rule below decides: Filament's own pattern (also behind telRegex(null)) refuses Arabic digits.
+        return TextInput::make($name)->tel()->telRegex('/.*/')
             ->extraInputAttributes(['dir' => 'ltr'])
             ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                 if (filled($value) && Phone::e164((string) $value) === null) {
