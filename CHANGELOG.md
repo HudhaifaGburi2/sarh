@@ -41,10 +41,6 @@ All notable changes to this project are recorded here. The format follows
   - Fixed, many people at once: drivers of different loads who pressed together, the first trucks of one order,
     certificates of several trucks and new orders could end in "server error"; calling off a load cancelled a truck
     whose certificate photo had just come; an edit page that stood open undid what happened meanwhile.
-- Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
-  their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
-  flatbed. See ADR 0009, section 4.
-  - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
 - Review of loads, trips and pay before the first tests with real drivers:
   - Fixed, amounts: "34,5" typed in a weight became 345, and "1.250" in the driver's fee became 1.25. Only a
     comma between thousands is dropped now; anything else is refused with a message.
