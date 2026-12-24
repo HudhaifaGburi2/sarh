@@ -89,6 +89,7 @@ return [
 
     // Only where the app's sentence (refusals.php) speaks of the app's own buttons.
     'refused' => [
+        'wrong_truck' => 'This load needs another kind of truck: :needed.',
         'full' => 'It is full.',
         'not_available' => 'You are marked "not available". If you can work, tap the button.',
         'wrong_product' => 'This product is not one you registered. If you carry it, talk to our staff.',

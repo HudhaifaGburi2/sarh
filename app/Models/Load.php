@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LoadAudience;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
+use App\Enums\TruckBody;
 use Database\Factories\LoadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,7 @@ use Spatie\Activitylog\Support\LogOptions;
  *
  * @property LoadStatus $status
  * @property LoadAudience $audience
+ * @property TruckBody $truck_body the truck it needs
  * @property Carbon $loading_from
  * @property Carbon $loading_to
  * @property Carbon|null $publish_at
@@ -32,7 +34,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $filled_at
  */
 #[Fillable([
-    'order_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'total_quantity_kg', 'show_total_quantity',
+    'order_id', 'product_id', 'truck_body', 'loading_site_id', 'destination_site_id', 'border_site_id', 'total_quantity_kg', 'show_total_quantity',
     'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_fee_currency', 'loading_from', 'loading_to',
     'audience', 'early_access', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
 ])]
@@ -41,13 +43,14 @@ class Load extends Model
     /** @use HasFactory<LoadFactory> */
     use HasFactory, LogsActivity;
 
-    protected $attributes = ['status' => 'draft', 'audience' => 'all', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'early_access' => false, 'driver_fee_currency' => 'USD'];
+    protected $attributes = ['status' => 'draft', 'audience' => 'all', 'truck_body' => 'tank', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'early_access' => false, 'driver_fee_currency' => 'USD'];
 
     protected function casts(): array
     {
         return [
             'status' => LoadStatus::class,
             'audience' => LoadAudience::class,
+            'truck_body' => TruckBody::class,
             'total_quantity_kg' => 'integer',
             'show_total_quantity' => 'boolean',
             'trucks_needed' => 'integer',
