@@ -16,15 +16,15 @@ All notable changes to this project are recorded here. The format follows
 ### Added
 
 - A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
+- Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
+  their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
+  flatbed. See ADR 0009, section 4.
+  - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
 - Delivery step 22: القبان, the slip of the factory's scale, as its own paper. See ADR 0019.
   - The driver photographs it in the app, also without internet. The trip does not wait for it.
   - Staff see it beside its photo with what does not fit, and confirm or correct the weight (Shipments, tab "To weigh").
   - Its net weight is the loaded quantity: the shortage, the merchant's page and the driver's history use it.
   - The number of a manifest (منافيست) is read from the foot of the form.
-- Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
-  their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
-  flatbed. See ADR 0009, section 4.
-  - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
 - Review of البوجر, the manufacturers' Excel files and the driver's app without internet:
   - Fixed, Excel files: tons beside kilograms, headings on two lines, "34,81" and "34.81 (34810)" gave wrong weights;
     only the first page with our headings was read; one mistyped year stopped the whole file; the same file again
