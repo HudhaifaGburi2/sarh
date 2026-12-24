@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,15 +13,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A truck with its tank.
+ * A truck, with its tank or its flatbed.
  *
  * @property TruckOwnership $ownership
+ * @property TruckBody $body
  * @property Carbon|null $registration_expires_on
  * @property Carbon|null $insurance_expires_on
  * @property bool|null $is_heated
  */
 #[Fillable([
-    'organization_id', 'ownership', 'owner_name', 'plate_country_iso3', 'plate_number', 'plate_letter', 'plate_region_code',
+    'organization_id', 'ownership', 'body', 'owner_name', 'plate_country_iso3', 'plate_number', 'plate_letter', 'plate_region_code',
     'trailer_plate', 'make', 'colour', 'model_year', 'chassis_no', 'registration_no', 'registration_expires_on', 'insurance_expires_on',
     'tank_capacity_l', 'is_heated',
 ])]
@@ -29,12 +31,13 @@ class Vehicle extends Model
     /** @use HasFactory<VehicleFactory> */
     use HasFactory;
 
-    protected $attributes = ['ownership' => 'driver', 'plate_country_iso3' => 'IRQ', 'plate_letter' => '', 'plate_region_code' => ''];
+    protected $attributes = ['ownership' => 'driver', 'body' => 'tank', 'plate_country_iso3' => 'IRQ', 'plate_letter' => '', 'plate_region_code' => ''];
 
     protected function casts(): array
     {
         return [
             'ownership' => TruckOwnership::class,
+            'body' => TruckBody::class,
             'registration_expires_on' => 'date',
             'insurance_expires_on' => 'date',
             'is_heated' => 'boolean',

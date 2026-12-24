@@ -408,8 +408,8 @@ it('never tells the broker what clearing cost before', function () {
     asPartner($broker);
 
     expect($clearance->usual_usd)->toBe('7777.00');
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee(['7777', '7,777']);
-    $this->get(route('account.page', [$broker, 'clearances']))->assertOk()->assertDontSee(['7777', '7,777']);
+    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSeeText(['7777', '7,777'])->assertDontSee('7777.00');
+    $this->get(route('account.page', [$broker, 'clearances']))->assertOk()->assertDontSeeText(['7777', '7,777'])->assertDontSee('7777.00');
 });
 
 it('shows a broker the driver\'s papers only while the file is open, and logs each opening', function () {

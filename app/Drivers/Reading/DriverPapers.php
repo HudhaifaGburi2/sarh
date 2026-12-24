@@ -4,6 +4,7 @@ namespace App\Drivers\Reading;
 
 use App\Drivers\DriverLocked;
 use App\Drivers\DriverProfile;
+use App\Drivers\HomeCountry;
 use App\Enums\DriverDocument;
 use App\Enums\Governorate;
 use App\Enums\ReadingStatus;
@@ -195,7 +196,10 @@ final class DriverPapers
     {
         $values = $reading->values ?? [];
         $errors = $this->profile->paperErrors($driver, $reading->document, $values);
-        $doubts = array_map(fn (string $problem): string => __('driver.errors.'.($problem === 'missing' ? 'required' : $problem)), $reading->problems ?? []);
+        // The reader knows only the Iraqi formats. For others our own rules, above, decide about these rows.
+        $problems = $driver->country_iso3 === HomeCountry::IRAQ ? $reading->problems ?? []
+            : array_filter($reading->problems ?? [], fn (string $problem, string $row): bool => $problem === 'unreadable' || ! in_array($row, HomeCountry::IRAQI_ROWS, true), ARRAY_FILTER_USE_BOTH);
+        $doubts = array_map(fn (string $problem): string => __('driver.errors.'.($problem === 'missing' ? 'required' : $problem)), $problems);
 
         return array_map(fn (string $name, string $value): array => [
             'name' => $name,

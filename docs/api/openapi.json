@@ -234,6 +234,59 @@
         }
       }
     },
+    "/me/driver/country": {
+      "put": {
+        "summary": "Where the driver and the truck are from. Asked before the form: which rows are needed, and their format, follow from it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "country"
+                ],
+                "properties": {
+                  "country": {
+                    "type": "string",
+                    "enum": [
+                      "IRQ",
+                      "SYR"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The driver's file after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DriverProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
+    },
     "/me/driver/personal": {
       "put": {
         "summary": "Step 1: the driver",
@@ -346,8 +399,6 @@
                 "required": [
                   "ownership",
                   "plate_number",
-                  "plate_letter",
-                  "plate_region_code",
                   "make",
                   "registration_no",
                   "registration_expires_on"
@@ -371,15 +422,16 @@
                   },
                   "plate_number": {
                     "type": "string",
-                    "pattern": "^\\d{1,7}$"
+                    "description": "Iraqi: 1 to 7 digits. Syrian: as written on the plate, such as 123456_81"
                   },
                   "plate_letter": {
                     "type": "string",
-                    "maxLength": 3
+                    "maxLength": 3,
+                    "description": "Required on an Iraqi plate"
                   },
                   "plate_region_code": {
                     "type": "string",
-                    "description": "Governorate code, 11 to 29"
+                    "description": "Governorate code, 11 to 29. Required on an Iraqi plate"
                   },
                   "trailer_plate": {
                     "type": "string"
@@ -470,6 +522,18 @@
                       "type": "string",
                       "description": "ISO 3166 alpha-3"
                     }
+                  },
+                  "body": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "tank",
+                      "flatbed",
+                      null
+                    ],
+                    "description": "The kind of truck, while the file can be changed. A Syrian truck is always a flatbed"
                   }
                 }
               }
@@ -1651,6 +1715,14 @@
             ],
             "description": "Why it was sent back or suspended"
           },
+          "country": {
+            "type": "string",
+            "enum": [
+              "IRQ",
+              "SYR"
+            ],
+            "description": "Where the driver and the truck are from"
+          },
           "editable": {
             "type": "boolean"
           },
@@ -1856,6 +1928,18 @@
                   "type": "string",
                   "description": "ISO 3166 alpha-3"
                 }
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "tank",
+                  "flatbed",
+                  null
+                ],
+                "description": "null when the driver has nothing to choose"
               }
             }
           },

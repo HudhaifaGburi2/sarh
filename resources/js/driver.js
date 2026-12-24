@@ -275,6 +275,7 @@ Alpine.data('driverApp', (texts, labels) => ({
       if (step === 'truck') {
         this.form.ownership ??= 'driver';
         this.form.is_heated = this.form.is_heated === null ? '' : String(Number(this.form.is_heated));
+        if (!this.isIraqi()) this.writePlate();
       }
       this.show('step', replace);
     });
@@ -368,6 +369,24 @@ Alpine.data('driverApp', (texts, labels) => ({
       this.receive(await api('PUT', '/me/driver/pay', this.payForm));
       this.payForm = null;
     });
+  },
+
+  // ---- Iraqi or Syrian: other numbers on the papers, and another truck
+  isIraqi() {
+    return this.me.country === 'IRQ';
+  },
+
+  saveCountry(country) {
+    if (this.me.country === country) return;
+    this.run(async () => this.receive(await api('PUT', '/me/driver/country', { country })));
+  },
+
+  /** A Syrian plate is one field, typed as it is written: 123456_81. */
+  writePlate() {
+    const { plate_number: number, plate_letter: letter, plate_region_code: region } = this.form;
+    this.form.plate_number = number && `${letter ?? ''}${number}${region ? `_${region}` : ''}`;
+    delete this.form.plate_letter;
+    delete this.form.plate_region_code;
   },
 
   toggle(list, value) {

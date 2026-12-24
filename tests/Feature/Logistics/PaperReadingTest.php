@@ -8,6 +8,7 @@ use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\Governorate;
 use App\Enums\ReadingStatus;
+use App\Enums\TruckBody;
 use App\Jobs\ReadDriverPaper;
 use App\Models\Driver;
 use App\Models\Organization;
@@ -257,4 +258,15 @@ it('leaves a truck shared with another driver alone', function () {
     photograph();
     confirmForm()->assertOk();
     expect($this->driver->refresh()->vehicle_id)->not->toBe($vehicle->id);
+});
+
+it('asks a Syrian driver nothing about Iraqi numbers', function () {
+    $this->putJson('/api/v1/me/driver/country', ['country' => 'SYR'])->assertOk();
+    $this->reader->change = ['governorate' => 'دمشق', 'national_id' => '01020000001', 'plate_number' => '900001_81', 'plate_letter' => '', 'plate_region_code' => ''];
+    $this->reader->problems = ['national_id' => 'check', 'governorate' => 'missing', 'plate_number' => 'check', 'plate_letter' => 'missing', 'plate_region_code' => 'missing'];
+    $fields = photograph()->assertOk()->json('data.readings.driver_form.fields');
+    expect(collect($fields)->whereNotNull('problem')->all())->toBe([]);
+
+    confirmForm()->assertOk()->assertJsonPath('data.missing', ['work'])->assertJsonPath('data.plate', '900001 · 81');
+    expect($this->driver->refresh()->vehicle->body)->toBe(TruckBody::Flatbed)->and($this->driver->privateDetails->national_id)->toBe('01020000001');
 });

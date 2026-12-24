@@ -9,6 +9,7 @@
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\ReadingStatus;
+use App\Enums\TruckBody;
 use App\Filament\Resources\Drivers\DriverResource;
 use App\Jobs\ReadDriverPaper;
 use App\Models\Driver;
@@ -78,7 +79,7 @@ it('registers a driver from a photo of the paper form', function (string $locale
     $page->click('[data-confirm]')->wait(0.8)->assertPresent('[data-check="driver_form"]')
         ->click('[data-check] details summary')->wait(0.3)->click('[data-row="colour"] [data-edit]')->wait(0.3)->fill('#q-colour', 'أزرق')
         ->fill('#q-national_id', '1000 0000 0001')->click('[data-confirm]')->wait(1.2)
-        ->assertPresent('[data-step="work"]')->click('[data-country="JOR"]');
+        ->assertPresent('[data-step="work"]')->assertVisible('[data-body]')->click('[data-body] [value="flatbed"]')->click('[data-country="JOR"]');
     $page->script('document.querySelector("[data-all]").click()');
     driverScreen($page, "driver-work-{$locale}-mobile");
 
@@ -97,7 +98,7 @@ it('registers a driver from a photo of the paper form', function (string $locale
 
     $driver = Driver::sole();
     expect($driver->status)->toBe(DriverStatus::Submitted)->and($driver->products)->not->toBeEmpty()
-        ->and($driver->vehicle->colour)->toBe('أزرق')->and($driver->privateDetails->national_id)->toBe('100000000001')
+        ->and($driver->vehicle->colour)->toBe('أزرق')->and($driver->vehicle->body)->toBe(TruckBody::Flatbed)->and($driver->privateDetails->national_id)->toBe('100000000001')
         ->and($driver->licence_expires_on->format('Y-m-d'))->toBe($next)->and($driver->document(DriverDocument::Passport))->not->toBeNull();
 })->with(['ar', 'en']);
 
@@ -109,6 +110,31 @@ it('does not ask for another photo when nothing can read it', function (string $
         ->assertVisible('[data-by-hand]')->assertMissing('[data-take-form]')->assertSee(__('driver.paper.kept'));
     driverScreen($page, "driver-by-hand-{$locale}-mobile");
     $page->click('[data-type]')->wait(0.8)->assertPresent('[data-step="personal"]')->assertNoJavaScriptErrors();
+})->with(['ar', 'en']);
+
+it('registers a Syrian driver, who is not asked for Iraqi numbers', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    demoCatalogue();
+    $this->reader->ready = false;
+    $page = signInDriver($locale)->assertAttribute('[data-from-country="IRQ"]', 'aria-pressed', 'true')
+        ->click('[data-from-country="SYR"]')->wait(0.8)->assertAttribute('[data-from-country="SYR"]', 'aria-pressed', 'true')
+        ->attach('[data-take-form] input', resource_path(SAMPLE_PHOTO))->wait(2.5)->click('[data-type]')->wait(0.8)
+        ->assertPresent('[data-step="personal"]')->assertMissing('#d-governorate')
+        ->fill('#d-full-name', $locale === 'ar' ? 'سائق تجريبي أول' : 'Example Driver One')->fill('#d-birth-date', '1985-05-05')
+        ->fill('#d-address', 'Example street 1')->fill('#d-national-id', '01020000001');
+    driverScreen($page, "driver-syria-personal-{$locale}-mobile");
+    $page->click('[data-save]')->wait(1)->assertPresent('[data-step="truck"]')->assertMissing('#d-plate-letter')->assertMissing('#d-tank-capacity-l')
+        ->fill('#d-plate-number', '900001_81')->fill('#d-make', 'Volvo')->fill('#d-registration-no', 'REG-1')
+        ->fill('#d-registration-expires-on', now()->addYear()->format('Y-m-d'));
+    driverScreen($page, "driver-syria-truck-{$locale}-mobile");
+    $page->click('[data-save]')->wait(1)->assertPresent('[data-step="work"]')->assertMissing('[data-body]')->click('[data-country="IRQ"]');
+    $page->script('document.querySelector("[data-all]").click()');
+    $page->click('[data-save]')->wait(1)->assertPresent('[data-step="photos"]')->assertVisible('[data-submit]');
+
+    // Coming back, the plate is one field again.
+    $page->script('location.hash = "#truck"');
+    $page->wait(1)->assertValue('#d-plate-number', '900001_81')->assertNoJavaScriptErrors();
+    expect(Driver::sole()->vehicle)->body->toBe(TruckBody::Flatbed)->plate_country_iso3->toBe('SYR');
 })->with(['ar', 'en']);
 
 it('waits for the reading, and lets the driver type when it fails', function (string $locale) {

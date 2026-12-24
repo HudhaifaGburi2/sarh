@@ -17,6 +17,7 @@ return [
         'truck_insurance' => 'Truck insurance',
         'owner_permission' => 'Permission of the truck\'s owner',
     ],
+    'truck_body' => ['tank' => 'Tank truck', 'flatbed' => 'Flatbed'],
     'governorates' => [
         'baghdad' => 'Baghdad', 'basra' => 'Basra', 'nineveh' => 'Nineveh', 'erbil' => 'Erbil', 'sulaymaniyah' => 'Sulaymaniyah',
         'duhok' => 'Duhok', 'halabja' => 'Halabja', 'kirkuk' => 'Kirkuk', 'anbar' => 'Anbar', 'babil' => 'Babil', 'diyala' => 'Diyala',
@@ -40,7 +41,7 @@ return [
         'organization' => 'Company', 'products' => 'Products', 'latitude' => 'Latitude', 'longitude' => 'Longitude', 'map' => 'Open the map',
         'drivers_count' => 'Drivers', 'requests_count' => 'Requests',
         'full_name' => 'Full name', 'phone' => 'Phone', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth',
-        'governorate' => 'Governorate', 'address' => 'Address', 'national_id' => 'National ID number', 'residence_card_no' => 'Residence card number',
+        'home_country' => 'Country of driver and truck', 'body' => 'Tank or flatbed', 'governorate' => 'Governorate', 'address' => 'Address', 'national_id' => 'National ID number', 'residence_card_no' => 'Residence card number',
         'licence_no' => 'Driving licence number', 'licence_class' => 'Licence class', 'licence_expires_on' => 'Driving licence expires',
         'passport_no' => 'Passport number', 'passport_expires_on' => 'Passport expires',
         'carrier' => 'Cargo company', 'independent' => 'Independent driver', 'available' => 'Available', 'countries' => 'Countries',
