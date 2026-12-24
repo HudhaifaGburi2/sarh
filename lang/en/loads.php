@@ -10,6 +10,7 @@ return [
     'place_status' => ['waiting' => 'Waiting', 'offered' => 'Offered a place', 'taken' => 'Took the load', 'left' => 'Left', 'expired' => 'No answer', 'removed' => 'Removed by us', 'no_show' => 'Did not come'],
     'order_status' => ['requested' => 'Requested', 'confirmed' => 'Confirmed', 'in_progress' => 'In progress', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'group' => [
+        'body' => 'Truck needed: :body',
         'title' => 'Load :number · :product · to :to',
         'total' => 'Total quantity: :tons',
         'loading' => 'Loading from :from, :dates',
@@ -22,6 +23,7 @@ return [
         'places' => 'Drivers on this load', 'status' => 'Status', 'order' => 'Order', 'progress' => 'Progress',
     ],
     'fields' => [
+        'truck_body' => 'Truck needed',
         'tons_short' => 't',
         'number' => 'Number', 'reference' => 'Reference', 'order' => 'Order', 'order_none' => 'Our own stock', 'product' => 'Product', 'loading_site' => 'Loading site', 'destination' => 'Destination', 'route' => 'Road',
         'total_quantity' => 'Total quantity (t)', 'show_total_quantity' => 'Show the total quantity to drivers',
@@ -33,6 +35,7 @@ return [
         'arranged' => 'Transport arranged', 'left' => 'Not arranged yet', 'trucks_moving' => 'Trucks on the road', 'group_text' => 'Text for the drivers\' group', 'free' => ':free of :needed free',
     ],
     'hints' => [
+        'truck_body' => 'A tank for liquids, a flatbed for jumbo bags and barrels. Trucks of the other kind do not see the load.',
         'early_access' => 'Everyone sees it at once, and drivers of a higher level can take their place some minutes before the others. Turn it off for an urgent load.',
         'trucks_needed' => 'For this round only. You can raise it at any time.', 'publish_at' => 'Leave empty to announce as soon as you press “Announce”.', 'closes_at' => 'Optional. After it no places are given, even if not full.',
         'driver_fee' => 'Only approved drivers see it. It is not in the group text.', 'drivers' => 'Only these drivers see this load.', 'group_text' => 'Copy it to the drivers\' WhatsApp group.',

@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
 - Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
   their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
   flatbed. See ADR 0009, section 4.

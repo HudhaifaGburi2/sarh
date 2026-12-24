@@ -18,6 +18,7 @@ use App\Loads\GroupMessage;
 use App\Loads\JoinWaitingList;
 use App\Loads\LeaveLoad;
 use App\Loads\LoadBoard;
+use App\Loads\LoadDrivers;
 use App\Loads\RunLoad;
 use App\Models\Driver;
 use App\Models\Load;
@@ -97,6 +98,7 @@ it('says why a driver cannot take a load', function (Closure $spoil, Refusal $re
     'company not approved' => [fn (Driver $d) => $d->update(['organization_id' => Organization::factory()->carrier()->create(['status' => OrganizationStatus::Pending])->id]), Refusal::NotApproved],
     'not available' => [fn (Driver $d) => $d->update(['is_available' => false]), Refusal::NotAvailable],
     'other product' => [fn (Driver $d) => $d->products()->detach(), Refusal::WrongProduct],
+    'other truck' => [fn (Driver $d) => $d->vehicle->update(['body' => 'flatbed']), Refusal::WrongTruck],
     'other country' => [fn (Driver $d) => $d->syncDestinations(['IRQ']), Refusal::WrongCountry],
     'no truck' => [fn (Driver $d) => $d->update(['vehicle_id' => null]), Refusal::NoTruck],
     'سنوية runs out before loading' => [fn (Driver $d) => $d->vehicle->update(['registration_expires_on' => now()->addDays(2)]), Refusal::ExpiredDocument],
@@ -393,4 +395,19 @@ it('refuses in the database what the rules should never let through', function (
     expect(fn () => DB::table('loads')->where('id', $load->id)->update(['trucks_taken' => 2]))->toThrow('loads_places')
         ->and(fn () => Shipment::factory()->driven(driver: $driver)->create())->toThrow('active_driver_id')
         ->and(fn () => DB::table('load_places')->insert(['load_id' => $load->id, 'driver_id' => $driver->id, 'vehicle_id' => $driver->vehicle_id, 'status' => 'waiting', 'source' => 'app']))->toThrow('live_driver_id');
+});
+
+it('shows and gives a load for a flatbed only to flatbeds, also when our staff add the driver', function () {
+    openPhoneLogin();
+    $load = Load::factory()->open(2)->create(['truck_body' => 'flatbed']);
+    [$tank, $flatbed] = [driverFor($load), driverFor($load)];
+    $flatbed->vehicle->update(['body' => 'flatbed']);
+    $flatbed->refresh();
+
+    expect(LoadBoard::for($tank->refresh()))->toBeEmpty()->and(LoadBoard::for($flatbed)->modelKeys())->toBe([$load->id])
+        ->and(LoadDrivers::of($load)->map->id->values()->all())->toBe([$flatbed->id])
+        ->and(GroupMessage::for($load))->toContain('السيارة المطلوبة: سطحة')
+        ->and(GroupMessage::for(Load::factory()->open()->create()))->not->toContain('المطلوبة')
+        ->and(refusal(fn () => app(AcceptLoad::class)($load, $tank, Origin::staff(User::factory()->create()))))->toBe(Refusal::WrongTruck)
+        ->and(accept($load, $flatbed)->status)->toBe(PlaceStatus::Taken);
 });
