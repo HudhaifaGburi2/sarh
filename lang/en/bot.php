@@ -20,6 +20,8 @@ return [
     'taken' => 'This number is already registered. If it is written wrong, write the right one. If it is right, talk to our staff.',
     'which_row' => 'What is wrong? Choose it, then write the right one.',
     'more_rows' => 'More',
+    'from' => 'Where are you and your truck from?',
+    'body' => 'Is your truck a tank truck or a flatbed?',
     'carries' => 'What do you carry?',
     'all_products' => 'All of them',
     'goes' => 'Where do you work?',
@@ -50,7 +52,7 @@ return [
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'account' => 'Open the account', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'weigh_slip' => 'Weighbridge slip', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'account' => 'Open the account', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
     ],
 
     'loads' => [
@@ -108,6 +110,8 @@ return [
             'wanted' => '📷 When loading is done, photograph the whole loading certificate and send it here.', 'again' => 'We did not find the loading certificate in this photo. Photograph the whole page, clear, and send it here.',
             'optional' => 'We have the certificate from the manufacturer. Send a photo of your copy if you can.', 'reading' => 'We have the certificate. You can go, safe trip.', 'sent' => 'We have the certificate. You can go, safe trip.',
         ],
+        'weigh_slip' => '📷 Send a photo of the weighbridge slip too, if the factory gave you one.',
+        'weigh_slip_send' => '📷 Photograph the whole weighbridge slip and send it here.',
         'receipt' => '📷 Glad you arrived safely. After unloading, photograph the signed delivery receipt and send it here.',
         'receipt_later' => 'If you get the delivery receipt, send its photo here.',
         'unsigned' => 'Is the whole load delivered, and you got no receipt?',
