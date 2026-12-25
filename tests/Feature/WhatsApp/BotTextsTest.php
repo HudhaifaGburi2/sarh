@@ -18,6 +18,11 @@ it('fits WhatsApp\'s limits', function (string $locale) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
     expect(mb_strlen($texts['welcome']))->toBeLessThanOrEqual(Reply::TEXT);
+    expect(mb_strlen($texts['form']))->toBeLessThanOrEqual(Reply::TEXT);
+    // What ends a registration or a request, with the account and the code below it.
+    foreach ([$texts['submitted'], $texts['read_by_staff'], $texts['quote']['sent']] as $end) {
+        expect(mb_strlen("{$end}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 20);
+    }
 
     // A template: at most 1024, no {{n}} at either end, and an example for each.
     foreach (Template::cases() as $template) {

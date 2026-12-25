@@ -158,7 +158,7 @@ it('lets someone who once asked for a price register as a driver', function () {
     writes('مرحبا', BUYER);
     botSaid();
     taps('buy.driver', BUYER);
-    expect(botAnswer()['text'])->toBe(__('bot.welcome'));
+    expect(botAnswer()['text'])->toBe(__('bot.form'));
     sendsPhoto(BUYER);
     expect(botAnswer()['text'])->toStartWith(__('bot.check'));
 });
@@ -179,11 +179,6 @@ it('asks someone who is both what they need, and never in the middle of a trip',
     boughtTruck($company);
     writes('شحنتي', BUYER);
     expect(botAnswer()['text'])->toContain(__('bot.buyer.which'));
-});
-
-it('sends anyone who wants to buy to the form on the website', function () {
-    taps('buy.quote', BUYER);
-    expect(botAnswer()['raw']['interactive']['action']['parameters']['url'])->toEndWith('/ar/quote');
 });
 
 it('sends a merchant who wants a person to sales', function () {
@@ -299,7 +294,7 @@ it('does not take a merchant\'s bare number for a load', function () {
 it('goes back to the orders after "I am a driver" was a wrong tap', function () {
     boughtTruck(buyer());
     taps('buy.driver', BUYER);
-    expect(botAnswer()['text'])->toBe(__('bot.welcome'));
+    expect(botAnswer()['text'])->toBe(__('bot.form'));
     writes('شحناتي', BUYER);
     writes('هلا', BUYER);
     expect(collect(botSaid())->last()['text'])->toContain(__('bot.buyer.which'));

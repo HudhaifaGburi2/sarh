@@ -43,8 +43,11 @@ function registers(): void
 it('registers a driver with one photo and three taps', function () {
     demoCatalogue();
     writes('هلا');
-    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->buttons->toBe(['reg.blank', 'human', 'buy.quote'])
-        ->and($welcome['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/form-example.png')
+    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->buttons->toBe(['buy.driver', 'buy.quote', 'human'])
+        ->and($welcome['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/logo.png');
+    taps('buy.driver');
+    expect($form = botAnswer())->text->toBe(__('bot.form'))->buttons->toBe(['reg.blank', 'human', 'buy.quote'])
+        ->and($form['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/form-example.png')
         ->and(User::query()->count())->toBe(0);
 
     sendsPhoto();
@@ -62,7 +65,7 @@ it('registers a driver with one photo and three taps', function () {
     taps($carries['buttons'][1]);
     expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both']);
     taps('reg.go:in');
-    expect(botAnswer())->text->toBe(__('bot.submitted'));
+    expect(botAnswer())->text->toStartWith(__('bot.submitted'));
 
     $driver = theDriver();
     expect($driver)->status->toBe(DriverStatus::Submitted)->full_name->toBe('سائق تجريبي أول المثال')
@@ -170,7 +173,7 @@ it('gives the form to staff when a new photo would not help, and goes on with th
     taps('reg.carry:all');
     expect(botAnswer()['text'])->toEndWith(__('bot.goes'));
     taps('reg.go:in');
-    expect(botAnswer()['text'])->toBe(__('bot.read_by_staff'))->and(theDriver()->status)->toBe(DriverStatus::Draft);
+    expect(botAnswer()['text'])->toStartWith(__('bot.read_by_staff'))->and(theDriver()->status)->toBe(DriverStatus::Draft);
 
     // Staff write what is on the photo; the driver only sends it.
     $full = Driver::factory()->complete(DriverStatus::Draft)->create();
@@ -336,7 +339,7 @@ it('sends a file back for a correction and takes the new form', function () {
     sendsPhoto();
     expect(botAnswer())->text->toStartWith(__('bot.check'));
     taps('reg.right');
-    expect(botAnswer())->text->toBe(__('bot.submitted'))->and(theDriver()->status)->toBe(DriverStatus::Submitted);
+    expect(botAnswer())->text->toStartWith(__('bot.submitted'))->and(theDriver()->status)->toBe(DriverStatus::Submitted);
 });
 
 it('tells the driver they were approved: a reply within a day, a template after it', function (int $hours, string $kind, string $category) {
@@ -364,7 +367,7 @@ it('continues a file started in the app, and is not sent without the driver', fu
     writes('هلا');
     expect(botAnswer())->text->toBe(__('bot.ready'))->and($driver->refresh()->status)->toBe(DriverStatus::Draft);
     taps('reg.send');
-    expect(botAnswer())->text->toBe(__('bot.submitted'))->and($driver->refresh()->status)->toBe(DriverStatus::Submitted);
+    expect(botAnswer())->text->toStartWith(__('bot.submitted'))->and($driver->refresh()->status)->toBe(DriverStatus::Submitted);
 });
 
 it('does not come back to a photo nobody could read when the details were typed in the app', function () {
@@ -427,7 +430,7 @@ it('registers a Syrian driver without a question about Iraqi numbers', function 
     // Their truck is a flatbed: no question.
     expect(botAnswer())->text->toBe(__('bot.goes'));
     taps('reg.go:both');
-    expect(botAnswer())->text->toBe(__('bot.submitted'))
+    expect(botAnswer())->text->toStartWith(__('bot.submitted'))
         ->and(theDriver())->status->toBe(DriverStatus::Submitted)->country_iso3->toBe('SYR')
         ->and(theDriver()->vehicle)->body->toBe(TruckBody::Flatbed)->plate_country_iso3->toBe('SYR');
 });

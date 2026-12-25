@@ -3,7 +3,8 @@
 // The drivers' WhatsApp bot (ADR 0011): one thing to do in each message.
 // Limits: a button 20 characters, a row of a list 24 (tests/Feature/WhatsApp/BotTextsTest.php).
 return [
-    'welcome' => "Welcome to *Sarh Al-Ofuq* 👋\nTo register, take a photo of your information form and send it here.\nKeep the whole page in the photo, clear and without shadow.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
+    'welcome' => "Welcome to *Sarh Al-Ofuq* 👋\nTrade and transport of bitumen, sulfur and oil products.\n\nHow can we help?\n\nIf you send a photo of your form or a request here, you agree that we keep your information only to serve you, and that an AI service outside Iraq reads the photos of the form and the licence.",
+    'form' => "To register, take a photo of your information form and send it here.\nKeep the whole page in the photo, clear and without shadow.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
     'blank_form' => 'This is an empty form. Fill it in, take a photo and send it here.',
     'reading' => 'We have the photo ✅ We are reading it now. One moment.',
     'not_the_form' => "This photo is not the information form.\nTake a photo of the whole form and send it here.",
@@ -46,6 +47,7 @@ return [
     ],
 
     'buttons' => [
+        'code' => 'Sign-in code', 'later' => 'Not decided yet', 'again' => 'Start again',
         'human' => 'Talk to staff', 'continue' => 'Continue', 'no_form' => 'I have no form', 'right' => 'Correct', 'wrong' => 'Something is wrong',
         'type' => 'I will type them', 'keep' => 'It is right', 'empty' => 'Leave it empty', 'choose' => 'Choose',
         'inside' => 'Inside Iraq', 'outside' => 'Outside Iraq', 'both' => 'Both', 'send' => 'Send it',
@@ -143,7 +145,6 @@ return [
         'no_trucks' => 'No trucks yet. We tell you here when the first one is loaded.',
         'requests' => 'Your quotation requests:',
         'nothing' => 'There are no requests from this number yet. You can request a quotation now.',
-        'quote' => 'Write the product, the quantity and the country on the page, and we answer with an offer.',
         'plate' => 'Truck: :plate',
         'confirm' => 'Confirm here what arrived:',
         'more' => 'All stages and papers:',
@@ -157,8 +158,28 @@ return [
         'told' => ['merchant_truck_left' => 'Your shipment is on the way 🚚', 'merchant_truck_arrived' => 'Your shipment has arrived ✅', 'merchant_truck_delivered' => 'Your shipment is delivered ✅'],
     ],
 
+    // A quotation request in the chat (ADR 0021).
+    'quote' => [
+        'product' => 'Which product do you need? Choose from the list.', 'more' => 'More products', 'other' => 'Another product',
+        'tons' => 'How many tons? Write only the number, such as 500.', 'tons_wrong' => 'We did not understand the quantity.',
+        'packing' => 'Which packing do you want?',
+        'country' => 'Which country do we deliver to? Choose from the list, or write its name.', 'country_wrong' => 'We do not know this country.',
+        'place' => 'Which city or port? Write its name here.',
+        'check' => 'Your request:', 'consent' => 'By sending it you agree that we keep your information and open an account for you with this number.',
+        'company' => 'What is the name of your company?', 'name' => 'And your name? Write it and we send the request at once.',
+        'sent' => "We have your request ✅\nRequest number: *:reference*\nOur sales team is preparing the offer and will write to you.",
+        'rows' => ['product' => 'Product', 'tons' => 'Quantity', 'packing' => 'Packing', 'to' => 'Delivery'], 'comma' => ', ',
+    ],
+
+    // The code for the website and the driver app (ADR 0021).
+    'code' => [
+        'ready' => "🔐 *Your account is ready*\nSign in to the website or the app with this number :phone\nSign-in code:\n*:code*\n\nIt works once, for :minutes minutes. Give it to nobody, even if they say they are from the company.\nFor a new code at any time, write here: code",
+        'text' => "🔐 Sign-in code:\n*:code*\n\nWrite it on the sign-in page with this number. It works once, for :minutes minutes.\nGive it to nobody, even if they say they are from the company.",
+        'wait' => 'We sent you a code a moment ago. Use it, or ask for a new one in a few minutes.',
+    ],
+
     'help' => [
-        'photo' => 'We cannot open photos here.', 'merchant_message' => 'Hello, I am a customer and I need help.',
+        'many_quotes' => 'We have your requests of today, and our sales team will go on with you.', 'photo' => 'We cannot open photos here.', 'merchant_message' => 'Hello, I am a customer and I need help.',
         'asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.',
         'taken' => 'This number is already registered. Our staff will sort it out with you.', 'owner' => 'We could not confirm the number. Our staff will help you.', 'suspended' => 'Your account is suspended.',
         'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'hours' => 'Hours: :hours',
@@ -171,7 +192,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',

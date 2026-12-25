@@ -164,6 +164,15 @@ Until these are set, the Deploy workflow notes that it has nothing to deploy to 
 Staff can add drivers, companies and sites in Admin › Transport from the first release. The
 driver app and "My requests" need WhatsApp first:
 
+**Without the template (ADR 0021), which works before Meta has verified the company:** with the bot answering (1.11),
+type the bot's own number in Admin › Settings › WhatsApp bot. In Coolify set `SARH_OTP_CHANNEL=chat`,
+`SARH_FEATURE_DRIVER_APP=true` and `SARH_FEATURE_CLIENT_PORTAL=true`, and restart. The pages then open the bot's
+chat, and the bot answers with the code. It also gives a code by itself to a driver who has sent their papers and
+to a client who has asked for a price. Meta's rule for codes in ordinary messages is not clear (ADR 0021), so
+change to the template below once the company is verified.
+
+**With the template:**
+
 1. Connect the number: steps 1 to 6 of 1.11. The bot and the codes use the same number and token.
 2. `php artisan whatsapp:templates` also sends the template of the code, `sign_in_code` (category
    Authentication, "copy code" button, 5 minutes, Arabic and plain English). Meta is reported to refuse
@@ -225,7 +234,7 @@ can be run at any moment: it changes nothing, and says what is ready and what co
 4. In Coolify, set `SARH_WHATSAPP_PHONE_NUMBER_ID`, `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID` (both in the app ›
    WhatsApp › API setup), and as secrets `SARH_WHATSAPP_API_TOKEN`, `SARH_WHATSAPP_APP_SECRET` (App settings ›
    Basic) and `SARH_WHATSAPP_VERIFY_TOKEN` (any long random text). Set `SARH_FEATURE_WHATSAPP_BOT=true`
-   and empty `SARH_WHATSAPP_GATEWAY`. On staging leave `SARH_OTP_CHANNEL=log`. Redeploy.
+   and empty `SARH_WHATSAPP_GATEWAY`. `SARH_OTP_CHANNEL` is explained in 1.9. Redeploy.
    This comes before step 6: while the switch is off, Meta's check of the address gets 404.
 5. `php artisan whatsapp:register` opens the number for sending, which no screen does. It asks for six
    digits: choose them, or type the PIN the number already has. Keep them with the passwords. Meta allows
@@ -263,6 +272,9 @@ What to know:
   `whatsapp:remind` (17:00) those who load tomorrow, or whose بوجر or receipt is missing since the
   day before. The first can be switched off, and limited,
   in Admin › Settings › WhatsApp bot.
+- Each phone gets 40 answers in ten minutes, five price requests a day and five codes an hour. All chats together get
+  3,000 answers an hour (`SARH_WHATSAPP_PER_HOUR`). Above that the bot is silent for everyone until the hour is
+  over, and the error log says so once.
 - Merchants use the same number. They are told when a truck leaves, arrives and is delivered, which can be
   switched off in Admin › Settings › WhatsApp bot.
 - A changed or new template needs an approval: run `php artisan whatsapp:templates` after an update. To stop, set the switch to `false`: Meta's

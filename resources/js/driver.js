@@ -115,6 +115,7 @@ Alpine.data('driverApp', (texts, labels) => ({
   phone: '',
   sentTo: '',
   code: '',
+  wasSent: true, // false: the driver takes the code from the bot's chat
   wait: 0,
   form: {},
   payForm: null, // open while the driver chooses how to be paid
@@ -206,6 +207,7 @@ Alpine.data('driverApp', (texts, labels) => ({
     const sent = ['loading', 'offline'].includes(this.view) ? recall(CODE_SENT) : null;
     if (!(sent?.until > Date.now())) return false;
     this.sentTo = sent.phone;
+    this.wasSent = sent.sent !== false;
     this.wanted ||= sent.wanted;
     this.countDown(Math.ceil((sent.again - Date.now()) / 1000));
     return true;
@@ -319,9 +321,10 @@ Alpine.data('driverApp', (texts, labels) => ({
 
   sendCode() {
     return this.run(async () => {
-      const { phone, resend_in: wait, expires_in: lasts } = await api('POST', '/auth/otp', { phone: this.phone || this.sentTo });
-      write(CODE_SENT, JSON.stringify({ phone, until: Date.now() + lasts * 1000, again: Date.now() + wait * 1000, wanted: this.wanted }));
+      const { phone, sent, resend_in: wait, expires_in: lasts } = await api('POST', '/auth/otp', { phone: this.phone || this.sentTo });
+      write(CODE_SENT, JSON.stringify({ phone, sent, until: Date.now() + lasts * 1000, again: Date.now() + wait * 1000, wanted: this.wanted }));
       this.sentTo = phone;
+      this.wasSent = sent;
       this.code = '';
       this.countDown(wait);
       this.show('code');

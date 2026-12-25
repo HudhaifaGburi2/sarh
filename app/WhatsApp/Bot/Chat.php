@@ -124,10 +124,11 @@ final class Chat
         return $this->driver = DriverProfile::for($user)->setRelation('user', $user);
     }
 
-    /** The driver's file as it is now, after an action changed it. */
+    /** The driver's file and the companies as they are now, after an action changed them. */
     public function refresh(): self
     {
         $this->driver = null;
+        $this->merchants = null;
 
         return $this;
     }

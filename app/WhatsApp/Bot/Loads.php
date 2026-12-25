@@ -137,6 +137,8 @@ final class Loads implements Flow
         if (! $driver) {
             // Kept, so the approval can bring them back to it.
             $chat->put('load', $number);
+            // Whoever wants a load is a driver.
+            $chat->put('as', 'driver');
             $status = $chat->driver()?->status;
             $now = $this->registration->current($chat);
 

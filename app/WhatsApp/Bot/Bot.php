@@ -13,6 +13,7 @@ use Closure;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Localizable;
+use RuntimeException;
 
 /**
  * The drivers' WhatsApp bot (ADR 0011): fixed steps with buttons, no free chat. It decides
@@ -41,7 +42,7 @@ final class Bot
         ]);
 
         // The answer to one of these questions is a personal value: the log does not keep it.
-        if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== []) {
+        if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== [] || in_array($conversation->state['quote']['step'] ?? null, ['company', 'name'], true)) {
             $message->update(['body' => null]);
         }
 
@@ -57,7 +58,17 @@ final class Bot
             return;
         }
 
+        // Many phones at once: the same ceiling for all, so an attack has a price we know.
+        if (RateLimiter::tooManyAttempts('whatsapp-answers', (int) config('sarh.whatsapp.per_hour_total'))) {
+            if (RateLimiter::attempt('whatsapp-answers-told', 1, fn () => true, 3600)) {
+                report(new RuntimeException('The WhatsApp bot stopped answering: too many messages in one hour (SARH_WHATSAPP_PER_HOUR).'));
+            }
+
+            return;
+        }
+
         RateLimiter::hit($key, 600);
+        RateLimiter::hit('whatsapp-answers', 3600);
 
         // Someone we know only from their quotation request gets their account, and its language, now.
         (new Chat($conversation))->merchants();
@@ -144,6 +155,11 @@ final class Bot
         $chat->conversation->update(['misses' => 0]);
         [$prefix, $rest] = explode('.', $id, 2) + [1 => ''];
         [$action, $value] = explode(':', $rest, 2) + [1 => ''];
+
+        // They went on to something else: the next text is no answer to a half-written request.
+        if (! in_array($prefix, ['quote', 'code', 'menu'], true) && $chat->get('quote') !== null) {
+            $chat->put('quote', null);
+        }
 
         foreach ($this->flows as $flow) {
             if ($flow->prefix() === $prefix) {
