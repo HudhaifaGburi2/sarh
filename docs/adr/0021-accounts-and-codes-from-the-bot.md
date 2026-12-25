@@ -8,7 +8,7 @@
 
 ## Decisions
 
-- **The greeting asks who is writing.** Someone unknown sees the logo and three buttons: driver, price request, staff.
+- **The greeting asks who is writing.** (Changed by ADR 0022.) Someone unknown sees the logo and three buttons: driver, price request, staff.
   The form is asked for only after "driver" or after the link of a load.
 - **A price request is written in the chat**: product, tons, packing, country, place, a check, company and name. These
   are the fields of the website's form that sales need. `Quote` only collects them, and `SubmitQuote` saves the
@@ -32,5 +32,4 @@
   We read it as allowed, but Meta has not confirmed it. Once the company is verified, change to
   `SARH_OTP_CHANNEL=whatsapp`; the codes in the chat can then be removed in `SignInCode`.
 - Someone who reads a client's WhatsApp can sign in as them. The same is true of any code sent there.
-- The bot writes Arabic to people it does not know. English follows from the language of their account.
 - The numbers of the limits, and the logo card, are our proposals.

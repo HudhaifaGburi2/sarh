@@ -22,6 +22,7 @@ use App\Models\ProductCategory;
 use App\Models\Shipment;
 use App\Models\Site;
 use App\Models\User;
+use App\Models\WhatsAppConversation;
 use App\Settings\BotSettings;
 use App\Settings\CustomsSettings;
 use App\Settings\LoyaltySettings;
@@ -379,8 +380,20 @@ function taps(string $button, string $phone = '9647700000001'): TestResponse
     return fromWhatsApp(['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => $button, 'title' => '…']]], $phone);
 }
 
+/** The greeting of someone new with an Iraqi number, which also says how to change the language (ADR 0022). */
+function welcomeText(): string
+{
+    return __('bot.welcome')."\n\n".__('bot.other_language');
+}
+
+/** A photo. Someone new has first said that they are a driver, and that answer is not looked at. */
 function sendsPhoto(string $phone = '9647700000001', string $photo = 'photo-1'): TestResponse
 {
+    if (! WhatsAppConversation::query()->where('phone_e164', "+{$phone}")->exists() && ! User::query()->where('phone_e164', "+{$phone}")->exists()) {
+        taps('buy.driver', $phone);
+        test()->botHeard++;
+    }
+
     return fromWhatsApp(['type' => 'image', 'image' => ['id' => $photo, 'mime_type' => 'image/jpeg']], $phone);
 }
 

@@ -7,6 +7,7 @@ use App\Filament\Resources\WhatsAppChats\Pages\ListWhatsAppChats;
 use App\Models\WhatsAppConversation;
 use App\Support\Phone;
 use App\Support\WhatsApp;
+use App\WhatsApp\Bot\Language;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -79,6 +80,8 @@ class WhatsAppChatResource extends Resource
                 TextColumn::make('phone_e164')->label(__('bot.admin.phone'))->placeholder(__('bot.admin.hidden'))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('phone_e164', 'like', Phone::pattern($search)))
                     ->formatStateUsing(fn (string $state): string => Phone::international($state))->extraCellAttributes(['dir' => 'ltr']),
+                TextColumn::make('locale')->label(__('bot.admin.language'))->placeholder('—')
+                    ->formatStateUsing(fn (string $state): string => Language::ALL[$state][0] ?? $state),
                 TextColumn::make('last_inbound_at')->label(__('bot.admin.last'))->since()->sortable(),
             ])
             ->filters([

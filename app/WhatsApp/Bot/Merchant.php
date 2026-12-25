@@ -28,7 +28,7 @@ final class Merchant implements Flow
     public function current(Chat $chat): ?Reply
     {
         if ($chat->isMerchant()) {
-            return MerchantCards::orders($chat->merchants());
+            return MerchantCards::orders($chat->merchants(), self::driverButton($chat));
         }
 
         $driver = $chat->driver();
@@ -90,8 +90,8 @@ final class Merchant implements Flow
         }
 
         return match ($action) {
-            'orders' => MerchantCards::orders($chat->merchants()),
-            'requests' => MerchantCards::requests($chat->merchants()),
+            'orders' => MerchantCards::orders($chat->merchants(), self::driverButton($chat)),
+            'requests' => MerchantCards::requests($chat->merchants(), self::driverButton($chat)),
             'truck' => $this->truck($chat, $value),
             'receipt' => $this->receipt($chat, $value),
             'quiet' => $this->quiet($chat),
@@ -104,7 +104,7 @@ final class Merchant implements Flow
     {
         [$company, $trip] = $this->find($chat, $tracking);
 
-        return $company && $trip ? MerchantCards::truck($company, $trip) : MerchantCards::orders($chat->merchants())->after(__('bot.buyer.unknown'));
+        return $company && $trip ? MerchantCards::truck($company, $trip) : MerchantCards::orders($chat->merchants(), self::driverButton($chat))->after(__('bot.buyer.unknown'));
     }
 
     private function receipt(Chat $chat, string $tracking): Reply
@@ -144,5 +144,15 @@ final class Merchant implements Flow
         }
 
         return [null, null];
+    }
+
+    /** Someone who buys may also drive: the button for that, only where our drivers come from (ADR 0022). */
+    private static function driverButton(Chat $chat): ?string
+    {
+        return match (true) {
+            $chat->driver() !== null => 'driver',
+            $chat->mayBeDriver() => 'register',
+            default => null,
+        };
     }
 }
