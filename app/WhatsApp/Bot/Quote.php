@@ -48,6 +48,12 @@ final class Quote implements Flow
         return self::isOpen($conversation) && in_array($conversation->state['quote']['step'], ['company', 'name'], true);
     }
 
+    /** They were asked for the country, and this is one. */
+    public static function namesCountry(WhatsAppConversation $conversation, string $text): bool
+    {
+        return self::isOpen($conversation) && $conversation->state['quote']['step'] === 'country' && Countries::find($text, Language::of($conversation)) !== null;
+    }
+
     /** The question that waits for an answer. */
     public function current(Chat $chat): ?Reply
     {
@@ -125,7 +131,7 @@ final class Quote implements Flow
     {
         return match ($step) {
             'tons' => ($tons = self::tons($text)) === null ? $this->again($chat, 'tons') : $this->next($chat, ['tons' => $tons]),
-            'country' => ($country = Countries::find($text)) === null ? $this->again($chat, 'country') : $this->next($chat, ['country' => $country]),
+            'country' => ($country = Countries::find($text, Language::spoken())) === null ? $this->again($chat, 'country') : $this->next($chat, ['country' => $country]),
             'place' => $this->next($chat, ['place' => mb_substr($text, 0, 120)]),
             'company' => $this->next($chat, ['company' => mb_substr($text, 0, 160)]),
             'name' => $this->send($chat, mb_substr($text, 0, 120)),
@@ -177,7 +183,7 @@ final class Quote implements Flow
                 ->mapWithKeys(fn (PackingType $type): array => ["quote.packing:{$type->key}" => $type->localized('name')->text])->all()),
             // Their own country first: most buy for where they are.
             'country' => $text('country')->list(__('bot.buttons.choose'), collect([Countries::fromAlpha2($chat->conversation->country()), ...(array) config('sarh.driver_countries')])->filter()->unique()
-                ->mapWithKeys(fn (string $country): array => ["quote.country:{$country}" => Countries::name($country)])->all()),
+                ->mapWithKeys(fn (string $country): array => ["quote.country:{$country}" => Countries::name($country, Language::spoken())])->all()),
             'place' => $text('place')->buttons(['quote.later' => __('bot.buttons.later')]),
             'check' => Reply::text(__('bot.quote.check')."\n\n".$this->summary($draft)."\n\n".__('bot.quote.consent'))
                 ->buttons(['quote.send' => __('bot.buttons.right'), 'quote.start' => __('bot.buttons.again'), 'human' => __('bot.buttons.sales')]),
@@ -251,7 +257,7 @@ final class Quote implements Flow
             'product' => $product ?? __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $draft['tons'], 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => $packing?->localized('name')->text,
-            'to' => implode(__('bot.quote.comma'), array_filter([$draft['place'], Countries::name($draft['country'])])),
+            'to' => implode(__('bot.quote.comma'), array_filter([$draft['place'], Countries::name($draft['country'], Language::spoken())])),
         ])->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
     }
 
@@ -275,7 +281,7 @@ final class Quote implements Flow
     /** "500", "٥٠٠ طن" or "1,000 tons"; null for anything else. */
     private static function tons(string $text): ?string
     {
-        $number = Digits::number(trim((string) preg_replace('/\s*(أ?طنا?|اطنان|أطنان|tons?|tonnes?|mt|t)\.?$/iu', '', $text)));
+        $number = Digits::number(trim((string) preg_replace('/\s*(أ?طنا?|اطنان|أطنان|tons?|tonnes?|mt|t|公?吨|टन|টন|ตัน|tấn|тонн?а?ы?|т)\.?$/iu', '', $text)));
 
         return preg_match('/^\d{1,8}(\.\d{1,2})?$/', $number) && $number > 0 && $number <= self::MAX_TONS ? $number : null;
     }

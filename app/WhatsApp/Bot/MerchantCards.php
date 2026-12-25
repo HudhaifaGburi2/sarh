@@ -80,6 +80,7 @@ final class MerchantCards
     public static function truck(Organization $company, Shipment $trip): Reply
     {
         $locale = app()->getLocale();
+        $language = Language::spoken();
         $certificate = $trip->certificate?->isConfirmed() ? $trip->certificate : null;
         $isToConfirm = in_array($trip->status, [ShipmentStatus::Arrived, ShipmentStatus::Delivered], true) && ! $trip->delivery_confirmed_at;
         $weight = $trip->received_kg ?? $trip->loadedKg() ?? $trip->planned_kg;
@@ -88,7 +89,7 @@ final class MerchantCards
             // A word first: the first letter decides the direction of the whole message.
             '*'.__('partners.truck.number')." {$trip->tracking_no}*",
             $trip->product->localized('name')->text.' · '.Weight::label($weight),
-            __('bot.loads.route', ['from' => GroupMessage::place($trip->loadingSite, $locale), 'to' => GroupMessage::place($trip->destination, $locale)]),
+            __('bot.loads.route', ['from' => GroupMessage::place($trip->loadingSite, $language), 'to' => GroupMessage::place($trip->destination, $language)]),
             $trip->plate ? __('bot.buyer.plate', ['plate' => "\u{2066}{$trip->plate}\u{2069}"]) : null,
             '',
             __('bot.trip.status', ['status' => $trip->status->label()]),
@@ -109,6 +110,8 @@ final class MerchantCards
     {
         $day = ExpectedArrival::of($trip)?->day;
 
-        return $day ? __('partners.orders.expected', ['day' => $day->locale(app()->getLocale() === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('j F')]) : null;
+        $language = Language::spoken();
+
+        return $day ? __('partners.orders.expected', ['day' => $day->locale($language === 'ar' ? 'ar_IQ' : $language)->isoFormat($language === 'zh' ? 'M月D日' : 'D MMMM')]) : null;
     }
 }

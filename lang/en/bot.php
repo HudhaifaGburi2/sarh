@@ -6,6 +6,7 @@ return [
     // To someone we do not know. Selling comes first; the name of the other language stands in that language (ADR 0022).
     'welcome' => "Welcome to *Sarh Al-Ofuq*\n\nAn Iraqi company trading and supplying bitumen, sulfur and oil products, from the source to your site.\n\nTo request a quotation, tap the button and answer a few short questions. Our sales team will follow up with you.",
     'other_language' => 'للعربية اكتبوا: *عربي*',
+    'choose_language' => 'Choose your language.',
     'form' => "*New driver registration*\n\n1. Fill in the driver information form. If you do not have one, tap \"Empty form\".\n2. Take a photo of the whole page, clear and without shadow.\n3. Send the photo here. We read it and show you the information to check.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
     'is_form' => "We have your photo. Is it the information form of a driver who wants to register?\n\nBy tapping \"Yes, register me\" you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
     'blank_form' => 'This is an empty form. Print it or copy it onto paper, fill it in, then send a photo of it here.',
@@ -50,7 +51,7 @@ return [
     ],
 
     'buttons' => [
-        'register' => 'Register as a driver', 'is_form' => 'Yes, register me', 'language' => 'العربية',
+        'register' => 'Register as a driver', 'is_form' => 'Yes, register me', 'language' => '🌐 Language',
         'code' => 'Sign-in code', 'later' => 'Not decided yet', 'again' => 'Start again',
         'human' => 'Talk to staff', 'continue' => 'Continue', 'no_form' => 'Empty form', 'right' => 'Correct', 'wrong' => 'Something is wrong',
         'type' => 'I will type them', 'keep' => 'It is right', 'empty' => 'Leave it empty', 'choose' => 'Choose',
@@ -196,7 +197,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['arabic' => ['عربي', 'العربية', 'arabic'], 'english' => ['english', 'انكليزي', 'إنجليزي'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',
@@ -232,7 +233,7 @@ return [
         'support_phone_hint' => 'A driver who asks for a person gets a chat with this number. Empty uses the sales number.',
         'support_hours' => 'Answering hours', 'support_hours_hint' => 'The driver reads them with the button, such as: every day, 9:00 to 21:00. Leave empty if not decided.',
         'same_phone' => 'This is the number of the bot itself. Write a number where a person answers.',
-        'chats' => 'WhatsApp chats', 'chat' => 'Chat', 'sender' => 'From', 'phone' => 'Phone', 'hidden' => 'Number hidden', 'last' => 'Last message',
+        'chats' => 'WhatsApp chats', 'chat' => 'Chat', 'sender' => 'From', 'phone' => 'Phone', 'hidden' => 'Number hidden', 'last' => 'Last message', 'language' => 'Language',
         'needs_person' => 'Asked for staff', 'only_waiting' => 'Waiting for staff', 'open_file' => "Driver's file", 'write' => 'Write', 'done' => 'Done', 'nobody' => 'No chats yet',
         'month_sent' => 'Our messages this month', 'month_cost' => 'Estimated WhatsApp cost', 'month_failed' => 'Not delivered',
         'cost_hint' => 'The first :free replies are free. Meta\'s invoice decides.', 'delivered' => ':count delivered', 'failed_hint' => 'This month',

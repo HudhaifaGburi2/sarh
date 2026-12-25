@@ -12,7 +12,6 @@ use App\WhatsApp\Reply;
 use Closure;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Illuminate\Support\Traits\Localizable;
 use RuntimeException;
 
 /**
@@ -21,8 +20,6 @@ use RuntimeException;
  */
 final class Bot
 {
-    use Localizable;
-
     /** After this long without a message, the phone may belong to someone else. */
     private const QUIET_MONTHS = 6;
 
@@ -106,7 +103,7 @@ final class Bot
     /** @param Closure(): mixed $then */
     public function inItsLanguage(WhatsAppConversation $conversation, Closure $then): void
     {
-        $this->withLocale(Language::of($conversation), $then);
+        Language::speak(Language::of($conversation), $then);
     }
 
     private function reply(Chat $chat, Incoming $incoming, bool $wasQuiet): ?Reply
@@ -128,6 +125,11 @@ final class Bot
 
         if ($owner = $this->checkOwner($chat, $incoming, $wasQuiet)) {
             return $owner;
+        }
+
+        // Only shown: a half-written request goes on after the choice.
+        if (Language::isAsked($chat->conversation, $incoming)) {
+            return Language::list();
         }
 
         if ($incoming->type === 'button') {

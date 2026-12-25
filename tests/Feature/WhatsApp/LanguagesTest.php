@@ -1,0 +1,103 @@
+<?php
+
+use App\Enums\OrganizationStatus;
+use App\Enums\OrganizationType;
+use App\Enums\ShipmentStatus;
+use App\Models\Order;
+use App\Models\Organization;
+use App\Models\QuoteRequest;
+use App\Models\Shipment;
+use App\Models\User;
+use App\Models\WhatsAppConversation;
+use App\WhatsApp\Bot\Language;
+
+// The languages that only buyers in the bot have (ADR 0023).
+
+const ABROAD = '8613800000031';
+
+beforeEach(function () {
+    openWhatsAppBot();
+    $this->grade = demoCatalogue();
+    config(['sarh.features.client_portal' => true]);
+});
+
+it('greets in English and shows the other languages when asked', function (Closure $ask) {
+    writes('hi', ABROAD);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
+    $ask();
+    expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_keys(Language::ALL)))
+        ->and($list['raw']['interactive']['action']['sections'][0]['rows'][4])->toBe(['id' => 'lang.zh', 'title' => '中文', 'description' => 'Chinese']);
+})->with(['the button' => [fn () => taps('lang.list', ABROAD)], 'the word' => [fn () => writes('Language', ABROAD)]]);
+
+it('takes a request to its end in every language, and saves English', function (string $language) {
+    taps("lang.{$language}", ABROAD);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
+
+    taps('buy.quote', ABROAD);
+    taps("quote.product:{$this->grade->id}", ABROAD);
+    writes('500', ABROAD);
+    taps('quote.packing:'.$this->grade->packingTypes()->first()->key, ABROAD);
+    taps('quote.country:CHN', ABROAD);
+    writes('Test port', ABROAD);
+    $said = array_column(botSaid(), 'text');
+    expect(array_slice($said, 0, 5))->toBe(array_map(fn (string $key) => __("bot.quote.{$key}", [], $language), ['product', 'tons', 'packing', 'country', 'place']))
+        ->and($said[5])->toStartWith(__('bot.quote.check', [], $language))->toContain(Locale::getDisplayRegion('-CN', $language))->toContain('500 '.__('ui.units.mt', [], $language));
+
+    taps('quote.send', ABROAD);
+    writes('Test Trading', ABROAD);
+    writes('Test Buyer', ABROAD);
+    $quote = QuoteRequest::query()->sole();
+    $sent = collect(botSaid())->last();
+    expect($sent['text'])->toStartWith(__('bot.quote.sent', ['reference' => $quote->reference], $language))
+        ->and($sent['raw']['interactive']['action']['parameters'])->toBe(['display_text' => __('bot.buttons.account', [], $language), 'url' => url('/en/account')])
+        ->and($quote->locale)->toBe('en')->and($quote->product_snapshot['name'])->toBe($this->grade->localized('name', 'en')->text)
+        ->and(User::query()->where('phone_e164', '+'.ABROAD)->sole()->locale)->toBe('en')
+        ->and(app()->getLocale())->toBe('ar')->and(app('translator')->getLocale())->toBe('ar');
+
+    // The account is English, the chat stays in their language.
+    writes('hi', ABROAD);
+    expect(botAnswer()['text'])->toContain($quote->reference)->toContain(__('account.status.new', [], $language))->toStartWith(__('bot.buyer.requests', [], $language));
+})->with(array_keys(array_diff_key(Language::ALL, ['ar' => 1, 'en' => 1])));
+
+it('follows what the client writes', function (string $text, ?string $language) {
+    writes($text, ABROAD);
+    botSaid();
+    expect(WhatsAppConversation::query()->sole()->locale)->toBe($language);
+})->with([
+    ['你好，我们需要沥青报价', 'zh'], ['नमस्ते, हमें बिटुमेन चाहिए', 'hi'], ['Merhaba, bitüm fiyatı alabilir miyim?', 'tr'], ['Xin chào, tôi cần báo giá nhựa đường', 'vi'],
+    ['আমাদের বিটুমিন দরকার', 'bn'], ['Здравствуйте, нужна цена на битум', 'ru'], ['Bonjour, nous cherchons du bitume', 'fr'], ['สวัสดีครับ ต้องการราคายางมะตอย', 'th'],
+    ['Hello, can you send the price?', 'en'], ['السلام عليكم', 'ar'], ['ビチューメンの価格', null], ['ok', null], ['bitumen 60/70', null],
+    // By the name of the language alone.
+    ['中文', 'zh'], ['Türkçe', 'tr'], ['french', 'fr'], ['русский', 'ru'],
+    // The accents sent apart.
+    [Normalizer::normalize('Xin chào', Normalizer::FORM_D), 'vi'],
+]);
+
+it('reads numbers and countries as they write them', function (string $language, string $tons, string $country) {
+    taps("lang.{$language}", ABROAD);
+    taps('buy.quote', ABROAD);
+    taps("quote.product:{$this->grade->id}", ABROAD);
+    writes($tons, ABROAD);
+    taps('quote.packing:'.$this->grade->packingTypes()->first()->key, ABROAD);
+    writes($country, ABROAD);
+    expect(WhatsAppConversation::query()->sole()->state['quote'])->tons->toBe('500')->step->toBe('place');
+})->with([
+    ['zh', '５００吨', '中国'], ['hi', '५०० टन', 'भारत'], ['tr', '500 ton', 'türkiye'], ['vi', '500 tấn', 'trung quoc'], ['bn', '৫০০ টন', 'বাংলাদেশ'], ['ru', '500 тонн', 'грузия'], ['fr', '500 tonnes', 'maroc'], ['th', '๕๐๐ ตัน', 'ไทย'],
+    // English works in all of them.
+    ['zh', '500 tons', 'China'],
+]);
+
+it('shows a merchant their truck in their language', function (string $language, string $day) {
+    $this->travelTo('2026-12-20 10:00');
+    $company = Organization::factory()->create(['type' => OrganizationType::Merchant, 'status' => OrganizationStatus::Approved]);
+    $person = User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => '+'.ABROAD, 'locale' => 'en']);
+    $person->forceFill(['phone_verified_at' => now()])->save();
+    $company->users()->attach($person);
+    $order = Order::factory()->create(['merchant_id' => $company->id, 'product_id' => $this->grade->id]);
+    $trip = Shipment::factory()->driven(ShipmentStatus::InTransit)->create(['order_id' => $order->id, 'product_id' => $this->grade->id, 'destination_site_id' => $order->destination_site_id, 'expected_on' => '2026-12-25']);
+    taps("lang.{$language}", ABROAD);
+    botSaid();
+    taps("buy.truck:{$trip->tracking_no}", ABROAD);
+    expect(botAnswer()['text'])->toContain(__('partners.truck.number', [], $language))->toContain(__('shipments.status.in_transit', [], $language))
+        ->toContain($day)->toContain('/en/account/');
+})->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December']]);

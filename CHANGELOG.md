@@ -16,6 +16,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 27: eight more languages for buyers in the WhatsApp bot. See ADR 0023.
+  - Hindi, Turkish, Chinese, Vietnamese, Bengali, Russian, French and Thai, for the price request, the account and its
+    code, shipments and reaching our team. Clients abroad are still greeted in English.
+  - A "Language" button opens the list. The bot also follows a client who writes in one of them.
+  - Staff see the language of each chat in the list of chats.
 - Delivery step 26: a welcome in the WhatsApp bot that sells, in the client's language. See ADR 0022.
   - The price request comes first. "تسجيل سائق جديد" is offered only to numbers from Iraq and Syria.
   - The language starts from the country of the number and follows what the client writes. "English", "عربي" and a

@@ -1,5 +1,6 @@
 <?php
 
+use App\WhatsApp\Bot\Language;
 use App\WhatsApp\Reply;
 use App\WhatsApp\Template;
 use Illuminate\Support\Arr;
@@ -43,3 +44,39 @@ it('cuts what is too long instead of being refused', function () {
     $template = Template::SentBack->toMeta(["a\n\n b", ''], 'ar')['template'];
     expect(array_column($template['components'][0]['parameters'], 'text'))->toBe(['a b', '-']);
 });
+
+// The languages of buyers only (ADR 0023) -------------------------------------------
+
+it('says the same in every language of the buyers', function (string $language) {
+    $files = array_map(basename(...), glob(lang_path('zh/*.php')));
+    expect(array_map(basename(...), glob(lang_path("{$language}/*.php"))))->toBe($files);
+
+    foreach ($files as $file) {
+        $ours = Arr::dot(Arr::except(require lang_path("{$language}/{$file}"), 'words'));
+        $english = Arr::dot(require lang_path("en/{$file}"));
+        expect(array_keys($ours))->toEqualCanonicalizing(array_keys(Arr::dot(Arr::except(require lang_path("zh/{$file}"), 'words'))));
+
+        foreach ($ours as $key => $text) {
+            $values = function (string $text): array {
+                preg_match_all('/:[a-z]+/', $text, $found);
+
+                return collect($found[0])->sort()->values()->all();
+            };
+            expect($english)->toHaveKey($key)->and($values($text))->toBe($values($english[$key]), "{$language} {$file} {$key}")->and($text)->not->toBe('');
+        }
+    }
+})->with(array_values(array_diff(array_keys(Language::ALL), ['ar', 'en'])));
+
+it('fits WhatsApp\'s limits in every language of the buyers', function (string $language) {
+    $texts = require lang_path("{$language}/bot.php");
+
+    foreach ([...$texts['buttons'], $texts['help']['buyer']['open']] as $title) {
+        expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::BUTTON, $title);
+    }
+    foreach ([$texts['quote']['more'], $texts['quote']['other'], ...Arr::only($texts['buttons'], ['requests', 'quote', 'sales'])] as $title) {
+        expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
+    }
+    expect(mb_strlen($texts['welcome']))->toBeLessThanOrEqual(Reply::TEXT)
+        ->and(mb_strlen("{$texts['quote']['sent']}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 20)
+        ->and(count(Language::ALL))->toBeLessThanOrEqual(Reply::MAX_ROWS);
+})->with(array_values(array_diff(array_keys(Language::ALL), ['ar', 'en'])));

@@ -21,7 +21,7 @@
   and the country of the number (Arab countries Arabic, others English). A message in Arabic changes the chat to
   Arabic, and one with a common English word to English. "hi", "ok", product names and numbers change nothing, nor
   do answers to our questions, which are often names in the other alphabet.
-- **The language can be changed at any time** by writing "English" or "عربي", or with the button. The bot repeats
+- **The language can be changed at any time** by writing "English" or "عربي", or from a list (ADR 0023). The bot repeats
   the same step. It is kept on the chat (`whatsapp_conversations.locale`); the language of the account stays.
 - **Someone new who asks for a person goes to sales**, not to whoever looks after the drivers.
 - **All Arabic texts are plain, professional Arabic** instead of Iraqi dialect, since clients and Syrian drivers read
@@ -29,5 +29,4 @@
 
 ## Open
 
-- Languages other than Arabic and English get English, for example Turkish and Kurdish.
 - A number says where it was issued, not where its owner is.

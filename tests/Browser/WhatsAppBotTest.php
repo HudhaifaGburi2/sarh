@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25 and 26 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26 and 27 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -86,9 +86,14 @@ it('greets a client from another country with the price request only, and change
         ->assertPresent('[data-button="buy.quote"]')->assertNotPresent('[data-button="buy.driver"]')->assertNoJavaScriptErrors();
     $page->screenshot(true, "bot-client-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-client-{$locale}-mobile");
-    $other = $locale === 'ar' ? 'en' : 'ar';
-    $page->click("[data-button=\"lang.{$other}\"]")->wait(1)->assertPresent("[data-button=\"lang.{$locale}\"]");
-    $page->screenshot(true, "bot-language-{$locale}-mobile");
+    $page->click('[data-button="lang.list"]')->wait(1)->click('#sim-chat summary');
+    $page->screenshot(true, "bot-languages-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-languages-{$locale}-desktop");
+    $language = $locale === 'ar' ? 'hi' : 'zh';
+    $page->resize(390, 844)->wait(0.5)->click("[data-button=\"lang.{$language}\"]")->wait(1)->assertSee(__('bot.buttons.quote', [], $language))
+        ->click('#sim-chat [data-from="bot"]:last-of-type [data-button="buy.quote"]')->wait(1)->assertSee(__('bot.quote.product', [], $language))->assertNoJavaScriptErrors();
+    $page->screenshot(true, "bot-{$language}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-{$language}-desktop");
 })->with(['ar', 'en']);
 
 it('takes a price request in the test chat', function (string $locale) {

@@ -37,10 +37,10 @@ it('offers registration to Iraqi and Syrian numbers only, after the price reques
 })->with([
     'Iraq' => [IRAQ, 'ar', ['buy.quote', 'buy.driver', 'human']],
     'Syria' => [SYRIA, 'ar', ['buy.quote', 'buy.driver', 'human']],
-    'Jordan' => [JORDAN, 'ar', ['buy.quote', 'human', 'lang.en']],
-    'the Emirates' => ['971500000031', 'ar', ['buy.quote', 'human', 'lang.en']],
-    'Germany' => [GERMANY, 'en', ['buy.quote', 'human', 'lang.ar']],
-    'Turkey' => ['905300000031', 'en', ['buy.quote', 'human', 'lang.ar']],
+    'Jordan' => [JORDAN, 'ar', ['buy.quote', 'human', 'lang.list']],
+    'the Emirates' => ['971500000031', 'ar', ['buy.quote', 'human', 'lang.list']],
+    'Germany' => [GERMANY, 'en', ['buy.quote', 'human', 'lang.list']],
+    'Turkey' => ['905300000031', 'en', ['buy.quote', 'human', 'lang.list']],
 ]);
 
 it('names the choice as registering a new driver', function () {
