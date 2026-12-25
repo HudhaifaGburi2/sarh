@@ -25,13 +25,16 @@ final class MerchantCards
 
     private const ORDERS = 5;
 
-    /** @param Collection<int, Organization> $companies */
-    public static function orders(Collection $companies): Reply
+    /**
+     * @param  Collection<int, Organization>  $companies
+     * @param  string|null  $driver  as in requests()
+     */
+    public static function orders(Collection $companies, ?string $driver = null): Reply
     {
         $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company));
 
         if ($orders->isEmpty()) {
-            return self::requests($companies);
+            return self::requests($companies, $driver);
         }
 
         $text = $orders->take(self::ORDERS)->map(function (Order $order): string {
@@ -61,14 +64,17 @@ final class MerchantCards
         ]);
     }
 
-    /** @param Collection<int, Organization> $companies */
-    public static function requests(Collection $companies): Reply
+    /**
+     * @param  Collection<int, Organization>  $companies
+     * @param  string|null  $driver  the button (bot.buttons) for someone who drives, or may want to
+     */
+    public static function requests(Collection $companies, ?string $driver): Reply
     {
         $lines = $companies->flatMap(fn (Organization $company): Collection => MerchantAccount::requests($company))->take(self::ORDERS)
             ->map(fn (QuoteRequest $request): string => implode(' · ', [$request->reference, $request->productName() ?: __('account.general_request'), __("account.status.{$request->status->value}")]));
 
         return Reply::text($lines->isEmpty() ? __('bot.buyer.nothing') : __('bot.buyer.requests')."\n".$lines->implode("\n"))
-            ->buttons(['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales'), 'buy.driver' => __('bot.buttons.driver')]);
+            ->buttons(['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales'), ...$driver ? ['buy.driver' => __("bot.buttons.{$driver}")] : []]);
     }
 
     public static function truck(Organization $company, Shipment $trip): Reply

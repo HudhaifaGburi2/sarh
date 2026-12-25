@@ -43,7 +43,7 @@ function registers(): void
 it('registers a driver with one photo and three taps', function () {
     demoCatalogue();
     writes('هلا');
-    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->buttons->toBe(['buy.driver', 'buy.quote', 'human'])
+    expect($welcome = botAnswer())->text->toBe(welcomeText())->buttons->toBe(['buy.quote', 'buy.driver', 'human'])
         ->and($welcome['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/logo.png');
     taps('buy.driver');
     expect($form = botAnswer())->text->toBe(__('bot.form'))->buttons->toBe(['reg.blank', 'human', 'buy.quote'])
@@ -203,7 +203,7 @@ it('keeps every photo of an album and takes each for what the driver says', func
     botSaid();
     expect(theDriver()->document(DriverDocument::Passport))->not->toBeNull()
         ->and(theDriver()->document(DriverDocument::NationalIdFront))->not->toBeNull()
-        ->and(WhatsAppConversation::query()->sole()->state)->toBeNull();
+        ->and(WhatsAppConversation::query()->sole()->state)->toBe(['as' => 'driver']);
 
     // The same tap again, and one for a photo that is gone.
     taps('reg.paper:passport:'.photoKey('photo-3'));
@@ -324,7 +324,7 @@ it('takes the optional papers now, later or never', function () {
     botSaid();
     taps('reg.skip:'.photoKey());
     expect(botAnswer())->text->toBe(__('bot.submitted_wait'));
-    expect(WhatsAppConversation::query()->sole()->state)->toBeNull();
+    expect(WhatsAppConversation::query()->sole()->state)->toBe(['as' => 'driver']);
 });
 
 it('sends a file back for a correction and takes the new form', function () {

@@ -38,6 +38,16 @@ final class Phone
         }
     }
 
+    /** The country of a number as ISO 3166 alpha-2 ("IQ"), or null when it cannot be told. */
+    public static function country(string $e164): ?string
+    {
+        try {
+            return (new PhoneNumber($e164))->getCountry();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     /** What to look for with LIKE in saved numbers: 0770… and ٠٧٧٠… find +964770…. Words are left as they are. */
     public static function pattern(string $typed): string
     {

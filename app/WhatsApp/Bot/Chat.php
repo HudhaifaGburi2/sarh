@@ -3,6 +3,7 @@
 namespace App\WhatsApp\Bot;
 
 use App\Drivers\DriverProfile;
+use App\Drivers\HomeCountry;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
@@ -104,6 +105,18 @@ final class Chat
         $driver = $this->driver();
 
         return $driver && ($driver->status !== DriverStatus::Draft || filled($driver->full_name) || $driver->readings->isNotEmpty() || $driver->media->isNotEmpty());
+    }
+
+    /** Drivers with trucks come from these countries (ADR 0009). Others are here to buy and are not asked to register. */
+    public function mayBeDriver(): bool
+    {
+        return in_array($this->conversation->country(), HomeCountry::ALPHA2, true);
+    }
+
+    /** Someone here to buy, or nobody has said yet: sales looks after them. */
+    public function isClient(): bool
+    {
+        return $this->isMerchant() || ($this->driver() === null && $this->get('as') !== 'driver');
     }
 
     /** Opens the driver's file the first time they send something for it. WhatsApp has proved the phone. */

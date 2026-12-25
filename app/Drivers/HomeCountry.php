@@ -18,6 +18,9 @@ final class HomeCountry
 
     public const ALL = [self::IRAQ, self::SYRIA];
 
+    /** The same, as phone numbers name them. */
+    public const ALPHA2 = ['IQ', 'SY'];
+
     /** Rows of the paper form held to an Iraqi format by the reader (reader/sarh_reader/papers.py). */
     public const IRAQI_ROWS = ['national_id', 'governorate', 'plate_number', 'plate_letter', 'plate_region_code'];
 

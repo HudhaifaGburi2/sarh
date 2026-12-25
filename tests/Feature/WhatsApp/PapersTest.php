@@ -233,15 +233,15 @@ it('keeps the place of a truck on the road, and no other', function () {
 it('tells the driver what was paid and what is left', function () {
     $trip = tripInChat(ShipmentStatus::Delivered, with: ['driver_fee' => '1250.00', 'driver_fee_currency' => 'USD']);
     pays($trip, '1000.00');
-    expect(botAnswer()['text'])->toContain('1,000 دولار')->toContain('الباقي: 250 دولار');
+    expect(botAnswer()['text'])->toContain('1,000 دولار')->toContain('المتبقي: 250 دولار');
     pays($trip, '250.00');
-    expect(botAnswer()['text'])->toContain('الباقي: ماكو');
+    expect(botAnswer()['text'])->toContain('المتبقي: لا شيء');
 });
 
 it('names nothing as left when it pays for a trip that was cancelled', function () {
     $trip = tripInChat(ShipmentStatus::Cancelled, with: ['driver_fee' => '1250.00', 'driver_fee_currency' => 'USD']);
     pays($trip, '250.00');
-    expect(botAnswer()['text'])->toContain('الباقي: ماكو');
+    expect(botAnswer()['text'])->toContain('المتبقي: لا شيء');
 });
 
 it('uses the paid message when the chat is closed', function () {

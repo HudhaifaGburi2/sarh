@@ -4,6 +4,7 @@ namespace App\WhatsApp\Bot;
 
 use App\Models\PackingType;
 use App\Models\Product;
+use App\Models\WhatsAppConversation;
 use App\PhoneLogin\PhoneAccount;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
@@ -33,6 +34,18 @@ final class Quote implements Flow
     public function prefix(): string
     {
         return 'quote';
+    }
+
+    /** Someone is in the middle of a request: what they write is an answer. */
+    public static function isOpen(WhatsAppConversation $conversation): bool
+    {
+        return ($conversation->state['quote']['at'] ?? 0) > now()->subHours(self::HOURS)->timestamp;
+    }
+
+    /** The next text is the name of a company or a person. */
+    public static function asksName(WhatsAppConversation $conversation): bool
+    {
+        return self::isOpen($conversation) && in_array($conversation->state['quote']['step'], ['company', 'name'], true);
     }
 
     /** The question that waits for an answer. */
@@ -162,7 +175,8 @@ final class Quote implements Flow
             'tons' => $text('tons'),
             'packing' => $text('packing')->list(__('bot.buttons.choose'), $this->packings($draft)
                 ->mapWithKeys(fn (PackingType $type): array => ["quote.packing:{$type->key}" => $type->localized('name')->text])->all()),
-            'country' => $text('country')->list(__('bot.buttons.choose'), collect((array) config('sarh.driver_countries'))
+            // Their own country first: most buy for where they are.
+            'country' => $text('country')->list(__('bot.buttons.choose'), collect([Countries::fromAlpha2($chat->conversation->country()), ...(array) config('sarh.driver_countries')])->filter()->unique()
                 ->mapWithKeys(fn (string $country): array => ["quote.country:{$country}" => Countries::name($country)])->all()),
             'place' => $text('place')->buttons(['quote.later' => __('bot.buttons.later')]),
             'check' => Reply::text(__('bot.quote.check')."\n\n".$this->summary($draft)."\n\n".__('bot.quote.consent'))
@@ -255,9 +269,7 @@ final class Quote implements Flow
     /** @return array<string, mixed>|null */
     private function draft(Chat $chat): ?array
     {
-        $draft = $chat->get('quote');
-
-        return is_array($draft) && $draft['at'] > now()->subHours(self::HOURS)->timestamp ? $draft : null;
+        return self::isOpen($chat->conversation) ? $chat->get('quote') : null;
     }
 
     /** "500", "٥٠٠ طن" or "1,000 tons"; null for anything else. */

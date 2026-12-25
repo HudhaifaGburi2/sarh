@@ -16,6 +16,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 26: a welcome in the WhatsApp bot that sells, in the client's language. See ADR 0022.
+  - The price request comes first. "تسجيل سائق جديد" is offered only to numbers from Iraq and Syria.
+  - The language starts from the country of the number and follows what the client writes. "English", "عربي" and a
+    button change it at any time.
+  - A photo from someone new is read only after they say that it is a registration form.
+  - All Arabic texts of the bot, with the templates, are in professional Arabic instead of dialect. Run
+    `php artisan whatsapp:templates` after the update.
 - Delivery step 25: accounts from the WhatsApp bot. See ADR 0021.
   - The bot greets people it does not know with the company's logo and three buttons: driver, price request, staff.
   - A price request is written in the chat, one question in each message. Before, the bot sent people to the website.

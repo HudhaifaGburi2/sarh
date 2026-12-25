@@ -3,9 +3,12 @@
 // The drivers' WhatsApp bot (ADR 0011): one thing to do in each message.
 // Limits: a button 20 characters, a row of a list 24 (tests/Feature/WhatsApp/BotTextsTest.php).
 return [
-    'welcome' => "Welcome to *Sarh Al-Ofuq* 👋\nTrade and transport of bitumen, sulfur and oil products.\n\nHow can we help?\n\nIf you send a photo of your form or a request here, you agree that we keep your information only to serve you, and that an AI service outside Iraq reads the photos of the form and the licence.",
-    'form' => "To register, take a photo of your information form and send it here.\nKeep the whole page in the photo, clear and without shadow.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
-    'blank_form' => 'This is an empty form. Fill it in, take a photo and send it here.',
+    // To someone we do not know. Selling comes first; the name of the other language stands in that language (ADR 0022).
+    'welcome' => "Welcome to *Sarh Al-Ofuq*\n\nAn Iraqi company trading and supplying bitumen, sulfur and oil products, from the source to your site.\n\nTo request a quotation, tap the button and answer a few short questions. Our sales team will follow up with you.",
+    'other_language' => 'للعربية اكتبوا: *عربي*',
+    'form' => "*New driver registration*\n\n1. Fill in the driver information form. If you do not have one, tap \"Empty form\".\n2. Take a photo of the whole page, clear and without shadow.\n3. Send the photo here. We read it and show you the information to check.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
+    'is_form' => "We have your photo. Is it the information form of a driver who wants to register?\n\nBy tapping \"Yes, register me\" you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
+    'blank_form' => 'This is an empty form. Print it or copy it onto paper, fill it in, then send a photo of it here.',
     'reading' => 'We have the photo ✅ We are reading it now. One moment.',
     'not_the_form' => "This photo is not the information form.\nTake a photo of the whole form and send it here.",
     'not_read' => "We could not read the photo.\nTake it again in good light, the whole page and clear.",
@@ -47,14 +50,15 @@ return [
     ],
 
     'buttons' => [
+        'register' => 'Register as a driver', 'is_form' => 'Yes, register me', 'language' => 'العربية',
         'code' => 'Sign-in code', 'later' => 'Not decided yet', 'again' => 'Start again',
-        'human' => 'Talk to staff', 'continue' => 'Continue', 'no_form' => 'I have no form', 'right' => 'Correct', 'wrong' => 'Something is wrong',
+        'human' => 'Talk to staff', 'continue' => 'Continue', 'no_form' => 'Empty form', 'right' => 'Correct', 'wrong' => 'Something is wrong',
         'type' => 'I will type them', 'keep' => 'It is right', 'empty' => 'Leave it empty', 'choose' => 'Choose',
         'inside' => 'Inside Iraq', 'outside' => 'Outside Iraq', 'both' => 'Both', 'send' => 'Send it',
         'papers' => 'Send papers', 'not_now' => 'Not now', 'fix' => 'Correct it',
         'loads' => 'Loads', 'show_load' => 'See the load', 'take' => 'Take the load', 'wait' => 'Wait for a place', 'stop_waiting' => 'Stop waiting',
         'decline' => 'Not now', 'available' => 'I am available', 'quiet' => 'Stop new loads', 'news' => 'Send new loads',
-        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'weigh_slip' => 'Weighbridge slip', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to staff', 'account' => 'Open the account', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
+        'my_trip' => 'My trip', 'leave_trip' => 'Cancel the load', 'no_receipt' => 'I have no receipt', 'certificate' => 'Loading certificate', 'weigh_slip' => 'Weighbridge slip', 'receipt' => 'Delivery receipt', 'my_paper' => 'One of my papers', 'requests' => 'My quote requests', 'quote' => 'Request a quote', 'orders' => 'My shipments', 'truck' => 'Shipment details', 'receipt_photo' => 'Delivery receipt', 'updates_off' => 'Stop updates', 'updates_on' => 'Turn on updates', 'driver' => 'I am a driver', 'buyer' => 'I want to buy', 'sales' => 'Talk to our team', 'account' => 'Open the account', 'pick_truck' => 'Choose a truck', 'yes_leave' => 'Yes, cancel it', 'yes_delivered' => 'Yes, delivered', 'no' => 'No',
     ],
 
     'loads' => [
@@ -192,7 +196,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['arabic' => ['عربي', 'العربية', 'arabic'], 'english' => ['english', 'انكليزي', 'إنجليزي'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',
@@ -204,7 +208,7 @@ return [
         'residence_address' => 'Residence address', 'residence_card_no' => 'Residence card number', 'residence_card_issuer' => 'Residence card issuer',
     ],
 
-    'share_phone' => 'To open your file with Sarh Al-Ofuq we need your phone number. Tap the button to share it with us.',
+    'share_phone' => 'To help you, Sarh Al-Ofuq needs your phone number. Tap the button to share it with us.',
 
     'templates' => [
         'driver_approved' => ['body' => 'Congratulations {{1}}, your registration with Sarh Al-Ofuq is approved ✅ We will tell you here when there is a load for you.', 'examples' => ['Test Driver']],

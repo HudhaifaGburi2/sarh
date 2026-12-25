@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21 and 25 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25 and 26 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -54,7 +54,7 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     demoCatalogue();
     visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
 
-    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-text', 'هلا')->click('#sim-send')->wait(1)
+    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'هلا' : 'hello')->click('#sim-send')->wait(1)
         ->assertPresent('[data-button="buy.driver"]')->assertPresent('[data-button="buy.quote"]')
         ->assertScript('[...document.querySelectorAll("#sim-chat img")].every((img) => img.complete && img.naturalWidth > 0)', true);
     $page->screenshot(true, "bot-welcome-{$locale}-desktop");
@@ -66,7 +66,7 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->fill('#sim-text', '100000000001')->click('#sim-send')->wait(1)->assertPresent('[data-button="reg.right"]');
     $page->screenshot(true, "bot-check-{$locale}-mobile");
     $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
-        ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href$="/driver"]');
+        ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href*="/driver"]');
     expect(Driver::query()->sole()->status)->toBe(DriverStatus::Submitted);
     $page->click('#sim-voice')->wait(1)->assertPresent('#sim-chat a[href^="https://wa.me/9647800000009"]')->assertNoJavaScriptErrors();
     $page->screenshot(true, "bot-submitted-{$locale}-mobile");
@@ -76,6 +76,19 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->screenshot(false, "bot-chats-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-chats-{$locale}-mobile");
     visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(false, "bot-settings-{$locale}-desktop");
+})->with(['ar', 'en']);
+
+it('greets a client from another country with the price request only, and changes the language', function (string $locale) {
+    demoCatalogue();
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-phone', $locale === 'ar' ? '+962790000001' : '+4915100000001')->wait(0.5)
+        ->fill('#sim-text', 'hi')->click('#sim-send')->wait(1)
+        ->assertPresent('[data-button="buy.quote"]')->assertNotPresent('[data-button="buy.driver"]')->assertNoJavaScriptErrors();
+    $page->screenshot(true, "bot-client-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-client-{$locale}-mobile");
+    $other = $locale === 'ar' ? 'en' : 'ar';
+    $page->click("[data-button=\"lang.{$other}\"]")->wait(1)->assertPresent("[data-button=\"lang.{$locale}\"]");
+    $page->screenshot(true, "bot-language-{$locale}-mobile");
 })->with(['ar', 'en']);
 
 it('takes a price request in the test chat', function (string $locale) {

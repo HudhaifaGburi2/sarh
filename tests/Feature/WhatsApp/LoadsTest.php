@@ -63,7 +63,7 @@ it('takes a load from the link in the group and drives it to the customer', func
 
     writes(__('bot.loads.want', ['number' => $load->id]));
     expect(botAnswer())
-        ->text->toContain("نقلة رقم {$load->id}")->toContain('بيجي')->toContain('عمّان')->toContain('1,250 دولار')->toContain('باقي مكانين من 2')
+        ->text->toContain("نقلة رقم {$load->id}")->toContain('بيجي')->toContain('عمّان')->toContain('1,250 دولار')->toContain('بقي مكانان من 2')
         ->not->toContain($load->loadingSite->name)->not->toContain($load->destination->name)
         ->buttons->toBe(["load.take:{$load->id}", 'load.list', 'human']);
 
@@ -113,7 +113,7 @@ it('understands the number however it is written', function (string $text, bool 
     writes(str_replace('N', (string) $load->id, $text));
     expect(str_contains(botAnswer()['text'], "رقم {$load->id}"))->toBe($understood);
 })->with([
-    ['أريد النقلة N', true], ['نقله N', true], ['نقلة رقم N', true], ['N', true], ['#N', true], ['I want load N', true],
+    ['أريد النقلة N', true], ['نقله N', true], ['نقلة رقم N', true], ['N', true], ['#N', true], ['load N', true],
 ]);
 
 it('understands a word that begins with any letter', function () {

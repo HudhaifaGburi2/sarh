@@ -39,8 +39,8 @@ it('sends whoever asks for a person to the company\'s number', function (Closure
     'a voice message' => [fn () => fromWhatsApp(['type' => 'audio', 'audio' => ['id' => 'a']])],
 ]);
 
-it('uses the sales number until there is one, and a promise without any', function () {
-    support(null);
+it('sends someone new to sales first, then to the drivers\' number, and promises an answer without any', function () {
+    support('+9647800000009');
     $sales = app(SalesSettings::class);
     $sales->whatsapp_number_e164 = '+9647800000008';
     $sales->save();
@@ -50,7 +50,11 @@ it('uses the sales number until there is one, and a promise without any', functi
     $sales->whatsapp_number_e164 = null;
     $sales->save();
     taps('human');
-    expect(botAnswer())->text->toContain(__('bot.help.no_number'))->and(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull();
+    expect(botAnswer()['raw']['interactive']['action']['parameters']['url'])->toContain('9647800000009');
+
+    support(null);
+    taps('human');
+    expect(botAnswer())->text->toContain(__('bot.help.buyer.no_number'))->and(WhatsAppConversation::query()->sole()->needs_person_at)->not->toBeNull();
 });
 
 it('repeats the step twice, then offers a person', function () {
@@ -59,12 +63,12 @@ it('repeats the step twice, then offers a person', function () {
     writes('شكو ماكو');
     writes('ها');
     expect(array_column(botSaid(), 'text'))->sequence(
-        fn ($text) => $text->toBe(__('bot.welcome')),
-        fn ($text) => $text->toBe(__('bot.welcome')),
-        fn ($text) => $text->toContain(__('bot.help.unclear')),
+        fn ($text) => $text->toBe(welcomeText()),
+        fn ($text) => $text->toBe(welcomeText()),
+        fn ($text) => $text->toContain(__('bot.help.buyer.unclear')),
     );
     taps('menu');
-    expect(botAnswer())->text->toBe(__('bot.welcome'))->and(WhatsAppConversation::query()->sole()->misses)->toBe(0);
+    expect(botAnswer())->text->toBe(welcomeText())->and(WhatsAppConversation::query()->sole()->misses)->toBe(0);
 });
 
 it('stops answering a phone that writes without end', function () {
@@ -130,8 +134,10 @@ it('asks someone with a hidden number to share it, then goes on', function () {
     expect(botAnswer()['raw']['interactive']['type'])->toBe('request_contact_info')->and(WhatsAppConversation::query()->sole()->phone_e164)->toBeNull();
 
     fromWhatsApp(['type' => 'contacts', 'from_user_id' => 'IQ.100', 'contacts' => [['origin' => 'contact_request', 'phones' => [['wa_id' => '9647700000001']]]]], '');
-    expect($welcome = botAnswer())->text->toBe(__('bot.welcome'))->and($welcome['raw']['to'])->toBe('+9647700000001');
+    expect($welcome = botAnswer())->text->toBe(welcomeText())->and($welcome['raw']['to'])->toBe('+9647700000001');
 
+    taps('buy.driver');
+    botSaid();
     fromWhatsApp(['type' => 'image', 'image' => ['id' => 'photo-1'], 'from_user_id' => 'IQ.100'], '');
     expect(botAnswer())->text->toStartWith(__('bot.check'))
         ->and(User::query()->where('phone_e164', '+9647700000001')->exists())->toBeTrue()
@@ -153,7 +159,7 @@ it('never leaves a driver in silence when something breaks', function () {
     Http::fake(['graph.facebook.com/*/messages' => fn () => Http::response(['messages' => [['id' => 'wamid.out.'.Str::ulid()]]]), 'graph.facebook.com/*/photo-*' => Http::response([], 500)]);
     sendsPhoto();
     expect(botAnswer())->text->toBe(__('bot.sorry'))->buttons->toBe(['menu', 'human'])
-        ->and(WhatsAppMessage::query()->where('direction', 'in')->sole()->status)->toBe(MessageStatus::Failed);
+        ->and(WhatsAppMessage::query()->where('direction', 'in')->latest('id')->first()->status)->toBe(MessageStatus::Failed);
 });
 
 it('forgets the chat with the account', function () {
@@ -175,12 +181,12 @@ it('starts again after a person was offered, and after a quiet day', function ()
         writes('ها');
     }
     $said = array_column(botSaid(), 'text');
-    expect($said[2])->toContain(__('bot.help.unclear'))->and($said[3])->toBe(__('bot.welcome'));
+    expect($said[2])->toContain(__('bot.help.buyer.unclear'))->and($said[3])->toBe(welcomeText());
 
     writes('ها');
     $this->travel(1)->days();
     writes('هلا');
-    expect(collect(botSaid())->last()['text'])->toBe(__('bot.welcome'));
+    expect(collect(botSaid())->last()['text'])->toBe(welcomeText());
 });
 
 it('tells a suspended person why', function () {
@@ -195,7 +201,7 @@ it('never sends someone who wants a person back to the bot', function () {
     $settings->bot_phone_e164 = '+9647800000009';
     $settings->save();
     taps('human');
-    expect(botAnswer()['text'])->toContain(__('bot.help.no_number'));
+    expect(botAnswer()['text'])->toContain(__('bot.help.buyer.no_number'));
 });
 
 it('hears a request for a person from someone it cannot answer', function () {

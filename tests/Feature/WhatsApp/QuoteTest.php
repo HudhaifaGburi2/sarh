@@ -37,7 +37,7 @@ function asksForPrice(Product $product, string $phone = CLIENT): void
 
 it('takes a request in the chat, and opens the account with a code', function () {
     writes('السلام عليكم', CLIENT);
-    expect(botAnswer())->text->toBe(__('bot.welcome'))->buttons->toContain('buy.quote')->and(User::query()->count())->toBe(0);
+    expect(botAnswer())->text->toBe(welcomeText())->buttons->toContain('buy.quote')->and(User::query()->count())->toBe(0);
 
     taps('buy.quote', CLIENT);
     expect($products = botAnswer())->text->toBe(__('bot.quote.product'))

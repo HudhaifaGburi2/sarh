@@ -79,7 +79,7 @@ it('tries the whole registration in the admin, without WhatsApp', function () {
     Storage::fake('local');
     $this->actingAs(botAdmin());
     $page = Livewire::test(WhatsAppSimulator::class)->assertSee(__('bot.admin.simulator_empty'))
-        ->set('text', 'هلا')->call('write')->assertSet('text', '')->assertSeeHtml('/bot/logo.png')->call('choose', 'buy.driver', 'x')->assertSee('استمارة المعلومات')->assertSeeHtml('data-button="reg.blank"')
+        ->set('text', 'هلا')->call('write')->assertSet('text', '')->assertSeeHtml('/bot/logo.png')->call('choose', 'buy.driver', 'x')->assertSee('استمارة معلومات السائق')->assertSeeHtml('data-button="reg.blank"')
         ->set('photo', UploadedFile::fake()->image('form.jpg', 900, 1200))->assertHasNoErrors()->assertSee('سائق تجريبي أول المثال')
         ->call('choose', 'reg.right', 'x')->call('choose', 'reg.go:both', 'x')->assertSee('تم التسجيل')
         ->call('voice')->assertSee(__('bot.help.voice'))

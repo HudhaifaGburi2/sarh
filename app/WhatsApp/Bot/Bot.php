@@ -70,6 +70,8 @@ final class Bot
         RateLimiter::hit($key, 600);
         RateLimiter::hit('whatsapp-answers', 3600);
 
+        Language::notice($conversation, $incoming);
+
         // Someone we know only from their quotation request gets their account, and its language, now.
         (new Chat($conversation))->merchants();
 
@@ -104,8 +106,7 @@ final class Bot
     /** @param Closure(): mixed $then */
     public function inItsLanguage(WhatsAppConversation $conversation, Closure $then): void
     {
-        // Asked through the chat: the first message finds the account the phone already has.
-        $this->withLocale((new Chat($conversation))->user()->locale ?? 'ar', $then);
+        $this->withLocale(Language::of($conversation), $then);
     }
 
     private function reply(Chat $chat, Incoming $incoming, bool $wasQuiet): ?Reply
@@ -133,6 +134,11 @@ final class Bot
             return $this->button($chat, (string) $incoming->button);
         }
 
+        // The language is already the new one: the same step again.
+        if (Language::chosen($chat->conversation, $incoming) !== null) {
+            return $this->current($chat);
+        }
+
         if ($incoming->type === 'voice') {
             return Help::person($chat, 'voice');
         }
@@ -157,7 +163,7 @@ final class Bot
         [$action, $value] = explode(':', $rest, 2) + [1 => ''];
 
         // They went on to something else: the next text is no answer to a half-written request.
-        if (! in_array($prefix, ['quote', 'code', 'menu'], true) && $chat->get('quote') !== null) {
+        if (! in_array($prefix, ['quote', 'code', 'menu', 'lang'], true) && $chat->get('quote') !== null) {
             $chat->put('quote', null);
         }
 

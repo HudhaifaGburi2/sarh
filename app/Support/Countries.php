@@ -86,6 +86,11 @@ final class Countries
         return self::alpha2ByAlpha3()[$alpha3] ?? null;
     }
 
+    public static function fromAlpha2(?string $alpha2): ?string
+    {
+        return array_search($alpha2, self::alpha2ByAlpha3(), true) ?: null;
+    }
+
     /** The ISO 3166-1 numeric code ("368" for IRQ), as world maps key their countries. */
     public static function numeric(string $alpha3): ?string
     {
