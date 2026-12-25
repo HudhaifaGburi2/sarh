@@ -6,13 +6,16 @@ use App\Drivers\Reading\PaperReader;
 use App\Drivers\Reading\PythonPaperReader;
 use App\Loads\GroupLink;
 use App\Models\User;
+use App\PhoneLogin\ChatOtpChannel;
 use App\PhoneLogin\LogOtpChannel;
 use App\PhoneLogin\OtpChannel;
 use App\PhoneLogin\WhatsAppOtpChannel;
 use App\WhatsApp\Bot\Bot;
 use App\WhatsApp\Bot\Loads;
 use App\WhatsApp\Bot\Merchant;
+use App\WhatsApp\Bot\Quote;
 use App\WhatsApp\Bot\Registration;
+use App\WhatsApp\Bot\SignInCode;
 use App\WhatsApp\Bot\Trip;
 use App\WhatsApp\BotLink;
 use App\WhatsApp\Cloud\CloudApi;
@@ -46,11 +49,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(WhatsAppChannel::class, WaMeChannel::class);
 
         // How sign-in codes reach drivers and merchants (ADR 0009).
-        $this->app->bind(OtpChannel::class, fn (): OtpChannel => config('sarh.phone_login.channel') === 'log' ? new LogOtpChannel : app(WhatsAppOtpChannel::class));
+        $this->app->bind(OtpChannel::class, fn (): OtpChannel => match (config('sarh.phone_login.channel')) {
+            'log' => new LogOtpChannel,
+            'chat' => new ChatOtpChannel,
+            default => app(WhatsAppOtpChannel::class),
+        });
 
         // Meta's Cloud API, or the simulator outside production (ADR 0011).
         $this->app->bind(Gateway::class, fn (): Gateway => Simulator::isOn() ? new Simulator : new CloudApi);
-        $this->app->bind(Bot::class, fn (Application $app): Bot => new Bot($app->make(Messenger::class), [$app->make(Merchant::class), $app->make(Trip::class), $app->make(Loads::class), $app->make(Registration::class)]));
+        $this->app->bind(Bot::class, fn (Application $app): Bot => new Bot($app->make(Messenger::class), [$app->make(SignInCode::class), $app->make(Quote::class), $app->make(Merchant::class), $app->make(Trip::class), $app->make(Loads::class), $app->make(Registration::class)]));
         $this->app->bind(GroupLink::class, BotLink::class);
 
         // Who reads a driver's paper from a photo (ADR 0010).

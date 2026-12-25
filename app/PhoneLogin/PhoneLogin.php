@@ -4,7 +4,10 @@ namespace App\PhoneLogin;
 
 use App\Models\OtpChallenge;
 use App\Models\User;
+use App\Settings\BotSettings;
 use App\Support\Phone;
+use App\Support\WhatsApp;
+use App\WhatsApp\Gateway;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,21 +20,43 @@ use Illuminate\Validation\ValidationException;
  */
 final class PhoneLogin
 {
-    public function __construct(private readonly OtpChannel $channel) {}
+    public function __construct(private readonly OtpChannel $channel, private readonly Gateway $gateway, private readonly BotSettings $bot) {}
 
     public function isOpen(): bool
     {
-        return $this->channel->isReady();
+        return $this->channel->isReady() || $this->chatLink() !== null;
+    }
+
+    /** Our bot's chat with "sign-in code" written: the person sends it, and the bot answers with the code. */
+    public function chatLink(): ?string
+    {
+        return config('sarh.features.whatsapp_bot') && $this->gateway->isReady() && filled($this->bot->bot_phone_e164)
+            ? WhatsApp::to((string) $this->bot->bot_phone_e164, (string) (__('bot.words.code')[0] ?? '')) : null;
+    }
+
+    /**
+     * A code for someone who writes to our bot from this phone, which proves that it is theirs. The
+     * limits are its own: whoever types the phone on a page cannot use them up.
+     *
+     * @return string|null null when they asked too often
+     */
+    public function codeInChat(string $e164): ?string
+    {
+        $limits = [
+            ['otp:chat:wait:'.$e164, 1, 60],
+            ['otp:chat:phone:'.$e164, (int) config('sarh.phone_login.per_hour_phone'), 3600],
+            ['otp:total', (int) config('sarh.phone_login.per_hour_total'), 3600],
+        ];
+
+        return self::waitFor($limits) === 0 ? $this->newCode($e164, 'chat', (int) config('sarh.phone_login.chat_minutes')) : null;
     }
 
     /**
      * Sends a new code; earlier codes for the phone stop working.
      *
-     * @return string the phone in E.164
-     *
      * @throws ValidationException
      */
-    public function request(string $phone, ?string $ip): string
+    public function request(string $phone, ?string $ip): CodeRequest
     {
         $e164 = Phone::e164($phone) ?? self::fail('phone', 'phone');
 
@@ -39,29 +64,43 @@ final class PhoneLogin
             self::fail('phone', 'closed');
         }
 
+        // Only the chat gives codes now: nothing is sent, and a code they already have there keeps working.
+        if (! $this->channel->isReady()) {
+            return new CodeRequest($e164, sent: false);
+        }
+
         $this->throttle($e164, $ip);
-
-        $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
-
-        DB::transaction(function () use ($e164, $code, $ip): void {
-            OtpChallenge::query()->where('phone_e164', $e164)->whereNull('consumed_at')->update(['consumed_at' => now()]);
-            OtpChallenge::query()->create([
-                'phone_e164' => $e164,
-                'channel' => $this->channel->name(),
-                'code_hash' => self::hash($e164, $code),
-                'expires_at' => now()->addMinutes((int) config('sarh.phone_login.minutes')),
-                'ip_hash' => $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null,
-            ]);
-        }, attempts: 3); // new phones asking at the same moment can lock each other out: the database ends one, and it goes again
+        $code = $this->newCode($e164, $this->channel->name(), (int) config('sarh.phone_login.minutes'), $ip);
 
         try {
             $this->channel->send($e164, $code, app()->getLocale());
         } catch (OtpNotSent $e) {
             report($e);
-            self::fail('phone', 'not_sent');
+
+            // Meta refuses the template until the company is verified; the chat still works.
+            return $this->chatLink() !== null ? new CodeRequest($e164, sent: false) : self::fail('phone', 'not_sent');
         }
 
-        return $e164;
+        return new CodeRequest($e164, sent: true);
+    }
+
+    /** Earlier codes for the phone stop working. */
+    private function newCode(string $e164, string $channel, int $minutes, ?string $ip = null): string
+    {
+        $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+
+        DB::transaction(function () use ($e164, $code, $channel, $minutes, $ip): void {
+            OtpChallenge::query()->where('phone_e164', $e164)->whereNull('consumed_at')->update(['consumed_at' => now()]);
+            OtpChallenge::query()->create([
+                'phone_e164' => $e164,
+                'channel' => $channel,
+                'code_hash' => self::hash($e164, $code),
+                'expires_at' => now()->addMinutes($minutes),
+                'ip_hash' => $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null,
+            ]);
+        }, attempts: 3); // new phones asking at the same moment can lock each other out: the database ends one, and it goes again
+
+        return $code;
     }
 
     /**
@@ -129,15 +168,28 @@ final class PhoneLogin
             ['otp:total', (int) config('sarh.phone_login.per_hour_total'), 3600],
         ];
 
+        if ($seconds = self::waitFor($limits)) {
+            self::fail('phone', 'too_many', ['seconds' => $seconds]);
+        }
+    }
+
+    /**
+     * @param  list<array{0: string, 1: int, 2: int}>  $limits  key, how many, in how many seconds
+     * @return int seconds to wait; 0 when it is allowed, and counted
+     */
+    private static function waitFor(array $limits): int
+    {
         foreach ($limits as [$key, $max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
-                self::fail('phone', 'too_many', ['seconds' => RateLimiter::availableIn($key)]);
+                return max(1, RateLimiter::availableIn($key));
             }
         }
 
         foreach ($limits as [$key, , $decay]) {
             RateLimiter::hit($key, $decay);
         }
+
+        return 0;
     }
 
     private static function hash(string $e164, string $code): string

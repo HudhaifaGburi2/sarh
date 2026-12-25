@@ -81,10 +81,13 @@ return [
 
     // Sign-in by phone for drivers and merchants (ADR 0009). The code goes out through one
     // channel: "whatsapp" (Meta's Cloud API, needs the values below) or "log" (written to
-    // the log; never in production). While the channel is not ready, sign-in is closed.
+    // the log; never in production) or "chat" (nobody is sent a code: the person asks our
+    // WhatsApp bot for it, which needs no approved template). While the channel is not ready, sign-in is closed.
     'phone_login' => [
         'channel' => env('SARH_OTP_CHANNEL', 'whatsapp'),
         'minutes' => 5,
+        // A code taken from the bot's chat: they still have to find the page.
+        'chat_minutes' => 10,
         'attempts' => 5,
         // A driver signs in with a new code once a month (config/auth.php keeps the cookie as long).
         'days' => 30,
@@ -117,6 +120,10 @@ return [
         'free_replies' => 1000,
         // More than this from one chat in ten minutes gets no answer: every answer costs money.
         'per_chat_10_minutes' => 40,
+        // All chats together: a ceiling on the cost when many write at once. Then the bot is silent.
+        'per_hour_total' => (int) env('SARH_WHATSAPP_PER_HOUR', 3000),
+        // Quotation requests from one phone in a day; more than these go to a person.
+        'quotes_per_day' => 5,
     ],
 
     // Reading a driver's paper form and licence from a photo (ADR 0010): reader/ asks the

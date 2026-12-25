@@ -85,7 +85,11 @@
         <section x-show="view === 'code'" x-cloak data-view="code" class="flex flex-col gap-s-6">
             <div class="flex flex-col gap-s-3">
                 <h1 tabindex="-1" class="heading text-h2 outline-none">{{ __('driver.code.title') }}</h1>
-                <p class="text-md">{{ __('driver.code.text') }} <bdi dir="ltr" class="font-semibold" x-text="sentTo"></bdi></p>
+                <p class="text-md" x-show="wasSent">{{ __('driver.code.text') }} <bdi dir="ltr" class="font-semibold" x-text="sentTo"></bdi></p>
+                @if ($chat)
+                    <p class="text-md" x-show="! wasSent">{{ __('driver.code.chat_text') }} <bdi dir="ltr" class="font-semibold" x-text="sentTo"></bdi></p>
+                    <x-button variant="whatsapp" size="lg" icon="whatsapp" :href="$chat" target="_blank" rel="noopener" :navigate="false" data-chat-code>{{ __('driver.code.chat') }}</x-button>
+                @endif
             </div>
             <form x-on:submit.prevent="verify()" novalidate class="flex flex-col gap-s-5">
                 <div class="flex flex-col gap-s-2">
@@ -95,7 +99,7 @@
                     <p id="d-code-error" class="text-sm font-semibold text-danger empty:hidden" aria-live="polite" x-text="errors.code ?? errors.phone"></p>
                 </div>
                 <x-driver.button type="submit" data-verify>{{ __('driver.code.verify') }}</x-driver.button>
-                <x-driver.button variant="ghost" x-show="wait <= 0" x-on:click="sendCode()">{{ __('driver.code.resend') }}</x-driver.button>
+                <x-driver.button variant="ghost" x-show="wasSent && wait <= 0" x-on:click="sendCode()">{{ __('driver.code.resend') }}</x-driver.button>
                 <p x-show="wait > 0" class="text-center text-md text-ink-muted">{{ __('driver.code.resend_in') }} <bdi dir="ltr" x-text="wait"></bdi></p>
                 <button type="button" class="link min-h-11 text-md font-semibold" x-on:click="show('phone')">{{ __('driver.code.change') }}</button>
             </form>

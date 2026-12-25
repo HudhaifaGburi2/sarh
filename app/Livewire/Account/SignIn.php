@@ -23,6 +23,10 @@ class SignIn extends Component
     #[Locked]
     public ?string $sentTo = null;
 
+    /** We sent the code; otherwise they take it from the chat. */
+    #[Locked]
+    public bool $wasSent = true;
+
     public function mount(): void
     {
         $this->phone = (string) session(self::PHONE_KEY, '');
@@ -32,7 +36,9 @@ class SignIn extends Component
     {
         abort_unless(AccountController::isOpen(), 404);
         $this->resetValidation();
-        $this->sentTo = $login->request($this->phone, request()->ip());
+        $asked = $login->request($this->phone, request()->ip());
+        $this->sentTo = $asked->phone;
+        $this->wasSent = $asked->sent;
         $this->code = '';
         $this->dispatch('code-sent');
     }
@@ -52,8 +58,8 @@ class SignIn extends Component
         $this->resetValidation();
     }
 
-    public function render(): View
+    public function render(PhoneLogin $login): View
     {
-        return view('livewire.account.sign-in', ['masked' => $this->sentTo ? Phone::masked($this->sentTo) : null]);
+        return view('livewire.account.sign-in', ['chat' => $login->chatLink(), 'masked' => $this->sentTo ? Phone::masked($this->sentTo) : null]);
     }
 }

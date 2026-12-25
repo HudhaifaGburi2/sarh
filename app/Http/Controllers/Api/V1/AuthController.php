@@ -16,9 +16,9 @@ class AuthController extends Controller
 {
     public function requestCode(Request $request, PhoneLogin $login): JsonResponse
     {
-        $phone = $login->request((string) $request->string('phone'), $request->ip());
+        $asked = $login->request((string) $request->string('phone'), $request->ip());
 
-        return response()->json(['phone' => $phone, 'expires_in' => 60 * (int) config('sarh.phone_login.minutes'), 'resend_in' => 60], 202);
+        return response()->json(['phone' => $asked->phone, 'sent' => $asked->sent, 'expires_in' => 60 * (int) config($asked->sent ? 'sarh.phone_login.minutes' : 'sarh.phone_login.chat_minutes'), 'resend_in' => $asked->sent ? 60 : 0], 202);
     }
 
     public function verify(Request $request, PhoneLogin $login): DriverProfileResource

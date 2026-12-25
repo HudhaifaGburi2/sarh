@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- eloquent-power-joins 4.4.1, for a high advisory of 24 December 2026 (SQL injection through sort and operator arguments).
 - spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
 - OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
   still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
@@ -15,6 +16,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 25: accounts from the WhatsApp bot. See ADR 0021.
+  - The bot greets people it does not know with the company's logo and three buttons: driver, price request, staff.
+  - A price request is written in the chat, one question in each message. Before, the bot sent people to the website.
+  - A sent request opens the client's account, and a sent form the driver's. The same message carries a sign-in code
+    for the website or the driver app with the same number. "رمز" or "code" brings a new one at any time.
+  - `SARH_OTP_CHANNEL=chat`: the sign-in pages open the bot's chat for the code, so sign-in works without Meta's
+    template. When sending the template fails, the pages do the same.
+  - Limits: a code a minute and five an hour for each phone, five price requests a day, and 3,000 answers an hour for
+    all chats together (`SARH_WHATSAPP_PER_HOUR`).
 - A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
 - Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
   their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a

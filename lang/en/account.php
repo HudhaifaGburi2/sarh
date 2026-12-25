@@ -6,6 +6,8 @@ return [
     'send' => 'Send the code on WhatsApp',
     'code' => 'Code',
     'code_hint' => 'Six digits we sent on WhatsApp to :phone. It works for 5 minutes.',
+    'code_chat' => 'Get the code in our WhatsApp chat',
+    'code_chat_hint' => 'Open WhatsApp with the button and send the message that is written there. The code comes back at once. It works only from :phone.',
     'verify' => 'Sign in',
     'resend' => 'Send a new code',
     'change_phone' => 'Change the number',

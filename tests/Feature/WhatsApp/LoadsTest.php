@@ -199,7 +199,7 @@ it('never shows a load meant for others, or one not announced yet', function () 
 it('brings a new driver back to the load after the approval', function () {
     $load = Load::factory()->open()->create();
     writes("أريد النقلة {$load->id}");
-    expect(botAnswer())->text->toStartWith(__('bot.loads.register_first'))->toContain(__('bot.welcome'));
+    expect(botAnswer())->text->toStartWith(__('bot.loads.register_first'))->toContain(__('bot.form'));
 
     $driver = Driver::factory()->complete(DriverStatus::Submitted)->create();
     $driver->user->update(['phone_e164' => '+'.DRIVER_PHONE, 'locale' => 'ar']);

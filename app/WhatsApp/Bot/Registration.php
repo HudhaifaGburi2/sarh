@@ -35,7 +35,7 @@ final class Registration implements Flow
     /** Shown first when everything does not fit in one message. */
     private const KEY_ROWS = ['full_name', 'birth_date', 'governorate', 'national_id', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'chassis_no', 'registration_no', 'registration_expires_on', 'phone'];
 
-    public function __construct(private readonly DriverProfile $profile, private readonly DriverPapers $papers, private readonly Photos $photos) {}
+    public function __construct(private readonly DriverProfile $profile, private readonly DriverPapers $papers, private readonly Photos $photos, private readonly SignInCode $code) {}
 
     public function prefix(): string
     {
@@ -47,13 +47,14 @@ final class Registration implements Flow
         $driver = $chat->driver();
 
         if (! $driver) {
-            return $this->askForm(__('bot.welcome'));
+            // Nobody we know: a driver or a client. The form is only for the first.
+            return $chat->get('as') === 'driver' ? $this->askForm(__('bot.form')) : self::welcome();
         }
 
         if (! $driver->status->isEditable()) {
             return match ($driver->status) {
-                DriverStatus::Approved => Reply::text(__('bot.approved_idle'))->buttons(['reg.papers' => __('bot.buttons.papers'), 'human' => __('bot.buttons.human')]),
-                DriverStatus::Submitted => Reply::text(__('bot.submitted_wait'))->buttons(['reg.papers' => __('bot.buttons.papers'), 'human' => __('bot.buttons.human')]),
+                DriverStatus::Approved => Reply::text(__('bot.approved_idle'))->buttons(['reg.papers' => __('bot.buttons.papers'), ...SignInCode::forDriver(), 'human' => __('bot.buttons.human')]),
+                DriverStatus::Submitted => Reply::text(__('bot.submitted_wait'))->buttons(['reg.papers' => __('bot.buttons.papers'), ...SignInCode::forDriver(), 'human' => __('bot.buttons.human')]),
                 default => Help::person($chat, 'suspended'),
             };
         }
@@ -167,7 +168,7 @@ final class Registration implements Flow
 
         // Meanwhile the driver answers what is not on the form.
         return in_array('work', $missing, true) ? $this->askWork($chat, $driver)->after(__('bot.read_by_staff'))
-            : Reply::text(__('bot.read_by_staff'))->buttons(['human' => __('bot.buttons.human')]);
+            : $this->code->with($chat, Reply::text(__('bot.read_by_staff'))->buttons(['human' => __('bot.buttons.human')]), asDriver: true);
     }
 
     private function askAgain(Chat $chat): Reply
@@ -183,6 +184,12 @@ final class Registration implements Flow
         return $driver->status === DriverStatus::Rejected
             ? (bool) $driver->reviewed_at?->gt($reading->updated_at)
             : array_diff(DriverProfile::blocking($driver), ['work']) === [];
+    }
+
+    private static function welcome(): Reply
+    {
+        return Reply::text(__('bot.welcome'))->branded()
+            ->buttons(['buy.driver' => __('bot.buttons.driver'), 'buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales')]);
     }
 
     private function askForm(string $text): Reply
@@ -407,7 +414,7 @@ final class Registration implements Flow
 
         $this->profile->submit($driver);
 
-        return Reply::text(__('bot.submitted'))->buttons(['reg.papers' => __('bot.buttons.papers')]);
+        return $this->code->with($chat, Reply::text(__('bot.submitted'))->buttons(['reg.papers' => __('bot.buttons.papers')]), asDriver: true);
     }
 
     private function rest(Chat $chat, Driver $driver): Reply
@@ -416,7 +423,7 @@ final class Registration implements Flow
 
         // Something other than the last step is open: the form is the shortest way to it.
         if (array_diff($missing, ['work']) !== []) {
-            return $this->askForm(__('bot.welcome'));
+            return $this->askForm(__('bot.form'));
         }
 
         if ($missing !== []) {

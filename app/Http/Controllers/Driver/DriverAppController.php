@@ -28,7 +28,7 @@ class DriverAppController extends Controller
         app()->setLocale($locale);
 
         return response()
-            ->view('driver.app', ['locale' => $locale, 'dir' => Locales::dir($locale), 'open' => $login->isOpen(), 'preload' => array_slice(self::FONTS[$locale], 0, 2)])
+            ->view('driver.app', ['locale' => $locale, 'dir' => Locales::dir($locale), 'open' => $login->isOpen(), 'chat' => $login->chatLink(), 'preload' => array_slice(self::FONTS[$locale], 0, 2)])
             ->header('Cache-Control', 'no-cache, private')
             ->header('X-Robots-Tag', 'noindex');
     }

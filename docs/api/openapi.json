@@ -51,6 +51,10 @@
                       "type": "string",
                       "description": "E.164"
                     },
+                    "sent": {
+                      "type": "boolean",
+                      "description": "false: no code was sent, the person asks our WhatsApp bot for it"
+                    },
                     "expires_in": {
                       "type": "integer"
                     },

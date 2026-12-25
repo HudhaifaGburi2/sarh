@@ -21,7 +21,7 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'welcome' => ['title' => 'Drive with us', 'text' => 'Register once, then take loads from your phone.', 'phone' => 'Your WhatsApp number', 'send' => 'Send the code', 'closed' => 'Registration is not open yet. Message us on WhatsApp and we will register you.'],
-    'code' => ['title' => 'Enter the code', 'text' => 'We sent six digits on WhatsApp to', 'verify' => 'Sign in', 'resend' => 'Send a new code', 'resend_in' => 'New code in', 'change' => 'Change the number'],
+    'code' => ['title' => 'Enter the code', 'text' => 'We sent six digits on WhatsApp to', 'chat' => 'Get the code in WhatsApp', 'chat_text' => 'Tap the button and send the message that is written there. The code comes back in WhatsApp. Only from this number:', 'verify' => 'Sign in', 'resend' => 'Send a new code', 'resend_in' => 'New code in', 'change' => 'Change the number'],
     'paper' => [
         'title' => 'Photograph the information form', 'text' => 'Put the paper on a flat place and photograph all of it clearly. We write the details for you.', 'take' => 'I agree, photograph the form',
         'consent' => 'By sending the photos you agree that Sarh Al-Ofuq keeps your details and document photos only to arrange loads and clearance, and that an AI service outside Iraq reads the photos of the form and the licence to extract the details.',
