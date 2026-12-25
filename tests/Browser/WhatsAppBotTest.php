@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15 and 21 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21 and 25 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -20,10 +20,12 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\QuoteRequest;
 use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\Site;
 use App\Models\User;
+use App\PhoneLogin\PhoneLogin;
 use App\Settings\BotSettings;
 use App\Shipments\MoveShipment;
 use App\Shipments\Papers\SendPaper;
@@ -48,21 +50,23 @@ beforeEach(function () {
 });
 
 it('registers a driver in the test chat and shows the chat to staff', function (string $locale) {
+    config(['sarh.features.driver_app' => true]);
     demoCatalogue();
     visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
 
     $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-text', 'هلا')->click('#sim-send')->wait(1)
-        ->assertPresent('[data-button="reg.blank"]')
+        ->assertPresent('[data-button="buy.driver"]')->assertPresent('[data-button="buy.quote"]')
         ->assertScript('[...document.querySelectorAll("#sim-chat img")].every((img) => img.complete && img.naturalWidth > 0)', true);
     $page->screenshot(true, "bot-welcome-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-welcome-{$locale}-mobile");
+    $page->click('[data-button="buy.driver"]')->wait(1)->assertPresent('[data-button="reg.blank"]');
 
     $page->attach('#sim-photo', resource_path('images/source/placeholder-horizon.jpg'))->wait(2.5)->assertSeeIn('#sim-chat', '10000000001');
     $page->screenshot(true, "bot-question-{$locale}-mobile");
     $page->fill('#sim-text', '100000000001')->click('#sim-send')->wait(1)->assertPresent('[data-button="reg.right"]');
     $page->screenshot(true, "bot-check-{$locale}-mobile");
-    $page->click('[data-button="reg.right"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
-        ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('[data-button="reg.papers"]');
+    $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
+        ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href$="/driver"]');
     expect(Driver::query()->sole()->status)->toBe(DriverStatus::Submitted);
     $page->click('#sim-voice')->wait(1)->assertPresent('#sim-chat a[href^="https://wa.me/9647800000009"]')->assertNoJavaScriptErrors();
     $page->screenshot(true, "bot-submitted-{$locale}-mobile");
@@ -72,6 +76,52 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->screenshot(false, "bot-chats-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-chats-{$locale}-mobile");
     visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(false, "bot-settings-{$locale}-desktop");
+})->with(['ar', 'en']);
+
+it('takes a price request in the test chat', function (string $locale) {
+    config(['sarh.features.client_portal' => true, 'sarh.features.driver_app' => true, 'sarh.phone_login.channel' => 'chat']);
+    botSettings(['bot_phone_e164' => '+9647800000008']);
+    $grade = demoCatalogue();
+    // The phone has an account in this language already, but nobody has signed in with it.
+    User::factory()->create(['email' => null, 'password' => null, 'phone_e164' => '+9647700000001', 'name' => '+9647700000001', 'locale' => $locale]);
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'مرحبا' : 'hello')->click('#sim-send')->wait(1)
+        ->click('[data-button="buy.quote"]')->wait(1)->click('#sim-chat summary');
+    $page->screenshot(true, "bot-quote-products-{$locale}-mobile");
+    $page->click("[data-button=\"quote.product:{$grade->id}\"]")->wait(1)->fill('#sim-text', '500')->click('#sim-send')->wait(1)
+        ->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="quote.packing:'.$grade->packingTypes()->first()->key.'"]')->wait(1)
+        ->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="quote.country:JOR"]')->wait(1)
+        ->fill('#sim-text', $locale === 'ar' ? 'ميناء العقبة' : 'Aqaba port')->click('#sim-send')->wait(1)->assertPresent('[data-button="quote.send"]');
+    $page->screenshot(true, "bot-quote-check-{$locale}-mobile");
+    $page->click('[data-button="quote.send"]')->wait(1)->fill('#sim-text', 'شركة تجريبية')->click('#sim-send')->wait(1)
+        ->fill('#sim-text', 'زبون تجريبي')->click('#sim-send')->wait(1)->assertPresent("#sim-chat a[href$=\"/{$locale}/account\"]")->assertNoJavaScriptErrors();
+    $page->screenshot(true, "bot-quote-sent-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-quote-sent-{$locale}-desktop");
+    expect(QuoteRequest::query()->sole()->company)->toBe('شركة تجريبية');
+})->with(['ar', 'en']);
+
+it('opens the account page with a code from the chat', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    config(['sarh.features.client_portal' => true, 'sarh.features.whatsapp_bot' => true, 'sarh.whatsapp.gateway' => 'simulator', 'sarh.phone_login.channel' => 'chat']);
+    botSettings(['bot_phone_e164' => '+9647800000008']);
+    QuoteRequest::factory()->create(['phone_e164' => '+9647700000001', 'company' => 'شركة تجريبية']);
+    $page = visit("/{$locale}/account")->resize(1440, 900)->wait(1)->fill('#f-phone', '0770 000 0001')->click('[data-account] button[type="submit"]')->wait(1)
+        ->assertPresent('a[href^="https://wa.me/9647800000008"]')->assertNoJavaScriptErrors();
+    $page->screenshot(true, "sign-in-chat-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "sign-in-chat-{$locale}-mobile");
+    $code = (string) app(PhoneLogin::class)->codeInChat('+9647700000001');
+    $page->fill('#f-code', $code)->click('[data-account] button[type="submit"]')->wait(1.5)->assertPathBeginsWith("/{$locale}/account/")->assertNoJavaScriptErrors();
+    $page->screenshot(true, "account-from-bot-{$locale}-mobile");
+})->with(['ar', 'en']);
+
+it('sends a driver from the app to the chat for the code', function (string $locale) {
+    config(['sarh.features.driver_app' => true, 'sarh.phone_login.channel' => 'chat']);
+    botSettings(['bot_phone_e164' => '+9647800000008']);
+    auth()->logout();
+    $page = visit($locale === 'ar' ? '/driver' : '/driver/en')->resize(390, 844)->wait(1)->fill('#d-phone', '0770 000 0001')->click('[data-send]')->wait(0.8)
+        ->assertVisible('[data-chat-code]')->assertVisible('#d-code')->assertNoJavaScriptErrors();
+    $page->screenshot(true, "driver-chat-code-{$locale}-mobile");
 })->with(['ar', 'en']);
 
 it('takes a load and drives it in the test chat', function (string $locale) {

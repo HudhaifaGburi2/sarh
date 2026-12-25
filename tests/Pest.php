@@ -138,6 +138,12 @@ function sentCode(): string
     return (string) Http::recorded()->last()[0]->data()['template']['components'][0]['parameters'][0]['text'];
 }
 
+/** The code in something the bot said. */
+function chatCode(string $text): string
+{
+    return preg_match('/^\*(\d{6})\*$/mu', $text, $found) ? $found[1] : '';
+}
+
 /** The demo catalogue, all published; with photos, the bitumen pages get real ones. */
 function demoCatalogue(bool $photos = false): Product
 {

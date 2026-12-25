@@ -6,6 +6,7 @@ use App\Drivers\DriverProfile;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
+use App\Enums\ShipmentPaperKind;
 use App\Enums\Source;
 use App\Merchants\MerchantAccount;
 use App\Models\Driver;
@@ -123,10 +124,11 @@ final class Chat
         return $this->driver = DriverProfile::for($user)->setRelation('user', $user);
     }
 
-    /** The driver's file as it is now, after an action changed it. */
+    /** The driver's file and the companies as they are now, after an action changed them. */
     public function refresh(): self
     {
         $this->driver = null;
+        $this->merchants = null;
 
         return $this;
     }
@@ -161,12 +163,28 @@ final class Chat
         $this->put('paper', [$paper->value, now()->timestamp]);
     }
 
-    /** The paper named a moment ago. After an hour a photo may be anything. */
+    /** The driver said that the next photo is the slip of the factory's scale. */
+    public function expectWeighSlip(): void
+    {
+        $this->put('paper', [ShipmentPaperKind::WeighSlip->value, now()->timestamp]);
+    }
+
+    public function expectsWeighSlip(): bool
+    {
+        return $this->named() === ShipmentPaperKind::WeighSlip->value;
+    }
+
+    /** The paper of their own named a moment ago. After an hour a photo may be anything. */
     public function expected(): ?DriverDocument
+    {
+        return DriverDocument::tryFrom($this->named());
+    }
+
+    private function named(): string
     {
         [$paper, $at] = (array) $this->get('paper') + [null, 0];
 
-        return $at > now()->subHour()->timestamp ? DriverDocument::tryFrom((string) $paper) : null;
+        return $at > now()->subHour()->timestamp ? (string) $paper : '';
     }
 
     public function get(string $key): mixed

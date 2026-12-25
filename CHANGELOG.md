@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- eloquent-power-joins 4.4.1, for a high advisory of 24 December 2026 (SQL injection through sort and operator arguments).
 - spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
 - OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
   still asks for version 4, so `composer.json` presents it as 4.33: Filament's own XLSX export
@@ -20,13 +21,25 @@ All notable changes to this project are recorded here. The format follows
     القبان is confirmed; a trip by the ton closes only then.
   - The factory's price for a ton, less the iron and packing of jumbo bags and barrels, gives what we owe it.
   - Factory accounts: owed, paid and left for each factory, with its payments and trucks.
+- Delivery step 25: accounts from the WhatsApp bot. See ADR 0021.
+  - The bot greets people it does not know with the company's logo and three buttons: driver, price request, staff.
+  - A price request is written in the chat, one question in each message. Before, the bot sent people to the website.
+  - A sent request opens the client's account, and a sent form the driver's. The same message carries a sign-in code
+    for the website or the driver app with the same number. "رمز" or "code" brings a new one at any time.
+  - `SARH_OTP_CHANNEL=chat`: the sign-in pages open the bot's chat for the code, so sign-in works without Meta's
+    template. When sending the template fails, the pages do the same.
+  - Limits: a code a minute and five an hour for each phone, five price requests a day, and 3,000 answers an hour for
+    all chats together (`SARH_WHATSAPP_PER_HOUR`).
 - A load says which truck it needs, a tank or a flatbed. Drivers with the other kind do not see it and cannot take it.
 - Drivers from Syria with flatbed trucks. The app and the admin ask where the driver is from, and then ask for
   their own ID number and plate instead of the Iraqi ones. Iraqi drivers say whether they drive a tank truck or a
   flatbed. See ADR 0009, section 4.
+  - The WhatsApp bot asks where the driver is from only when the Iraqi rows of the form are empty or do not fit, and
+    asks Iraqi drivers whether the truck is a tank truck or a flatbed.
   - Fixed: several new phones asking for a sign-in code at the same moment could get an error.
 - Delivery step 22: القبان, the slip of the factory's scale, as its own paper. See ADR 0019.
   - The driver photographs it in the app, also without internet. The trip does not wait for it.
+  - The WhatsApp bot takes it too: after البوجر, or before it with the button "ورقة القبان".
   - Staff see it beside its photo with what does not fit, and confirm or correct the weight (Shipments, tab "To weigh").
   - Its net weight is the loaded quantity: the shortage, the merchant's page and the driver's history use it.
   - The number of a manifest (منافيست) is read from the foot of the form.

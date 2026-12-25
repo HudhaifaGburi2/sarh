@@ -13,6 +13,9 @@ use ResourceBundle;
  */
 final class Countries
 {
+    /** What people write and ICU does not know. */
+    private const ALSO = ['turkey' => 'TUR', 'uae' => 'ARE', 'emirates' => 'ARE', 'ksa' => 'SAU', 'uk' => 'GBR', 'america' => 'USA', 'سورية' => 'SYR', 'سلطنة عمان' => 'OMN', 'أمريكا' => 'USA', 'بريطانيا' => 'GBR', 'كردستان' => 'IRQ'];
+
     /** @var array<string, array<string, string>> */
     private static array $names = [];
 
@@ -39,6 +42,38 @@ final class Countries
     public static function name(?string $alpha3, ?string $locale = null): string
     {
         return $alpha3 === null ? '' : (self::all($locale)[$alpha3] ?? $alpha3);
+    }
+
+    /** The country someone typed in Arabic or English, also in part ("السعودية"), when only one fits. */
+    public static function find(string $text): ?string
+    {
+        $wanted = PersonName::plain($text);
+
+        if (mb_strlen($wanted) < 2) {
+            return null;
+        }
+
+        foreach (self::ALSO as $name => $code) {
+            if (PersonName::plain($name) === $wanted) {
+                return $code;
+            }
+        }
+
+        $names = [];
+
+        foreach (['ar', 'en'] as $locale) {
+            foreach (self::all($locale) as $code => $name) {
+                if (($known = PersonName::plain($name)) === $wanted) {
+                    return $code;
+                }
+
+                $names[] = [$code, $known];
+            }
+        }
+
+        $found = array_unique(array_column(array_filter($names, fn (array $name): bool => (bool) preg_match('/(^| )'.preg_quote($wanted, '/').'( |$)/u', $name[1])), 0));
+
+        return count($found) === 1 ? array_values($found)[0] : null;
     }
 
     public static function exists(?string $alpha3): bool

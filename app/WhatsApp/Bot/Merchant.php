@@ -18,6 +18,8 @@ use App\WhatsApp\Reply;
  */
 final class Merchant implements Flow
 {
+    public function __construct(private readonly Quote $quote) {}
+
     public function prefix(): string
     {
         return 'buy';
@@ -67,9 +69,9 @@ final class Merchant implements Flow
 
     public function button(Chat $chat, string $action, string $value): Reply|false
     {
-        // Also for someone we do not know yet: the form on the website makes them a merchant.
+        // Also for someone we do not know yet: the request makes them a merchant.
         if ($action === 'quote') {
-            return Reply::text(__('bot.buyer.quote'))->link(__('bot.buttons.quote'), url('/'.app()->getLocale().'/quote'));
+            return $this->quote->start($chat);
         }
 
         if ($action === 'driver') {

@@ -55,6 +55,12 @@ final readonly class Reply
         return $this->with(['text' => $intro."\n\n".$this->text]);
     }
 
+    /** The same message with something said below it. */
+    public function then(string $more): self
+    {
+        return $this->with(['text' => $this->text."\n\n".$more]);
+    }
+
     /** @param array<string, string> $buttons */
     public function buttons(array $buttons): self
     {
@@ -71,6 +77,12 @@ final readonly class Reply
     public function link(string $title, string $url): self
     {
         return $this->with(['buttons' => [], 'rows' => [], 'open' => $title, 'url' => $url]);
+    }
+
+    /** The company's logo above the text. */
+    public function branded(): self
+    {
+        return $this->withImage(asset('bot/logo.png'));
     }
 
     public function withImage(string $url): self
@@ -112,12 +124,14 @@ final readonly class Reply
     {
         $body = fn (int $max): array => ['text' => Str::limit($this->text, $max - 1, '…')];
 
+        $header = $this->image ? ['header' => ['type' => 'image', 'image' => ['link' => $this->image]]] : [];
+
         return [...$this->answers ? ['context' => ['message_id' => $this->answers]] : [], ...match ($this->kind()) {
             'ask_phone' => ['type' => 'interactive', 'interactive' => [
                 'type' => 'request_contact_info', 'body' => $body(self::TEXT), 'action' => ['name' => 'request_contact_info'],
             ]],
             'link' => ['type' => 'interactive', 'interactive' => [
-                'type' => 'cta_url', 'body' => $body(self::TEXT),
+                'type' => 'cta_url', ...$header, 'body' => $body(self::TEXT),
                 'action' => ['name' => 'cta_url', 'parameters' => ['display_text' => self::short($this->open, self::BUTTON), 'url' => $this->url]],
             ]],
             'list' => ['type' => 'interactive', 'interactive' => [
@@ -130,7 +144,7 @@ final readonly class Reply
             ]],
             'buttons' => ['type' => 'interactive', 'interactive' => [
                 'type' => 'button',
-                ...$this->image ? ['header' => ['type' => 'image', 'image' => ['link' => $this->image]]] : [],
+                ...$header,
                 'body' => $body(self::TEXT),
                 'action' => ['buttons' => collect($this->buttons)->map(fn (string $title, string $id): array => ['type' => 'reply', 'reply' => ['id' => $id, 'title' => self::short($title, self::BUTTON)]])->values()->all()],
             ]],

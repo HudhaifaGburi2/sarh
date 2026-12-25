@@ -46,7 +46,7 @@ it('takes a driver from the first photo to the pay', function () {
     taps("trip.at_loading:{$trip->tracking_no}");
     expect(botAnswer()['text'])->toContain(__('bot.trip.certificate.wanted'));
     sendsPhoto();
-    expect(botAnswer()['buttons'])->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
+    expect(botAnswer()['buttons'])->toBe(["trip.at_border:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
     app(ConfirmCertificate::class)($trip->certificate()->sole(), $staff());
     expect(botAnswer()['text'])->toStartWith(__('bot.trip.loaded'))->and($trip->refresh()->status)->toBe(ShipmentStatus::Loaded);
 

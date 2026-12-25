@@ -61,7 +61,7 @@ it('takes the photo of the certificate and lets the driver go at once', function
     sendsPhoto();
 
     expect(botAnswer())->text->toStartWith(__('bot.trip.photo_saved'))->toContain(__('bot.trip.certificate.sent'))->toContain($trip->destination->name)
-        ->buttons->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
+        ->buttons->toBe(["trip.at_border:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
     expect($trip->papers()->sole())->kind->toBe(ShipmentPaperKind::Certificate)->source->toBe(Source::WhatsApp)
         ->and($trip->certificate()->sole()->certificate_no)->not->toBeEmpty();
 });
@@ -109,7 +109,7 @@ it('asks when the trip waits for a photo and the driver has just named a paper',
     botSaid();
 
     sendsPhoto();
-    expect(botAnswer()['buttons'])->toBe(["trip.certificate:{$trip->tracking_no}:".photoKey(), 'reg.papers:'.photoKey()]);
+    expect(botAnswer()['buttons'])->toBe(["trip.certificate:{$trip->tracking_no}:".photoKey(), "trip.weigh_slip:{$trip->tracking_no}:".photoKey(), 'reg.papers:'.photoKey()]);
     taps("trip.certificate:{$trip->tracking_no}:".photoKey());
     expect($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::Certificate);
 });
@@ -279,3 +279,44 @@ it('reminds once of a paper that is missing since yesterday', function (Shipment
     expect($template['name'])->toBe(Template::TripWaiting->value)
         ->and($template['components'][0]['parameters'][1]['text'])->toBe(__("bot.trip.papers.{$paper}"));
 })->with([[ShipmentStatus::AtLoading, 'certificate'], [ShipmentStatus::Arrived, 'receipt']]);
+
+// القبان --------------------------------------------------------------------------
+
+it('takes the slip of the scale after the certificate, without holding up the trip', function () {
+    $trip = tripInChat(ShipmentStatus::AtLoading);
+    sendsPhoto();
+    expect(botAnswer())->text->toContain(__('bot.trip.weigh_slip'))->buttons->toBe(["trip.at_border:{$trip->tracking_no}", "trip.slip:{$trip->tracking_no}", 'human']);
+
+    // Sent without a word: we ask, with the slip first.
+    sendsPhoto(photo: 'photo-2');
+    expect(botAnswer())->text->toBe(__('bot.trip.which_photo'))->buttons->toBe([
+        "trip.weigh_slip:{$trip->tracking_no}:".photoKey('photo-2'), "trip.certificate:{$trip->tracking_no}:".photoKey('photo-2'), 'reg.papers:'.photoKey('photo-2'),
+    ]);
+    taps("trip.weigh_slip:{$trip->tracking_no}:".photoKey('photo-2'));
+    expect(botAnswer())->text->toStartWith(__('bot.trip.photo_saved'))->not->toContain(__('bot.trip.weigh_slip'))
+        ->buttons->toBe(["trip.at_border:{$trip->tracking_no}", 'human']);
+    expect($trip->papers()->pluck('kind')->all())->toEqualCanonicalizing([ShipmentPaperKind::Certificate, ShipmentPaperKind::WeighSlip]);
+});
+
+it('takes the slip first when the driver says so', function () {
+    $trip = tripInChat(ShipmentStatus::AtLoading);
+    taps("trip.slip:{$trip->tracking_no}");
+    expect(botAnswer())->text->toBe(__('bot.trip.weigh_slip_send'));
+    sendsPhoto();
+    expect(botAnswer())->text->toStartWith(__('bot.trip.photo_saved'))->toContain(__('bot.trip.certificate.wanted'))
+        ->and($trip->papers()->sole()->kind)->toBe(ShipmentPaperKind::WeighSlip);
+
+    // The next photo is the certificate again. The old button asks for nothing more.
+    sendsPhoto(photo: 'photo-2');
+    botSaid();
+    expect($trip->papers()->where('kind', ShipmentPaperKind::Certificate)->count())->toBe(1);
+    taps("trip.slip:{$trip->tracking_no}");
+    expect(botAnswer())->text->not->toBe(__('bot.trip.weigh_slip_send'));
+});
+
+it('offers the slip when a photo was not the certificate', function () {
+    $trip = tripInChat(ShipmentStatus::AtLoading);
+    $this->reader->found = false;
+    sendsPhoto();
+    expect(collect(botSaid())->last())->text->toContain(__('bot.trip.certificate.again'))->buttons->toContain("trip.slip:{$trip->tracking_no}");
+});

@@ -59,6 +59,8 @@ final class Cards
         // Where the driver is going now. The other end only makes the message longer.
         $isBefore = ! TripRules::isLoaded($trip);
         $needsReceipt = $data['receipt'] !== null && $data['receipt']['state'] === PaperState::Wanted->value;
+        $wantsSlip = ($data['weigh_slip']['state'] ?? null) === PaperState::Wanted->value;
+        $waitsForCertificate = in_array($data['certificate']['state'] ?? '', [PaperState::Wanted->value, PaperState::Again->value], true);
         $site = $data[$isBefore ? 'from' : 'to'];
         $lines = self::lines([
             __('bot.trip.title', ['number' => $trip->load_id ?? $tracking, 'product' => $data['product']]),
@@ -76,13 +78,20 @@ final class Cards
             __('bot.trip.status', ['status' => $data['status']['label']]),
             // The paper the trip waits for: البوجر until they drive off, the receipt at the customer.
             ! $trip->status->isAfter(ShipmentStatus::Departed) && trans()->has($paper = 'bot.trip.certificate.'.($data['certificate']['state'] ?? '')) ? __($paper) : null,
+            // One thing at a time: البوجر first, and nobody is held up for the slip of القبان.
+            $wantsSlip && ! $waitsForCertificate && ! $trip->status->isAfter(ShipmentStatus::Departed) ? __('bot.trip.weigh_slip') : null,
             $needsReceipt ? __('bot.trip.receipt') : null,
         ]);
-
-        return Reply::text($lines)->buttons([
+        $buttons = [
             ...$data['next'] ? ["trip.{$data['next']['value']}:{$tracking}" => __("bot.trip.steps.{$data['next']['value']}")] : [],
             ...$needsReceipt ? ["trip.unsigned:{$tracking}" => __('bot.buttons.no_receipt')] : [],
             ...$data['can_leave'] ? ["trip.leave:{$tracking}" => __('bot.buttons.leave_trip')] : [],
+        ];
+
+        return Reply::text($lines)->buttons([
+            ...$buttons,
+            // Only where there is room: "talk to staff" stays. At the customer it would be taken for the receipt.
+            ...$wantsSlip && ! $needsReceipt && count($buttons) < Reply::MAX_BUTTONS - 1 ? ["trip.slip:{$tracking}" => __('bot.buttons.weigh_slip')] : [],
             'human' => __('bot.buttons.human'),
         ]);
     }
