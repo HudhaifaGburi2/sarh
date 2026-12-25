@@ -44,8 +44,12 @@ final class Countries
         return $alpha3 === null ? '' : (self::all($locale)[$alpha3] ?? $alpha3);
     }
 
-    /** The country someone typed in Arabic or English, also in part ("السعودية"), when only one fits. */
-    public static function find(string $text): ?string
+    /**
+     * The country someone typed in Arabic or English, also in part ("السعودية"), when only one fits.
+     *
+     * @param  string|null  $language  another language they may write its whole name in, with or without accents
+     */
+    public static function find(string $text, ?string $language = null): ?string
     {
         $wanted = PersonName::plain($text);
 
@@ -56,6 +60,18 @@ final class Countries
         foreach (self::ALSO as $name => $code) {
             if (PersonName::plain($name) === $wanted) {
                 return $code;
+            }
+        }
+
+        if ($language !== null && ! in_array($language, ['ar', 'en'], true)) {
+            // The common rules, not the language's own: they take "o" for "ô" in Vietnamese.
+            $collator = new Collator('root');
+            $collator->setStrength(Collator::PRIMARY);
+
+            foreach (self::all($language) as $code => $name) {
+                if ($collator->compare($name, $text) === 0) {
+                    return $code;
+                }
             }
         }
 
@@ -84,6 +100,11 @@ final class Countries
     public static function alpha2(string $alpha3): ?string
     {
         return self::alpha2ByAlpha3()[$alpha3] ?? null;
+    }
+
+    public static function fromAlpha2(?string $alpha2): ?string
+    {
+        return array_search($alpha2, self::alpha2ByAlpha3(), true) ?: null;
     }
 
     /** The ISO 3166-1 numeric code ("368" for IRQ), as world maps key their countries. */

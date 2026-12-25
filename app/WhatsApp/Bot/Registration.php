@@ -48,7 +48,7 @@ final class Registration implements Flow
 
         if (! $driver) {
             // Nobody we know: a driver or a client. The form is only for the first.
-            return $chat->get('as') === 'driver' ? $this->askForm(__('bot.form')) : self::welcome();
+            return $chat->get('as') === 'driver' ? $this->askForm(__('bot.form')) : self::welcome($chat);
         }
 
         if (! $driver->status->isEditable()) {
@@ -109,6 +109,10 @@ final class Registration implements Flow
         }
 
         $driver = $chat->driver();
+
+        if ($action === 'form' && ! $driver) {
+            return $this->register($chat, $value);
+        }
 
         if (! $driver || $driver->status === DriverStatus::Suspended) {
             return $this->current($chat);
@@ -186,10 +190,51 @@ final class Registration implements Flow
             : array_diff(DriverProfile::blocking($driver), ['work']) === [];
     }
 
-    private static function welcome(): Reply
+    /** Selling comes first. Only numbers from the countries of our drivers are offered to register (ADR 0022). */
+    private static function welcome(Chat $chat): Reply
     {
-        return Reply::text(__('bot.welcome'))->branded()
-            ->buttons(['buy.driver' => __('bot.buttons.driver'), 'buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales')]);
+        $buttons = ['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales')];
+
+        return $chat->mayBeDriver()
+            // WhatsApp shows three buttons, so the other language is a word to write.
+            ? Reply::text(__('bot.welcome')."\n\n".__('bot.other_language'))->branded()
+                ->buttons(['buy.quote' => $buttons['buy.quote'], 'buy.driver' => __('bot.buttons.register'), 'human' => $buttons['human']])
+            : Reply::text(__('bot.welcome'))->branded()->buttons([...$buttons, ...Language::button()]);
+    }
+
+    /** A photo from someone who has not said that they are a driver: it may be anything, and nobody has agreed to have it read. */
+    private function isForm(Chat $chat, Incoming $incoming): ?Reply
+    {
+        if (! $chat->mayBeDriver()) {
+            return Help::person($chat, 'photo');
+        }
+
+        $isAsked = $chat->get('album') > now()->subMinute()->timestamp;
+        $key = $chat->keepPhoto($incoming);
+        $chat->put('album', now()->timestamp);
+
+        // An album comes as many messages: one question is enough.
+        return $isAsked ? null : Reply::text(__('bot.is_form'))
+            ->buttons(["reg.form:{$key}" => __('bot.buttons.is_form'), 'buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales')]);
+    }
+
+    private function register(Chat $chat, string $key): ?Reply
+    {
+        $chat->put('as', 'driver');
+        $chat->put('album', null);
+        $photo = $chat->photo($key);
+        $driver = $photo === null ? null : $chat->openFile();
+
+        if (! $driver) {
+            return $this->current($chat);
+        }
+
+        $chat->forgetPhoto($key);
+        $reply = $this->form($chat, $driver, (string) $photo);
+        $next = array_key_first((array) $chat->get('photos'));
+
+        // The rest of the album: ask what the next one is.
+        return $reply ?? ($next === null ? null : $this->askPaper($chat, $driver, substr((string) $next, 1)));
     }
 
     private function askForm(string $text): Reply
@@ -200,6 +245,10 @@ final class Registration implements Flow
 
     private function photo(Chat $chat, Incoming $incoming): ?Reply
     {
+        if (! $chat->driver() && $chat->get('as') !== 'driver') {
+            return $this->isForm($chat, $incoming);
+        }
+
         $driver = $chat->openFile();
 
         if (! $driver) {
@@ -244,7 +293,7 @@ final class Registration implements Flow
         };
     }
 
-    /** The welcome message says what sending the photo agrees to. */
+    /** The message before it (bot.form, bot.is_form) says what sending the photo agrees to. */
     private function form(Chat $chat, Driver $driver, string $mediaId): ?Reply
     {
         $chat->put('fix', null);

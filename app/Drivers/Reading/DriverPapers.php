@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class DriverPapers
 {
-    /** Which consent text the driver agreed to (lang: driver.paper.consent, bot.form). Change it with the text. */
+    /** Which consent text the driver agreed to (lang: driver.paper.consent, bot.form, bot.is_form). Change it with the text. */
     public const CONSENT_VERSION = '2026-12-23';
 
     public function __construct(private readonly ReadingBudget $budget, private readonly DriverProfile $profile) {}

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Phone;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,12 +15,13 @@ use Illuminate\Support\Facades\DB;
  * file; `state` keeps only what the file does not say, and never a personal value.
  *
  * @property array<string, mixed>|null $state
+ * @property string|null $locale what they wrote or chose here (App\WhatsApp\Bot\Language)
  * @property Carbon|null $last_inbound_at
  * @property Carbon|null $needs_person_at
  * @property Carbon|null $loads_opt_out_at
  * @property Carbon|null $updates_opt_out_at a merchant who stopped the news of their trucks
  */
-#[Fillable(['phone_e164', 'whatsapp_user_id', 'user_id', 'state', 'misses', 'last_inbound_at', 'needs_person_at', 'loads_opt_out_at', 'updates_opt_out_at'])]
+#[Fillable(['phone_e164', 'whatsapp_user_id', 'user_id', 'locale', 'state', 'misses', 'last_inbound_at', 'needs_person_at', 'loads_opt_out_at', 'updates_opt_out_at'])]
 class WhatsAppConversation extends Model
 {
     protected $table = 'whatsapp_conversations';
@@ -52,6 +54,7 @@ class WhatsAppConversation extends Model
             // The same person wrote before they shared their phone: that chat joins the phone's.
             if ($byId && $byPhone && $byId->isNot($byPhone)) {
                 $byId->update(['whatsapp_user_id' => null]);
+                $byPhone->locale ??= $byId->locale;
 
                 if ($byId->phone_e164 === null) {
                     $byId->messages()->update(['conversation_id' => $byPhone->id]);
@@ -82,6 +85,12 @@ class WhatsAppConversation extends Model
     public static function of(Driver $driver): ?self
     {
         return config('sarh.features.whatsapp_bot') ? self::query()->where('user_id', $driver->user_id)->first() : null;
+    }
+
+    /** Where the number is from (ISO alpha-2). Someone who hides it has the country in WhatsApp's id: "IQ.100". */
+    public function country(): ?string
+    {
+        return $this->phone_e164 ? Phone::country($this->phone_e164) : (preg_match('/^([A-Z]{2})\./', (string) $this->whatsapp_user_id, $found) ? $found[1] : null);
     }
 
     /** Free-form replies are allowed for 24 hours after the driver's last message; a margin covers the queue. */

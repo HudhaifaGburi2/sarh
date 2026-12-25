@@ -140,7 +140,7 @@ it('forgets a person who was taken off the company, and a suspended company', fu
 it('knows a merchant by the request sent from the same phone', function () {
     $request = QuoteRequest::factory()->create(['phone_e164' => '+'.BUYER, 'company' => 'شركة تجريبية']);
     writes('مرحبا', BUYER);
-    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(['buy.quote', 'human', 'buy.driver']);
+    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(['buy.quote', 'human']);
     expect($request->refresh()->organization->name)->toBe('شركة تجريبية')->and(User::query()->where('phone_e164', '+'.BUYER)->sole()->phone_verified_at)->not->toBeNull();
 });
 

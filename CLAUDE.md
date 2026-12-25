@@ -48,6 +48,10 @@ section for the delivery step you are on before changing code.
   see is ADR 0016. Tests use `openWhatsAppBot()`.
 - Accounts from the bot (ADR 0021): a code is given in the chat only through `SignInCode`, and always `asPrivate()`. What a
   client types as company or name is not kept in the chat's log. Tests read a code with `chatCode()`.
+- Welcome and language of the bot (ADR 0022): selling comes first; `Chat::mayBeDriver()` says who is offered to register. The language is
+  `Language::of()`, never the account's alone. Bot texts are professional Arabic, not dialect. Tests use `welcomeText()`.
+- Languages of buyers (ADR 0023): `Language::ALL`. Only `lang/ar` and `lang/en` are complete; the others hold what a buyer reads in the bot, all with
+  the same keys as `lang/zh`. A new text for buyers goes in all of them. `app()->getLocale()` is English meanwhile; `Language::spoken()` is what they read.
 - Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
   place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their

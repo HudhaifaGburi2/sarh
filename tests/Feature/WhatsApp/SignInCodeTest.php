@@ -107,7 +107,7 @@ it('never gives a code to staff or to a suspended account', function (string $wh
 it('says nothing about codes while the pages are closed', function () {
     config(['sarh.features.driver_app' => false, 'sarh.features.client_portal' => false]);
     writes('رمز');
-    expect(botAnswer()['text'])->toBe(__('bot.welcome'))->and(OtpChallenge::query()->count())->toBe(0);
+    expect(botAnswer()['text'])->toBe(welcomeText())->and(OtpChallenge::query()->count())->toBe(0);
 });
 
 it('sends nothing from the pages when the chat gives the codes', function () {
