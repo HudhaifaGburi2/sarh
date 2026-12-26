@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\WhatsApp\Cloud\CloudApi;
+use App\WhatsApp\Cloud\Simulator;
 use App\WhatsApp\GatewayError;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -10,7 +11,7 @@ use Illuminate\Console\Command;
 
 /**
  * Subscribes our account to the app's webhook and points it at this server, whatever address the
- * app itself has. Safe to run again.
+ * app itself has. Safe to run again. Asks before it takes them from another server.
  */
 #[Signature('whatsapp:connect')]
 #[Description("Tells Meta to deliver the drivers' messages to this server")]
@@ -33,9 +34,24 @@ class ConnectWhatsApp extends Command
             return self::FAILURE;
         }
 
+        if (Simulator::isOn()) {
+            $this->error('The simulator is on, so nobody would get an answer. Empty SARH_WHATSAPP_GATEWAY and redeploy first.');
+
+            return self::FAILURE;
+        }
+
         $url = route('webhooks.whatsapp');
 
         try {
+            // One number delivers to one server: on the test site this would silence the live bot.
+            foreach (array_diff($api->deliveryAddresses(), [$url]) as $other) {
+                if (! $this->confirm("Messages now go to {$other}. That server will hear nothing more. Move them to {$url}?")) {
+                    $this->warn('Nothing was changed.');
+
+                    return self::FAILURE;
+                }
+            }
+
             $api->subscribe($url, (string) config('sarh.whatsapp.verify_token'));
         } catch (GatewayError $e) {
             $this->error($e->getMessage());

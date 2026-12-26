@@ -41,7 +41,10 @@ class CheckWhatsApp extends Command
         if ($api->isReady() && filled(config('sarh.whatsapp.business_account_id'))) {
             $this->check('Deliveries', function () use ($api): void {
                 $url = route('webhooks.whatsapp');
-                $this->say(in_array($url, array_column($api->subscriptions(), 'override_callback_uri'), true), "Messages are delivered to {$url}", 'run php artisan whatsapp:connect');
+                $addresses = $api->deliveryAddresses();
+                $others = implode(', ', array_diff($addresses, [$url]));
+                $this->say(in_array($url, $addresses, true), "Messages are delivered to {$url}", $others === '' ? 'run php artisan whatsapp:connect'
+                    : "they go to {$others}. Only to move the bot here, run php artisan whatsapp:connect");
             });
             $this->check('Templates', fn () => $this->templates($api));
         }

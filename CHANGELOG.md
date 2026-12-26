@@ -24,6 +24,8 @@ All notable changes to this project are recorded here. The format follows
   - A driver chooses the same three. Loads of a product are shown to them also when its grade is published later.
   - In the admin, "Product in the bot" on a category says which of the three it holds, and staff can see, change and
     filter by what a driver carries.
+- The way to move the WhatsApp bot from the test site to the live site, and back: runbook 1.19. `whatsapp:connect` asks before it takes
+  the messages from another server and refuses while the simulator is on, and `whatsapp:check` says where they go now.
 - Delivery step 28: the driver's file fills itself from the paper form. See ADR 0010, section 6.
   - Photos are read through OpenRouter (`google/gemini-3.8-flash`), only on hosts that keep no data. Set
     `SARH_READING_API_KEY` to an OpenRouter key.
