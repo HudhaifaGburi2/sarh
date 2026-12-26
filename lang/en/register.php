@@ -31,7 +31,7 @@ return [
     'phone' => [
         'title' => 'Your phone number',
         'text' => 'We need it to contact you about orders and trucks.',
-        'hint' => 'With the country code, such as +964 770 123 4567',
+        'hint' => 'Choose your country code, then type the number.',
         'save' => 'Continue',
         'known' => 'We know this number. Confirm it once with a code on WhatsApp to open your account.',
         'confirm_title' => 'Confirm your number',

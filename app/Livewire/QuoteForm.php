@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use libphonenumber\PhoneNumberUtil;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -348,23 +347,6 @@ class QuoteForm extends Component
     public function countries(): array
     {
         return Countries::all();
-    }
-
-    /** @return array<string, string> alpha-3 => "+962", in the order of countries() */
-    #[Computed]
-    public function dialCodes(): array
-    {
-        $util = PhoneNumberUtil::getInstance();
-        $codes = [];
-
-        foreach (array_keys($this->countries()) as $alpha3) {
-            $code = $util->getCountryCodeForRegion((string) Countries::alpha2($alpha3));
-            if ($code > 0) {
-                $codes[$alpha3] = "+{$code}";
-            }
-        }
-
-        return $codes;
     }
 
     /** @return array<string, string> the next twelve months: "2027-02" => "February 2027" */

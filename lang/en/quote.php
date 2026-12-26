@@ -39,7 +39,6 @@ return [
         'destination_hint' => 'For example Aqaba, Jeddah or Umm Qasr.',
         'phone' => 'WhatsApp number',
         'phone_hint' => 'We send the quotation to this number.',
-        'phone_country' => 'Country code',
         'email' => 'Email',
         'quantity' => 'Quantity',
         'packing' => 'Packing',
