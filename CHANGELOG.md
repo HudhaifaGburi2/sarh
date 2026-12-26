@@ -17,6 +17,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 36: one phone field for the whole website (`x-phone-input`, ADR 0025).
+  - The country code has the flag and opens a list to search in, by Arabic or English name, short name (UAE, UK) or code.
+    On a phone it fills the screen. The countries used most come first.
+  - A whole number that is pasted or filled in by the browser chooses its country by itself.
+  - The request form, the company sign-in and later forms all use the same one.
 - Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
   - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
     A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer

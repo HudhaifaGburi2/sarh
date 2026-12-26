@@ -42,6 +42,16 @@
   sites" shows the photos of the page, either those of the type Lab or all the others, and is hidden without one. The page has it
   twice: our sites, then bitumen testing. Only real photos belong in it.
 
+## The phone field
+
+`x-phone-input` is the one phone field of the website: a change there reaches every form. A flag and dial code open a list to
+search in by Arabic or English name, common short name or code; it fills the screen on a phone. A whole number that is pasted or
+filled in by the browser chooses its country by itself. Forms get one international number, or keep the country in a property of
+their own (`country="phoneCountry"`), as the request form does because the company's country follows it.
+
+The countries come from `DialCodes`: ICU and libphonenumber, no list of our own. The flags are small WebP files drawn from
+flag-icons (MIT) with `npm run flags`, about 1 KB each: Windows shows no flag emoji. The admin has a field of its own.
+
 ## The specs
 
 The limits of ASTM D946 as listed in the laboratory report the owner chose as the source. Only the limits are published:
