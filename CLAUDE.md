@@ -66,6 +66,8 @@ section for the delivery step you are on before changing code.
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their
   events after the commit. Under a load's lock read places without `lockForUpdate`: locking a row that does not
   exist yet makes others deadlock. In the admin wrap them in `Attempt::run()`.
+- Orders and contracts (ADR 0028): only `RunOrder` confirms, completes, reopens or cancels an order; its loads are locked before it. No truck goes out for an order that is not open
+  (`OrderStatus::isOpen()`). `ContractNumber` says whether a contract's number fits its offer and client, and `Order::leftKg()` how much is still to be sent. More trucks than needed are a warning, never a refusal.
 - بوجر (ADR 0013): only the actions in `app/Certificates` write a certificate, and it is locked after
   the shipment. New headings in manufacturers' files go in `Sheet\Columns`. Tests make one with
   `giveCertificate($trip)`.

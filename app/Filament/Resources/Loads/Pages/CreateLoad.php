@@ -13,7 +13,7 @@ class CreateLoad extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
-    /** From an order's page (?order=12), its product, destination and what is left to move. */
+    /** From an order's page (?order=12), its product, destination and quantity. */
     protected function fillForm(): void
     {
         parent::fillForm();

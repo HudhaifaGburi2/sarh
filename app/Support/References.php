@@ -46,7 +46,8 @@ final class References
         return sprintf('%s-%s-%04d', $prefix, self::day($at), $number);
     }
 
-    private static function day(CarbonInterface $at): string
+    /** The day in Baghdad, as it stands in a number. */
+    public static function day(CarbonInterface $at): string
     {
         return $at->copy()->setTimezone((string) config('sarh.display_timezone'))->format('Ymd');
     }

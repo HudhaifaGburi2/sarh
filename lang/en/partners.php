@@ -13,7 +13,7 @@ return [
         'driver_title' => 'You are registered as a driver', 'driver_text' => 'Your loads and pay are in the driver app.', 'driver_open' => 'Open the driver app',
     ],
     'orders' => [
-        'none' => 'No orders yet', 'none_text' => 'Once we agree on your request, the order appears here with every truck on its way to you.', 'to' => 'To :place',
+        'none' => 'No orders yet', 'none_text' => 'Once we agree on your request, the order appears here with every truck on its way to you.', 'to' => 'To :place', 'contract' => 'contract',
         'delivered' => 'Delivered', 'moving' => 'On the way', 'left' => 'Still to come', 'of' => ':done of :total', 'trucks' => ':done of :total trucks delivered', 'no_trucks' => 'No trucks have been arranged yet.',
         'on_way' => 'Trucks now', 'arrived' => 'Trucks delivered (:count)', 'expected' => 'Expected :day', 'confirm' => 'Confirm what arrived', 'progress' => ':delivered delivered and :moving on the way of :total',
     ],
