@@ -76,6 +76,8 @@ section for the delivery step you are on before changing code.
 - Delivery and pay (ADR 0014): `ConfirmDelivery` ends a shipment's delivery, and only `app/Shipments/Pay`
   touches money: strings and bcmath through `Support\Money`, never floats, and a payment is voided, never
   edited or deleted. Merchants never see fees: show them an allowlist of event types.
+- Pay by the ton (ADR 0020): `driver_fee` stays the amount everywhere and is an estimate until the slip is confirmed (`isFeeEstimated()`).
+  What a factory gets comes from `FactoryPrice`; its price never reaches drivers, customers, manufacturers or a trip's history.
 - News and offline (ADR 0015): tell a driver something only through `DriverNews::tell()` from the listener
   `TellDriverInApp`, without amounts or customers' names. A step or photo in the driver app goes through
   `act()` and the outbox, never straight to the API. Browser tests use `phoneOffline()` and `phoneOnline()`.

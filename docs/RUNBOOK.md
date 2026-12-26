@@ -344,6 +344,10 @@ Each day, in Admin › Transport › Shipments, the tabs show what waits:
 
 Admin › Transport › Driver payments lists every payment, with a total for each currency.
 
+Pay by the ton (ADR 0020): the amount is an estimate until the weight of القبان is confirmed, and the trip closes only
+after that. The factory's price for a ton, and the iron and packing to take off, are on the shipment's page under
+"Factory account". Admin › Transport › Factory accounts shows what we owe each factory and takes its payments.
+
 What to know:
 
 - The driver sees their pay in the app under "My pay". For a truck of a cargo company the pay goes to the company.

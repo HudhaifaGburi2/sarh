@@ -15,7 +15,7 @@
     @forelse ($loads as $load)
         @php
             $free = $load->freePlaces();
-            $pay = DriverLoadResource::pay($load->driver_fee, $load->driver_fee_currency);
+            $pay = DriverLoadResource::pay($load->driver_fee, $load->driver_fee_currency, $load->driver_rate);
         @endphp
         <section wire:key="load-{{ $load->id }}" class="flex flex-col gap-s-4 rounded-lg border border-border bg-surface p-s-5 md:p-s-6" data-load="{{ $load->id }}">
             <div class="flex flex-wrap items-start justify-between gap-s-3">

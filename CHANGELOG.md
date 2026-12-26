@@ -93,6 +93,11 @@ All notable changes to this project are recorded here. The format follows
   - The driver's page shows whether the form was read and why not, reads the photo again, and opens the doubtful rows
     beside the photo for our staff to correct and save.
   - The driver's page says "Inside and outside Iraq" in words, beside the list of countries.
+- Delivery step 23: pay by the ton, for the driver and the factory. See ADR 0020.
+  - A load or trip has the driver's price for a ton, or one amount as before. The pay is an estimate until the weight of
+    القبان is confirmed; a trip by the ton closes only then.
+  - The factory's price for a ton, less the iron and packing of jumbo bags and barrels, gives what we owe it.
+  - Factory accounts: owed, paid and left for each factory, with its payments and trucks.
 - Delivery step 27: eight more languages for buyers in the WhatsApp bot. See ADR 0023.
   - Hindi, Turkish, Chinese, Vietnamese, Bengali, Russian, French and Thai, for the price request, the account and its
     code, shipments and reaching our team. Clients abroad are still greeted in English.

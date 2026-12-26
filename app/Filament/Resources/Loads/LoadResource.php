@@ -15,6 +15,7 @@ use App\Filament\Resources\Loads\RelationManagers\PlacesRelationManager;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
+use App\Http\Resources\DriverLoadResource;
 use App\Loads\GroupMessage;
 use App\Models\Driver;
 use App\Models\Load;
@@ -115,6 +116,7 @@ class LoadResource extends Resource
                 TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen)->live(onBlur: true)
                     ->belowContent(fn (Get $get, ?Load $record): ?Text => $seen($record) ? null : LogisticsFields::warnTooMany($get('order_id'), (int) Digits::latin((string) $get('trucks_needed')), Weight::kg($get('planned_kg_per_truck')))),
                 ...LogisticsFields::fee(),
+                LogisticsFields::factoryRate()->columnSpanFull(),
             ]),
             Section::make(__('loads.sections.when'))->columns(2)->columnSpanFull()->schema([
                 DatePicker::make('loading_from')->label(__('loads.fields.loading_from'))->required()->disabled($seen)
@@ -192,7 +194,8 @@ class LoadResource extends Resource
                         $entry('loading')->state(fn (Load $record): string => GroupMessage::dates($record, app()->getLocale())),
                         $entry('truck_body'),
                         $entry('planned_kg_per_truck', 'planned_kg')->formatStateUsing(fn (int $state): string => Weight::label($state)),
-                        $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => LogisticsFields::money($record->driver_fee, $record->driver_fee_currency)),
+                        $entry('driver_fee')->formatStateUsing(fn (Load $record): ?string => DriverLoadResource::pay($record->driver_fee, $record->driver_fee_currency, $record->driver_rate)['text'] ?? null),
+                        $entry('factory_rate')->label(__('factory_pay.fields.rate'))->formatStateUsing(fn (?string $state): ?string => LogisticsFields::money($state, 'USD')),
                         $entry('order')->state(fn (Load $record): string => $record->order ? OrderResource::label($record->order) : __('loads.fields.order_none'))
                             ->url(fn (Load $record): ?string => $record->order ? OrderResource::getUrl('view', ['record' => $record->order]) : null),
                         $entry('note')->columnSpanFull()->visible(fn (Load $record): bool => filled($record->note)),

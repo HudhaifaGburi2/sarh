@@ -15,6 +15,7 @@ use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Filament\Support\CertificateActions;
 use App\Filament\Support\CustomsActions;
 use App\Filament\Support\DeliveryActions;
+use App\Filament\Support\FactoryPayActions;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\PayActions;
 use App\Filament\Support\TonsInput;
@@ -26,6 +27,7 @@ use App\Models\Shipment;
 use App\Orders\ContractFactory;
 use App\Shipments\ExpectedArrival;
 use App\Support\Weight;
+use App\WeighSlips\RecordWeighSlip;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -109,6 +111,7 @@ class ShipmentResource extends Resource
                 ->rule(fn (): string => 'after_or_equal:'.Load::today())->validationMessages(['after_or_equal' => __('loads.errors.past')]),
             LogisticsFields::driver()->label(__('shipments.fields.driver'))->placeholder(__('shipments.fields.none')),
             ...LogisticsFields::fee(),
+            LogisticsFields::factoryRate()->columnSpanFull(),
         ]);
     }
 
@@ -187,7 +190,7 @@ class ShipmentResource extends Resource
                     ])->visible(fn (Shipment $record): bool => $record->needsCertificate()),
                     Section::make(__('weighing.section'))->key('weigh-slip-section')->headerActions(WeighSlipActions::all())->schema([
                         ViewEntry::make('weighSlip')->hiddenLabel()->view('filament.shipments.weigh-slip', ['tz' => $tz]),
-                    ])->visible(fn (Shipment $record): bool => $record->needsCertificate() && $record->driver_id !== null),
+                    ])->visible(fn (Shipment $record): bool => RecordWeighSlip::isExpected($record)),
                     Section::make(__('customs.sections.shipment'))->key('customs-section')->headerActions([CustomsActions::open()])->schema([
                         ViewEntry::make('customs')->hiddenLabel()->view('filament.customs.shipment'),
                     ])->visible(fn (Shipment $record): bool => $record->crossesBorder()),
@@ -197,6 +200,9 @@ class ShipmentResource extends Resource
                     Section::make(__('pay.section'))->key('pay-section')->headerActions(PayActions::all())->schema([
                         ViewEntry::make('pay')->hiddenLabel()->view('filament.shipments.pay'),
                     ])->visible(fn (Shipment $record): bool => $record->driver_id !== null),
+                    Section::make(__('factory_pay.section'))->key('factory-section')->headerActions([FactoryPayActions::price()])->schema([
+                        ViewEntry::make('factory')->hiddenLabel()->view('filament.shipments.factory'),
+                    ])->visible(fn (Shipment $record): bool => $record->driver_id !== null && ($record->needsCertificate() || $record->factory_rate !== null)),
                 ])->columnSpan(['lg' => 2]),
                 Group::make([
                     Section::make(__('shipments.sections.status'))->schema([

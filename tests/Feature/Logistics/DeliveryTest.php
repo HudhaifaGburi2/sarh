@@ -223,7 +223,7 @@ it('changes the fee with a reason, not below what was paid', function () {
 
     $change($trip, '1300', 'USD', accounts(), 'انتظر يومين على الحدود');
     expect($trip->refresh()->payState())->toBe(PayState::Part)->and($trip->unpaid())->toBe('50.00')->and($trip->driver_paid_at)->toBeNull()
-        ->and($trip->events()->get()->last()->only('type', 'note'))->toBe(['type' => ShipmentEventType::Fee, 'note' => '1,300 USD ← 1,250 USD. انتظر يومين على الحدود']);
+        ->and($trip->events()->get()->last()->only('type', 'note'))->toBe(['type' => ShipmentEventType::Fee, 'note' => "\u{2066}1,300 USD\u{2069} ← \u{2066}1,250 USD\u{2069}. انتظر يومين على الحدود"]);
 });
 
 it('owes nothing for a trip that was cancelled, or that has no fee', function () {

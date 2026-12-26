@@ -186,24 +186,51 @@ final class LogisticsFields
         return implode(' · ', array_filter([$driver->full_name, $driver->vehicle?->plate()]));
     }
 
-    /** @return list<TextInput|Select> */
+    /** @return list<TextInput|Select> one amount for the trip, or a price for each ton that the factory's scale shows */
     public static function fee(): array
     {
         $oursToPay = fn (Get $get): bool => blank($get('order_id')) || ! Order::query()->find($get('order_id'))?->bringsTrucks();
 
+        $by = fn (Get $get, string $way): bool => $oursToPay($get) && $get('pay_by') === $way;
+
         return [
-            // As typed anywhere else: Arabic digits are fine, "1.250" is not taken for one dollar and a quarter.
-            TextInput::make('driver_fee')->label(__('loads.fields.driver_fee'))->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
-                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
-                    $fee = Digits::number((string) $value);
-                    if (filled($value) && (! preg_match('/^\d{1,9}(\.\d{1,2})?$/', $fee) || (float) $fee > 100000000)) {
-                        $fail(__('driver.errors.check'));
-                    }
-                })
-                ->dehydrateStateUsing(fn (string|int|float|null $state): ?string => filled($state) ? Digits::number((string) $state) : null)
-                ->visible($oursToPay)->helperText(__('loads.hints.driver_fee')),
+            self::payBy(fn (?Model $record): string => $record && $record->getAttribute('driver_rate') === null && $record->getAttribute('driver_fee') !== null ? 'trip' : 'ton')->visible($oursToPay),
             Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->visible($oursToPay)->required()->selectablePlaceholder(false),
+            self::price('driver_rate', 100000)->label(__('loads.fields.driver_rate'))->helperText(__('loads.hints.driver_rate'))->visible(fn (Get $get): bool => $by($get, 'ton'))
+                // Chosen the other way, or for a trader's own trucks, the price for a ton goes.
+                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $by($get, 'ton') ? self::typed($state) : null),
+            self::price('driver_fee', 100000000)->label(__('loads.fields.driver_fee'))->helperText(__('loads.hints.driver_fee'))->visible(fn (Get $get): bool => $by($get, 'trip'))
+                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $by($get, 'trip') ? self::typed($state) : null),
         ];
+    }
+
+    /** What the factory takes for a ton, in dollars. */
+    public static function factoryRate(): TextInput
+    {
+        return self::price('factory_rate', 100000)->label(__('factory_pay.fields.rate'))->helperText(__('factory_pay.hints.rate'))->suffix('USD')->dehydrateStateUsing(fn (mixed $state): ?string => self::typed($state));
+    }
+
+    public static function payBy(Closure $current): Select
+    {
+        return Select::make('pay_by')->label(__('loads.fields.pay_by'))->options(['ton' => __('loads.pay_by.ton'), 'trip' => __('loads.pay_by.trip')])
+            ->formatStateUsing($current)->live()->required()->selectablePlaceholder(false)->dehydrated(false);
+    }
+
+    /** As typed anywhere else: Arabic digits are fine, "1.250" is not taken for one dollar and a quarter. */
+    private static function price(string $name, int $most): TextInput
+    {
+        return TextInput::make($name)->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($most): void {
+                $price = Digits::number((string) $value);
+                if (filled($value) && (! preg_match('/^\d{1,9}(\.\d{1,2})?$/', $price) || (float) $price > $most)) {
+                    $fail(__('driver.errors.check'));
+                }
+            });
+    }
+
+    private static function typed(mixed $value): ?string
+    {
+        return filled($value) ? Digits::number((string) $value) : null;
     }
 
     /** "1,250 USD". */

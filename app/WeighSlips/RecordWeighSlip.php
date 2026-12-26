@@ -11,6 +11,8 @@ use App\Models\Shipment;
 use App\Models\ShipmentPaper;
 use App\Models\WeighSlip;
 use App\Shipments\Journal;
+use App\Shipments\Pay\FactoryPrice;
+use App\Shipments\Pay\TonPay;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -49,6 +51,8 @@ final class RecordWeighSlip
                 __('weighing.journal', ['kg' => number_format((int) $slip->net_kg)], 'ar'),
                 $before !== null && $before !== $slip->net_kg ? number_format($before) : null,
             ]))]);
+            TonPay::weigh($shipment, (int) $slip->net_kg, $before !== null, $by);
+            FactoryPrice::settle($shipment);
 
             return $slip;
         });
@@ -76,9 +80,15 @@ final class RecordWeighSlip
         });
     }
 
+    /** A factory has a scale. Any other place needs one only when someone is paid by the ton. */
+    public static function isExpected(Shipment $shipment): bool
+    {
+        return $shipment->driver_id !== null && ($shipment->needsCertificate() || $shipment->driver_rate !== null || $shipment->factory_rate !== null);
+    }
+
     public static function isOpen(Shipment $shipment): bool
     {
-        return $shipment->needsCertificate() && $shipment->driver_id !== null
+        return self::isExpected($shipment)
             && ! in_array($shipment->status, [ShipmentStatus::Planned, ShipmentStatus::Cancelled, ShipmentStatus::Closed], true);
     }
 

@@ -8,6 +8,7 @@ use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
 use App\Enums\TrucksBy;
+use App\Support\Money;
 use Database\Factories\ShipmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,13 +33,16 @@ use Illuminate\Support\Carbon;
  * @property bool|null $seals_intact
  * @property Carbon|null $delivery_confirmed_at
  * @property numeric-string|null $driver_fee
+ * @property numeric-string|null $driver_rate
+ * @property numeric-string|null $factory_rate
+ * @property numeric-string|null $factory_due
  * @property numeric-string $driver_paid
  * @property Carbon|null $driver_paid_at
  * @property Carbon|null $late_told_at
  */
 #[Fillable([
     'tracking_no', 'order_id', 'load_id', 'product_id', 'loading_site_id', 'destination_site_id', 'border_site_id', 'driver_id', 'vehicle_id',
-    'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'expected_on', 'driver_fee', 'driver_fee_currency',
+    'plate', 'trailer_plate', 'carrier_id', 'status', 'planned_kg', 'planned_loading_on', 'expected_on', 'driver_fee', 'driver_rate', 'driver_fee_currency', 'factory_rate', 'factory_less_kg', 'factory_due',
     'assigned_at', 'departed_at', 'delivered_at', 'closed_at', 'received_kg', 'seals_intact', 'delivery_note', 'delivery_confirmed_at', 'delivery_confirmed_by',
     'driver_paid', 'driver_paid_at',
 ])]
@@ -53,8 +57,8 @@ class Shipment extends Model
     {
         // A trader who brings the trucks pays the drivers too.
         static::saving(function (Shipment $its): void {
-            if ($its->driver_fee !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
-                $its->driver_fee = null;
+            if (($its->driver_fee ?? $its->driver_rate) !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
+                $its->driver_fee = $its->driver_rate = null;
             }
         });
     }
@@ -74,6 +78,10 @@ class Shipment extends Model
             'received_kg' => 'integer',
             'seals_intact' => 'boolean',
             'delivery_confirmed_at' => 'datetime',
+            'driver_rate' => 'decimal:2',
+            'factory_rate' => 'decimal:2',
+            'factory_less_kg' => 'integer',
+            'factory_due' => 'decimal:2',
             'driver_paid' => 'decimal:2',
             'driver_paid_at' => 'datetime',
             'late_told_at' => 'datetime',
@@ -203,6 +211,20 @@ class Shipment extends Model
     public function deliveryConfirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'delivery_confirmed_by');
+    }
+
+    /** By the ton, and our staff have not confirmed what the factory's scale says: the fee may still change. */
+    public function isFeeEstimated(): bool
+    {
+        return $this->driver_rate !== null && ! $this->weighSlip?->isConfirmed();
+    }
+
+    /** For our staff: "1,250 USD", or "30 USD × t = 1,020 USD". */
+    public function feeText(): string
+    {
+        $fee = Money::isolated($this->driver_fee, $this->driver_fee_currency);
+
+        return $this->driver_rate === null ? $fee : Money::isolated($this->driver_rate, $this->driver_fee_currency).' '.__('pay.per_ton').($this->isFeeEstimated() ? ' ≈ ' : ' = ').$fee;
     }
 
     /** @return numeric-string what is left of the fee */
