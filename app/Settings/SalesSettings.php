@@ -26,6 +26,23 @@ class SalesSettings extends Settings
     /** Where new quotation requests are emailed; null sends none. */
     public ?string $sales_email;
 
+    /** The website's requests go on with the WhatsApp bot while it is live, else with sales. */
+    public bool $quotes_to_bot;
+
+    /**
+     * The products shown on the website and in the bot; the others are hidden, not deleted.
+     *
+     * @var list<string> values of App\Enums\ProductFamily
+     */
+    public array $products_sold;
+
+    /**
+     * The last serial given by hand in each country (SO-…-JOR-000004-…): numbers from the bot go on after it (ADR 0027).
+     *
+     * @var array<string, int> ISO alpha-3 => serial
+     */
+    public array $serials_used;
+
     public static function group(): string
     {
         return 'sales';

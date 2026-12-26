@@ -2,6 +2,7 @@
 
 namespace App\WhatsApp\Bot;
 
+use App\Enums\OrderStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Http\Controllers\AccountController;
@@ -31,10 +32,12 @@ final class MerchantCards
      */
     public static function orders(Collection $companies, ?string $driver = null): Reply
     {
-        $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company));
+        $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company))
+            // Called off before a truck went: nothing of it will come.
+            ->reject(fn (Order $order): bool => $order->status === OrderStatus::Cancelled && $order->shipments->isEmpty());
 
         if ($orders->isEmpty()) {
-            return self::requests($companies, $driver);
+            return self::requests($companies, $driver, hasOrders: false);
         }
 
         $text = $orders->take(self::ORDERS)->map(function (Order $order): string {
@@ -68,13 +71,17 @@ final class MerchantCards
      * @param  Collection<int, Organization>  $companies
      * @param  string|null  $driver  the button (bot.buttons) for someone who drives, or may want to
      */
-    public static function requests(Collection $companies, ?string $driver): Reply
+    public static function requests(Collection $companies, ?string $driver, bool $hasOrders): Reply
     {
         $lines = $companies->flatMap(fn (Organization $company): Collection => MerchantAccount::requests($company))->take(self::ORDERS)
             ->map(fn (QuoteRequest $request): string => implode(' · ', [$request->reference, $request->productName() ?: __('account.general_request'), __("account.status.{$request->status->value}")]));
 
         return Reply::text($lines->isEmpty() ? __('bot.buyer.nothing') : __('bot.buyer.requests')."\n".$lines->implode("\n"))
-            ->buttons(['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales'), ...$driver ? ['buy.driver' => __("bot.buttons.{$driver}")] : []]);
+            ->choices([
+                ...$hasOrders ? ['buy.orders' => __('bot.buttons.orders')] : [],
+                'buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales'),
+                ...$driver ? ['buy.driver' => __("bot.buttons.{$driver}")] : ($hasOrders ? [] : Language::button()),
+            ]);
     }
 
     public static function truck(Organization $company, Shipment $trip): Reply

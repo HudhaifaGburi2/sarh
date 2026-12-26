@@ -106,7 +106,7 @@ final class Trip implements Flow
 
         $chat->expectWeighSlip();
 
-        return Reply::text(__('bot.trip.weigh_slip_send'));
+        return Reply::text(__('bot.trip.weigh_slip_send'))->buttons(Navigation::back('menu'));
     }
 
     /** The trip waits for one paper: that is the photo. Otherwise we ask, and never pay AI to guess. */

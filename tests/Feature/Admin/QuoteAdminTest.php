@@ -185,6 +185,18 @@ it('saves the sales settings and checks the WhatsApp number', function () {
     expect(app(SalesSettings::class)->refresh()->whatsapp_number_e164)->toBe('+9647701234568');
 });
 
+it('takes the serials of the register, however they are typed', function () {
+    $this->actingAs(quoteAdmin());
+    expect(app(SalesSettings::class)->serials_used)->toBe(['JOR' => 4, 'THA' => 2]);
+    Livewire::test(ManageSalesSettings::class)->set('data.whatsapp_number_e164', '+9647701234567')->set('data.serials_used', [['key' => 'jor', 'value' => '٦'], ['key' => 'IND', 'value' => '1']])
+        ->call('save')->assertHasNoFormErrors();
+    expect(app(SalesSettings::class)->refresh()->serials_used)->toBe(['JOR' => 6, 'IND' => 1]);
+
+    foreach ([['key' => 'KSA', 'value' => '1'], ['key' => 'SAU', 'value' => 'three'], ['key' => 'SAU', 'value' => '']] as $wrong) {
+        Livewire::test(ManageSalesSettings::class)->set('data.serials_used', [$wrong])->call('save')->assertHasFormErrors(['serials_used']);
+    }
+});
+
 it('keeps the sales settings to owners and admins', function () {
     $this->actingAs(staff('sales'));
     $this->get(ManageSalesSettings::getUrl())->assertForbidden();

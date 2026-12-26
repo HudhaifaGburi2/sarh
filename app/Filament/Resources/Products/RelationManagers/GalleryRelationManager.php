@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Enums\ShotType;
 use App\Models\Media;
+use App\Models\Page;
 use App\Models\Product;
 use App\Support\Images\ImageRenditions;
 use App\Support\Locales;
@@ -31,7 +32,7 @@ use Spatie\MediaLibrary\HasMedia;
 
 /**
  * A photo gallery: upload several photos at once, drag to reorder, and set captions and
- * alt text in both languages, the focal point and, for grades, the shot type. Shown in the
+ * alt text in both languages, the focal point and, for grades and the products page, the shot type. Shown in the
  * Photos tab of the grade form and of the page form (where blocks pick from these photos).
  */
 class GalleryRelationManager extends RelationManager
@@ -48,10 +49,12 @@ class GalleryRelationManager extends RelationManager
         return false;
     }
 
-    /** Shot types (product, packing, loading…) describe grade photos only. */
-    private function forGrades(): bool
+    /** Shot types (product, packing, loading…) describe photos of grades, and of the products page: its blocks sort by them. */
+    private function hasShotTypes(): bool
     {
-        return $this->getOwnerRecord() instanceof Product;
+        $owner = $this->getOwnerRecord();
+
+        return $owner instanceof Product || ($owner instanceof Page && $owner->slug === 'products');
     }
 
     public function table(Table $table): Table
@@ -72,7 +75,7 @@ class GalleryRelationManager extends RelationManager
                     ->placeholder('—')->wrap(),
                 TextColumn::make('shot_type')->label(__('admin.fields.shot_type'))
                     ->state(fn (Media $record): ?string => $record->shotType()?->getLabel())->badge()
-                    ->visible(fn (): bool => $this->forGrades()),
+                    ->visible(fn (): bool => $this->hasShotTypes()),
                 TextColumn::make('size')->label(__('admin.fields.size'))
                     ->state(fn (Media $record): ?string => $record->width() ? "{$record->width()} × {$record->height()}" : null)
                     ->description(fn (Media $record): ?string => $record->isLowResolution() ? __('admin.gallery.low_resolution') : null)
@@ -117,7 +120,7 @@ class GalleryRelationManager extends RelationManager
                     ->required(),
                 Select::make('shot_type')->label(__('admin.fields.shot_type'))
                     ->options(ShotType::class)->default(ShotType::Product->value)->required()
-                    ->visible(fn (): bool => $this->forGrades()),
+                    ->visible(fn (): bool => $this->hasShotTypes()),
                 // No photo goes up without alt text (WCAG 1.1.1).
                 Grid::make(2)->schema($this->perLocale('alt', __('admin.hints.alt_batch'), required: true)),
             ])
@@ -180,7 +183,7 @@ class GalleryRelationManager extends RelationManager
                     ...$this->perLocale('caption'),
                     ...$this->perLocale('alt', __('admin.hints.alt'), required: true),
                     Select::make('shot_type')->label(__('admin.fields.shot_type'))->options(ShotType::class)
-                        ->visible(fn (): bool => $this->forGrades()),
+                        ->visible(fn (): bool => $this->hasShotTypes()),
                 ]),
                 ViewField::make('focal')->label(__('admin.fields.focal'))
                     ->helperText(__('admin.hints.focal'))

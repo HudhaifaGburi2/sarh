@@ -15,7 +15,7 @@
             @unless ($block->text('lead')->isEmpty())
                 <x-localized :text="$block->text('lead')" as="p" class="max-w-[46ch] text-lg text-ink-muted" />
             @endunless
-            <div class="flex flex-wrap gap-s-3">
+            <div class="actions" data-page-actions>
                 @if (\App\Support\WhatsApp::isConfigured())
                     <x-button variant="whatsapp" size="lg" :href="\App\Support\WhatsApp::link(__('pages.contact.whatsapp_message'))" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
                 @endif
@@ -32,12 +32,12 @@
                 </div>
                 <div class="flex flex-col gap-s-1 border-t border-border pt-s-3">
                     <dt class="text-sm text-ink-muted">{{ __('pages.contact.email') }}</dt>
-                    <dd class="font-semibold"><a href="mailto:{{ $email }}" class="link"><x-ltr>{{ $email }}</x-ltr></a></dd>
+                    <dd class="font-semibold"><a href="mailto:{{ $email }}" class="link inline-flex min-h-11 items-center"><x-ltr>{{ $email }}</x-ltr></a></dd>
                 </div>
                 @if ($phone)
                     <div class="flex flex-col gap-s-1 border-t border-border pt-s-3">
                         <dt class="text-sm text-ink-muted">{{ __('pages.contact.phone') }}</dt>
-                        <dd class="font-semibold"><a href="tel:{{ $phone }}" class="link"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a></dd>
+                        <dd class="font-semibold"><a href="tel:{{ $phone }}" class="link inline-flex min-h-11 items-center"><x-ltr>{{ \App\Support\Phone::international($phone) }}</x-ltr></a></dd>
                     </div>
                 @endif
             </dl>

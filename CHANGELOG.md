@@ -17,6 +17,51 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
+  - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
+    A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer
+    the serial of a contract that was typed by hand.
+  - An order has buttons to confirm, complete, reopen and cancel it. Cancelling ends its loads and stops trucks not loaded yet, with the reason;
+    loaded trucks finish their trip. Before, drivers could go on accepting loads of a cancelled order.
+  - When all of an order has arrived, the office's bell says so, and the order can be completed.
+  - The order shows what is announced without a driver, what was delivered, and any tons above the order. Announcing more trucks than it
+    needs gives a warning.
+  - Shipments and orders are found by the number of the contract. The client sees it on their orders.
+  - Fixed: a truck could carry another product than its order; client and product of an order could change under its trucks; a request could be marked
+    lost while its order went on; two people could make two orders of one request; each new order of a client made their place again.
+- Delivery step 32: the bot leads clients abroad to a numbered quotation, and has a way back everywhere. See ADR 0027.
+  - Numbers from outside Iraq and Syria are offered "Request a quote" and the language. "Talk to our team" comes with the number of
+    their request. The menu of Iraqi and Syrian numbers stays as it was.
+  - A request from the bot gets the number of an offer in the company's format, such as `SO-20261219-THA-000003-O`. The country is that
+    of the phone, and each country has its own serial. Settings › Sales holds the last serial given by hand, so none is given twice.
+  - "Back" goes to the question before and keeps the other answers; "Main menu" leaves the request. Lists, the registration of drivers and
+    later pages have them too. Where no button fits, the words do it, in all ten languages.
+  - The message with the account and the code keeps its buttons: the link to the account stands in the text.
+- Delivery step 31: the public site on phones and tablets. See ADR 0026.
+  - A bar under the thumb with Products, WhatsApp and "Request quotation" on phones and tablets. It takes the place of the floating
+    button, which covered the text, and steps aside while the page shows the same buttons itself.
+  - The home page opens on phones and tablets with the landscape of the mark, and the sun rises over it once. Both buttons are on
+    the first screen of common phones.
+  - The other language is one tap away in the header, no longer only inside the menu.
+  - Tablets show the products side by side, and the menu fits small phones and phones held sideways.
+  - Pages are shorter: tighter sections, the facts of a product in one row, and the footer links in columns.
+  - Fixed: the page of a grade slid sideways on phones; iPhones zoomed into the request form; the request sheet showed hardly a
+    field on short screens; the standard of a product stood on the wrong side in Arabic; text touched the band on a category page.
+- Delivery step 30: product cards that take the request, and a list of contacts. See ADR 0025.
+  - The products page shows a card for each product, with its picture, main specs, what to choose and "Request quotation".
+    Pictures, texts, choices and packing are edited in the admin, and a new published category is a new card.
+  - `php artisan sarh:products` prepares bitumen 60/70, sulfur and crude oil on the live site. The sulfur, in lumps and powder, has
+    real photos and values marked as typical. A heated tanker is no longer offered for it, also in the bot.
+  - Clients swipe through the photos of a card and open them full screen. Under the cards is a gallery of real photos from our
+    sites, and one of bitumen tests. All are managed in the admin (Categories and Products, Photos; Pages, Our products).
+  - A card has a line about inspection reports (Categories, "Inspection line"): SGS reports are issued for bitumen and sulfur.
+  - Settings › Sales has "What we sell". Crude oil is not ticked: it is hidden on the site and in the bot, in all languages.
+  - The request form asks for the WhatsApp number first and is shorter: the destination is optional and the rest is under
+    "More details". The country follows the browser's time zone.
+  - The request goes on with the WhatsApp bot once it is live, until then with sales (Settings, Sales). The bot
+    recognises its number and confirms it to the phone that sent it.
+  - Sales › Contacts: everyone who asked for a price, one for each WhatsApp number, with filters and Excel. New offers go
+    only to those who ticked the separate box for them.
 - Delivery step 29: bitumen, sulfur and crude oil in the WhatsApp bot, in all ten languages. See ADR 0024.
   - A client chooses one of the three with a button, or writes its name, also when the website has no products yet.
   - Our 60/70 bitumen is offered under the names of the markets, their own first: 60/70, VG 30, PG 64-22, 50/70, and 70#

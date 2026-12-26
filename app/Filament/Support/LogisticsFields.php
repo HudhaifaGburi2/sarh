@@ -3,20 +3,26 @@
 namespace App\Filament\Support;
 
 use App\Enums\DriverStatus;
+use App\Enums\OrderStatus;
 use App\Enums\SiteType;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\QuoteRequest;
 use App\Models\Shipment;
 use App\Models\Site;
+use App\Orders\ContractNumber;
 use App\Support\Countries;
 use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Phone;
+use App\Support\Weight;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -30,8 +36,62 @@ final class LogisticsFields
     public static function product(string $name = 'product_id'): Select
     {
         return Select::make($name)->label(__('loads.fields.product'))->searchable()
+            // A truck for an order carries what the contract is about.
+            ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                $order = filled($get('order_id')) ? Order::query()->find($get('order_id')) : null;
+                if ($order && $order->product_id !== (int) $value) {
+                    $fail(__('loads.errors.order_product', ['product' => $order->product->localized('name')->text]));
+                }
+            })
             ->options(fn (?Model $record): array => Product::query()->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', self::kept($record, $name)))->ordered()->get()
                 ->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+    }
+
+    /**
+     * Open orders, with their contract. Trucks are not sent for one that is over; a record keeps the one it has.
+     *
+     * @return array<int, string>
+     */
+    public static function orders(?int $kept = null): array
+    {
+        return Order::query()->with(['merchant', 'product'])->where(fn (Builder $any) => $any->whereIn('status', OrderStatus::open())->orWhere('id', $kept))
+            ->when($kept, fn (Builder $orders, int $its) => $orders->orderByRaw('id = ? DESC', [$its]))->latest('id')->limit(200)->get()
+            ->mapWithKeys(fn (Order $order): array => [$order->id => OrderResource::label($order)])->all();
+    }
+
+    /** @param Closure(Get, ?Model): array{int|null, QuoteRequest|null, Order|null} $of the merchant, and the request or the order it is for */
+    public static function contract(Closure $of): TextInput
+    {
+        return TextInput::make('contract_reference')->label(__('loads.fields.contract_reference'))->helperText(__('loads.hints.contract'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr'])
+            ->rule(fn (Get $get, ?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record, $of): void {
+                [$merchant, $quote, $order] = $of($get, $record);
+                if ($problem = ContractNumber::problem((string) $value, $merchant, $quote, $order)) {
+                    $fail($problem);
+                }
+            })
+            ->dehydrateStateUsing(fn (?string $state): ?string => ContractNumber::clean($state));
+    }
+
+    /** The same under a field, in the colour of a warning. */
+    public static function warnTooMany(mixed $order, ?int $trucks, ?int $perTruck): ?Text
+    {
+        $tooMany = self::tooMany($order, $trucks, $perTruck);
+
+        return $tooMany === null ? null : Text::make($tooMany)->color('danger');
+    }
+
+    /** "Two trucks too many" for an order, or null when it needs them. */
+    public static function tooMany(mixed $order, ?int $trucks, ?int $perTruck, int $counted = 0): ?string
+    {
+        $order = $order instanceof Order ? $order : (filled($order) ? Order::query()->find($order) : null);
+
+        if (! $order || ! $trucks || ! $perTruck) {
+            return null;
+        }
+
+        $extra = $order->trucksTooMany($trucks * $perTruck - $counted, $perTruck);
+
+        return $extra > 0 ? trans_choice('loads.hints.too_many', $extra, ['count' => $extra, 'left' => Weight::label(max(0, $order->leftKg() + $counted)), 'total' => Weight::label($order->quantity_kg)]) : null;
     }
 
     /** The products a driver carries or a site has. The relationship itself could be searched by slug only. */

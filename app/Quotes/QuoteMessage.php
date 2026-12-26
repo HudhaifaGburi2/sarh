@@ -44,6 +44,12 @@ final class QuoteMessage
         return $message;
     }
 
+    /** The customer's first words to the bot, which reads the number of the request in them. */
+    public static function forBot(QuoteRequest $quote): string
+    {
+        return __($quote->productName() === '' ? 'quote.bot_message_general' : 'quote.bot_message', ['reference' => $quote->reference, 'product' => $quote->productName()], $quote->locale);
+    }
+
     /** Staff's first reply to the customer. */
     public static function reply(QuoteRequest $quote, ?string $template = null): string
     {

@@ -11,11 +11,10 @@ return [
     ],
 
     // Public catalogue pages.
-    'grades_count' => '{0} No grades yet|{1} 1 grade|[2,*] :count grades',
     'index' => [
         'eyebrow' => 'Products',
         'title' => 'Our products',
-        'lead' => 'Bitumen, sulfur and petroleum products, every grade with its full specification and packing.',
+        'lead' => 'Choose the product and the spec you need, then request a quotation. We continue with you on WhatsApp.',
         'empty' => 'No products are published yet.',
     ],
     'category' => [
@@ -45,6 +44,8 @@ return [
         'key_specs' => 'Key specifications',
         'packing' => 'Packing',
         'view_grades' => 'View grades',
+        'choose' => 'Choose the spec',
+        'all_specs' => 'Full specifications',
     ],
     'grade' => [
         'standard' => 'Standard',
@@ -62,6 +63,9 @@ return [
         'value' => 'Value',
         'method' => 'Test method',
         'typical' => 'typical',
+        'note' => 'Note',
+        'all_typical' => 'Typical values. The binding ones are in the contract and the test certificate.',
+        'some_typical' => 'Some values are typical. The binding ones are in the contract and the test certificate.',
         'downloads' => 'Documents',
         'spec_sheet' => 'Specification sheet',
         'msds' => 'Safety data sheet (MSDS)',

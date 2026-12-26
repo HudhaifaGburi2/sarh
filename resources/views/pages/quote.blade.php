@@ -1,11 +1,11 @@
 {{-- /quote: the request form in a page (links opened in a new tab or shared), with what happens next. --}}
-<x-layouts.site :title="__('quote.page.title')" :description="__('quote.page.lead')" robots="noindex, follow">
+<x-layouts.site :title="__('quote.page.title')" :description="__('quote.page.lead')" robots="noindex, follow" :bar="false" fab-class="max-lg:hidden">
     <x-page-header :eyebrow="__('quote.page.eyebrow')" :title="__('quote.page.title')" :lead="__('quote.page.lead')" />
 
     <x-section>
         <x-container size="wide" class="grid grid-cols-1 gap-s-9 lg:grid-cols-12">
             <div class="lg:col-span-7">
-                <livewire:quote-form :product="$product" :photo="$photo" />
+                <livewire:quote-form :product="$product" :photo="$photo" :category="$category" :choice="$choice" :packing="$packing" />
             </div>
 
             <aside class="flex flex-col gap-s-6 lg:col-span-4 lg:col-start-9" aria-labelledby="quote-next-title">

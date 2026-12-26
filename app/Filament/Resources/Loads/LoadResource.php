@@ -22,6 +22,7 @@ use App\Models\Load;
 use App\Models\Order;
 use App\Settings\LogisticsSettings;
 use App\Settings\LoyaltySettings;
+use App\Support\Digits;
 use App\Support\Weight;
 use BackedEnum;
 use Filament\Actions\ViewAction;
@@ -36,6 +37,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -89,8 +91,7 @@ class LoadResource extends Resource
         return $schema->components([
             Section::make(__('loads.sections.what'))->columns(2)->columnSpanFull()->schema([
                 Select::make('order_id')->label(__('loads.fields.order'))->helperText(__('loads.hints.no_order'))->placeholder(__('loads.fields.order_none'))
-                    ->options(fn (?Load $record): array => Order::query()->with(['merchant', 'product'])->when($record?->order_id, fn (Builder $orders, int $its) => $orders->orderByRaw('id = ? DESC', [$its]))->latest('id')->limit(200)->get()
-                        ->mapWithKeys(fn (Order $order): array => [$order->id => OrderResource::label($order)])->all())
+                    ->options(fn (?Load $record): array => LogisticsFields::orders($record?->order_id))
                     ->searchable()->live()->disabled($seen)->columnSpanFull()
                     ->afterStateUpdated(function (Set $set, mixed $state): void {
                         if ($order = Order::query()->find($state)) {
@@ -109,9 +110,10 @@ class LoadResource extends Resource
             ]),
             Section::make(__('loads.sections.trucks'))->columns(2)->columnSpanFull()->schema([
                 TextInput::make('trucks_needed')->label(__('loads.fields.trucks_needed'))->helperText(__('loads.hints.trucks_needed'))
-                    ->integer()->minValue(1)->maxValue(500)->required()->disabled($seen),
+                    ->integer()->minValue(1)->maxValue(500)->required()->disabled($seen)->live(onBlur: true),
                 Select::make('truck_body')->label(__('loads.fields.truck_body'))->helperText(__('loads.hints.truck_body'))->options(TruckBody::class)->default(TruckBody::Tank)->required()->selectablePlaceholder(false)->disabled($seen),
-                TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen),
+                TonsInput::make('planned_kg_per_truck', 100)->label(__('loads.fields.planned_kg'))->required()->disabled($seen)->live(onBlur: true)
+                    ->belowContent(fn (Get $get, ?Load $record): ?Text => $seen($record) ? null : LogisticsFields::warnTooMany($get('order_id'), (int) Digits::latin((string) $get('trucks_needed')), Weight::kg($get('planned_kg_per_truck')))),
                 ...LogisticsFields::fee(),
                 LogisticsFields::factoryRate()->columnSpanFull(),
             ]),

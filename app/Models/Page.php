@@ -42,6 +42,8 @@ class Page extends Model implements HasMedia, HasShareImage, ReportsTranslationS
     /** Every page and its route name: the site map (docs/website-build-prompt-and-vision.md, A4). */
     public const ROUTES = [
         'home' => 'home',
+        // The cards come from the catalogue (CatalogueController); this holds the words above them and the blocks below.
+        'products' => 'products.index',
         'about' => 'about',
         'quality' => 'quality',
         'logistics' => 'logistics',

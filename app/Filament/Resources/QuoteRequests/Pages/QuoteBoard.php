@@ -6,6 +6,7 @@ use App\Enums\QuoteStatus;
 use App\Filament\Resources\QuoteRequests\QuoteRequestResource;
 use App\Filament\Support\QuoteActions;
 use App\Models\QuoteRequest;
+use App\Support\Refused;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -68,7 +69,13 @@ class QuoteBoard extends Page
             return;
         }
 
-        QuoteActions::changeStatus($quote, $to);
+        try {
+            QuoteActions::changeStatus($quote, $to);
+        } catch (Refused $refused) {
+            Notification::make()->title($refused->forStaff())->danger()->send();
+
+            return;
+        }
         unset($this->columns);
 
         Notification::make()

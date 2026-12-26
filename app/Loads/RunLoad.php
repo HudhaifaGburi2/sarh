@@ -11,6 +11,7 @@ use App\Events\LoadOpened;
 use App\Loyalty\Program;
 use App\Models\Load;
 use App\Models\LoadPlace;
+use App\Models\Order;
 use App\Models\Shipment;
 use App\Shipments\TripRules;
 use App\Support\Origin;
@@ -31,6 +32,7 @@ final class RunLoad
             if (! $load->status->isPrivate() || $load->isOver()) {
                 throw new Refused(Refusal::Closed);
             }
+            self::assertOrderOpen($load);
 
             if ($load->publish_at?->isFuture()) {
                 $load->forceFill(['status' => LoadStatus::Scheduled])->save();
@@ -73,6 +75,7 @@ final class RunLoad
             if ($load->status !== LoadStatus::Closed || $load->isOver()) {
                 throw new Refused(Refusal::Closed);
             }
+            self::assertOrderOpen($load);
 
             $this->settle($load);
         });
@@ -115,6 +118,9 @@ final class RunLoad
             if ($needed < max(1, $given)) {
                 throw new Refused(Refusal::BelowTaken, ['count' => $given]);
             }
+            if ($needed > $load->trucks_needed) {
+                self::assertOrderOpen($load);
+            }
 
             $load->trucks_needed = $needed;
             $load->status->isRunning() ? $this->settle($load) : $load->save();
@@ -129,6 +135,7 @@ final class RunLoad
     public function nextRound(Load $load, array $changes, Origin $by): Load
     {
         return DB::transaction(function () use ($load, $changes, $by): Load {
+            self::assertOrderOpen($load);
             $next = $load->replicate(['status', 'trucks_taken', 'publish_at', 'opened_at', 'public_at', 'closes_at', 'filled_at']);
             $next->fill([...$changes, 'created_by' => $by->user?->id])->save();
 
@@ -173,6 +180,20 @@ final class RunLoad
     private function each(Collection $ids, Closure $do): void
     {
         $ids->each(fn (int $id) => rescue(fn () => $this->change($id, $do)));
+    }
+
+    /**
+     * No truck is sent for an order that is over, or not agreed yet. The order is locked after the load, as in StartShipment.
+     *
+     * @throws Refused
+     */
+    private static function assertOrderOpen(Load $load): void
+    {
+        $order = $load->order_id ? Order::query()->lockForUpdate()->find($load->order_id) : null;
+
+        if ($order && ! $order->status->isOpen()) {
+            throw new Refused(Refusal::OrderClosed, ['status' => $order->status->getLabel()]);
+        }
     }
 
     private function open(Load $load): void

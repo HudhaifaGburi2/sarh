@@ -4,6 +4,7 @@ return [
     'skip_to_content' => 'انتقل إلى المحتوى',
     'home' => 'الرئيسية',
     'scroll' => 'مرّر',
+    'quick_actions' => 'إجراءات سريعة',
 
     'nav' => [
         'label' => 'التنقل الرئيسي',

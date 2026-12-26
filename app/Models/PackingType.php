@@ -52,9 +52,10 @@ class PackingType extends Model implements ReportsTranslationStatus
         return once(fn (): Collection => self::query()->ordered()->get()->keyBy('key'));
     }
 
-    /** A product offers it. Products keep the key. */
+    /** A product or a card offers it. They keep the key. */
     public function isUsed(): bool
     {
-        return Product::withTrashed()->whereJsonContains('packing_options', $this->key)->exists();
+        return Product::withTrashed()->whereJsonContains('packing_options', $this->key)->exists()
+            || ProductCategory::withTrashed()->whereJsonContains('packing_options', $this->key)->exists();
     }
 }

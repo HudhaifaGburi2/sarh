@@ -14,8 +14,8 @@
     <x-motif.base-band />
     <x-motif.mark class="pointer-events-none absolute -bottom-24 end-[-6rem] w-[36rem] text-sand-50 opacity-[.04]" />
 
-    <x-container size="wide" class="relative grid gap-s-7 py-s-9 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr]">
-        <div class="flex flex-col gap-s-4">
+    <x-container size="wide" class="relative grid grid-cols-2 gap-x-s-5 gap-y-s-7 py-s-8 tablet:grid-cols-3 lg:gap-s-7 lg:py-s-9 lg:grid-cols-[2fr_1fr_1fr_1.3fr]">
+        <div class="col-span-full flex flex-col gap-s-4 lg:col-span-1">
             <x-logo variant="reverse" :width="184" />
             <p class="heading heading-sub text-xl">{{ config('sarh.tagline.'.$locale) }}</p>
             <p class="max-w-[34ch] text-sm text-ink-muted">{{ __('site.footer.about') }}</p>
@@ -41,7 +41,7 @@
             </ul>
         </nav>
 
-        <div>
+        <div class="max-tablet:col-span-full">
             <h2 class="mb-s-3 text-sm font-semibold">{{ __('site.footer.contact') }}</h2>
             <ul class="flex flex-col gap-s-2 text-sm text-ink-muted">
                 <li class="flex items-start gap-s-2"><x-icon name="map-pin" :size="18" class="mt-1 text-teal-300" />{{ $site->address($locale) }}</li>
@@ -71,8 +71,9 @@
     <x-container size="wide" class="relative">
         <div class="flex flex-col gap-s-4 border-t border-navy-700 py-s-6 text-xs text-ink-muted lg:flex-row lg:items-end lg:justify-between">
             <div class="flex flex-col gap-s-1">
-                <p lang="ar" dir="rtl" class="text-start">© {{ now()->year }} {{ config('sarh.legal_name.ar') }}</p>
-                <p lang="en" dir="ltr" class="text-start">{{ config('sarh.legal_name.en') }}. <bdi>{{ __('site.footer.rights') }}</bdi></p>
+                <p>© <x-ltr>{{ now()->year }}</x-ltr> <bdi lang="ar">{{ config('sarh.legal_name.ar') }}</bdi></p>
+                <p><bdi lang="en" dir="ltr">{{ config('sarh.legal_name.en') }}</bdi></p>
+                <p>{{ __('site.footer.rights') }}</p>
                 @if ($cr)
                     <p>{{ __('site.footer.cr') }}: <x-ltr>{{ $cr }}</x-ltr></p>
                 @endif

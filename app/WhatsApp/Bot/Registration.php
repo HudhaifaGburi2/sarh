@@ -32,6 +32,9 @@ final class Registration implements Flow
     /** More doubts than this: a better photo is less work than the questions. */
     private const MANY = 4;
 
+    /** Rows in one list; two more are for "more" and "back". */
+    private const ROWS = 8;
+
     /** Shown first when everything does not fit in one message. */
     private const KEY_ROWS = ['full_name', 'birth_date', 'governorate', 'national_id', 'plate_number', 'plate_letter', 'plate_region_code', 'make', 'owner_name', 'chassis_no', 'registration_no', 'registration_expires_on', 'phone'];
 
@@ -48,7 +51,7 @@ final class Registration implements Flow
 
         if (! $driver) {
             // Nobody we know: a driver or a client. The form is only for the first.
-            return $chat->get('as') === 'driver' ? $this->askForm(__('bot.form')) : self::welcome($chat);
+            return $chat->get('as') === 'driver' ? $this->askForm(__('bot.form'), isNew: true) : self::welcome($chat);
         }
 
         if (! $driver->status->isEditable()) {
@@ -105,10 +108,14 @@ final class Registration implements Flow
     public function button(Chat $chat, string $action, string $value): Reply|false|null
     {
         if ($action === 'blank') {
-            return Reply::text(__('bot.blank_form'))->withImage(asset('bot/blank-form.png'));
+            return Reply::text(__('bot.blank_form'))->withImage(asset('bot/blank-form.png'))->buttons(Navigation::back('menu'));
         }
 
         $driver = $chat->driver();
+
+        if ($action === 'back') {
+            return $this->back($chat, $driver);
+        }
 
         if ($action === 'form' && ! $driver) {
             return $this->register($chat, $value);
@@ -140,6 +147,22 @@ final class Registration implements Flow
             $action === 'go' && $driver->status->isEditable() => $this->goes($chat, $driver, $value),
             default => $this->current($chat),
         };
+    }
+
+    /** To the question before, of what the driver carries and where. From anything else it is where they are now. */
+    private function back(Chat $chat, ?Driver $driver): Reply|false
+    {
+        $answered = $driver?->status->isEditable() ? array_find(['carry', 'body'], fn (string $note): bool => $chat->get($note) !== null) : null;
+
+        if ($answered !== null) {
+            $chat->put($answered, null);
+
+            return $this->current($chat);
+        }
+
+        Navigation::leave($chat);
+
+        return false;
     }
 
     private function skip(Chat $chat, Driver $driver, string $key): Reply|false
@@ -193,13 +216,14 @@ final class Registration implements Flow
     /** Selling comes first. Only numbers from the countries of our drivers are offered to register (ADR 0022). */
     private static function welcome(Chat $chat): Reply
     {
-        $buttons = ['buy.quote' => __('bot.buttons.quote'), 'human' => __('bot.buttons.sales')];
+        $quote = ['buy.quote' => __('bot.buttons.quote')];
 
         return $chat->mayBeDriver()
             // WhatsApp shows three buttons, so the other language is a word to write.
             ? Reply::text(__('bot.welcome')."\n\n".__('bot.other_language'))->branded()
-                ->buttons(['buy.quote' => $buttons['buy.quote'], 'buy.driver' => __('bot.buttons.register'), 'human' => $buttons['human']])
-            : Reply::text(__('bot.welcome'))->branded()->buttons([...$buttons, ...Language::button()]);
+                ->buttons([...$quote, 'buy.driver' => __('bot.buttons.register'), 'human' => __('bot.buttons.sales')])
+            // Abroad they are here for a quotation. Sales is offered with its number (ADR 0027).
+            : Reply::text(__('bot.welcome'))->branded()->buttons([...$quote, ...$chat->isOfferedSales() ? ['human' => __('bot.buttons.sales')] : [], ...Language::button()]);
     }
 
     /** A photo from someone who has not said that they are a driver: it may be anything, and nobody has agreed to have it read. */
@@ -237,10 +261,11 @@ final class Registration implements Flow
         return $reply ?? ($next === null ? null : $this->askPaper($chat, $driver, substr((string) $next, 1)));
     }
 
-    private function askForm(string $text): Reply
+    /** @param bool $isNew they have sent nothing yet: the way back is the main menu, which has the quotation too */
+    private function askForm(string $text, bool $isNew = false): Reply
     {
         return Reply::text($text)->withImage(asset('bot/form-example.png'))
-            ->buttons(['reg.blank' => __('bot.buttons.no_form'), 'human' => __('bot.buttons.human'), 'buy.quote' => __('bot.buttons.buyer')]);
+            ->buttons(['reg.blank' => __('bot.buttons.no_form'), 'human' => __('bot.buttons.human'), ...$isNew ? Navigation::home() : ['buy.quote' => __('bot.buttons.buyer')]]);
     }
 
     private function photo(Chat $chat, Incoming $incoming): ?Reply
@@ -378,6 +403,8 @@ final class Registration implements Flow
         return Reply::text(implode("\n", array_filter($lines, filled(...))))->asPrivate()->buttons(array_filter([
             "reg.keep:{$field}" => $value !== '' && $rule === null ? __('bot.buttons.keep') : '',
             "reg.empty:{$field}" => $value === '' && $this->papers->isOptional($driver, self::FORM, $field) ? __('bot.buttons.empty') : '',
+            // They chose this row themselves: back is the list of rows.
+            'reg.wrong' => $this->doubts($driver) === [] ? __('bot.buttons.back') : '',
             'human' => __('bot.buttons.human'),
         ]));
     }
@@ -422,17 +449,20 @@ final class Registration implements Flow
         return Reply::text($text($lines))->asPrivate()->buttons(['reg.right' => __('bot.buttons.right'), 'reg.wrong' => __('bot.buttons.wrong')]);
     }
 
-    /** All rows of the form to choose from, nine at a time. */
+    /** All rows of the form to choose from, eight at a time. */
     private function rows(Chat $chat, Driver $driver, int $page): Reply
     {
         // A text now is no answer to the question before.
         $chat->put('fix', null);
         $all = collect($this->values($driver));
-        $rows = $all->slice($page * 9, 9)->mapWithKeys(fn (string $value, string $field): array => ["reg.fix:{$field}" => [$this->label($field), $this->show($field, $value)]]);
+        $rows = $all->slice($page * self::ROWS, self::ROWS)->mapWithKeys(fn (string $value, string $field): array => ["reg.fix:{$field}" => [$this->label($field), $this->show($field, $value)]]);
 
-        if ($all->count() > ($page + 1) * 9) {
+        if ($all->count() > ($page + 1) * self::ROWS) {
             $rows->put('reg.wrong:'.($page + 1), [__('bot.more_rows'), '']);
         }
+
+        // To the page before, or to the summary.
+        $rows->put($page > 0 ? 'reg.wrong:'.($page - 1) : 'menu', [__('bot.buttons.back'), '']);
 
         return Reply::text(__('bot.which_row'))->asPrivate()->list(__('bot.buttons.choose'), $rows->all());
     }
@@ -490,7 +520,7 @@ final class Registration implements Flow
             return Reply::text(__('bot.body'))->buttons(['reg.body:tank' => TruckBody::Tank->getLabel(), 'reg.body:flatbed' => TruckBody::Flatbed->getLabel()]);
         }
 
-        return $chat->get('carry') === null ? $this->askCarries() : $this->askGoes();
+        return $chat->get('carry') === null ? $this->askCarries($chat->get('body') !== null) : $this->askGoes();
     }
 
     private function body(Chat $chat, string $body): Reply
@@ -500,32 +530,32 @@ final class Registration implements Flow
         return $this->current($chat);
     }
 
-    private function askCarries(): Reply
+    private function askCarries(bool $canGoBack): Reply
     {
         return Reply::text(__('bot.carries'))->list(__('bot.buttons.choose'), ['reg.carry:all' => __('bot.all_products'),
-            ...collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["reg.carry:{$family->value}" => $family->getLabel()])]);
+            ...collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["reg.carry:{$family->value}" => $family->getLabel()]), ...$canGoBack ? Navigation::back('reg.back') : []]);
     }
 
     private function carries(Chat $chat, Driver $driver, string $family): Reply
     {
         // A row of an old list is asked again.
-        $chat->put('carry', $family === 'all' ? 'all' : ProductFamily::tryFrom($family)?->value);
+        $chat->put('carry', $family === 'all' ? 'all' : ProductFamily::tryFromSold($family)?->value);
 
         return $this->current($chat);
     }
 
     private function askGoes(): Reply
     {
-        return Reply::text(__('bot.goes'))->buttons(['reg.go:in' => __('bot.buttons.inside'), 'reg.go:out' => __('bot.buttons.outside'), 'reg.go:both' => __('bot.buttons.both')]);
+        return Reply::text(__('bot.goes'))->choices(['reg.go:in' => __('bot.buttons.inside'), 'reg.go:out' => __('bot.buttons.outside'), 'reg.go:both' => __('bot.buttons.both'), ...Navigation::back('reg.back')]);
     }
 
     private function goes(Chat $chat, Driver $driver, string $where): Reply
     {
         $all = (array) config('sarh.driver_countries');
-        $family = ProductFamily::tryFrom((string) $chat->get('carry'));
+        $family = ProductFamily::tryFromSold($chat->get('carry'));
 
         $this->profile->saveWork($driver, [
-            'carries' => array_column($family ? [$family] : ProductFamily::cases(), 'value'),
+            'carries' => array_column($family ? [$family] : ProductFamily::sold(), 'value'),
             'products' => ($family?->products() ?? Product::query()->published())->pluck('id')->all(),
             'countries' => match ($where) {
                 'in' => ['IRQ'],
@@ -552,6 +582,12 @@ final class Registration implements Flow
     private function askPaper(Chat $chat, Driver $driver, string $key = '', string $messageId = ''): Reply
     {
         $isWaiting = $chat->photo($key) !== null;
+
+        // Back from "send the photo of this paper".
+        if (! $isWaiting && $chat->get('paper') !== null) {
+            $chat->put('paper', null);
+        }
+
         $end = $isWaiting ? ":{$key}" : '';
 
         $papers = collect(DriverDocument::cases())
@@ -564,7 +600,7 @@ final class Registration implements Flow
         if ($papers->isEmpty()) {
             $chat->forgetPhoto($key);
 
-            return Reply::text(__('bot.papers_done'))->buttons([...$this->toTrip($driver), 'human' => __('bot.buttons.human')]);
+            return Reply::text(__('bot.papers_done'))->buttons([...$this->toTrip($driver) ?: Navigation::home(), 'human' => __('bot.buttons.human')]);
         }
 
         return Reply::text(__($isWaiting ? 'bot.which_paper' : 'bot.choose_paper'))->to($messageId)
@@ -599,7 +635,7 @@ final class Registration implements Flow
         if ($photo === null) {
             $chat->expect($paper);
 
-            return Reply::text(__('bot.send_paper', ['paper' => $paper->getLabel()]));
+            return Reply::text(__('bot.send_paper', ['paper' => $paper->getLabel()]))->buttons(Navigation::back('reg.papers'));
         }
 
         $isEnding = DriverProfile::isEnding($driver, $paper);

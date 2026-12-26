@@ -448,6 +448,8 @@ website's button opens the bot only when the bot's number is typed in the live A
 1. **Release** (section 2.2) with `SARH_FEATURE_WHATSAPP_BOT` still off. Press **Back up now** first. Check the home
    page, the products and the admin. Clients notice nothing of the bot yet.
 2. **Live Admin › Settings › Sales**: the WhatsApp number must be the sales team's, not the bot's.
+   **Settings › Sales**, "Last serial used in each country": the last serials of the register of offers, and of the test site if real
+   clients asked for a quotation there. The bot numbers its requests after them (ADR 0027).
    **Settings › WhatsApp bot**: the number of the person who answers drivers. Leave the bot's own number **empty** for now.
 3. **Coolify › the live app › Environment Variables**, runtime only: copy the five `SARH_WHATSAPP_*` values of 1.11 step 4
    from the test site (the same number, account, token and secret), leave `SARH_WHATSAPP_GATEWAY` empty, and set
@@ -476,6 +478,27 @@ What to know:
   number (1.11, end) with its own account number in `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`: it does not touch the live number.
 - **Before Meta has verified the company**: the bot may answer everyone who writes first. News to people who have not
   written for 24 hours reaches 250 different phones a day (2,000 once verified), and a sign-in code comes only in the chat.
+
+### 1.20 The three product cards
+
+Once, after the release that has them, in the app's Terminal:
+
+```bash
+php artisan sarh:products
+```
+
+It prepares bitumen 60/70, sulfur and crude oil and lists what else is still on the site. `php artisan sarh:products --only`
+also hides those; nothing is deleted. It can run again: a card that is ready is left as staff changed it, and only
+`--replace` writes it anew.
+
+Crude oil is prepared but hidden, on the site and in the bot: Settings › Sales, "What we sell" shows or hides a product in both.
+
+After that everything is in the admin: Categories for the picture, texts, choices and packing of a card, Products and
+grades for full specifications and photos, Pages › Our products for the photos under the cards (those of the type Lab go to "Bitumen testing"). A new category that is published is a new card.
+
+A request goes on in WhatsApp with the bot when the bot is live and its number is in Settings › WhatsApp bot. Until then,
+keep that number empty and it goes to the number in Settings › Sales. "Continue website requests with the bot" there turns
+it off by hand. Try it once with your own phone: the bot must answer with the number of your request.
 
 ## 2. Releasing
 

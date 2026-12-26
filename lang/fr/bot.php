@@ -4,9 +4,12 @@
 return [
     'welcome' => "Bienvenue chez *Sarh Al-Ofuq*\n\nNous sommes une société commerciale irakienne qui fournit du bitume, du soufre et des produits pétroliers, de la source jusqu’à votre site.\n\nPour obtenir un devis, appuyez sur le bouton et répondez à quelques questions courtes. Notre équipe commerciale vous contactera.",
     'choose_language' => 'Choisissez votre langue.',
+    'write_back' => 'Pour revenir, écrivez : *retour*',
     'sorry' => 'Un problème est survenu de notre côté. Appuyez sur « Continuer » ou contactez notre équipe.',
     'share_phone' => 'Pour vous aider, Sarh Al-Ofuq a besoin de votre numéro de téléphone. Appuyez sur le bouton pour le partager avec nous.',
     'buttons' => [
+        'back' => 'Retour',
+        'home' => 'Menu principal',
         'language' => '🌐 Langue · Language',
         'code' => 'Code de connexion',
         'later' => 'Pas encore décidé',
@@ -59,8 +62,8 @@ return [
         'crude_oil' => 'Pétrole brut',
     ],
     'quote' => [
-        'product' => 'De quel produit avez-vous besoin ? Choisissez l’un des trois.',
-        'product_wrong' => 'Ici, nous prenons les demandes pour ces trois produits. Pour un autre produit, écrivez : agent',
+        'product' => 'De quel produit avez-vous besoin ? Choisissez ci-dessous.',
+        'product_wrong' => 'Ici, nous prenons les demandes pour ces produits. Pour un autre produit, écrivez : agent',
         'standard' => 'Notre bitume est de classe de pénétration 60/70. Sous quel nom ou quelle norme le souhaitez-vous ? L’offre précise les normes couvertes par le certificat d’essai.',
         'grade' => 'Quelle qualité souhaitez-vous (:product) ? Choisissez dans la liste.',
         'more' => 'Plus de qualités',
@@ -75,7 +78,7 @@ return [
         'consent' => 'En l’envoyant, vous acceptez que nous conservions vos informations et que nous ouvrions un compte à votre nom avec ce numéro.',
         'company' => 'Quel est le nom de votre société ?',
         'name' => 'Et votre nom ? Écrivez-le et nous envoyons la demande aussitôt.',
-        'sent' => "Nous avons reçu votre demande ✅\nNuméro de demande : *:reference*\nNotre équipe commerciale prépare l’offre et vous écrira.",
+        'sent' => "Nous avons reçu votre demande ✅\nNuméro de devis :\n*:reference*\nNotre équipe commerciale prépare l’offre et vous écrira.",
         'rows' => [
             'product' => 'Produit',
             'tons' => 'Quantité',
@@ -95,6 +98,7 @@ return [
         'suspended' => 'Votre compte est suspendu.',
         'hours' => 'Horaires : :hours',
         'buyer' => [
+            'menu' => 'Pour revenir au menu, écrivez : *menu*',
             'asked' => 'Bien sûr.',
             'voice' => 'Nous ne pouvons pas écouter de messages vocaux ici.',
             'unclear' => 'Parlons-en directement.',
@@ -104,6 +108,8 @@ return [
         ],
     ],
     'words' => [
+        'back' => ['retour'],
+        'menu' => ['menu', 'menu principal'],
         'code' => ['code', 'code de connexion'],
         'orders' => ['expédition', 'commande', 'shipment', 'order'],
         'stop' => ['arrêter', 'stop'],

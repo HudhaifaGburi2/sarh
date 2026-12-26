@@ -8,6 +8,7 @@ use App\Enums\CertificateBasis;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\OrganizationType;
+use App\Enums\ProductFamily;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
@@ -26,6 +27,7 @@ use App\Models\WhatsAppConversation;
 use App\Settings\BotSettings;
 use App\Settings\CustomsSettings;
 use App\Settings\LoyaltySettings;
+use App\Settings\SalesSettings;
 use App\Support\Origin;
 use App\Support\Refused;
 use Database\Seeders\DemoCatalogueSeeder;
@@ -143,6 +145,12 @@ function sentCode(): string
 function chatCode(string $text): string
 {
     return preg_match('/^\*(\d{6})\*$/mu', $text, $found) ? $found[1] : '';
+}
+
+/** Crude oil is hidden on the site and in the bot until it is ticked in Settings › Sales (ADR 0025). */
+function sellCrudeOil(): void
+{
+    app(SalesSettings::class)->fill(['products_sold' => array_column(ProductFamily::cases(), 'value')])->save();
 }
 
 /** The demo catalogue, all published; with photos, the bitumen pages get real ones. */

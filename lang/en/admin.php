@@ -4,6 +4,24 @@ return [
     'nav' => ['catalogue' => 'Catalogue'],
     'language' => ['switch' => 'العربية', 'current' => 'English'],
 
+    'card' => [
+        'photos' => 'Photos of the card',
+        'inspection' => 'Inspection line',
+        'inspection_hint' => 'A short line on the card about inspection reports. Only what we always do; never that the product is "SGS certified". Leave it empty to hide it.',
+        'photos_hint' => 'Clients swipe through them on the card after the main photo, up to eight. The photos of the grade on the card (Products, Photos) are added to them. The same photo is shown once.',
+        'title' => 'Product card',
+        'hint' => 'What the customer chooses on the card on the products page before asking for a quotation.',
+        'choices' => 'Specs the customer chooses from',
+        'choices_hint' => 'Leave it empty to show the published grades of this category. List only what can be supplied.',
+        'add_choice' => 'Add a spec',
+        'name_ar' => 'Name in Arabic',
+        'name_en' => 'Name in English',
+        'note' => 'Standard or short note',
+        'note_hint' => 'Such as ASTM D946. Shown below the name and in the request.',
+        'grade' => 'The grade that holds its specs',
+        'grade_hint' => 'Optional. Its specs are sent with the request when the standard is the same.',
+        'packing_hint' => 'With nothing chosen, the packing of the published grades shows, or all that suits the product.',
+    ],
     'resources' => [
         'category' => ['one' => 'Category', 'many' => 'Categories'],
         'product' => ['one' => 'Grade', 'many' => 'Products and grades'],
@@ -72,7 +90,7 @@ return [
     ],
 
     'hints' => [
-        'family' => 'Which of the three products of the bot this category holds. Clients see its published grades after choosing the product, and drivers who carry the product see its loads.',
+        'family' => 'Which product of the bot this category holds. If that product is not ticked in Settings › Sales, What we sell, the category is hidden on the website and in the bot. Clients see its published grades after choosing the product, and drivers who carry the product see its loads.',
         'density' => 'Liquids only: it shows a wrong weight or volume on a loading certificate. Not on the website.',
         'slug' => 'Lowercase Latin letters and hyphens; used in the page address.',
         'grade_code' => 'A Latin code such as 60/70, shown left to right.',

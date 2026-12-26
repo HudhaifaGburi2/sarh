@@ -4,13 +4,14 @@
  * One of several people pressing at the same moment (LoadRaceTest): its own process and its
  * own database connection. Prints one word for each driver: taken, or the reason it was refused.
  *
- * php take-place.php <load id> <start, unix time> <key or -> <driver id>...
+ * php take-place.php <load id> <start, unix time> <key or -> <driver id>... (or cancel-order)
  */
 
 use App\Enums\Source;
 use App\Loads\AcceptLoad;
 use App\Models\Driver;
 use App\Models\Load;
+use App\Orders\RunOrder;
 use App\Support\Origin;
 use App\Support\Refused;
 use Illuminate\Contracts\Console\Kernel;
@@ -23,6 +24,13 @@ $load = Load::query()->findOrFail($loadId);
 $drivers = Driver::query()->with('user')->findMany(array_slice($argv, 4));
 
 time_sleep_until((float) $start);
+
+// Our staff call the order off in the same second.
+if ($argv[4] === 'cancel-order') {
+    app(RunOrder::class)->cancel($load->order, new Origin(null, Source::Admin), 'test');
+    echo 'cancelled'.PHP_EOL;
+    exit;
+}
 
 foreach ($drivers as $driver) {
     try {

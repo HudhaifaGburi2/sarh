@@ -12,7 +12,7 @@ it('seeds reference data and can run again without duplicates', function () {
     $this->seed(ReferenceDataSeeder::class);
     $this->seed(ReferenceDataSeeder::class);
 
-    expect(SpecDefinition::query()->count())->toBe(33)
+    expect(SpecDefinition::query()->count())->toBe(38)
         ->and(PackingType::query()->count())->toBe(6)
         ->and(Market::query()->count())->toBe(16)
         ->and(Market::query()->where('country_iso3', 'SAU')->exists())->toBeTrue()

@@ -167,6 +167,12 @@ class Load extends Model
         return max(0, $this->trucks_needed - $this->trucks_taken - $kept);
     }
 
+    /** Kilograms that places without a driver stand for. */
+    public function openKg(): int
+    {
+        return max(0, $this->trucks_needed - $this->trucks_taken) * $this->planned_kg_per_truck;
+    }
+
     /** Past its closing time or its last loading day, whether or not the schedule has closed it yet. */
     public function isOver(): bool
     {

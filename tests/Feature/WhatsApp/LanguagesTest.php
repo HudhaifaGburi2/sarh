@@ -23,15 +23,15 @@ beforeEach(function () {
 
 it('greets in English and shows the other languages when asked', function (Closure $ask) {
     writes('hi', ABROAD);
-    expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'lang.list']);
     $ask();
-    expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_keys(Language::ALL)))
+    expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en')."\n\n".__('bot.write_back', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_keys(Language::ALL)))
         ->and($list['raw']['interactive']['action']['sections'][0]['rows'][4])->toBe(['id' => 'lang.zh', 'title' => '中文', 'description' => 'Chinese']);
 })->with(['the button' => [fn () => taps('lang.list', ABROAD)], 'the word' => [fn () => writes('Language', ABROAD)]]);
 
 it('takes a request to its end in every language, and saves English', function (string $language) {
     taps("lang.{$language}", ABROAD);
-    expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'lang.list']);
 
     taps('buy.quote', ABROAD);
     taps('quote.family:bitumen', ABROAD);
@@ -45,7 +45,7 @@ it('takes a request to its end in every language, and saves English', function (
     expect(array_column($answers[0]['raw']['interactive']['action']['buttons'], 'reply'))->toBe([
         ['id' => 'quote.family:bitumen', 'title' => __('bot.families.bitumen', [], $language)],
         ['id' => 'quote.family:sulfur', 'title' => __('bot.families.sulfur', [], $language)],
-        ['id' => 'quote.family:crude_oil', 'title' => __('bot.families.crude_oil', [], $language)],
+        ['id' => 'home', 'title' => __('bot.buttons.home', [], $language)],
     ])->and($said[1])->toBe(__('bot.quote.standard', [], $language));
     array_splice($said, 1, 1);
     expect(array_slice($said, 0, 5))->toBe(array_map(fn (string $key) => __("bot.quote.{$key}", [], $language), ['product', 'tons', 'packing', 'country', 'place']))
@@ -57,7 +57,8 @@ it('takes a request to its end in every language, and saves English', function (
     $quote = QuoteRequest::query()->sole();
     $sent = collect(botSaid())->last();
     expect($sent['text'])->toStartWith(__('bot.quote.sent', ['reference' => $quote->reference], $language))
-        ->and($sent['raw']['interactive']['action']['parameters'])->toBe(['display_text' => __('bot.buttons.account', [], $language), 'url' => url('/en/account')])
+        ->toEndWith(__('bot.buttons.account', [], $language).":\n".url('/en/account'))
+        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])->and($quote->reference)->toMatch('/^SO-\d{8}-CHN-000001-O$/')
         ->and($quote->locale)->toBe('en')->and($quote->product_snapshot['name'])->toBe('Bitumen 60/70')
         ->and(User::query()->where('phone_e164', '+'.ABROAD)->sole()->locale)->toBe('en')
         ->and(app()->getLocale())->toBe('ar')->and(app('translator')->getLocale())->toBe('ar');
@@ -112,6 +113,7 @@ it('shows a merchant their truck in their language', function (string $language,
 })->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December']]);
 
 it('saves a product without a grade in English, whatever they read', function () {
+    sellCrudeOil();
     taps('lang.zh', ABROAD);
     taps('buy.quote', ABROAD);
     writes('原油', ABROAD);

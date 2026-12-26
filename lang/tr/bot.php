@@ -4,9 +4,12 @@
 return [
     'welcome' => "*Sarh Al-Ofuq* şirketine hoş geldiniz\n\nBitüm, kükürt ve petrol ürünlerini kaynağından tesisinize kadar tedarik eden bir Irak ticaret şirketiyiz.\n\nFiyat teklifi almak için düğmeye basın ve birkaç kısa soruyu yanıtlayın. Satış ekibimiz sizinle iletişime geçecektir.",
     'choose_language' => 'Lütfen dilinizi seçin.',
+    'write_back' => 'Geri dönmek için yazın: *geri*',
     'sorry' => 'Bizden kaynaklanan bir sorun oluştu. "Devam et" düğmesine basın veya yetkilimizle görüşün.',
     'share_phone' => 'Size yardımcı olabilmemiz için Sarh Al-Ofuq şirketinin telefon numaranıza ihtiyacı var. Paylaşmak için düğmeye basın.',
     'buttons' => [
+        'back' => 'Geri',
+        'home' => 'Ana menü',
         'language' => '🌐 Dil · Language',
         'code' => 'Giriş kodu',
         'later' => 'Henüz belli değil',
@@ -59,8 +62,8 @@ return [
         'crude_oil' => 'Ham petrol',
     ],
     'quote' => [
-        'product' => 'Hangi ürüne ihtiyacınız var? Üçünden birini seçin.',
-        'product_wrong' => 'Burada bu üç ürün için talep alıyoruz. Başka bir ürün için şunu yazın: yetkili',
+        'product' => 'Hangi ürüne ihtiyacınız var? Aşağıdakilerden birini seçin.',
+        'product_wrong' => 'Burada bu ürünler için talep alıyoruz. Başka bir ürün için şunu yazın: yetkili',
         'standard' => 'Bitümümüz 60/70 penetrasyon sınıfıdır. Hangi ad veya standartla istiyorsunuz? Teklifte, test sertifikasının hangi standartları kapsadığı belirtilir.',
         'grade' => ':product için hangi sınıfı istiyorsunuz? Listeden seçin.',
         'more' => 'Diğer sınıflar',
@@ -75,7 +78,7 @@ return [
         'consent' => 'Göndererek bilgilerinizi saklamamızı ve bu numarayla size bir hesap açmamızı kabul edersiniz.',
         'company' => 'Şirketinizin adı nedir?',
         'name' => 'Peki sizin adınız? Yazdığınızda talebi hemen göndeririz.',
-        'sent' => "Talebinizi aldık ✅\nTalep numarası: *:reference*\nSatış ekibimiz teklifi hazırlıyor ve size yazacak.",
+        'sent' => "Talebinizi aldık ✅\nTeklif numarası:\n*:reference*\nSatış ekibimiz teklifi hazırlıyor ve size yazacak.",
         'rows' => [
             'product' => 'Ürün',
             'tons' => 'Miktar',
@@ -95,6 +98,7 @@ return [
         'suspended' => 'Hesabınız şu anda askıda.',
         'hours' => 'Çalışma saatleri: :hours',
         'buyer' => [
+            'menu' => 'Menüye dönmek için yazın: *menü*',
             'asked' => 'Elbette.',
             'voice' => 'Sesli mesajları burada dinleyemiyoruz.',
             'unclear' => 'Sizinle doğrudan görüşelim.',
@@ -104,6 +108,8 @@ return [
         ],
     ],
     'words' => [
+        'back' => ['geri', 'geri dön'],
+        'menu' => ['menü', 'ana menü'],
         'code' => ['kod', 'giriş kodu', 'code'],
         'orders' => ['sevkiyat', 'sipariş', 'shipment', 'order'],
         'stop' => ['dur', 'durdur', 'stop'],

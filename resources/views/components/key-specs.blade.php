@@ -1,4 +1,4 @@
-{{-- The grade's chosen key specs as a compact table: label, then value and unit (LTR). --}}
+{{-- The grade's chosen key specs as a compact table: label, then value and unit (LTR). Says so when they are only typical. --}}
 @props(['specs', 'size' => 'sm'])
 @if ($specs->isNotEmpty())
     <dl {{ $attributes->class(['flex flex-col divide-y divide-border', 'text-xs' => $size === 'sm', 'text-sm' => $size === 'md']) }}>
@@ -14,5 +14,11 @@
                 </dd>
             </div>
         @endforeach
+        @if ($specs->contains('is_typical', true))
+            <div class="py-s-2 text-xs text-ink-muted" data-typical>
+                <dt class="sr-only">{{ __('catalogue.grade.note') }}</dt>
+                <dd>{{ __($specs->every('is_typical', true) ? 'catalogue.grade.all_typical' : 'catalogue.grade.some_typical') }}</dd>
+            </div>
+        @endif
     </dl>
 @endif

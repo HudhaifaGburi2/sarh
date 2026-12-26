@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use Illuminate\Contracts\View\View;
@@ -19,11 +20,13 @@ class CatalogueController extends Controller
         $categories = ProductCategory::query()
             ->published()
             ->ordered()
-            ->with('media')
-            ->withCount(['products as grades_count' => fn (Builder $query) => $query->where('is_published', true)])
+            ->forCards()
             ->get();
 
-        return view('pages.products.index', ['categories' => $categories]);
+        // Its words and what stands under the cards, such as the photos from our sites, are in Admin › Pages.
+        $page = Page::query()->published()->where('slug', 'products')->with(['blocks', 'media'])->first();
+
+        return view('pages.products.index', ['categories' => $categories, 'page' => $page]);
     }
 
     public function category(string $category): View
@@ -32,7 +35,7 @@ class CatalogueController extends Controller
 
         return view('pages.products.category', [
             'category' => $category,
-            'preview' => ! $category->is_published,
+            'preview' => ! $category->isOnSite(),
         ]);
     }
 
@@ -59,7 +62,7 @@ class CatalogueController extends Controller
             'category' => $category,
             'product' => $product,
             'related' => $related,
-            'preview' => ! $product->is_published || ! $category->is_published,
+            'preview' => ! $product->is_published || ! $category->isOnSite(),
         ]);
     }
 
@@ -67,7 +70,7 @@ class CatalogueController extends Controller
     {
         return ProductCategory::query()
             ->where('slug', $slug)
-            ->when(! $this->staff(), fn (Builder $query) => $query->where('is_published', true))
+            ->when(! $this->staff(), fn (Builder $query) => $query->published())
             ->with('media')
             ->firstOrFail();
     }

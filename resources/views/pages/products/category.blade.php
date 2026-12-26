@@ -17,7 +17,7 @@
         <x-preview-banner :edit-url="\App\Filament\Resources\ProductCategories\ProductCategoryResource::getUrl('edit', ['record' => $category])" />
     @endif
 
-    <x-section padding="none" class="overflow-hidden bg-product text-product-ink" data-category-hero>
+    <x-section theme="product" padding="none" class="overflow-hidden" data-category-hero>
         <x-container size="wide" class="relative grid gap-s-7 py-s-8 lg:min-h-[28rem] lg:grid-cols-2 lg:items-end lg:py-s-10">
             <div class="flex flex-col gap-s-5">
                 <x-breadcrumbs :items="[['label' => __('site.nav.products'), 'url' => route('products.index')], ['label' => $name->text]]" :inverse="true" />

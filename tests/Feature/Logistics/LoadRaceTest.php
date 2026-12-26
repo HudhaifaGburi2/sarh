@@ -29,7 +29,7 @@ beforeEach(fn () => DB::commit());
 afterEach(fn () => RefreshDatabaseState::$migrated = false);
 
 /**
- * @param  list<array{0: Load, 1: list<int>}>  $presses  a load and driver ids, for each process
+ * @param  list<array{0: Load, 1: list<int|string>}>  $presses  a load and driver ids, for each process
  * @return list<string>
  */
 function pressTogether(array $presses, string $key = '-'): array
@@ -110,6 +110,18 @@ it('gives the first trucks of one order to drivers who press together', function
 
     expect(pressTogether($presses))->toBe(array_fill(0, 8, 'taken'))
         ->and($order->refresh()->status)->toBe(OrderStatus::InProgress);
+});
+
+it('leaves no truck behind when an order is cancelled while drivers press', function () {
+    $order = Order::factory()->create();
+    $loads = Load::factory()->open(6)->count(3)->create(['order_id' => $order->id, 'product_id' => $order->product_id]);
+    $presses = $loads->flatMap(fn (Load $load): array => [[$load, [driverFor($load)->id, driverFor($load)->id]], [$load, [driverFor($load)->id, driverFor($load)->id]]]);
+    $answers = array_count_values(pressTogether([...$presses->take(3), [$loads[0], ['cancel-order']], ...$presses->skip(3)]));
+
+    expect($answers['cancelled'])->toBe(1)->and(array_diff(array_keys($answers), ['cancelled', 'taken', 'closed', 'order_closed']))->toBe([])
+        ->and($order->refresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and(Load::query()->where('status', '!=', LoadStatus::Cancelled)->count())->toBe(0)
+        ->and(Shipment::query()->where('status', '!=', ShipmentStatus::Cancelled)->count())->toBe(0);
 });
 
 it('never calls off a truck whose certificate photo comes at that moment', function () {

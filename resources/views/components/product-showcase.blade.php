@@ -9,7 +9,7 @@
 @php $count = count($panels); @endphp
 <section {{ $attributes->class(['showcase relative bg-bg text-ink', 'pt-section' => $title && ! $title->isEmpty()]) }} data-section="light" data-showcase x-data="showcase" style="--panels: {{ $count }}">
     @if ($title && ! $title->isEmpty())
-        <x-container size="wide" class="flex flex-col justify-between gap-s-4 pb-s-8 md:flex-row md:items-end">
+        <x-container size="wide" class="flex flex-col justify-between gap-s-4 pb-s-6 md:flex-row lg:pb-s-8 md:items-end">
             <x-localized :text="$title" as="h2" data-reveal="fade-up" class="heading text-h2" />
             @if ($lead && ! $lead->isEmpty())
                 <x-localized :text="$lead" as="p" data-reveal="fade-up" data-reveal-delay="60" class="max-w-[42ch] text-ink-muted" />
@@ -25,22 +25,22 @@
                     x-bind:data-active="active === {{ $i }}" @if ($i === 0) data-active="true" @endif aria-labelledby="showcase-{{ $category->slug }}">
                     <div class="showcase-media relative overflow-hidden">
                         @if ($panel['image'])
-                            <x-image :image="$panel['image']->responsiveImage()" :alt="$panel['image']->alt()" sizes="(min-width: 1024px) 50vw, 100vw"
+                            <x-image :image="$panel['image']->responsiveImage()" :alt="$panel['image']->alt()" sizes="(min-width: 720px) 50vw, 100vw"
                                 :position="$panel['image']->objectPosition()" class="absolute inset-0 size-full" img-class="size-full object-cover" />
                         @else
                             <x-motif.horizon-arcs :count="3" class="absolute inset-0 size-full text-product-ink opacity-25" />
                         @endif
                     </div>
-                    <div class="showcase-body flex flex-col justify-center gap-s-6">
-                        <x-localized :text="$panel['name']" as="h3" id="showcase-{{ $category->slug }}" class="heading text-h1 max-w-[18ch]" />
+                    <div class="showcase-body flex flex-col justify-center gap-s-4 lg:gap-s-6">
+                        <x-localized :text="$panel['name']" as="h3" id="showcase-{{ $category->slug }}" class="heading max-w-[18ch] text-h2 lg:text-h1" />
                         @unless ($panel['tagline']->isEmpty())
                             <x-localized :text="$panel['tagline']" as="p" class="max-w-[40ch] text-lg opacity-90" />
                         @endunless
-                        <dl class="grid gap-s-5 sm:grid-cols-3">
+                        <dl class="mt-s-2 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-s-4 lg:mt-0 lg:grid-cols-3 lg:gap-s-5">
                             @foreach ($panel['facts'] as $fact)
                                 <div class="flex flex-col gap-s-1 border-t border-current/25 pt-s-3">
                                     <dt class="text-xs">{{ $fact['label'] }}</dt>
-                                    <dd dir="auto" class="text-start font-semibold">{{ $fact['value'] }}</dd>
+                                    <dd class="font-semibold"><bdi>{{ $fact['value'] }}</bdi></dd>
                                 </div>
                             @endforeach
                         </dl>

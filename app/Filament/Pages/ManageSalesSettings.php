@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Incoterm;
 use App\Enums\PaymentTerms;
+use App\Enums\ProductFamily;
 use App\Filament\Support\PhoneInput;
 use App\Models\PackingType;
 use App\Models\Product;
@@ -12,12 +13,17 @@ use App\Quotes\QuoteMessage;
 use App\Quotes\SubmitQuote;
 use App\Quotes\Templates;
 use App\Settings\SalesSettings;
+use App\Support\Countries;
+use App\Support\Digits;
 use App\Support\References;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -73,6 +79,21 @@ class ManageSalesSettings extends SettingsPage
                 TextInput::make('sales_email')->label(__('quote.settings.sales_email'))
                     ->helperText(__('quote.settings.sales_email_hint'))
                     ->email()->maxLength(190)->extraInputAttributes(['dir' => 'ltr']),
+                CheckboxList::make('products_sold')->label(__('quote.settings.sold'))->helperText(__('quote.settings.sold_hint'))
+                    ->options(array_column(array_map(fn (ProductFamily $family): array => [$family->value, $family->getLabel()], ProductFamily::cases()), 1, 0))->required()->columns(3)->columnSpanFull(),
+                Toggle::make('quotes_to_bot')->label(__('quote.settings.quotes_to_bot'))->helperText(__('quote.settings.quotes_to_bot_hint'))->columnSpanFull(),
+                KeyValue::make('serials_used')->label(__('quote.settings.serials'))->helperText(__('quote.settings.serials_hint'))
+                    ->keyLabel(__('quote.settings.serials_country'))->valueLabel(__('quote.settings.serials_last'))->addActionLabel(__('quote.settings.serials_add'))
+                    ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                        foreach (self::serials((array) $value) as $country => $serial) {
+                            if (! Countries::exists((string) $country) || ! preg_match('/^\d{1,6}$/', $serial)) {
+                                $fail(__('quote.settings.serials_wrong'));
+
+                                return;
+                            }
+                        }
+                    })
+                    ->dehydrateStateUsing(fn (?array $state): array => array_map(intval(...), self::serials($state ?? [])))->columnSpanFull(),
             ]),
             self::templates('whatsapp_template', __('quote.settings.templates'),
                 __('quote.settings.templates_hint', ['placeholders' => implode(' ', array_map(fn (string $key): string => '{'.$key.'}', QuoteMessage::PLACEHOLDERS))]),
@@ -80,6 +101,19 @@ class ManageSalesSettings extends SettingsPage
             self::templates('reply_template', __('quote.settings.replies'), __('quote.settings.replies_hint'),
                 Templates::REPLY, fn (string $template, string $locale): string => QuoteMessage::reply(self::sample($locale), $template), rows: 3),
         ]);
+    }
+
+    /**
+     * As people type them: "jor" and "٤".
+     *
+     * @param  array<array-key, mixed>  $typed  rows of key and value, as the field keeps them, or country => serial
+     * @return array<string, string>
+     */
+    private static function serials(array $typed): array
+    {
+        return collect($typed)->map(fn (mixed $row, int|string $country): array => is_array($row) ? [(string) ($row['key'] ?? ''), (string) ($row['value'] ?? '')] : [(string) $country, (string) $row])
+            ->filter(fn (array $row): bool => implode('', $row) !== '')
+            ->mapWithKeys(fn (array $row): array => [strtoupper(trim($row[0])) => Digits::latin(trim($row[1]))])->all();
     }
 
     /**

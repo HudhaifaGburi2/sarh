@@ -33,7 +33,7 @@
         x-bind:data-compact="scrolled ? 'true' : 'false'"
         class="flex h-nav items-center gap-s-5 transition-[height] duration-(--dur-3) ease-out data-[compact=true]:h-nav-compact">
 
-        <a wire:navigate.hover href="{{ route('home') }}" class="shrink-0 rounded-sm" aria-label="{{ config('sarh.short_name.'.$locale) }}, {{ __('site.home') }}">
+        <a wire:navigate.hover href="{{ route('home') }}" class="min-w-0 rounded-sm" aria-label="{{ config('sarh.short_name.'.$locale) }}, {{ __('site.home') }}">
             <x-logo variant="reverse" :width="168" alt="" />
         </a>
 
@@ -51,8 +51,10 @@
             <x-button :href="route('quote.create')" size="sm" data-track="quote_open">{{ __('site.cta.request_quotation') }}</x-button>
         </div>
 
+        {{-- Every page opens in Arabic first: a foreign buyer finds the other language without the menu. --}}
+        <x-lang-switch class="ms-auto lg:hidden" />
         <button type="button" x-ref="menuButton"
-            class="ms-auto inline-flex size-11 items-center justify-center rounded-sm lg:hidden"
+            class="-ms-s-3 -me-s-2 shrink-0 inline-flex size-11 items-center justify-center rounded-sm lg:hidden"
             aria-controls="mobile-menu" aria-expanded="false"
             x-bind:aria-expanded="menuOpen.toString()"
             x-on:click="openMenu()">
@@ -71,7 +73,7 @@
         x-transition:leave="transition duration-(--dur-2) ease-std"
         x-transition:leave-end="opacity-0"
         role="dialog" aria-modal="true" aria-label="{{ __('site.nav.label') }}"
-        class="theme-dark fixed inset-0 z-(--z-sheet) flex flex-col bg-navy-900 text-ink lg:hidden">
+        class="theme-dark fixed inset-0 z-(--z-sheet) flex flex-col bg-navy-900 text-ink short:overflow-y-auto lg:hidden">
         <x-container class="flex h-nav-compact shrink-0 items-center justify-between">
             <x-logo variant="reverse" :width="160" />
             <button type="button" class="inline-flex size-11 items-center justify-center rounded-sm" x-on:click="closeMenu()">
@@ -80,26 +82,28 @@
             </button>
         </x-container>
 
-        <nav aria-label="{{ __('site.nav.label') }}" class="flex-1 overflow-y-auto">
-            <x-container as="ul" class="flex flex-col gap-s-1 py-s-6">
+        <nav aria-label="{{ __('site.nav.label') }}" class="flex-1 overflow-y-auto short:flex-none short:overflow-visible">
+            <x-container as="ul" class="flex flex-col gap-s-1 py-s-4 tablet:py-s-6 short:grid short:grid-cols-2 short:py-s-2">
                 @foreach ($links as $link)
                     <li class="mobile-link" style="--i: {{ $loop->index }}">
-                        <a wire:navigate.hover href="{{ route($link['route']) }}" class="heading block py-s-2 text-h3"
+                        <a wire:navigate.hover href="{{ route($link['route']) }}" class="mobile-link-text heading block py-s-2 text-h3 short:text-h4"
                             @if (request()->routeIs($link['active'] ?? $link['route'])) aria-current="page" @endif>{{ $link['label'] }}</a>
                     </li>
                 @endforeach
             </x-container>
         </nav>
 
-        <x-container class="flex shrink-0 flex-col gap-s-3 border-t border-navy-700 py-s-5 pb-[max(var(--s-5),env(safe-area-inset-bottom))]">
+        <x-container class="flex shrink-0 flex-col gap-s-3 border-t border-navy-700 py-s-4 tablet:py-s-5 pb-[max(var(--s-5),env(safe-area-inset-bottom))]">
             <div class="flex items-center justify-between gap-s-3">
                 <x-lang-switch />
                 @if ($clientPortal)
                     <a href="{{ route('account') }}" class="inline-flex min-h-11 items-center text-sm text-link">{{ __('site.nav.client_login') }}</a>
                 @endif
             </div>
+            <div class="flex flex-col gap-s-3 tablet:flex-row">
             <x-button variant="whatsapp" size="lg" :href="\App\Support\WhatsApp::link()" class="w-full" data-track="whatsapp_open">{{ __('site.cta.chat_sales') }}</x-button>
             <x-button :href="route('quote.create')" size="lg" class="w-full" data-track="quote_open">{{ __('site.cta.request_quotation') }}</x-button>
+            </div>
         </x-container>
     </div>
 </header>

@@ -30,9 +30,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property array{name?: string, grade_code?: string|null, standard?: string|null, category?: string|null, key_specs?: list<string>, photo_url?: string|null, url?: string|null}|null $product_snapshot
  */
 #[Fillable([
-    'reference', 'locale', 'product_id', 'product_snapshot', 'media_id',
+    'reference', 'locale', 'product_id', 'category_id', 'product_snapshot', 'media_id',
     'customer_name', 'company', 'country_iso3', 'city', 'destination_port', 'phone_e164', 'email',
-    'quantity_mt', 'packing_key', 'incoterm', 'delivery_window', 'payment_terms', 'notes', 'consent_at',
+    'quantity_mt', 'packing_key', 'incoterm', 'delivery_window', 'payment_terms', 'notes', 'consent_at', 'offers_consent_at',
     'status', 'assigned_to', 'source_url', 'utm_source', 'utm_medium', 'utm_campaign',
     'ip_hash', 'user_agent', 'whatsapp_opened_at',
 ])]
@@ -54,6 +54,7 @@ class QuoteRequest extends Model
             'incoterm' => Incoterm::class,
             'payment_terms' => PaymentTerms::class,
             'consent_at' => 'datetime',
+            'offers_consent_at' => 'datetime',
             'whatsapp_opened_at' => 'datetime',
         ];
     }
@@ -72,6 +73,12 @@ class QuoteRequest extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    /** @return BelongsTo<ProductCategory, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ProductCategory::class)->withTrashed();
     }
 
     /** @return BelongsTo<Media, $this> */

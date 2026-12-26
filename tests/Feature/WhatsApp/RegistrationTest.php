@@ -47,7 +47,7 @@ it('registers a driver with one photo and three taps', function () {
     expect($welcome = botAnswer())->text->toBe(welcomeText())->buttons->toBe(['buy.quote', 'buy.driver', 'human'])
         ->and($welcome['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/logo.png');
     taps('buy.driver');
-    expect($form = botAnswer())->text->toBe(__('bot.form'))->buttons->toBe(['reg.blank', 'human', 'buy.quote'])
+    expect($form = botAnswer())->text->toBe(__('bot.form'))->buttons->toBe(['reg.blank', 'human', 'home'])
         ->and($form['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/form-example.png')
         ->and(User::query()->count())->toBe(0);
 
@@ -63,9 +63,9 @@ it('registers a driver with one photo and three taps', function () {
     taps('reg.right');
     expect(botAnswer())->text->toBe(__('bot.body'))->buttons->toBe(['reg.body:tank', 'reg.body:flatbed']);
     taps('reg.body:flatbed');
-    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'])->toBe(['reg.carry:all', 'reg.carry:bitumen', 'reg.carry:sulfur', 'reg.carry:crude_oil']);
+    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'])->toBe(['reg.carry:all', 'reg.carry:bitumen', 'reg.carry:sulfur', 'reg.back']);
     taps('reg.carry:bitumen');
-    expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both']);
+    expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both', 'reg.back']);
     taps('reg.go:in');
     expect(botAnswer())->text->toStartWith(__('bot.submitted'));
 
@@ -134,9 +134,9 @@ it('lets the driver correct any row from a list', function () {
     taps('reg.wrong');
     botSaid();
     taps('reg.wrong:1');
-    expect($page = botAnswer())->buttons->toHaveCount(10)->and($page['buttons'][9])->toBe('reg.wrong:2');
+    expect($page = botAnswer())->buttons->toHaveCount(10)->and(array_slice($page['buttons'], 8))->toBe(['reg.wrong:2', 'reg.wrong:0']);
     taps('reg.wrong:2');
-    expect(botAnswer())->buttons->toHaveCount(8);
+    expect($last = botAnswer())->buttons->toHaveCount(10)->and(end($last['buttons']))->toBe('reg.wrong:1');
 
     taps('reg.fix:birth_date');
     expect(botAnswer())->text->toContain(__('bot.write_date'));

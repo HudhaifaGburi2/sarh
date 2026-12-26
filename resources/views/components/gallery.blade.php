@@ -84,9 +84,10 @@
         @endforeach
 
         @if ($total > 1)
-            <ul class="scrollbar-none flex gap-s-2 overflow-x-auto pb-s-1" aria-label="{{ __('catalogue.grade.thumbs') }}">
+            <ul class="scrollbar-none -mx-s-1 flex gap-s-2 overflow-x-auto p-s-1" aria-label="{{ __('catalogue.grade.thumbs') }}">
                 @foreach ($photos as $photo)
-                    <li class="shrink-0">
+                    {{-- relative: the hidden label is absolute, and unanchored it made the whole page slide sideways on phones. --}}
+                    <li class="relative shrink-0">
                         <button type="button" x-on:click="go({{ $loop->index }})" data-thumb="{{ $loop->index }}"
                             x-bind:aria-current="index === {{ $loop->index }} ? 'true' : 'false'"
                             aria-current="{{ $loop->first ? 'true' : 'false' }}"

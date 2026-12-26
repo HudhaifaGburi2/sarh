@@ -32,6 +32,12 @@ enum OrderStatus: string implements HasColor, HasLabel
     /** Trucks can still be sent for it. */
     public function isOpen(): bool
     {
-        return in_array($this, [self::Confirmed, self::InProgress], true);
+        return in_array($this, self::open(), true);
+    }
+
+    /** @return list<self> */
+    public static function open(): array
+    {
+        return [self::Confirmed, self::InProgress];
     }
 }
