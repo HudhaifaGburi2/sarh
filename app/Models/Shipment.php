@@ -7,6 +7,7 @@ use App\Enums\PayState;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Enums\SiteType;
+use App\Enums\TrucksBy;
 use Database\Factories\ShipmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,6 +48,16 @@ class Shipment extends Model
     use HasFactory;
 
     protected $attributes = ['status' => 'planned', 'driver_fee_currency' => 'USD', 'driver_paid' => '0.00'];
+
+    protected static function booted(): void
+    {
+        // A trader who brings the trucks pays the drivers too.
+        static::saving(function (Shipment $its): void {
+            if ($its->driver_fee !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
+                $its->driver_fee = null;
+            }
+        });
+    }
 
     protected function casts(): array
     {

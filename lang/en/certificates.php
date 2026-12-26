@@ -41,7 +41,7 @@ return [
             'voided' => 'Our staff took this certificate back. The same row does not count again.',
             'no_truck' => 'There is neither a shipment number nor a truck number.',
         ],
-        'errors' => ['format' => 'The file could not be opened. Save it as xlsx and upload it again.', 'columns' => 'There is no column “رقم البوجر” in this file. Use the sheet we sent.', 'rows' => 'The file has more than :count rows.', 'empty' => 'No truck waits for a certificate at this site.'],
+        'errors' => ['driver_columns' => 'We did not find the columns of the driver\'s form in the file. It needs a column for the name and at least two more, such as the ID number and the plate.', 'format' => 'The file could not be opened. Save it as xlsx and upload it again.', 'columns' => 'There is no column “رقم البوجر” in this file. Use the sheet we sent.', 'rows' => 'The file has more than :count rows.', 'empty' => 'No truck waits for a certificate at this site.'],
         'report' => 'Result of the file', 'nothing' => 'There is no certificate written in this file. Fill in the coloured columns, save the file and send it.', 'line' => 'Row',
     ],
     'notify' => ['review' => 'A certificate needs review: :tracking', 'open' => 'Review'],

@@ -13,6 +13,7 @@ use App\Models\Load;
 use App\Models\LoadPlace;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Orders\ContractFactory;
 use App\Shipments\TripRules;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -32,7 +33,7 @@ final class RunLoad
             if (! $load->status->isPrivate() || $load->isOver()) {
                 throw new Refused(Refusal::Closed);
             }
-            self::assertOrderOpen($load);
+            self::assertOrderAllows($load);
 
             if ($load->publish_at?->isFuture()) {
                 $load->forceFill(['status' => LoadStatus::Scheduled])->save();
@@ -75,7 +76,7 @@ final class RunLoad
             if ($load->status !== LoadStatus::Closed || $load->isOver()) {
                 throw new Refused(Refusal::Closed);
             }
-            self::assertOrderOpen($load);
+            self::assertOrderAllows($load);
 
             $this->settle($load);
         });
@@ -119,7 +120,7 @@ final class RunLoad
                 throw new Refused(Refusal::BelowTaken, ['count' => $given]);
             }
             if ($needed > $load->trucks_needed) {
-                self::assertOrderOpen($load);
+                self::assertOrderAllows($load);
             }
 
             $load->trucks_needed = $needed;
@@ -135,7 +136,7 @@ final class RunLoad
     public function nextRound(Load $load, array $changes, Origin $by): Load
     {
         return DB::transaction(function () use ($load, $changes, $by): Load {
-            self::assertOrderOpen($load);
+            self::assertOrderAllows($load);
             $next = $load->replicate(['status', 'trucks_taken', 'publish_at', 'opened_at', 'public_at', 'closes_at', 'filled_at']);
             $next->fill([...$changes, 'created_by' => $by->user?->id])->save();
 
@@ -187,12 +188,16 @@ final class RunLoad
      *
      * @throws Refused
      */
-    private static function assertOrderOpen(Load $load): void
+    private static function assertOrderAllows(Load $load): void
     {
         $order = $load->order_id ? Order::query()->lockForUpdate()->find($load->order_id) : null;
 
         if ($order && ! $order->status->isOpen()) {
             throw new Refused(Refusal::OrderClosed, ['status' => $order->status->getLabel()]);
+        }
+
+        if ($order) {
+            ContractFactory::settle($order, $load->loading_site_id);
         }
     }
 

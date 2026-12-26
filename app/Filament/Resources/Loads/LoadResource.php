@@ -19,6 +19,7 @@ use App\Loads\GroupMessage;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
+use App\Orders\ContractFactory;
 use App\Settings\LogisticsSettings;
 use App\Settings\LoyaltySettings;
 use App\Support\Digits;
@@ -101,7 +102,7 @@ class LoadResource extends Resource
                     }),
                 LogisticsFields::product()->required()->disabled($seen),
                 TonsInput::make('total_quantity_kg')->label(__('loads.fields.total_quantity')),
-                LogisticsFields::site('loading_site_id', __('loads.fields.loading_site'))->required()->disabled($seen),
+                LogisticsFields::loadingSite()->required()->disabled($seen),
                 LogisticsFields::site('destination_site_id', __('loads.fields.destination'), config('sarh.driver_countries'))->required()->disabled($seen)
                     ->different('loading_site_id')->validationMessages(['different' => __('loads.errors.same_site')]),
                 LogisticsFields::site('border_site_id', __('customs.fields.border'), type: SiteType::Border)->helperText(__('customs.hints.border_load'))->columnSpanFull(),
@@ -143,7 +144,10 @@ class LoadResource extends Resource
     /** @return array<string, mixed> */
     public static function fromOrder(Order $order): array
     {
-        return ['product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id, 'total_quantity_kg' => $order->quantity_kg];
+        // Without a factory yet, what was chosen in the form stays.
+        $factory = ContractFactory::of($order);
+
+        return [...$factory ? ['loading_site_id' => $factory->id] : [], 'product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id, 'total_quantity_kg' => $order->quantity_kg];
     }
 
     public static function table(Table $table): Table

@@ -118,6 +118,7 @@ final class PayActions
     private static function fee(): Action
     {
         return self::button('fee', Heroicon::OutlinedPencilSquare)
+            ->visible(fn (Shipment $record): bool => ! $record->order?->bringsTrucks())
             ->modalDescription(__('pay.actions.fee_text'))
             ->fillForm(fn (Shipment $record): array => [
                 'fee' => $record->driver_fee === null ? null : str_replace(',', '', Money::number($record->driver_fee)), 'currency' => $record->driver_fee_currency,

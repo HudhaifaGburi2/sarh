@@ -21,4 +21,14 @@ class OrderFactory extends Factory
             'destination_site_id' => Site::factory()->state(['type' => SiteType::Customer, 'city' => 'عمّان', 'country_iso3' => 'JOR']),
         ];
     }
+
+    /** The factory of an order, for its loads and trucks: all of them are loaded at one. */
+    public static function plantOf(?int $order): int
+    {
+        $order = Order::query()->find($order);
+        $plant = $order->loading_site_id ?? Site::factory()->create(['city' => 'بيجي'])->id;
+        $order?->forceFill(['loading_site_id' => $plant])->saveQuietly();
+
+        return $plant;
+    }
 }

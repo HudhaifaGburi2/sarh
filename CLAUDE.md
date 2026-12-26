@@ -92,3 +92,8 @@ section for the delivery step you are on before changing code.
   queue, through OpenRouter. A form without a doubt fills an empty file at once (`DriverPapers::fill()`); staff confirm others with
   `confirmByStaff()`. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.
+- A contract has one factory (ADR 0029): `orders.loading_site_id`, kept the same by `ContractFactory`; only it decides where an order is loaded.
+- Drivers for the factory (ADR 0029): the whole form leaves the system only through `DriverSheet::download()`, which logs every driver in it. A factory gets
+  what `Yard::coming()` says: its own sites, not loaded yet. A new row of the paper form goes in `DriverSheet::FORM` too.
+- البرقية (ADR 0030): only the actions in `app/Permits` write a `PermitList` or its names, and `Permits` alone says who may load where: `Eligibility`, `StartShipment` and `LoadBoard` ask it.
+  One list is one trader, one `Axis`, one factory, for a month. When `Order::bringsTrucks()`, there is no fee and no points. New headings in traders' files go in `FormColumns`.

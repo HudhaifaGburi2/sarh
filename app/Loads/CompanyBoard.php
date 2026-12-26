@@ -5,6 +5,7 @@ namespace App\Loads;
 use App\Enums\DriverStatus;
 use App\Enums\LoadAudience;
 use App\Enums\PlaceStatus;
+use App\Enums\TrucksBy;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\LoadPlace;
@@ -24,7 +25,7 @@ final class CompanyBoard
 
         return Load::query()->with([...LoadBoard::RELATIONS, 'places' => fn ($places) => $places->live()->whereRelation('driver', 'organization_id', $company->id)->with(['driver', 'shipment'])->orderBy('id')])
             ->whereNotNull('opened_at')->onBoard()
-            ->where(fn (Builder $any) => $any->where('audience', LoadAudience::All)
+            ->where(fn (Builder $any) => $any->where(fn (Builder $all) => $all->where('audience', LoadAudience::All)->whereDoesntHave('order', fn (Builder $order) => $order->where('trucks_by', TrucksBy::Trader)))
                 ->orWhereHas('chosenDrivers', fn (Builder $chosen) => $chosen->where('organization_id', $company->id))
                 ->orWhereHas('places', $theirs))
             ->withCount(['places as theirs' => $theirs])
@@ -41,7 +42,7 @@ final class CompanyBoard
     /** @return Collection<int, Driver> everyone who drives for it, also those we have not approved yet */
     public static function drivers(Organization $company): Collection
     {
-        return $company->drivers()->with(['vehicle', 'user', 'products', 'organization', 'shipments' => fn ($trips) => $trips->live()])
+        return $company->drivers()->with(['vehicle', 'user', 'products', 'organization', 'privateDetails', 'shipments' => fn ($trips) => $trips->live()])
             ->whereIn('status', [DriverStatus::Approved, DriverStatus::Submitted])->orderBy('full_name')->get();
     }
 

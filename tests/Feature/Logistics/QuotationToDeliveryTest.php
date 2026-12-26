@@ -99,18 +99,19 @@ it('keeps one line from the client\'s chat to the last truck', function () {
     Livewire::test(ViewQuoteRequest::class, ['record' => $quote->id])->callAction('status', ['status' => QuoteStatus::OfferSent->value])->assertHasNoFormErrors();
     $this->travel(14)->days();
     $contract = 'SO-'.References::day(now()).'-THA-000003-C';
+    // A contract is made for one factory.
+    $plant = Organization::factory()->create(['type' => OrganizationType::Manufacturer]);
+    $from = Site::factory()->create(['type' => SiteType::Manufacturer, 'organization_id' => $plant->id]);
     Livewire::test(ViewQuoteRequest::class, ['record' => $quote->id])->mountAction('order')->assertSchemaStateSet(['contract_reference' => $contract, 'quantity_kg' => '68'])
-        ->fillForm(['product_id' => $grade->id])->callMountedAction()->assertHasNoFormErrors();
+        ->fillForm(['product_id' => $grade->id, 'loading_site_id' => $from->id])->callMountedAction()->assertHasNoFormErrors();
     $order = Order::query()->sole();
     expect($order->only('contract_reference', 'quote_request_id', 'quantity_kg'))->toBe(['contract_reference' => $contract, 'quote_request_id' => $quote->id, 'quantity_kg' => 68000])
         ->and($contract)->not->toContain($day)
         ->and($quote->refresh()->status)->toBe(QuoteStatus::Won);
 
     // The load for it, and two drivers who accept in the app.
-    $plant = Organization::factory()->create(['type' => OrganizationType::Manufacturer]);
-    $from = Site::factory()->create(['type' => SiteType::Manufacturer, 'organization_id' => $plant->id]);
-    Livewire::withQueryParams(['order' => $order->id])->test(CreateLoad::class)->fillForm([
-        'loading_site_id' => $from->id, 'trucks_needed' => 2, 'planned_kg_per_truck' => '34', 'driver_fee' => 1250, 'loading_from' => $start = today()->addDays(3)->toDateString(), 'loading_to' => $start,
+    Livewire::withQueryParams(['order' => $order->id])->test(CreateLoad::class)->assertSchemaStateSet(['loading_site_id' => $from->id])->fillForm([
+        'trucks_needed' => 2, 'planned_kg_per_truck' => '34', 'driver_fee' => 1250, 'loading_from' => $start = today()->addDays(3)->toDateString(), 'loading_to' => $start,
     ])->call('create')->assertHasNoFormErrors();
     $load = Load::query()->sole();
     Livewire::test(ViewLoad::class, ['record' => $load->id])->callAction('publish')->assertNotified();
@@ -183,7 +184,7 @@ it('takes the number of a contract only when it fits the offer and the client', 
     $form = Livewire::test(CreateOrder::class)->fillForm([
         'merchant_id' => $merchant->id, 'product_id' => Product::factory()->create()->id, 'quantity_kg' => '50', 'destination_site_id' => $first->destination_site_id, 'contract_reference' => 'C-1',
     ])->call('create')->assertHasFormErrors(['contract_reference']);
-    $form->fillForm(['contract_reference' => 'so-20270105-jor-000005-c'])->call('create')->assertHasNoFormErrors();
+    $form->fillForm(['contract_reference' => 'so-20270105-jor-000005-c', 'loading_site_id' => Site::factory()->create()->id])->call('create')->assertHasNoFormErrors();
     expect(Order::query()->latest('id')->first()->contract_reference)->toBe('SO-20270105-JOR-000005-C');
 });
 

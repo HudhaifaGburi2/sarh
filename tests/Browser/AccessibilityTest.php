@@ -17,6 +17,16 @@ function settleReveals(): string
     return 'document.head.insertAdjacentHTML("beforeend", "<style>*, *::before, *::after { transition: none !important; animation: none !important; }</style>"); document.documentElement.classList.remove("motion")';
 }
 
+/**
+ * JavaScript: lays out the sections below the screen too. A transition in a section the browser
+ * skips (content-visibility) stands still, so on a slow machine axe could read a link there in
+ * the blue it had before the stylesheet arrived.
+ */
+function showEverySection(): string
+{
+    return 'document.head.insertAdjacentHTML("beforeend", "<style>[data-section] { content-visibility: visible !important; }</style>")';
+}
+
 /** JavaScript: the visible controls smaller than 44 × 44 CSS pixels (buttons and button-like links). */
 function smallTargets(): string
 {
@@ -42,19 +52,22 @@ it('has no serious accessibility issues in the open menu, quote sheet and lightb
     $this->refreshApplicationWithLocale($locale);
     $grade = demoCatalogue(photos: true);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(390, 844)
-        ->click('[aria-controls="mobile-menu"]')
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(390, 844);
+    $page->script(showEverySection());
+    $page->click('[aria-controls="mobile-menu"]')
         ->wait(0.6)
         ->assertNoAccessibilityIssues(2);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
-        ->click('[data-primary-quote]')
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900);
+    $page->script(showEverySection());
+    $page->click('[data-primary-quote]')
         ->wait(1.5)
         ->assertPresent(SHEET_OPEN)
         ->assertNoAccessibilityIssues(2);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
-        ->click('[data-slide]:first-child button')
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900);
+    $page->script(showEverySection());
+    $page->click('[data-slide]:first-child button')
         ->wait(1.2)
         ->assertAttribute('.pswp', 'aria-label', __('catalogue.lightbox.dialog', ['name' => $grade->getTranslation('name', $locale)], $locale))
         ->assertNoAccessibilityIssues(2);

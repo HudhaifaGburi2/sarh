@@ -70,6 +70,7 @@ class Driver extends Model implements HasMedia
             'licence_expires_on' => 'date',
             'passport_expires_on' => 'date',
             'is_available' => 'boolean',
+            'via_trader' => 'boolean',
             'consent_at' => 'datetime',
             'reading_consent_at' => 'datetime',
             'submitted_at' => 'datetime',

@@ -22,7 +22,7 @@ final class AwardTrip
 
     public function __invoke(Shipment $trip): void
     {
-        if ($trip->status !== ShipmentStatus::Closed || $trip->driver_id === null) {
+        if ($trip->status !== ShipmentStatus::Closed || $trip->driver_id === null || $trip->order?->bringsTrucks()) {
             return;
         }
 

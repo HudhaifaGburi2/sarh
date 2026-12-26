@@ -20,7 +20,7 @@ class ShipmentFactory extends Factory
         return [
             'tracking_no' => fn (): string => TrackingNumber::make(),
             'product_id' => Product::factory(),
-            'loading_site_id' => Site::factory()->state(['city' => 'بيجي']),
+            'loading_site_id' => fn (array $with) => OrderFactory::plantOf($with['order_id'] ?? null),
             'destination_site_id' => Site::factory()->state(['type' => SiteType::Customer, 'city' => 'عمّان', 'country_iso3' => 'JOR']),
             'planned_kg' => 34000,
             'planned_loading_on' => now()->addDays(3),

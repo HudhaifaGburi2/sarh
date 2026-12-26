@@ -76,6 +76,19 @@ final class ContractNumber
         return $offer && ! self::isOf($offer, $merchantId) ? __('loads.errors.contract_request', ['offer' => $offer->reference, 'merchant' => $offer->company]) : null;
     }
 
+    /** @return Collection<int, Order> the other orders of the contract with this number; an old number that is not ours has to be the same */
+    public static function ordersOf(?string $typed, ?Order $but = null): Collection
+    {
+        $number = self::clean($typed);
+        $deal = $number === null ? null : self::deal($number);
+
+        return match (true) {
+            $number === null => new Collection,
+            $deal !== null => self::orders($deal, $but),
+            default => Order::query()->where('contract_reference', trim((string) $typed))->when($but, fn ($orders) => $orders->whereKeyNot($but->id))->oldest('id')->get()->toBase(),
+        };
+    }
+
     /** The highest serial on a contract of this country, so that the bot does not give it to someone else's offer. */
     public static function lastSerial(string $country): int
     {

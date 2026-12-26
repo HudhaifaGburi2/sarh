@@ -77,7 +77,7 @@ final class SheetReader
      *
      * @throws SheetNotRead
      */
-    private static function assertSize(string $path): void
+    public static function assertSize(string $path): void
     {
         $zip = new ZipArchive;
         $size = 0;
@@ -230,7 +230,7 @@ final class SheetReader
         };
     }
 
-    private static function text(Cell $cell): string
+    public static function text(Cell $cell): string
     {
         $value = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
 
