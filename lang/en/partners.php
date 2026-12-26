@@ -44,7 +44,7 @@ return [
     ],
     'groups' => [
         'text' => 'Each order with the company it is for and the drivers who will load at your site. Download the drivers\' file to get the security permit.',
-        'none' => 'No drivers on their way now', 'none_text' => 'When drivers accept a load from your site, they appear here under the company they load for.',
+        'none' => 'No orders at your site now', 'none_text' => 'Each order loaded at your site appears here with the company it is for, and then the drivers when they accept.', 'waiting' => 'No drivers are waiting to load for this order now. They appear here when they accept a load.',
         'company' => 'Company', 'product' => 'Product', 'order' => 'Order', 'names' => 'Names of the drivers', 'download' => 'Download the drivers\' file (:count)', 'preparing' => 'Preparing the file',
         'private' => 'The file holds ID numbers and names of the drivers\' family members. Use it for the security permit only. Each download is logged with the name of who made it.',
         'gone' => 'No drivers are waiting to load for this order any more.',

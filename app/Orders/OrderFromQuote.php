@@ -26,7 +26,7 @@ final class OrderFromQuote
     /**
      * Once for each request. Without a merchant or a destination in $data, both are made from what the customer wrote.
      *
-     * @param  array{merchant_id?: int|string|null, product_id: int|string, quantity_kg: int, destination_site_id?: int|string|null, incoterm?: mixed, contract_reference?: string|null, notes?: string|null}  $data
+     * @param  array{merchant_id?: int|string|null, product_id: int|string, quantity_kg: int, loading_site_id?: int|string|null, destination_site_id?: int|string|null, incoterm?: mixed, contract_reference?: string|null, notes?: string|null}  $data
      *
      * @throws Refused
      */
@@ -56,7 +56,10 @@ final class OrderFromQuote
             $quote->status = QuoteStatus::Won;
             $quote->save();
 
-            return Order::query()->create([...$data, 'contract_reference' => ContractNumber::clean($data['contract_reference'] ?? null), 'merchant_id' => $merchant->id, 'destination_site_id' => $destination, 'quote_request_id' => $quote->id]);
+            $order = Order::query()->create([...$data, 'contract_reference' => ContractNumber::clean($data['contract_reference'] ?? null), 'merchant_id' => $merchant->id, 'destination_site_id' => $destination, 'quote_request_id' => $quote->id]);
+            ContractFactory::share($order);
+
+            return $order;
         });
     }
 }

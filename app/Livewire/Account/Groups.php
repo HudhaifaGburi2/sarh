@@ -6,9 +6,10 @@ use App\Certificates\Yard;
 use App\Drivers\DriverSheet;
 use App\Enums\OrganizationType;
 use App\Models\Driver;
+use App\Models\Order;
 use App\Models\Shipment;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -22,18 +23,18 @@ class Groups extends CompanyPage
     /** @param int $order 0: our own stock */
     public function download(int $order): ?StreamedResponse
     {
-        $trips = $this->groups()->get($order);
+        $group = $this->groups()->get($order);
 
         // They loaded, or their trip was cancelled, while the page stood open.
-        if ($trips === null) {
+        if ($group === null || $group['trips']->isEmpty()) {
             $this->say(__('partners.groups.gone'), 'info');
 
             return null;
         }
 
-        $drivers = Driver::query()->whereKey($trips->pluck('driver_id'))->orderBy('full_name')->orderBy('id')->get();
+        $drivers = Driver::query()->whereKey($group['trips']->pluck('driver_id'))->orderBy('full_name')->orderBy('id')->get();
 
-        return DriverSheet::download($drivers, DriverSheet::FORM, self::buyer($trips->firstOrFail(), 'ar'), $this->user());
+        return DriverSheet::download($drivers, DriverSheet::FORM, self::buyer($group['order'], 'ar'), $this->user());
     }
 
     public function render(): View
@@ -41,15 +42,18 @@ class Groups extends CompanyPage
         return view('livewire.account.groups', ['sites' => Yard::sites($this->company), 'groups' => $this->groups()]);
     }
 
-    /** The company the truck loads for; ourselves when it is our own stock. */
-    public static function buyer(Shipment $trip, ?string $locale = null): string
+    /** The company the trucks load for; ourselves when it is our own stock. */
+    public static function buyer(?Order $order, ?string $locale = null): string
     {
-        return $trip->order->merchant->name ?? (string) config('sarh.legal_name.'.($locale ?? app()->getLocale()));
+        return $order->merchant->name ?? (string) config('sarh.legal_name.'.($locale ?? app()->getLocale()));
     }
 
-    /** @return \Illuminate\Support\Collection<int, Collection<int, Shipment>> by order */
-    private function groups(): \Illuminate\Support\Collection
+    /** @return Collection<int, array{order: Order|null, trips: Collection<int, Shipment>}> by order; those with drivers first */
+    private function groups(): Collection
     {
-        return Yard::coming($this->company)->groupBy(fn (Shipment $trip): int => (int) $trip->order_id)->toBase();
+        $trips = Yard::coming($this->company)->toBase()->groupBy(fn (Shipment $trip): int => (int) $trip->order_id);
+        $withDrivers = $trips->map(fn (Collection $group): array => ['order' => $group->first()?->order, 'trips' => $group]);
+
+        return $withDrivers->union(Yard::orders($this->company)->toBase()->keyBy('id')->map(fn (Order $order): array => ['order' => $order, 'trips' => new Collection]));
     }
 }

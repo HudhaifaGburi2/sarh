@@ -1,11 +1,21 @@
-# ADR 0029: The drivers of an order, for the factory's security permit
+# ADR 0029: One factory for each contract, and its drivers for the security permit
 
 - Status: accepted by the owner; the points marked *open* are not confirmed
 - Date: 27 December 2026
 - Context: the factory gets a security permit (التصريح الأمني) for the trucks that load there. For it, it needs everything on
   each driver's paper form (استمارة السائق) and the company the driver loads for. Until now staff copied this by hand.
 
-## Decisions
+## A contract has one factory
+
+- The owner makes each contract for one factory. All orders under it, their loads and their trucks are loaded there; a factory has many orders.
+- `orders.loading_site_id` holds it, and `Orders\ContractFactory` keeps the orders of one contract number the same. There is no table of contracts:
+  the number ties them together already (ADR 0028). With a contract number, the forms ask for the factory.
+- `RunLoad` and `StartShipment` refuse another place, with the order locked. An order without a contract gets its factory from its
+  first load or truck.
+- While nothing has gone out, choosing another factory moves all orders of the contract. After that it is fixed.
+- The factory's page shows an order as soon as the order names it, before any driver accepted.
+
+## The drivers' file
 
 - **One Excel file for a group of drivers** (`Drivers\DriverSheet`): a row for each driver, and the 26 rows of the paper as
   columns, in its order and words, in Arabic. In front stand a number and the company they load for. A test compares the

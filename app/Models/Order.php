@@ -23,7 +23,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property OrderStatus $status
  * @property Incoterm|null $incoterm
  */
-#[Fillable(['merchant_id', 'quote_request_id', 'contract_reference', 'product_id', 'quantity_kg', 'destination_site_id', 'incoterm', 'status', 'notes'])]
+#[Fillable(['merchant_id', 'quote_request_id', 'contract_reference', 'product_id', 'quantity_kg', 'loading_site_id', 'destination_site_id', 'incoterm', 'status', 'notes'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
@@ -70,6 +70,12 @@ class Order extends Model
     public function destination(): BelongsTo
     {
         return $this->belongsTo(Site::class, 'destination_site_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<Site, $this> the one factory it is loaded at: that of its contract (ADR 0029) */
+    public function loadingSite(): BelongsTo
+    {
+        return $this->belongsTo(Site::class, 'loading_site_id')->withTrashed();
     }
 
     /** @return HasMany<Load, $this> */

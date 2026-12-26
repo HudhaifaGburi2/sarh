@@ -25,7 +25,7 @@ return [
     'fields' => [
         'truck_body' => 'Truck needed',
         'tons_short' => 't',
-        'number' => 'Number', 'reference' => 'Reference', 'order' => 'Order', 'order_none' => 'Our own stock', 'product' => 'Product', 'loading_site' => 'Loading site', 'destination' => 'Destination', 'route' => 'Road',
+        'factory' => 'Factory', 'number' => 'Number', 'reference' => 'Reference', 'order' => 'Order', 'order_none' => 'Our own stock', 'product' => 'Product', 'loading_site' => 'Loading site', 'destination' => 'Destination', 'route' => 'Road',
         'total_quantity' => 'Total quantity (t)', 'show_total_quantity' => 'Show the total quantity to drivers',
         'trucks_needed' => 'Trucks needed', 'places' => 'Places', 'planned_kg' => 'Load per truck (t)', 'driver_fee' => 'Driver\'s pay', 'currency' => 'Currency',
         'loading_from' => 'Loading from', 'loading_to' => 'Loading to', 'loading' => 'Loading', 'publish_at' => 'Announce at', 'closes_at' => 'Bookings close at',
@@ -36,6 +36,8 @@ return [
     ],
     'hints' => [
         'contract' => 'Such as SO-20270105-JOR-000003-C: the country and serial of the offer, and the day the contract was issued.',
+        'factory' => 'A contract has one factory, and all its orders and loads are loaded there. Leave it empty while there is no contract: the first load decides it.',
+        'factory_frozen' => 'Loads or trucks have gone out from this factory, so it no longer changes.',
         'order_frozen' => 'Loads or trucks have gone out for this order, so this no longer changes. If it is wrong, cancel the order and make another.',
         'too_many' => '{1} One truck too many: :left of :total is not arranged yet.|[2,*] :count trucks too many: :left of :total is not arranged yet.',
         'truck_body' => 'A tank for liquids, a flatbed for jumbo bags and barrels. Trucks of the other kind do not see the load.',
@@ -75,6 +77,9 @@ return [
         'contract_other' => 'This serial belongs to the contract of :merchant, order :order.',
         'contract_same' => 'The number of this contract in order :order is :number. Write it the same.',
         'contract_request' => 'This serial belongs to offer :offer, made to :merchant.',
+        'factory_needed' => 'Choose the factory of this contract.',
+        'factory_contract' => 'This contract is linked to :site in order :order.',
+        'factory_order' => 'This order is loaded at :site only, as its contract says.',
         'order_product' => 'The product of the order is :product.',
         'tons' => 'Write the weight in tons, like 34.5', 'window' => 'It must be on or after the first loading day.', 'same_site' => 'The destination is the loading site.', 'past' => 'This day has passed.'],
     'by_company' => 'Cancelled by the driver\'s company',

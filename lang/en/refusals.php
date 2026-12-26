@@ -35,6 +35,7 @@ return [
     'needs_declaration' => 'Write the declaration number first.',
     'customs_done' => 'This customs file is cleared.',
     'order_closed' => 'This load is no longer open.',
+    'other_factory' => 'The contract of this order is loaded at :site only.',
     'order_moving' => 'Trucks of this order are still on their way or not sent yet: :count.',
     'has_order' => 'This request is order :order already.',
     'no_order' => 'This shipment is not part of an order.',
