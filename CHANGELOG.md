@@ -23,6 +23,14 @@ All notable changes to this project are recorded here. The format follows
   - A driver chooses the same three. Loads of a product are shown to them also when its grade is published later.
   - In the admin, "Product in the bot" on a category says which of the three it holds, and staff can see, change and
     filter by what a driver carries.
+- Delivery step 28: the driver's file fills itself from the paper form. See ADR 0010, section 6.
+  - Photos are read through OpenRouter (`google/gemini-3.8-flash`), only on hosts that keep no data. Set
+    `SARH_READING_API_KEY` to an OpenRouter key.
+  - When every row passes the checks, the driver's and the truck's details are filled at once. Before, they waited for
+    the driver's answer.
+  - The driver's page shows whether the form was read and why not, reads the photo again, and opens the doubtful rows
+    beside the photo for our staff to correct and save.
+  - The driver's page says "Inside and outside Iraq" in words, beside the list of countries.
 - Delivery step 27: eight more languages for buyers in the WhatsApp bot. See ADR 0023.
   - Hindi, Turkish, Chinese, Vietnamese, Bengali, Russian, French and Thai, for the price request, the account and its
     code, shipments and reaching our team. Clients abroad are still greeted in English.

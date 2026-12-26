@@ -130,9 +130,10 @@ return [
     // provider and checks the answer with Pydantic. Without a key the photo is
     // kept and the driver types. Every reading costs money, hence the two daily ceilings.
     'reading' => [
-        'provider' => env('SARH_READING_PROVIDER') ?: 'claude',
+        // An OpenRouter key says itself whose it is, whatever the setting beside it.
+        'provider' => $readingProvider = str_starts_with((string) env('SARH_READING_API_KEY'), 'sk-or-') ? 'openrouter' : (env('SARH_READING_PROVIDER') ?: 'openrouter'),
         'key' => env('SARH_READING_API_KEY'),
-        'model' => env('SARH_READING_MODEL') ?: 'claude-opus-5-6',
+        'model' => env('SARH_READING_MODEL') ?: ($readingProvider === 'claude' ? 'claude-opus-5-6' : 'google/gemini-3.8-flash'),
         'python' => env('SARH_READING_PYTHON') ?: '/opt/reader/bin/python',
         // One request; the provider's library tries a second time on its own.
         'timeout' => 45,
