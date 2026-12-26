@@ -65,7 +65,9 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->screenshot(true, "bot-question-{$locale}-mobile");
     $page->fill('#sim-text', '100000000001')->click('#sim-send')->wait(1)->assertPresent('[data-button="reg.right"]');
     $page->screenshot(true, "bot-check-{$locale}-mobile");
-    $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.carry:all"]')->wait(1)
+    $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary');
+    $page->screenshot(true, "bot-carries-{$locale}-mobile");
+    $page->click('[data-button="reg.carry:all"]')->wait(1)
         ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href*="/driver"]');
     expect(Driver::query()->sole()->status)->toBe(DriverStatus::Submitted);
     $page->click('#sim-voice')->wait(1)->assertPresent('#sim-chat a[href^="https://wa.me/9647800000009"]')->assertNoJavaScriptErrors();
@@ -92,6 +94,7 @@ it('greets a client from another country with the price request only, and change
     $language = $locale === 'ar' ? 'hi' : 'zh';
     $page->resize(390, 844)->wait(0.5)->click("[data-button=\"lang.{$language}\"]")->wait(1)->assertSee(__('bot.buttons.quote', [], $language))
         ->click('#sim-chat [data-from="bot"]:last-of-type [data-button="buy.quote"]')->wait(1)->assertSee(__('bot.quote.product', [], $language))->assertNoJavaScriptErrors();
+    $page->click('[data-button="quote.family:bitumen"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->assertSee(__('bot.quote.standard', [], $language));
     $page->screenshot(true, "bot-{$language}-mobile");
     $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-{$language}-desktop");
 })->with(['ar', 'en']);
@@ -105,9 +108,12 @@ it('takes a price request in the test chat', function (string $locale) {
     visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
 
     $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'مرحبا' : 'hello')->click('#sim-send')->wait(1)
-        ->click('[data-button="buy.quote"]')->wait(1)->click('#sim-chat summary');
+        ->click('[data-button="buy.quote"]')->wait(1);
     $page->screenshot(true, "bot-quote-products-{$locale}-mobile");
-    $page->click("[data-button=\"quote.product:{$grade->id}\"]")->wait(1)->fill('#sim-text', '500')->click('#sim-send')->wait(1)
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-quote-products-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->click('[data-button="quote.family:bitumen"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary');
+    $page->screenshot(true, "bot-quote-grades-{$locale}-mobile");
+    $page->click('[data-button="quote.grade:60_70"]')->wait(1)->fill('#sim-text', '500')->click('#sim-send')->wait(1)
         ->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="quote.packing:'.$grade->packingTypes()->first()->key.'"]')->wait(1)
         ->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="quote.country:JOR"]')->wait(1)
         ->fill('#sim-text', $locale === 'ar' ? 'ميناء العقبة' : 'Aqaba port')->click('#sim-send')->wait(1)->assertPresent('[data-button="quote.send"]');

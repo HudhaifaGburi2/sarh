@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Drivers;
 use App\Drivers\DriverProfile;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\ProductFamily;
 use App\Enums\ReadingStatus;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
@@ -124,6 +125,8 @@ class DriverResource extends Resource
                 SelectFilter::make('organization_id')->label(__('logistics.fields.carrier'))->relationship('organization', 'name')->searchable()->preload(),
                 SelectFilter::make('products')->label(__('logistics.fields.products'))->relationship('products', 'slug')->preload()
                     ->getOptionLabelFromRecordUsing(fn (Product $record): string => $record->localized('name')->text),
+                SelectFilter::make('carries')->label(__('logistics.fields.carries'))->options(ProductFamily::class)
+                    ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $its, string $family) => $its->whereJsonContains('carries', $family))),
                 Filter::make('expiring')->label(__('logistics.filters.expiring'))->query(function (Builder $query): void {
                     $limit = today()->addDays(30);
                     $query->where(fn (Builder $any) => $any
@@ -175,7 +178,7 @@ class DriverResource extends Resource
                     ]),
                     Section::make(__('logistics.sections.work'))->schema([
                         $entry('products', 'products')->badge()->color('gray')
-                            ->state(fn (Driver $record): array => $record->products->map(fn (Product $product): string => $product->localized('name')->text)->all()),
+                            ->state(fn (Driver $record): array => $record->carriedNames()),
                         $entry('countries', 'countries')
                             ->state(fn (Driver $record): string => implode(Locales::listSeparator(app()->getLocale()), array_map(Countries::name(...), $record->destinations()))),
                         $entry('trips_late', 'trips_late')->color(fn (int $state): string => $state ? 'warning' : 'gray')

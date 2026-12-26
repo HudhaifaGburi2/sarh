@@ -16,6 +16,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 29: bitumen, sulfur and crude oil in the WhatsApp bot, in all ten languages. See ADR 0024.
+  - A client chooses one of the three with a button, or writes its name, also when the website has no products yet.
+  - Our 60/70 bitumen is offered under the names of the markets, their own first: 60/70, VG 30, PG 64-22, 50/70, and 70#
+    in China, БНД 50/70 in Russian, AC 60/70 in Thailand. Sales see the name and the standard on the request.
+  - A driver chooses the same three. Loads of a product are shown to them also when its grade is published later.
+  - In the admin, "Product in the bot" on a category says which of the three it holds, and staff can see, change and
+    filter by what a driver carries.
 - Delivery step 27: eight more languages for buyers in the WhatsApp bot. See ADR 0023.
   - Hindi, Turkish, Chinese, Vietnamese, Bengali, Russian, French and Thai, for the price request, the account and its
     code, shipments and reaching our team. Clients abroad are still greeted in English.

@@ -162,6 +162,7 @@ it('knows the country of a hidden number, and keeps its language when the number
 it('puts the client\'s own country first', function (string $phone, string $first) {
     taps('buy.quote', $phone);
     taps(botAnswer()['buttons'][0], $phone);
+    taps('quote.grade:any', $phone);
     writes('100', $phone);
     $packing = collect(botSaid())->last()['buttons'][0];
     taps($packing, $phone);

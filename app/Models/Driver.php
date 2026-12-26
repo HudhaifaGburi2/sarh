@@ -6,9 +6,12 @@ use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\Governorate;
 use App\Enums\PaymentMethod;
+use App\Enums\ProductFamily;
 use App\Enums\TruckOwnership;
 use Database\Factories\DriverFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -31,6 +35,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property Governorate|null $governorate
  * @property PaymentMethod|null $pay_method how the driver wants to be paid; the number is in DriverPrivateDetail
  * @property Carbon|null $pay_changed_at
+ * @property Collection<int, ProductFamily>|null $carries whole families, also what the catalogue does not have yet (ADR 0024)
  * @property Carbon|null $birth_date
  * @property Carbon|null $licence_expires_on
  * @property Carbon|null $passport_expires_on
@@ -41,7 +46,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 #[Fillable([
     'user_id', 'organization_id', 'vehicle_id', 'full_name', 'country_iso3', 'birth_date', 'birth_place', 'governorate',
-    'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available', 'pay_method', 'pay_changed_at',
+    'licence_class', 'licence_expires_on', 'passport_expires_on', 'status', 'rejection_reason', 'is_available', 'pay_method', 'pay_changed_at', 'carries',
     'consent_at', 'reading_consent_at', 'consent_version', 'submitted_at', 'reviewed_by', 'reviewed_at',
 ])]
 class Driver extends Model implements HasMedia
@@ -60,6 +65,7 @@ class Driver extends Model implements HasMedia
             'governorate' => Governorate::class,
             'pay_method' => PaymentMethod::class,
             'pay_changed_at' => 'datetime',
+            'carries' => AsEnumCollection::of(ProductFamily::class),
             'birth_date' => 'date',
             'licence_expires_on' => 'date',
             'passport_expires_on' => 'date',
@@ -122,6 +128,39 @@ class Driver extends Model implements HasMedia
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class);
+    }
+
+    /** They chose this product, or everything of its family. */
+    public function canCarry(Product $product): bool
+    {
+        $family = $product->category?->family;
+
+        return $this->products->contains($product->id) || ($family !== null && $this->carries?->contains($family));
+    }
+
+    /**
+     * The same question to the database.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeCarrying(Builder $query, Product $product): void
+    {
+        $family = $product->category?->family;
+
+        $query->where(fn (Builder $any) => $any->whereHas('products', fn (Builder $its) => $its->whereKey($product->id))
+            ->when($family, fn (Builder $or) => $or->orWhereJsonContains('carries', $family->value)));
+    }
+
+    /** @return list<string> what they carry, for people: the families, then single products of the others */
+    public function carriedNames(): array
+    {
+        $families = $this->carries ?? collect();
+        $this->loadMissing('products.category');
+
+        return [
+            ...$families->map(fn (ProductFamily $family): string => $family->getLabel()),
+            ...$this->products->reject(fn (Product $product): bool => $families->contains($product->category?->family))->map(fn (Product $product): string => $product->localized('name')->text),
+        ];
     }
 
     /** @return HasMany<Shipment, $this> */
