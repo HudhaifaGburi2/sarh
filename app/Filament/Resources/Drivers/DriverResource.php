@@ -7,6 +7,7 @@ use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\ProductFamily;
 use App\Enums\ReadingStatus;
+use App\Filament\Resources\Drivers\Actions\FormReadingActions;
 use App\Filament\Resources\Drivers\Pages\EditDriver;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\Pages\ViewDriver;
@@ -23,6 +24,7 @@ use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -179,6 +181,7 @@ class DriverResource extends Resource
                     Section::make(__('logistics.sections.work'))->schema([
                         $entry('products', 'products')->badge()->color('gray')
                             ->state(fn (Driver $record): array => $record->carriedNames()),
+                        $entry('works', 'works')->state(fn (Driver $record): ?string => ($where = $record->worksWhere()) ? __("logistics.works.{$where}") : null),
                         $entry('countries', 'countries')
                             ->state(fn (Driver $record): string => implode(Locales::listSeparator(app()->getLocale()), array_map(Countries::name(...), $record->destinations()))),
                         $entry('trips_late', 'trips_late')->color(fn (int $state): string => $state ? 'warning' : 'gray')
@@ -186,6 +189,9 @@ class DriverResource extends Resource
                     ]),
                 ])->columnSpan(['lg' => 2]),
                 Group::make([
+                    Section::make(__('logistics.reading.section'))->key('form-reading')->footerActions(FormReadingActions::all())->schema([
+                        ViewEntry::make('formReading')->hiddenLabel()->view('filament.drivers.form-reading'),
+                    ]),
                     Section::make(__('logistics.sections.review'))->schema([
                         $entry('status', 'status')->badge(),
                         $entry('rejection_reason', 'reason')->visible(fn (Driver $record): bool => filled($record->rejection_reason)),

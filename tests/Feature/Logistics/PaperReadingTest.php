@@ -51,7 +51,9 @@ it('fills the whole file from one photo of the form', function () {
     $response = photograph()->assertOk()->assertJsonPath('data.readings.driver_form.status', 'check');
     expect(questions($response))->toBe([])
         ->and($response->json('data.readings.driver_form.fields'))->toHaveCount(26)
-        ->and($this->driver->refresh()->full_name)->toBeNull();
+        // Every row passed: the file is filled before the driver has looked.
+        ->and($this->driver->refresh()->full_name)->toBe('سائق تجريبي أول المثال')->and($this->driver->vehicle->plate())->toBe('90001 · 11X')
+        ->and($this->driver->privateDetails->national_id)->toBe('100000000001');
 
     confirmForm()->assertOk()->assertJsonPath('data.readings.driver_form.status', 'confirmed')
         ->assertJsonPath('data.readings.driver_form.fields', [])
@@ -197,15 +199,46 @@ it('waits on its own queue, drops an older photo and gives up when the worker is
     $this->getJson('/api/v1/me')->assertJsonPath('data.readings.driver_form.status', 'failed');
 });
 
-it('runs the Python reader with the key in its environment only', function () {
-    config(['sarh.reading.key' => 'test-key']);
+it('runs the Python reader with the key in its environment only', function (string $provider, string $variable) {
+    config(['sarh.reading.key' => 'test-key', 'sarh.reading.provider' => $provider]);
     Process::fake(['*' => Process::result(json_encode(['ok' => true, 'found' => true, 'values' => ['full_name' => 'س'], 'problems' => [], 'model' => 'm', 'input_tokens' => 1, 'output_tokens' => 2]))]);
     $reader = new PythonPaperReader;
 
     expect($reader->isReady())->toBeTrue()->and($reader->read(DriverDocument::DriverForm, '/tmp/x.jpg', 'image/jpeg')->values)->toBe(['full_name' => 'س']);
-    Process::assertRan(fn (PendingProcess $process): bool => $process->environment['ANTHROPIC_API_KEY'] === 'test-key'
+    Process::assertRan(fn (PendingProcess $process): bool => $process->environment[$variable] === 'test-key'
         && ! str_contains((string) json_encode($process->command), 'test-key') && ! str_contains((string) $process->input, 'test-key')
         && json_decode((string) $process->input, true)['paper'] === 'driver_form');
+})->with([['openrouter', 'OPENROUTER_API_KEY'], ['claude', 'ANTHROPIC_API_KEY']]);
+
+it('fills nothing while one row is in doubt, and never replaces what the file has', function () {
+    $this->reader->problems = ['make' => 'unreadable'];
+    photograph();
+    expect($this->driver->refresh()->full_name)->toBeNull()->and($this->driver->vehicle_id)->toBeNull();
+    confirmForm()->assertOk();
+
+    // Another photo of a complete file waits for a yes.
+    [$this->reader->problems, $this->reader->change] = [[], ['full_name' => 'اسم آخر من صورة ثانية']];
+    photograph()->assertJsonPath('data.readings.driver_form.status', 'check');
+    expect($this->driver->refresh()->full_name)->toBe('سائق تجريبي أول المثال');
+    confirmForm()->assertOk();
+    expect($this->driver->refresh()->full_name)->toBe('اسم آخر من صورة ثانية');
+});
+
+it('knows an OpenRouter key whatever provider is set', function () {
+    $config = function (array $env): array {
+        foreach (['SARH_READING_API_KEY', 'SARH_READING_PROVIDER', 'SARH_READING_MODEL'] as $name) {
+            $_SERVER[$name] = $_ENV[$name] = $env[$name] ?? '';
+        }
+        $reading = (require config_path('sarh.php'))['reading'];
+        foreach (['SARH_READING_API_KEY', 'SARH_READING_PROVIDER', 'SARH_READING_MODEL'] as $name) {
+            unset($_SERVER[$name], $_ENV[$name]);
+        }
+
+        return [$reading['provider'], $reading['model']];
+    };
+    expect($config([]))->toBe(['openrouter', 'google/gemini-3.8-flash'])
+        ->and($config(['SARH_READING_API_KEY' => 'sk-or-test', 'SARH_READING_PROVIDER' => 'claude']))->toBe(['openrouter', 'google/gemini-3.8-flash'])
+        ->and($config(['SARH_READING_API_KEY' => 'test', 'SARH_READING_PROVIDER' => 'claude'])[0])->toBe('claude');
 });
 
 it('never repeats what Python printed', function () {

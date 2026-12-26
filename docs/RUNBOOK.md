@@ -195,9 +195,11 @@ the backup password.
 
 Without a key, drivers photograph the form and type its rows. To have it read (ADR 0010):
 
-1. Create an account with the provider and an API key for this use only, with a monthly
-   spending limit. For Claude: console.anthropic.com. PLACEHOLDER until the owner gives it.
-2. In Coolify, set `SARH_READING_API_KEY` as a secret on staging, and redeploy.
+1. Create an API key for this use only, with a monthly credit limit, at https://openrouter.ai/settings/keys,
+   and add credit at https://openrouter.ai/settings/credits.
+2. In Coolify, set `SARH_READING_API_KEY` to it as a secret on staging, with `SARH_READING_PROVIDER=openrouter`
+   and `SARH_READING_MODEL` empty (`google/gemini-3.8-flash`), and restart. For a photo that came before the key,
+   open the driver in Admin › Transport › Drivers and press "Read the photo again".
 3. On staging, register with ten real forms and compare every row with the paper. Delete those
    drivers afterwards in Admin › Transport.
 4. Do the same in production.
@@ -205,11 +207,10 @@ Without a key, drivers photograph the form and type its rows. To have it read (A
 What to know:
 
 - The photos of the form and the licence go to the provider, outside Iraq. The driver agrees on
-  the screen first. The default model needs an account that lets the provider keep data for 30
-  days; an account with "zero data retention" must choose another in `SARH_READING_MODEL`.
+  the screen first. Through OpenRouter only hosts that keep no data are used; a model in `SARH_READING_MODEL`
+  that has none answers "model not available (404)".
 - `SARH_READING_PER_DAY` (300) stops the cost from running away. A driver can send ten a day.
-- When forms stop being read, look at the queue `papers` in Horizon and at `reason` in
-  `driver_readings`. Test the reader in the container:
+- When forms stop being read, the driver's page says why. Then look at the queue `papers` in Horizon. Test the reader in the container:
   `cd reader && /opt/reader/bin/python -m sarh_reader --check`.
 
 ### 1.11 Switching on the drivers' WhatsApp bot
@@ -262,7 +263,8 @@ What to know:
 
 - If Cloudflare's bot protection is on, make a WAF rule that skips it for the path `/webhooks/whatsapp`: Meta's
   deliveries come from machines, and our signature check protects the address.
-- One number delivers to one server: the last one where `whatsapp:connect` ran.
+- One number delivers to one server: the last one where `whatsapp:connect` ran. The command asks before it takes
+  the messages from another server. Moving the bot from the test site to the live site: 1.19.
 - Admin › Transport › WhatsApp chats shows who asked for a person and what the month cost. The cost
   is an estimate from `config/sarh.php` (`whatsapp.prices`); Meta's invoice decides.
 - When the bot is silent, run `php artisan whatsapp:check` first. Then look at the queue `whatsapp` in Horizon and at `error` in
@@ -433,6 +435,43 @@ If a truck changes its crossing, open a file at the new one on the shipment's pa
 one; otherwise the old file stays open and its broker keeps seeing the driver's papers.
 
 A broker sees the driver's papers until the file is cleared or cancelled. Who opened them is in the activity log (`customs`).
+
+### 1.19 Moving the bot from the test site to the live site
+
+The number has one bot. The order matters: clients of the live site must never reach the test site, and the
+website's button opens the bot only when the bot's number is typed in the live Admin (step 6).
+
+1. **Release** (section 2.2) with `SARH_FEATURE_WHATSAPP_BOT` still off. Press **Back up now** first. Check the home
+   page, the products and the admin. Clients notice nothing of the bot yet.
+2. **Live Admin › Settings › Sales**: the WhatsApp number must be the sales team's, not the bot's.
+   **Settings › WhatsApp bot**: the number of the person who answers drivers. Leave the bot's own number **empty** for now.
+3. **Coolify › the live app › Environment Variables**, runtime only: copy the five `SARH_WHATSAPP_*` values of 1.11 step 4
+   from the test site (the same number, account, token and secret), leave `SARH_WHATSAPP_GATEWAY` empty, and set
+   `SARH_FEATURE_WHATSAPP_BOT=true`, `SARH_OTP_CHANNEL=chat`, `SARH_FEATURE_DRIVER_APP=true` and
+   `SARH_FEATURE_CLIENT_PORTAL=true`. Restart. `APP_KEY`, the database and Redis stay the live site's own.
+   `SARH_READING_API_KEY` can follow once ten real forms were read well on the test site (1.10): without it, drivers type.
+4. In the live app's Terminal run `php artisan whatsapp:check`. Only the deliveries, the bot's number and
+   perhaps templates may be open. Then `php artisan whatsapp:connect`; if it names the test site, answer yes. From this moment the live site
+   answers. Nothing needs to change in Meta, because this address goes before the one in the Meta app.
+5. Write to the bot from a phone: a greeting, a price request to the end, "code". See the chat in Admin › Transport ›
+   WhatsApp chats and the request in Quotes.
+6. Live Admin › Settings › WhatsApp bot: type the bot's own number. Now the website, the sign-in pages and
+   the drivers' group open the bot. Then `php artisan whatsapp:templates`, if the templates are not sent yet.
+7. On the **test site**: `SARH_WHATSAPP_GATEWAY=simulator` and `SARH_OTP_CHANNEL=log`, and restart. Otherwise it could still send
+   its own reminders from the real number. Do not run `whatsapp:connect` there.
+
+What to know:
+
+- Chats, drivers and requests of the test site stay there. Whoever tried the bot starts again on the live one.
+- **To stop the bot quickly**: empty the bot's own number in the live Admin. The website goes back to the sales number,
+  and who already has the chat still gets answers. `SARH_FEATURE_WHATSAPP_BOT=false` and a restart silence it; Meta
+  tries undelivered messages again for a while, so late answers can follow when it is switched on.
+- **To move it back**: do the stop above. On the test site empty `SARH_WHATSAPP_GATEWAY`, set `SARH_OTP_CHANNEL=chat`, restart, and run
+  `php artisan whatsapp:connect` there.
+- **Testing later**: Admin › Transport › Try the bot on the test site runs the same code. For real WhatsApp, connect Meta's free test
+  number (1.11, end) with its own account number in `SARH_WHATSAPP_BUSINESS_ACCOUNT_ID`: it does not touch the live number.
+- **Before Meta has verified the company**: the bot may answer everyone who writes first. News to people who have not
+  written for 24 hours reaches 250 different phones a day (2,000 once verified), and a sign-in code comes only in the chat.
 
 ### 1.20 The three product cards
 

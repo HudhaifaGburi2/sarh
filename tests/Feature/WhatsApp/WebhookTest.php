@@ -205,11 +205,36 @@ it('points Meta at this server', function () {
     config(['sarh.whatsapp.business_account_id' => '555']);
     metaAnswers(fn () => Http::response(['success' => true]));
     $this->artisan('whatsapp:connect')->assertSuccessful();
-    Http::assertSentCount(2);
+    Http::assertSentCount(3);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/555/subscribed_apps')
         && ($request->data()['override_callback_uri'] ?? null) === url('webhooks/whatsapp') && $request['verify_token'] === 'test-verify');
     metaAnswers(fn () => Http::response(['error' => ['code' => 190]], 401));
     $this->artisan('whatsapp:connect')->expectsOutputToContain('190')->assertFailed();
+});
+
+it('asks before it takes the messages from another server', function () {
+    config(['sarh.whatsapp.business_account_id' => '555']);
+    $live = 'https://live.example/webhooks/whatsapp';
+    metaAnswers(fn ($request) => Http::response(match (true) {
+        $request->method() === 'POST' => ['success' => true],
+        str_contains($request->url(), 'subscribed_apps') => ['data' => [['override_callback_uri' => $live]]],
+        default => ['data' => []],
+    }));
+    $question = "Messages now go to {$live}. That server will hear nothing more. Move them to ".url('webhooks/whatsapp').'?';
+
+    $this->artisan('whatsapp:check')->expectsOutputToContain("they go to {$live}")->assertFailed();
+    $this->artisan('whatsapp:connect')->expectsConfirmation($question, 'no')->assertFailed();
+    Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+
+    $this->artisan('whatsapp:connect')->expectsConfirmation($question, 'yes')->assertSuccessful();
+    Http::assertSent(fn ($request) => ($request->data()['override_callback_uri'] ?? null) === url('webhooks/whatsapp'));
+});
+
+it('does not take the messages while the simulator is on', function () {
+    config(['sarh.whatsapp.business_account_id' => '555', 'sarh.whatsapp.gateway' => 'simulator']);
+    metaAnswers(fn () => Http::response(['success' => true]));
+    $this->artisan('whatsapp:connect')->expectsOutputToContain('SARH_WHATSAPP_GATEWAY')->assertFailed();
+    Http::assertNothingSent();
 });
 
 it('shows Meta the templates in both languages', function () {

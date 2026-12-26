@@ -58,6 +58,23 @@ class DriverReading extends Model
             && ! Str::startsWith((string) $this->reason, ['no usable answer', 'answer does not fit']));
     }
 
+    /** Why it was not read, as a key of logistics.reading.why. Staff can act on most of them. */
+    public function why(): string
+    {
+        $reason = (string) $this->reason;
+
+        return match (true) {
+            $this->isStuck(), $reason === 'job failed' => 'stopped',
+            $reason === self::NOT_THIS_PAPER => 'not_this_paper',
+            $reason === 'not set up' => 'not_set_up',
+            $reason === 'limit reached' => 'limit',
+            Str::startsWith($reason, 'key refused') => 'key',
+            Str::startsWith($reason, 'no credit') => 'credit',
+            $this->needsStaff() => 'provider',
+            default => 'unclear',
+        };
+    }
+
     /** @return BelongsTo<Driver, $this> */
     public function driver(): BelongsTo
     {
