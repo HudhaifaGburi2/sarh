@@ -38,14 +38,14 @@ Sign in, photograph the form, correct what is asked, choose products and countri
 - **The provider is not told the formats.** Told that an ID has 12 digits, a model may add one to
   an 11-digit number. It copies what it sees, and we compare.
 - **The provider is replaceable**: `Provider` in `reader/sarh_reader/providers.py`, chosen by
-  `SARH_READING_PROVIDER`. Claude is the only one so far.
+  `SARH_READING_PROVIDER`: OpenRouter (section 6) or Claude.
 
 ## 3. Data
 
 - **All 24 rows of the form are stored**, including the mother's and wife's names and the ration
   card, at the owner's request (this replaces "not collected" in ADR 0009). The private ones are
   encrypted in `driver_private_details`.
-- **What was read waits in `driver_readings`, encrypted, until the driver confirms it.** Then the
+- **What was read waits in `driver_readings`, encrypted, until the driver, or our staff, confirm it.** Then the
   values are erased. Only the names of the rows the driver changed stay, for the reviewer.
 - **Only the photos of the form and the licence leave the server**, after the driver agrees on the
   same button that takes the photo; the time is stored. The other photos are never sent.
@@ -63,3 +63,22 @@ queue (`papers`), so they never hold up codes or e-mail.
 - No real form has been read: there was no key when this was built. Before opening to drivers,
   read ten real forms on staging and compare every row (runbook 1.10).
 - Handwriting in Arabic is the risk. The check screen exists because of it.
+
+## 6. Added on 26 December 2026: OpenRouter, and a file that fills itself
+
+The owner asked for reading through OpenRouter with a cheap model that reads well, held to Pydantic,
+and for the driver's file to fill itself when the answer is right.
+
+- **OpenRouter is the default provider**, with `google/gemini-3.8-flash`. In independent tests of November 2026
+  it was among the best at printed Arabic (1.9% wrong characters, arelion.dev) and the best at handwriting (0.9%,
+  English only, chronexa.io). Nobody published a test of Arabic handwriting: ten real forms decide. At about
+  0.8 USD per million tokens in and 4 out, a form costs roughly one cent. `SARH_READING_MODEL` changes the model.
+- **Only hosts that keep nothing**: every request asks for zero data retention, no training, and a host that holds
+  the answer to our schema. A model without such a host fails with 404; the photo goes nowhere else.
+- **A form without a doubt fills an empty file at once.** All rows must pass Pydantic and our own rules.
+  The driver is still shown the rows and can correct them, and staff still approve. A file that already has its
+  details changes only when someone confirms.
+- **With a doubt nothing is filled.** The driver is asked in the chat, or staff open "Check the form" on the
+  driver's page: the photo beside the rows, the doubtful ones marked. Each opening and each confirmation is logged.
+- **The driver's page says why a form was not read** (no key, key refused, no credit, limit, not a form) and
+  has a button that reads the photo again.

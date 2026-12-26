@@ -55,7 +55,8 @@ it('registers a driver with one photo and three taps', function () {
     expect($check['text'])->toStartWith(__('bot.check'))->toContain('سائق تجريبي أول المثال')->toContain('05/05/1985')->toContain('100000000001')
         ->and(mb_strlen($check['text']))->toBeLessThanOrEqual(1024)
         ->and($check['buttons'])->toBe(['reg.right', 'reg.wrong']);
-    expect(theDriver())->full_name->toBeNull()->consent_version->toBe(DriverPapers::CONSENT_VERSION)
+    // Every row passed, so the details are in the file already; the driver still says whether they are right.
+    expect(theDriver())->full_name->toBe('سائق تجريبي أول المثال')->status->toBe(DriverStatus::Draft)->consent_version->toBe(DriverPapers::CONSENT_VERSION)
         ->and(theDriver()->user->phone_e164)->toBe('+9647700000001');
 
     taps('reg.right');

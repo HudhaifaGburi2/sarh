@@ -78,5 +78,6 @@ section for the delivery step you are on before changing code.
   What to declare comes from `Declaration::of()`, the papers from `Pack`; nothing is copied. A broker uses `Pack::forBroker()`
   and never sees `usual_usd`. Trips and customs meet only in `FollowCustoms`. Tests use `borderTrip()`, `customsFile()`, `broker()`.
 - Reading papers (ADR 0010): `reader/` is Python with Pydantic, started once per photo by the
-  queue. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
+  queue, through OpenRouter. A form without a doubt fills an empty file at once (`DriverPapers::fill()`); staff confirm others with
+  `confirmByStaff()`. Its rows and `DriverProfile`'s rules must stay the same. Run its tests with
   `python -m pytest` in `reader/` (setup in `reader/README.md`); PHP tests use `fakePaperReader()`.

@@ -173,6 +173,20 @@ class Driver extends Model implements HasMedia
             ->sortBy(fn (string $code): int => (int) array_search($code, config('sarh.driver_countries'), true))->values()->all();
     }
 
+    /** Inside Iraq, outside it, or both: a key of logistics.works, as the driver answered it in the chat. */
+    public function worksWhere(): ?string
+    {
+        $countries = $this->destinations();
+        $outside = array_diff($countries, ['IRQ']) !== [];
+
+        return match (true) {
+            $countries === [] => null,
+            ! $outside => 'inside',
+            in_array('IRQ', $countries, true) => 'both',
+            default => 'outside',
+        };
+    }
+
     /** @param array<int, string> $countries */
     public function syncDestinations(array $countries): void
     {
