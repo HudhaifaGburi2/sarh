@@ -22,9 +22,12 @@ final class Help
         // Clients are spoken to as a company.
         $say = fn (string $key): string => __($isClient && trans()->has("bot.help.buyer.{$key}") ? "bot.help.buyer.{$key}" : "bot.help.{$key}");
 
+        // This message holds no other button, so the way back is a word.
+        $back = "\n\n".$say('menu');
+
         // Without a number the request still shows in the admin's list of chats.
         return $phone === null
-            ? Reply::text($say($why).' '.$say('no_number').$hours)
-            : Reply::text($say($why).' '.$say('tap').$hours)->link($say('open'), WhatsApp::to($phone, __($isClient ? 'bot.help.merchant_message' : 'bot.help.message')));
+            ? Reply::text($say($why).' '.$say('no_number').$hours.$back)
+            : Reply::text($say($why).' '.$say('tap').$hours.$back)->link($say('open'), WhatsApp::to($phone, __($isClient ? 'bot.help.merchant_message' : 'bot.help.message')));
     }
 }

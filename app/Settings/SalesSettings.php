@@ -36,6 +36,13 @@ class SalesSettings extends Settings
      */
     public array $products_sold;
 
+    /**
+     * The last serial given by hand in each country (SO-…-JOR-000004-…): numbers from the bot go on after it (ADR 0027).
+     *
+     * @var array<string, int> ISO alpha-3 => serial
+     */
+    public array $serials_used;
+
     public static function group(): string
     {
         return 'sales';

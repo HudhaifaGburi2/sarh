@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26 and 27 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27 and 32 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -14,6 +14,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Filament\Pages\ManageBotSettings;
+use App\Filament\Pages\ManageSalesSettings;
 use App\Filament\Pages\WhatsAppSimulator;
 use App\Filament\Resources\WhatsAppChats\WhatsAppChatResource;
 use App\Models\Driver;
@@ -68,7 +69,7 @@ it('registers a driver in the test chat and shows the chat to staff', function (
     $page->click('[data-button="reg.right"]')->wait(1)->click('[data-button="reg.body:tank"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary');
     $page->screenshot(true, "bot-carries-{$locale}-mobile");
     $page->click('[data-button="reg.carry:all"]')->wait(1)
-        ->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href*="/driver"]');
+        ->click('#sim-chat [data-from="bot"]:last-of-type summary')->click('[data-button="reg.go:both"]')->wait(1)->assertPresent('#sim-chat a[href*="/driver"]');
     expect(Driver::query()->sole()->status)->toBe(DriverStatus::Submitted);
     $page->click('#sim-voice')->wait(1)->assertPresent('#sim-chat a[href^="https://wa.me/9647800000009"]')->assertNoJavaScriptErrors();
     $page->screenshot(true, "bot-submitted-{$locale}-mobile");
@@ -119,10 +120,35 @@ it('takes a price request in the test chat', function (string $locale) {
         ->fill('#sim-text', $locale === 'ar' ? 'ميناء العقبة' : 'Aqaba port')->click('#sim-send')->wait(1)->assertPresent('[data-button="quote.send"]');
     $page->screenshot(true, "bot-quote-check-{$locale}-mobile");
     $page->click('[data-button="quote.send"]')->wait(1)->fill('#sim-text', 'شركة تجريبية')->click('#sim-send')->wait(1)
-        ->fill('#sim-text', 'زبون تجريبي')->click('#sim-send')->wait(1)->assertPresent("#sim-chat a[href$=\"/{$locale}/account\"]")->assertNoJavaScriptErrors();
+        ->fill('#sim-text', 'زبون تجريبي')->click('#sim-send')->wait(1)->assertPresent('#sim-chat [data-from="bot"]:last-of-type [data-button="human"]')->assertSee("/{$locale}/account")->assertNoJavaScriptErrors();
     $page->screenshot(true, "bot-quote-sent-{$locale}-mobile");
     $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-quote-sent-{$locale}-desktop");
     expect(QuoteRequest::query()->sole()->company)->toBe('شركة تجريبية');
+})->with(['ar', 'en']);
+
+it('leads a client abroad to a numbered quotation, with a way back at every question', function (string $locale) {
+    config(['sarh.features.client_portal' => true, 'sarh.phone_login.channel' => 'chat']);
+    $packing = demoCatalogue()->packingTypes()->first()->key;
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $last = '#sim-chat [data-from="bot"]:last-of-type';
+    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-phone', $locale === 'ar' ? '+962790000001' : '+66810000001')->wait(0.5)
+        ->fill('#sim-text', 'hi')->click('#sim-send')->wait(1)
+        ->assertPresent('[data-button="buy.quote"]')->assertNotPresent('[data-button="human"]')->screenshot(true, "nav-menu-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "nav-menu-{$locale}-mobile");
+    $page->click('[data-button="buy.quote"]')->wait(1)->click('[data-button="quote.family:bitumen"]')->wait(1)->click("{$last} summary")->screenshot(true, "nav-list-{$locale}-mobile");
+    $page->click("{$last} [data-button=\"quote.grade:60_70\"]")->wait(1)->screenshot(true, "nav-question-{$locale}-mobile");
+    $page->click("{$last} [data-button=\"quote.back\"]")->wait(1)->assertPresent("{$last} [data-button=\"quote.grade:any\"]")
+        ->click("{$last} summary")->click("{$last} [data-button=\"quote.grade:60_70\"]")->wait(1)
+        ->fill('#sim-text', '500')->click('#sim-send')->wait(1)->click("{$last} summary")->click("{$last} [data-button=\"quote.packing:{$packing}\"]")->wait(1)
+        ->click("{$last} summary")->click("{$last} [data-button=\"quote.country:JOR\"]")->wait(1)->click("{$last} [data-button=\"quote.later\"]")->wait(1)
+        ->assertPresent("{$last} [data-button=\"quote.back\"]")->screenshot(true, "nav-check-{$locale}-mobile");
+    $page->click("{$last} [data-button=\"quote.send\"]")->wait(1)->fill('#sim-text', 'Test Trading')->click('#sim-send')->wait(1)->fill('#sim-text', 'Test Buyer')->click('#sim-send')->wait(1)
+        ->assertPresent("{$last} [data-button=\"human\"]")->assertSee($locale === 'ar' ? '-JOR-000005-O' : '-THA-000003-O')->assertNoJavaScriptErrors()->screenshot(true, "nav-sent-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "nav-sent-{$locale}-desktop");
+    $page->click("{$last} [data-button=\"home\"]")->wait(1)->assertPresent("{$last} [data-button=\"human\"]");
+
+    $page = visit(ManageSalesSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(false, "nav-serials-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(false, "nav-serials-{$locale}-mobile");
 })->with(['ar', 'en']);
 
 it('opens the account page with a code from the chat', function (string $locale) {

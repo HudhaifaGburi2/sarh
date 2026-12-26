@@ -54,6 +54,8 @@ section for the delivery step you are on before changing code.
   the same keys as `lang/zh`. A new text for buyers goes in all of them. `app()->getLocale()` is English meanwhile; `Language::spoken()` is what they read.
 - Products in the bot (ADR 0024): what of `ProductFamily` is offered is `ProductFamily::sold()` (Settings › Sales), whatever the catalogue has; ask it, never `cases()`, for anything a client or driver sees. Bitumen is only 60/70, under
   the names in `BitumenGrade`: what a client asks for, never a promise. Whether a driver carries a product is `Driver::canCarry()`.
+- Numbers and ways back in the bot (ADR 0027): a request from the bot is numbered by `References::offer()` in the format of the company's register; the website's stay `QR-`. A new question
+  in the bot has `Navigation::back()` and `Navigation::home()`, a new step of a request goes in `Quote::STEPS`, and sales is offered by `Chat::isOfferedSales()`.
 - Product cards and contacts (ADR 0025): a card is a published `ProductCategory`; what is chosen on it is a `Catalogue\Choice`, never a promise. Only `KeepContact`
   writes a contact. Where a request goes on is `WhatsAppChannel::quotesGoToBot()`. Except for the line `inspection` on a card, nothing that names a laboratory report, its client or cargo goes on the site
   or in the repository.

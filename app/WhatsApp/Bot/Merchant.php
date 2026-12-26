@@ -91,7 +91,7 @@ final class Merchant implements Flow
 
         return match ($action) {
             'orders' => MerchantCards::orders($chat->merchants(), self::driverButton($chat)),
-            'requests' => MerchantCards::requests($chat->merchants(), self::driverButton($chat)),
+            'requests' => MerchantCards::requests($chat->merchants(), self::driverButton($chat), $chat->merchants()->contains(fn (Organization $company): bool => MerchantOrders::of($company)->isNotEmpty())),
             'truck' => $this->truck($chat, $value),
             'receipt' => $this->receipt($chat, $value),
             'quiet' => $this->quiet($chat),

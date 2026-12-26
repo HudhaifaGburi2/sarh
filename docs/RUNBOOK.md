@@ -444,6 +444,8 @@ website's button opens the bot only when the bot's number is typed in the live A
 1. **Release** (section 2.2) with `SARH_FEATURE_WHATSAPP_BOT` still off. Press **Back up now** first. Check the home
    page, the products and the admin. Clients notice nothing of the bot yet.
 2. **Live Admin › Settings › Sales**: the WhatsApp number must be the sales team's, not the bot's.
+   **Settings › Sales**, "Last serial used in each country": the last serials of the register of offers, and of the test site if real
+   clients asked for a quotation there. The bot numbers its requests after them (ADR 0027).
    **Settings › WhatsApp bot**: the number of the person who answers drivers. Leave the bot's own number **empty** for now.
 3. **Coolify › the live app › Environment Variables**, runtime only: copy the five `SARH_WHATSAPP_*` values of 1.11 step 4
    from the test site (the same number, account, token and secret), leave `SARH_WHATSAPP_GATEWAY` empty, and set

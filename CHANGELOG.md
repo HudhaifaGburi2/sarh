@@ -17,6 +17,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 32: the bot leads clients abroad to a numbered quotation, and has a way back everywhere. See ADR 0027.
+  - Numbers from outside Iraq and Syria are offered "Request a quote" and the language. "Talk to our team" comes with the number of
+    their request. The menu of Iraqi and Syrian numbers stays as it was.
+  - A request from the bot gets the number of an offer in the company's format, such as `SO-20261219-THA-000003-O`. The country is that
+    of the phone, and each country has its own serial. Settings › Sales holds the last serial given by hand, so none is given twice.
+  - "Back" goes to the question before and keeps the other answers; "Main menu" leaves the request. Lists, the registration of drivers and
+    later pages have them too. Where no button fits, the words do it, in all ten languages.
+  - The message with the account and the code keeps its buttons: the link to the account stands in the text.
 - Delivery step 31: the public site on phones and tablets. See ADR 0026.
   - A bar under the thumb with Products, WhatsApp and "Request quotation" on phones and tablets. It takes the place of the floating
     button, which covered the text, and steps aside while the page shows the same buttons itself.

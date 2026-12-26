@@ -7,6 +7,7 @@ return [
     'welcome' => "Welcome to *Sarh Al-Ofuq*\n\nAn Iraqi company trading and supplying bitumen, sulfur and oil products, from the source to your site.\n\nTo request a quotation, tap the button and answer a few short questions. Our sales team will follow up with you.",
     'other_language' => 'للعربية اكتبوا: *عربي*',
     'choose_language' => 'Choose your language.',
+    'write_back' => 'To go back, write: *back*',
     'form' => "*New driver registration*\n\n1. Fill in the driver information form. If you do not have one, tap \"Empty form\".\n2. Take a photo of the whole page, clear and without shadow.\n3. Send the photo here. We read it and show you the information to check.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
     'is_form' => "We have your photo. Is it the information form of a driver who wants to register?\n\nBy tapping \"Yes, register me\" you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
     'blank_form' => 'This is an empty form. Print it or copy it onto paper, fill it in, then send a photo of it here.',
@@ -51,6 +52,7 @@ return [
     ],
 
     'buttons' => [
+        'back' => 'Back', 'home' => 'Main menu',
         'register' => 'Register as a driver', 'is_form' => 'Yes, register me', 'language' => '🌐 Language',
         'code' => 'Sign-in code', 'later' => 'Not decided yet', 'again' => 'Start again',
         'human' => 'Talk to staff', 'continue' => 'Continue', 'no_form' => 'Empty form', 'right' => 'Correct', 'wrong' => 'Something is wrong',
@@ -176,7 +178,7 @@ return [
         'place' => 'Which city or port? Write its name here.',
         'check' => 'Your request:', 'consent' => 'By sending it you agree that we keep your information and open an account for you with this number.',
         'company' => 'What is the name of your company?', 'name' => 'And your name? Write it and we send the request at once.',
-        'sent' => "We have your request ✅\nRequest number: *:reference*\nOur sales team is preparing the offer and will write to you.",
+        'sent' => "We have your request ✅\nQuotation number:\n*:reference*\nOur sales team is preparing the offer and will write to you.",
         'rows' => ['product' => 'Product', 'tons' => 'Quantity', 'packing' => 'Packing', 'to' => 'Delivery'], 'comma' => ', ',
     ],
 
@@ -188,11 +190,12 @@ return [
     ],
 
     'help' => [
+        'menu' => 'To return to the menu, write: *menu*',
         'many_quotes' => 'We have your requests of today, and our sales team will go on with you.', 'photo' => 'We cannot open photos here.', 'merchant_message' => 'Hello, I am a customer and I need help.',
         'asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.',
         'taken' => 'This number is already registered. Our staff will sort it out with you.', 'owner' => 'We could not confirm the number. Our staff will help you.', 'suspended' => 'Your account is suspended.',
         'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'hours' => 'Hours: :hours',
-        'buyer' => ['asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.', 'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'open' => 'Talk to staff'],
+        'buyer' => ['menu' => 'To return to the menu, write: *menu*', 'asked' => 'Of course.', 'voice' => 'We cannot hear voice messages here.', 'unclear' => 'Let us talk to you directly.', 'tap' => 'Tap the button to reach our staff.', 'no_number' => 'We have your request and will write to you.', 'open' => 'Talk to staff'],
         'open' => 'Write to staff', 'message' => 'Hello, I am a driver and I need help.',
     ],
 
@@ -201,7 +204,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['back' => ['back', 'go back', 'previous'], 'menu' => ['menu', 'main menu', 'home'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',

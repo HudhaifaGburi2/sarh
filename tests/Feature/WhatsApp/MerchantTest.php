@@ -135,12 +135,20 @@ it('forgets a person who was taken off the company, and a suspended company', fu
     'suspended' => [fn (Organization $company) => $company->update(['status' => OrganizationStatus::Suspended])],
 ]);
 
+it('leads from the requests back to the shipments', function () {
+    boughtTruck(buyer());
+    taps('buy.requests', BUYER);
+    expect(botAnswer()['buttons'])->toBe(['buy.orders', 'buy.quote', 'human']);
+    taps('buy.orders', BUYER);
+    expect(botAnswer()['text'])->toContain(__('bot.buyer.which'));
+});
+
 // Who is a merchant ---------------------------------------------------------------
 
 it('knows a merchant by the request sent from the same phone', function () {
     $request = QuoteRequest::factory()->create(['phone_e164' => '+'.BUYER, 'company' => 'شركة تجريبية']);
     writes('مرحبا', BUYER);
-    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(['buy.quote', 'human']);
+    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
     expect($request->refresh()->organization->name)->toBe('شركة تجريبية')->and(User::query()->where('phone_e164', '+'.BUYER)->sole()->phone_verified_at)->not->toBeNull();
 });
 

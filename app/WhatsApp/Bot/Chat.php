@@ -113,6 +113,12 @@ final class Chat
         return in_array($this->conversation->country(), HomeCountry::ALPHA2, true);
     }
 
+    /** Abroad the menu leads to the quotation: talking to sales is offered once there is a request to talk about (ADR 0027). */
+    public function isOfferedSales(): bool
+    {
+        return $this->mayBeDriver() || $this->merchants()->isNotEmpty();
+    }
+
     /** Someone here to buy, or nobody has said yet: sales looks after them. */
     public function isClient(): bool
     {
