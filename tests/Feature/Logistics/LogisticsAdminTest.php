@@ -1,8 +1,10 @@
 <?php
 
+use App\Drivers\Reading\DriverPapers;
 use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReadingStatus;
@@ -165,6 +167,75 @@ it('approves from the paper form alone, and says that the licence is missing', f
         ->callMountedAction()->assertHasNoErrors();
     expect($driver->refresh()->status)->toBe(DriverStatus::Approved);
 });
+
+/** A driver who sent the form in the chat and said where they work. */
+function driverWithForm(): Driver
+{
+    $driver = Driver::factory()->create(['full_name' => null, 'reading_consent_at' => now()]);
+    $driver->syncDestinations(config('sarh.driver_countries'));
+    driverPhoto($driver, DriverDocument::DriverForm);
+    app(DriverPapers::class)->request($driver->load('media'), DriverDocument::DriverForm);
+
+    return $driver->refresh();
+}
+
+it('says why a form was not read, and reads it again into the file', function () {
+    $this->actingAs(logisticsAdmin());
+    $reader = fakePaperReader();
+    $reader->ready = false;
+    $driver = driverWithForm();
+    $page = Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSeeHtml('data-form-reading="failed"')
+        ->assertSee(__('logistics.reading.why.not_set_up'))->assertSee(__('logistics.works.both'))
+        ->assertDontSee(__('logistics.reading.check'));
+
+    $reader->ready = true;
+    $page->callAction(TestAction::make('readForm')->schemaComponent('form-reading'))->assertHasNoErrors()
+        ->assertSeeHtml('data-form-reading="filled"')->assertSee('سائق تجريبي أول المثال')->assertSee('TEST0000000000001');
+    expect(ReviewDriver::canApprove($driver->refresh()->load('vehicle', 'privateDetails')))->toBeTrue();
+
+    // Approved: the copy of what was read is dropped.
+    $page->callAction('approve')->assertHasNoErrors();
+    expect($driver->refresh()->status)->toBe(DriverStatus::Approved)->and($driver->readings()->sole()->values)->toBeNull()
+        ->and($driver->readings()->sole()->status)->toBe(ReadingStatus::Confirmed);
+});
+
+it('lets staff correct the doubtful rows beside the photo and fill the file', function () {
+    $this->actingAs(logisticsAdmin());
+    $reader = fakePaperReader();
+    $reader->change = ['national_id' => '10000000001', 'registration_expires_on' => '31 / 2 / 2030'];
+    $reader->problems = ['national_id' => 'check', 'registration_expires_on' => 'check'];
+    $driver = driverWithForm();
+    $action = TestAction::make('checkForm')->schemaComponent('form-reading');
+
+    $page = Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertSeeHtml('data-form-reading="doubts"')->assertSee(__('driver.errors.national_id'))
+        ->mountAction($action)->assertMountedActionModalSeeHtml('data-form-photo')
+        ->assertSchemaStateSet(['country' => 'IRQ', 'rows.national_id' => '10000000001', 'rows.governorate' => Governorate::Basra])
+        ->callMountedAction()->assertHasFormErrors(['rows.national_id', 'rows.registration_expires_on']);
+    expect($driver->refresh()->full_name)->toBeNull();
+
+    $page->fillForm(['body' => 'flatbed', 'rows' => ['national_id' => '100000000001', 'registration_expires_on' => '٢١/٩/'.(now()->year + 2)]])->callMountedAction()->assertHasNoErrors()
+        ->assertSeeHtml('data-form-reading="confirmed"');
+    $driver->refresh();
+    expect($driver->full_name)->toBe('سائق تجريبي أول المثال')->and($driver->vehicle->body)->toBe(TruckBody::Flatbed)
+        ->and($driver->vehicle->registration_expires_on->format('Y-m-d'))->toBe((now()->year + 2).'-09-21')
+        ->and($driver->privateDetails->national_id)->toBe('100000000001')->and($driver->governorate)->toBe(Governorate::Basra)
+        // "Changed by the driver" names only what the driver changed.
+        ->and($driver->readings()->sole()->corrected)->toBe([])
+        ->and(Activity::query()->where('event', 'form_confirmed')->exists())->toBeTrue();
+});
+
+it('keeps the form from staff without access to ID numbers', function () {
+    fakePaperReader();
+    $driver = driverWithForm();
+    $this->actingAs(staff('sales'));
+    Livewire::test(ViewDriver::class, ['record' => $driver->id])->assertDontSee(__('logistics.reading.check'));
+});
+
+it('says where a driver works', function (array $countries, ?string $where) {
+    $driver = Driver::factory()->create();
+    $driver->syncDestinations($countries);
+    expect($driver->worksWhere())->toBe($where);
+})->with([[[], null], [['IRQ'], 'inside'], [['JOR', 'SYR'], 'outside'], [['IRQ', 'JOR'], 'both']]);
 
 it('shows which rows the driver changed, and keeps every row of the form', function () {
     $this->actingAs(logisticsAdmin());

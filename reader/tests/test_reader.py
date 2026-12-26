@@ -158,6 +158,67 @@ def test_no_usable_answer(ask, content, stop, status, retry):
     assert result["retry"] is retry
 
 
+@pytest.fixture
+def ask_openrouter(monkeypatch, ask):
+    """The same stand-in, answering as OpenRouter does."""
+    base = __import__("os").environ["ANTHROPIC_BASE_URL"]
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", f"{base}/api/v1")
+
+    def run(content: dict | str | None, finish="stop", status=200, error=None, choice_error=None, photo=None):
+        FakeApi.status = status
+        text = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
+        FakeApi.reply = {
+            "id": "gen-1", "object": "chat.completion", "model": "test/model-1",
+            "choices": [{"finish_reason": finish, "message": {"role": "assistant", "content": text}, **({"error": choice_error} if choice_error else {})}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 20},
+        } if error is None else {"error": error}
+        return answer({"paper": "driver_form", "photo": str(photo), "media_type": "image/jpeg", "provider": "openrouter", "model": "test/model", "timeout": 5})
+
+    return run
+
+
+@pytest.fixture
+def photo(tmp_path):
+    path = tmp_path / "form.jpg"
+    path.write_bytes(b"not a real photo")
+    return path
+
+
+def test_openrouter_is_held_to_the_model_and_to_hosts_that_keep_nothing(ask_openrouter, photo):
+    result = ask_openrouter(form(national_id="10000000001").model_dump(), photo=photo)
+
+    assert result["ok"] and result["found"]
+    assert result["problems"] == {"national_id": "check"}
+    assert (result["model"], result["input_tokens"], result["output_tokens"]) == ("test/model-1", 10, 20)
+    sent = FakeApi.request
+    assert sent["provider"] == {"zdr": True, "data_collection": "deny", "require_parameters": True}
+    assert sent["response_format"]["json_schema"]["strict"] is True
+    schema = sent["response_format"]["json_schema"]["schema"]
+    assert set(schema["required"]) == {*FORM, "is_this_paper", "unreadable"} and schema["additionalProperties"] is False
+    assert sent["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason", "retry"),
+    [
+        ({"content": None, "status": 401, "error": {"code": 401, "message": "secret 100000000001"}}, "key refused (401)", False),
+        ({"content": None, "status": 402, "error": {"code": 402, "message": "x"}}, "no credit (402)", False),
+        ({"content": None, "status": 404, "error": {"code": 404, "message": "x"}}, "model not available (404)", False),
+        ({"content": None, "status": 429, "error": {"code": 429, "message": "x"}}, "rate limited (429)", True),
+        ({"content": None, "status": 503, "error": {"code": 503, "message": "x"}}, "provider error (503)", True),
+        ({"content": None, "error": {"code": 502, "message": "x"}}, "provider error (502)", True),
+        ({"content": "{", "finish": "error", "choice_error": {"code": 502, "message": "x"}}, "provider error (502)", True),
+        ({"content": "{", "finish": "length"}, "no usable answer: length", True),
+        ({"content": "", "finish": "content_filter"}, "no usable answer: content_filter", False),
+        ({"content": {"full_name": "100000000001"}}, "answer does not fit the model", True),
+        ({"content": "not json"}, "answer does not fit the model", True),
+    ],
+)
+def test_no_usable_answer_from_openrouter(ask_openrouter, photo, reply, reason, retry):
+    assert ask_openrouter(photo=photo, **reply) == {"ok": False, "reason": reason, "retry": retry}
+
+
 CERTIFICATE = {
     "certificate_no": "٧٠٠ / ٢٦ أ", "issued_on": "23/12/2026", "driver_name": "سائق تجريبي أول", "plate": "٩٠٠٠١", "region": "البصرة",
     "volume": "٣٤,٠٠٠ لتر", "weight": "34.81 طن", "product": "قير 60/70", "consignee": "شركة المثال", "seals": "٠٠١ - ٠٠٢، ٠٠٣ / 004", "left_at": "",
