@@ -17,6 +17,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 34: one factory for each contract, and its drivers for the security permit. See ADR 0029.
+  - An order names its factory, the same for all orders of a contract. No load or truck of it can be sent to another one.
+  - "Drivers' file for the factory" on an order, a load and the list of drivers: an Excel file with a row for each driver, all the
+    rows of the paper form as columns, and the company they load for. It says which rows of a form are empty.
+  - Factories have a new page in their account, "Orders and drivers": each order with its company and the drivers who accepted, and
+    their file to download. A factory only sees drivers who will load at its own sites.
+  - Every download is logged, and the privacy page tells drivers what the factory gets.
 - Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
   - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
     A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer

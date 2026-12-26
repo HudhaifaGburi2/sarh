@@ -16,6 +16,7 @@ use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
 use App\Merchants\MerchantOrders;
 use App\Models\Order;
+use App\Orders\ContractFactory;
 use App\Support\Weight;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -86,6 +87,8 @@ class OrderResource extends Resource
             LogisticsFields::contract(fn (Get $get, ?Model $record): array => [
                 (int) $get('merchant_id'), null, $record instanceof Order ? $record : null,
             ]),
+            LogisticsFields::factory()->disabled(fn (?Order $record): bool => $record?->loading_site_id !== null && ContractFactory::isFixed($record))
+                ->helperText(fn (?Order $record): string => __($record?->loading_site_id !== null && ContractFactory::isFixed($record) ? 'loads.hints.factory_frozen' : 'loads.hints.factory')),
             LogisticsFields::product()->required()->disabled($hasTrucks)->helperText($frozen),
             TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required(),
@@ -128,6 +131,7 @@ class OrderResource extends Resource
                 Section::make(__('loads.sections.order'))->columns(2)->columnSpan(['lg' => 2])->schema([
                     $entry('merchant.name', 'merchant')->weight('semibold'),
                     $entry('contract_reference')->fontFamily('mono')->copyable(),
+                    $entry('factory')->state(fn (Order $record): ?string => $record->loadingSite ? LogisticsFields::siteLabel($record->loadingSite) : null),
                     $entry('product')->state(fn (Order $record): string => $record->product->localized('name')->text),
                     $entry('destination')->state(fn (Order $record): string => LogisticsFields::siteLabel($record->destination)),
                     $entry('incoterm'),

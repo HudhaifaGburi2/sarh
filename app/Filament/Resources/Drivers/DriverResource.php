@@ -14,6 +14,7 @@ use App\Filament\Resources\Drivers\Pages\ViewDriver;
 use App\Filament\Resources\Drivers\RelationManagers\PointsRelationManager;
 use App\Filament\Resources\Drivers\Schemas\DriverForm;
 use App\Filament\Resources\Shipments\RelationManagers\ShipmentsRelationManager;
+use App\Filament\Support\DriverSheetActions;
 use App\Models\Driver;
 use App\Models\DriverReading;
 use App\Models\Product;
@@ -137,7 +138,8 @@ class DriverResource extends Resource
                         ->orWhereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('registration_expires_on', '<', $limit)->orWhere('insurance_expires_on', '<', $limit)));
                 }),
             ])
-            ->recordActions([ViewAction::make(), EditAction::make()]);
+            ->recordActions([ViewAction::make(), EditAction::make()])
+            ->toolbarActions([DriverSheetActions::forDrivers()]);
     }
 
     public static function infolist(Schema $schema): Schema

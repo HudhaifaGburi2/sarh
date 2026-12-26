@@ -382,7 +382,7 @@ it('still saves an order whose product and place were deleted since', function (
     $order->product->delete();
     $order->destination->delete();
 
-    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['contract_reference' => 'SO-20270105-JOR-000012-C'])->call('save')->assertHasNoFormErrors();
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['contract_reference' => 'SO-20270105-JOR-000012-C', 'loading_site_id' => Site::factory()->create()->id])->call('save')->assertHasNoFormErrors();
 
     expect($order->fresh()->contract_reference)->toBe('SO-20270105-JOR-000012-C');
 });
