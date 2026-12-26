@@ -25,13 +25,13 @@
     <div class="flex flex-1 flex-col gap-s-4 p-s-5">
         <div class="flex flex-col gap-s-1">
             @if ($product->standard)
-                <p class="text-2xs font-medium tracking-wide text-ink-muted"><bdi dir="ltr">{{ $product->standard }}</bdi></p>
+                <p class="text-xs font-medium tracking-wide text-ink-muted"><bdi dir="ltr">{{ $product->standard }}</bdi></p>
             @endif
             <h{{ $headingLevel }} class="flex flex-col items-start gap-s-1">
                 @if ($product->grade_code)
                     <bdi dir="ltr" class="text-h3 leading-tight font-semibold">{{ $product->grade_code }}</bdi>
                 @endif
-                <a href="{{ $url }}" wire:navigate.hover class="text-md font-semibold text-ink after:absolute after:inset-0 after:content-[''] hover:underline">
+                <a href="{{ $url }}" wire:navigate.hover class="text-md font-semibold text-ink pointer-coarse:-my-s-1 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center after:absolute after:inset-0 after:content-[''] hover:underline">
                     <x-localized :text="$name" />
                 </a>
             </h{{ $headingLevel }}>

@@ -4,6 +4,7 @@ return [
     'skip_to_content' => 'Skip to content',
     'home' => 'Home',
     'scroll' => 'Scroll',
+    'quick_actions' => 'Quick actions',
 
     'nav' => [
         'label' => 'Main navigation',

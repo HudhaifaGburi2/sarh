@@ -61,6 +61,27 @@ export function gallery({ total }) {
   };
 }
 
+/** The bar under the thumb (x-thumb-bar): away while the page shows the same buttons itself. */
+export function thumbBar() {
+  return {
+    hidden: false,
+
+    init() {
+      const own = [...document.querySelectorAll('main [data-page-actions]')];
+      const shown = new Set();
+      this.observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) shown[entry.isIntersecting ? 'add' : 'delete'](entry.target);
+        this.hidden = shown.size > 0;
+      });
+      own.forEach((actions) => this.observer.observe(actions));
+    },
+
+    destroy() {
+      this.observer?.disconnect();
+    },
+  };
+}
+
 export function stickyBar() {
   return {
     hidden: false,

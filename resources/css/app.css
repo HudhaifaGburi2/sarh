@@ -28,6 +28,14 @@
   --breakpoint-xl: 90rem;    /* 1440px */
 }
 
+/* Portrait tablets and large phones on their side, from 720px. Declared as a breakpoint so max-tablet: exists too. */
+@theme {
+  --breakpoint-tablet: 45rem;
+}
+
+/* A phone held on its side: wide, but hardly any height. */
+@custom-variant short (@media (max-height: 30rem) and (width < 68.75rem));
+
 @theme inline {
   --default-font-family: var(--font-body);
 
@@ -293,8 +301,83 @@
     text-transform: uppercase;
   }
 
+  @media (width < 45rem) {
+    .eyebrow-latin {
+      letter-spacing: .1em;
+    }
+  }
+
   .theme-dark .eyebrow,
   .eyebrow-on-dark {
+    color: var(--teal-300);
+  }
+
+  .mobile-link-text[aria-current="page"]::after {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-start: var(--s-3);
+    border-radius: var(--radius-pill);
+    background-color: var(--amber-500);
+    vertical-align: middle;
+  }
+
+  /* A page's main buttons: side by side and equally wide on phones, one under the other only where they do not fit. */
+  .actions {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  @media (24rem <= width < 45rem) {
+    .actions {
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    }
+
+    .actions > * {
+      padding-inline: var(--s-3);
+      font-size: var(--fs-sm);
+    }
+
+    /* No room for the arrow after the text. */
+    .actions > * > svg:last-child {
+      display: none;
+    }
+  }
+
+  @media (width >= 45rem) {
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* Bars pinned to the bottom of phones and tablets (x-thumb-bar, x-sticky-quote-bar). Hidden, they also leave the
+     tab order. The menu and dialogs send them away. */
+  .bottom-bar {
+    transition: translate var(--dur-3) var(--ease-out), visibility var(--dur-3);
+  }
+
+  .bottom-bar[data-hidden="true"],
+  html:has(dialog[open], #mobile-menu[data-open="true"]) .bottom-bar {
+    translate: 0 100%;
+    visibility: hidden;
+  }
+
+  .thumb-link {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: clamp(3.5rem, 17vw, 4.5rem);
+    min-height: 3rem;
+    color: var(--ink-inverse);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1.5;
+  }
+
+  .thumb-link[aria-current="page"] {
     color: var(--teal-300);
   }
 
@@ -346,6 +429,14 @@
     font-size: var(--fs-sm);
     line-height: 1.5;
     transition: border-color var(--dur-2) var(--ease-std), box-shadow var(--dur-2) var(--ease-std);
+  }
+
+  /* Under 16px, iPhones zoom into the page when a field is touched, and stay there. */
+  @media (width < 68.75rem), (pointer: coarse) {
+    .control,
+    .control-bare {
+      font-size: 1rem;
+    }
   }
 
   .control::placeholder,
@@ -765,6 +856,15 @@
     to { scale: 1.06; }
   }
 
+  /* Phones and tablets: the sun rises once, with the opening of the hero. */
+  .motion .sunrise-sun {
+    animation: sunrise 2.4s var(--ease-out) .2s both;
+  }
+
+  @keyframes sunrise {
+    from { translate: 0 130px; }
+  }
+
   .hero-film {
     opacity: 0;
     transition: opacity var(--dur-5) var(--ease-out);
@@ -812,7 +912,20 @@
   }
 
   .showcase-body {
-    padding: var(--s-8) var(--gutter) var(--s-9);
+    padding: var(--s-6) var(--gutter) var(--s-7);
+  }
+
+  /* Tablets: photo and text side by side, not yet pinned. */
+  @media (45rem <= width < 64rem) {
+    .showcase-panel {
+      min-height: 26rem;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .showcase-media {
+      aspect-ratio: auto;
+      order: 2;
+    }
   }
 
   .showcase-nav,

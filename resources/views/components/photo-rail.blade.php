@@ -16,7 +16,7 @@
     ];
 @endphp
 <x-section :theme="$theme" {{ $attributes->class('overflow-hidden') }} x-data="rail" data-photo-rail data-lightbox="{{ json_encode($labels, JSON_UNESCAPED_UNICODE) }}">
-    <x-container size="wide" class="pb-s-7">
+    <x-container size="wide" class="pb-s-6">
         <div class="flex flex-wrap items-end justify-between gap-s-4">
             <div class="flex flex-col gap-s-2">
                 @if ($title && ! $title->isEmpty())
@@ -27,10 +27,10 @@
                 @endif
             </div>
             <div class="flex items-center gap-s-3" x-show="!(atStart && atEnd)">
-                <button type="button" class="rail-button" x-on:click="move(-1)" x-bind:disabled="atStart" aria-label="{{ __('pages.photos.previous') }}">
+                <button type="button" class="rail-button pointer-coarse:hidden" x-on:click="move(-1)" x-bind:disabled="atStart" aria-label="{{ __('pages.photos.previous') }}">
                     <x-icon name="chevron-left" :size="20" />
                 </button>
-                <button type="button" class="rail-button" x-on:click="move(1)" x-bind:disabled="atEnd" aria-label="{{ __('pages.photos.next') }}">
+                <button type="button" class="rail-button pointer-coarse:hidden" x-on:click="move(1)" x-bind:disabled="atEnd" aria-label="{{ __('pages.photos.next') }}">
                     <x-icon name="chevron-right" :size="20" />
                 </button>
             </div>

@@ -102,7 +102,8 @@ it('swipes the photos of a card and opens them full screen', function (string $l
     $this->refreshApplicationWithLocale($locale);
     makeCards();
 
-    $page = visit("/{$locale}/products")->resize(1440, 900)->assertNoJavaScriptErrors();
+    // Tall enough for the whole card: to picture a taller one, Playwright stretches the window, and the photos start over.
+    $page = visit("/{$locale}/products")->resize(1440, 1200)->assertNoJavaScriptErrors();
     $card = '[data-product-card="sulfur"]';
     $page->click("{$card} [data-card-next]")->wait(1)
         ->assertScript("document.querySelector('{$card} [data-card-counter] [x-text]').textContent", '2')

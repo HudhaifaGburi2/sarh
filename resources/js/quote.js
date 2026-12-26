@@ -180,6 +180,8 @@ export function quoteForm({ sheet, whatsapp }) {
 export function sheetSnap() {
   const SNAPS = [0.6, 0.95];
   const mobile = matchMedia('(width < 53.75rem)');
+  // On a short screen 60% would show the title and the button, and hardly a field between them.
+  const opening = () => SNAPS[innerHeight < 760 ? 1 : 0];
 
   return {
     dragging: null,
@@ -187,7 +189,7 @@ export function sheetSnap() {
     init() {
       const dialog = this.$el.closest('dialog');
       this.dialog = dialog;
-      dialog.addEventListener('dialog-opened', () => this.snap(mobile.matches ? SNAPS[0] : null));
+      dialog.addEventListener('dialog-opened', () => this.snap(mobile.matches ? opening() : null));
       dialog.addEventListener('close', () => this.snap(null));
       dialog.addEventListener('focusin', (event) => {
         if (mobile.matches && event.target.matches('input, select, textarea')) {
@@ -199,7 +201,7 @@ export function sheetSnap() {
           this.snap(SNAPS[1]);
         }
       }, { passive: true });
-      mobile.addEventListener('change', () => this.snap(dialog.open && mobile.matches ? SNAPS[0] : null));
+      mobile.addEventListener('change', () => this.snap(dialog.open && mobile.matches ? opening() : null));
     },
 
     snap(fraction) {

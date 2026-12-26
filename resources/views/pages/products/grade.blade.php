@@ -23,14 +23,14 @@
     $msds = $product->getFirstMedia('msds');
 @endphp
 <x-layouts.site :title="$title" :description="$description" :overlay="false" :product="$category->theme()"
-    :robots="$preview || $untranslated ? 'noindex, follow' : null" fab-class="max-lg:hidden"
+    :robots="$preview || $untranslated ? 'noindex, follow' : null" fab-class="max-lg:hidden" :bar="false" :own-bar="true"
     :locales="$locales" og-type="product" :image="$product->shareImage()?->getAvailableUrl(['og'])" :json-ld="[\App\Support\StructuredData::product($product)]">
 
     @if ($preview)
         <x-preview-banner :edit-url="\App\Filament\Resources\Products\ProductResource::getUrl('edit', ['record' => $product])" />
     @endif
 
-    <x-section padding="tight" class="pb-s-9!">
+    <x-section padding="tight" class="max-tablet:pt-s-4! pb-s-7! lg:pb-s-9!">
         <x-container size="wide" class="flex flex-col gap-s-6">
             <x-breadcrumbs :items="[
                 ['label' => __('site.nav.products'), 'url' => route('products.index')],
@@ -45,7 +45,7 @@
                 </p>
             @endif
 
-            <div class="grid gap-s-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-s-9">
+            <div class="grid grid-cols-1 gap-s-6 md:gap-s-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-s-9">
                 <x-gallery :photos="$photos" :product="$product" class="lg:self-start" x-on:open-photo.window="open($event.detail)" />
 
                 <div class="flex flex-col gap-s-6 lg:sticky lg:top-[calc(var(--nav-h-compact)+var(--s-5))] lg:self-start" data-grade-info>
@@ -179,6 +179,5 @@
     </x-cta-band>
 
     {{-- Room for the sticky bar, so it never covers the end of the page. --}}
-    <div class="h-18 lg:hidden" aria-hidden="true"></div>
     <x-sticky-quote-bar :product="$product" :href="$quoteUrl" />
 </x-layouts.site>

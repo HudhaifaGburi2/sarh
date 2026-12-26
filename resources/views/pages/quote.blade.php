@@ -1,5 +1,5 @@
 {{-- /quote: the request form in a page (links opened in a new tab or shared), with what happens next. --}}
-<x-layouts.site :title="__('quote.page.title')" :description="__('quote.page.lead')" robots="noindex, follow">
+<x-layouts.site :title="__('quote.page.title')" :description="__('quote.page.lead')" robots="noindex, follow" :bar="false" fab-class="max-lg:hidden">
     <x-page-header :eyebrow="__('quote.page.eyebrow')" :title="__('quote.page.title')" :lead="__('quote.page.lead')" />
 
     <x-section>

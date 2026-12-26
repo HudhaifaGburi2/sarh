@@ -49,7 +49,7 @@
                             <th scope="row" class="px-s-6 py-s-3 text-start align-top font-normal sm:ps-s-7">
                                 <x-localized :text="$spec->definition->localized('label')->keepUnits()" />
                                 @if ($spec->definition->test_method)
-                                    <span class="mt-s-1 block text-2xs text-ink-muted sm:hidden"><bdi dir="ltr">{{ $spec->definition->test_method }}</bdi></span>
+                                    <span class="mt-s-1 block text-xs text-ink-muted sm:hidden"><bdi dir="ltr">{{ $spec->definition->test_method }}</bdi></span>
                                 @endif
                             </th>
                             <td class="px-s-4 py-s-3 align-top font-semibold whitespace-nowrap">
@@ -59,7 +59,7 @@
                                     <bdi dir="ltr">{{ $spec->displayWithUnit() }}</bdi>
                                 @endif
                                 @if ($spec->is_typical)
-                                    <span class="ms-s-1 rounded-xs border border-border px-s-1 text-2xs font-normal text-ink-muted">{{ __('catalogue.grade.typical') }}</span>
+                                    <span class="ms-s-1 rounded-xs border border-border px-s-1 text-xs font-normal text-ink-muted">{{ __('catalogue.grade.typical') }}</span>
                                 @endif
                             </td>
                             <td class="hidden px-s-6 py-s-3 align-top text-ink-muted sm:table-cell sm:pe-s-7">

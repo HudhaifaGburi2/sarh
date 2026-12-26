@@ -2,12 +2,14 @@
     Public site layout. lang/dir come from the URL locale (/ar RTL default, /en LTR).
     overlay: the page starts with a dark full-bleed section, so the nav begins transparent.
     fab: show the floating WhatsApp button; fabClass: classes for it (max-lg:hidden where a sticky bar takes its place).
+    bar: phones and tablets get the thumb bar (products, WhatsApp, quotation) instead of the floating button. Off where the page
+    has a quotation button of its own at hand: a grade (ownBar: it brings its own), the product cards, the request form.
     image: absolute URL of the share picture (the og rendition); without one, the branded default.
     ogType: website | product. jsonLd: schema.org objects for this page (App\Support\StructuredData);
     the company's Organization is on every page. locales: the languages this page really exists in
     (hreflang), when not all of them (a grade not yet translated).
 --}}
-@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true, 'fabClass' => null,
+@props(['title' => null, 'description' => null, 'overlay' => true, 'product' => null, 'robots' => null, 'fab' => true, 'fabClass' => null, 'bar' => true, 'ownBar' => false,
     'image' => null, 'ogType' => 'website', 'jsonLd' => [], 'locales' => null])
 @php
     $locale = app()->getLocale();
@@ -76,10 +78,17 @@
 
     <x-footer />
 
+    @if ($fab && $bar)
+        <x-thumb-bar :waits="request()->routeIs('home')" />
+    @elseif ($ownBar)
+        {{-- Room for the page's own bar (x-sticky-quote-bar), under the footer. --}}
+        <div class="box-content h-18 bg-navy-900 pb-[env(safe-area-inset-bottom)] lg:hidden" aria-hidden="true"></div>
+    @endif
+
     @if ($fab)
         {{-- In a landmark of its own, so screen-reader users find it by region too. --}}
         <aside aria-label="{{ __('site.cta.chat_sales') }}">
-            <x-whatsapp-fab :class="$fabClass" />
+            <x-whatsapp-fab :class="$bar ? 'max-lg:hidden' : $fabClass" />
         </aside>
     @endif
 

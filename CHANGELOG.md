@@ -17,6 +17,16 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 31: the public site on phones and tablets. See ADR 0026.
+  - A bar under the thumb with Products, WhatsApp and "Request quotation" on phones and tablets. It takes the place of the floating
+    button, which covered the text, and steps aside while the page shows the same buttons itself.
+  - The home page opens on phones and tablets with the landscape of the mark, and the sun rises over it once. Both buttons are on
+    the first screen of common phones.
+  - The other language is one tap away in the header, no longer only inside the menu.
+  - Tablets show the products side by side, and the menu fits small phones and phones held sideways.
+  - Pages are shorter: tighter sections, the facts of a product in one row, and the footer links in columns.
+  - Fixed: the page of a grade slid sideways on phones; iPhones zoomed into the request form; the request sheet showed hardly a
+    field on short screens; the standard of a product stood on the wrong side in Arabic; text touched the band on a category page.
 - Delivery step 30: product cards that take the request, and a list of contacts. See ADR 0025.
   - The products page shows a card for each product, with its picture, main specs, what to choose and "Request quotation".
     Pictures, texts, choices and packing are edited in the admin, and a new published category is a new card.
