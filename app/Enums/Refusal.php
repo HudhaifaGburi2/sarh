@@ -52,6 +52,13 @@ enum Refusal: string
     case OrderMoving = 'order_moving';
     case HasOrder = 'has_order';
     case OtherFactory = 'other_factory';
+    case TraderPays = 'trader_pays';
+    // The security permit, البرقية
+    case NoPermit = 'no_permit';
+    case PermitSent = 'permit_sent';
+    case PermitTwice = 'permit_twice';
+    case PermitEmpty = 'permit_empty';
+    case PermitState = 'permit_state';
     // Staff
     case BelowTaken = 'below_taken';
     case HasTrips = 'has_trips';

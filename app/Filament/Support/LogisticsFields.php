@@ -189,6 +189,8 @@ final class LogisticsFields
     /** @return list<TextInput|Select> */
     public static function fee(): array
     {
+        $oursToPay = fn (Get $get): bool => blank($get('order_id')) || ! Order::query()->find($get('order_id'))?->bringsTrucks();
+
         return [
             // As typed anywhere else: Arabic digits are fine, "1.250" is not taken for one dollar and a quarter.
             TextInput::make('driver_fee')->label(__('loads.fields.driver_fee'))->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'decimal'])
@@ -199,8 +201,8 @@ final class LogisticsFields
                     }
                 })
                 ->dehydrateStateUsing(fn (string|int|float|null $state): ?string => filled($state) ? Digits::number((string) $state) : null)
-                ->helperText(__('loads.hints.driver_fee')),
-            Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->required()->selectablePlaceholder(false),
+                ->visible($oursToPay)->helperText(__('loads.hints.driver_fee')),
+            Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->visible($oursToPay)->required()->selectablePlaceholder(false),
         ];
     }
 

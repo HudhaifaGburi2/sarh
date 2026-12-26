@@ -13,6 +13,7 @@ use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Orders\ContractFactory;
+use App\Permits\Permits;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -87,6 +88,9 @@ final class StartShipment
         $day = Carbon::parse(Load::today())->max($shipment->planned_loading_on ?? Load::today());
 
         if ($refused = Eligibility::driverRefusal($driver, $day, $shipment->crossesBorder(), $by)) {
+            throw $refused;
+        }
+        if ($refused = Permits::refusal($driver, $shipment, $day->toDateString())) {
             throw $refused;
         }
     }

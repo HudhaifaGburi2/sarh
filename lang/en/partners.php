@@ -6,7 +6,7 @@ return [
     'nav' => 'Account sections',
     'companies' => 'Your companies',
     'pages' => [
-        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'groups' => 'Orders and drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
+        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'groups' => 'Orders and drivers', 'permits' => 'Permit lists', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
     ],
     'empty' => [
         'title' => 'There is no company for this number', 'text' => 'Request a quotation with this number and it appears here. If your company works with us, write to us and we add you to it.',
@@ -18,7 +18,7 @@ return [
         'on_way' => 'Trucks now', 'arrived' => 'Trucks delivered (:count)', 'expected' => 'Expected :day', 'confirm' => 'Confirm what arrived', 'progress' => ':delivered delivered and :moving on the way of :total',
     ],
     'truck' => [
-        'back' => 'All orders', 'number' => 'Shipment', 'plate' => 'Truck', 'trailer' => 'Trailer', 'road' => 'Road', 'from_to' => 'From :from to :to', 'steps' => 'The trip', 'not_reported' => 'Not reported',
+        'back' => 'All orders', 'number' => 'Shipment', 'driver' => 'Driver', 'plate' => 'Truck', 'trailer' => 'Trailer', 'road' => 'Road', 'from_to' => 'From :from to :to', 'steps' => 'The trip', 'not_reported' => 'Not reported',
         'expected' => 'Expected arrival', 'usual' => 'The usual time on this road', 'no_day' => 'We tell you once the day is known', 'weights' => 'Weights', 'loaded' => 'When loaded', 'received' => 'At your site', 'difference' => 'Difference',
         'planned' => 'Planned weight', 'short' => ':kg kg less (:percent%)', 'more' => ':kg kg more', 'same' => 'No difference', 'papers' => 'Papers', 'certificate' => 'Loading certificate :number of :day', 'seals' => 'Seals: :seals',
         'no_papers' => 'The papers appear after loading.', 'receipt' => 'Photo of the delivery receipt', 'confirm_title' => 'What arrived?', 'confirm_text' => 'Write the weight from your scale, and check the seals before unloading. It cannot be changed after you send it.',

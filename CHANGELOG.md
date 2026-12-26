@@ -24,6 +24,13 @@ All notable changes to this project are recorded here. The format follows
   - Factories have a new page in their account, "Orders and drivers": each order with its company and the drivers who accepted, and
     their file to download. A factory only sees drivers who will load at its own sites.
   - Every download is logged, and the privacy page tells drivers what the factory gets.
+  - Permit lists (البرقيات), see ADR 0030: the drivers of one trader for one route (Basra, Jordan or Syria) at one factory, valid for a month. Staff
+    upload the trader's Excel file of driver forms, see what is missing in each row, and send the list to the factory, which downloads it, marks
+    who got no permit, and says when it was given.
+  - Only a driver on a valid list for the same trader, factory and route can take a load, once "Loading only with a security permit" is on for the factory.
+    A driver may be on the lists of several routes.
+  - Orders can say that the trader sends the trucks: the loads go only to the drivers on the trader's list, without a fee or points from us, and the trader
+    sees who drives. Drivers new to us get a file when the permit is given, and sign in with their phone.
 - Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
   - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
     A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer

@@ -6,6 +6,7 @@ use App\Enums\Incoterm;
 use App\Enums\LoadStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ShipmentStatus;
+use App\Enums\TrucksBy;
 use App\Support\References;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,15 +22,16 @@ use Spatie\Activitylog\Support\LogOptions;
  * What a merchant bought. It is carried by many trucks, announced in one round or more.
  *
  * @property OrderStatus $status
+ * @property TrucksBy $trucks_by
  * @property Incoterm|null $incoterm
  */
-#[Fillable(['merchant_id', 'quote_request_id', 'contract_reference', 'product_id', 'quantity_kg', 'loading_site_id', 'destination_site_id', 'incoterm', 'status', 'notes'])]
+#[Fillable(['merchant_id', 'quote_request_id', 'contract_reference', 'product_id', 'quantity_kg', 'loading_site_id', 'trucks_by', 'destination_site_id', 'incoterm', 'status', 'notes'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
     use HasFactory, LogsActivity;
 
-    protected $attributes = ['status' => 'confirmed'];
+    protected $attributes = ['status' => 'confirmed', 'trucks_by' => 'us'];
 
     protected static function booted(): void
     {
@@ -40,7 +42,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['status' => OrderStatus::class, 'incoterm' => Incoterm::class, 'quantity_kg' => 'integer'];
+        return ['status' => OrderStatus::class, 'trucks_by' => TrucksBy::class, 'incoterm' => Incoterm::class, 'quantity_kg' => 'integer'];
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -136,6 +138,12 @@ class Order extends Model
 
         return $trips->isNotEmpty() && $trips->every(fn (Shipment $trip): bool => $trip->isDelivered()) && $this->announcedKg() === 0
             && $this->quantity_kg - $this->arrangedKg() < $trips->avg('planned_kg') / 2;
+    }
+
+    /** The trader sends their own trucks and pays their drivers (ADR 0030). */
+    public function bringsTrucks(): bool
+    {
+        return $this->trucks_by === TrucksBy::Trader;
     }
 
     /** Someone was told of it: another client or product would leave trucks on the wrong contract. */
