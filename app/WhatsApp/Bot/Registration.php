@@ -8,12 +8,12 @@ use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
 use App\Enums\Governorate;
+use App\Enums\ProductFamily;
 use App\Enums\ReadingStatus;
 use App\Enums\TruckBody;
 use App\Models\Driver;
 use App\Models\DriverReading;
 use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Support\Countries;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
@@ -490,7 +490,7 @@ final class Registration implements Flow
             return Reply::text(__('bot.body'))->buttons(['reg.body:tank' => TruckBody::Tank->getLabel(), 'reg.body:flatbed' => TruckBody::Flatbed->getLabel()]);
         }
 
-        return $chat->get('carry') === null && $this->categories() !== [] ? $this->askCarries() : $this->askGoes();
+        return $chat->get('carry') === null ? $this->askCarries() : $this->askGoes();
     }
 
     private function body(Chat $chat, string $body): Reply
@@ -502,14 +502,14 @@ final class Registration implements Flow
 
     private function askCarries(): Reply
     {
-        return Reply::text(__('bot.carries'))->list(__('bot.buttons.choose'), ['reg.carry:all' => __('bot.all_products'), ...array_combine(
-            array_map(fn (int $id): string => "reg.carry:{$id}", array_keys($this->categories())), $this->categories(),
-        )]);
+        return Reply::text(__('bot.carries'))->list(__('bot.buttons.choose'), ['reg.carry:all' => __('bot.all_products'),
+            ...collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["reg.carry:{$family->value}" => $family->getLabel()])]);
     }
 
-    private function carries(Chat $chat, Driver $driver, string $category): Reply
+    private function carries(Chat $chat, Driver $driver, string $family): Reply
     {
-        $chat->put('carry', $category === 'all' || array_key_exists((int) $category, $this->categories()) ? $category : null);
+        // A row of an old list is asked again.
+        $chat->put('carry', $family === 'all' ? 'all' : ProductFamily::tryFrom($family)?->value);
 
         return $this->current($chat);
     }
@@ -522,10 +522,11 @@ final class Registration implements Flow
     private function goes(Chat $chat, Driver $driver, string $where): Reply
     {
         $all = (array) config('sarh.driver_countries');
-        $category = $chat->get('carry') ?? 'all';
+        $family = ProductFamily::tryFrom((string) $chat->get('carry'));
 
         $this->profile->saveWork($driver, [
-            'products' => Product::query()->published()->when($category !== 'all', fn ($query) => $query->where('category_id', (int) $category))->pluck('id')->all(),
+            'carries' => array_column($family ? [$family] : ProductFamily::cases(), 'value'),
+            'products' => ($family?->products() ?? Product::query()->published())->pluck('id')->all(),
             'countries' => match ($where) {
                 'in' => ['IRQ'],
                 'out' => array_values(array_diff($all, ['IRQ'])),
@@ -537,13 +538,6 @@ final class Registration implements Flow
         $chat->put('body', null);
 
         return $this->next($chat->refresh());
-    }
-
-    /** @return array<int, string> product families with something published: id => name */
-    private function categories(): array
-    {
-        return ProductCategory::query()->published()->ordered()->whereHas('products', fn ($query) => $query->published())->limit(9)->get()
-            ->mapWithKeys(fn (ProductCategory $category): array => [$category->id => $category->localized('name')->text])->all();
     }
 
     private function sentBack(Driver $driver): Reply

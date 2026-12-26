@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- Carbon 3.17.0, for a medium and a low advisory of 26 December 2026 (slow parsing of very long dates and intervals).
 - eloquent-power-joins 4.4.1, for a high advisory of 24 December 2026 (SQL injection through sort and operator arguments).
 - spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
 - OpenSpout 5.16.2, for a high advisory (memory exhaustion from a crafted spreadsheet). Filament
@@ -16,6 +17,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 29: bitumen, sulfur and crude oil in the WhatsApp bot, in all ten languages. See ADR 0024.
+  - A client chooses one of the three with a button, or writes its name, also when the website has no products yet.
+  - Our 60/70 bitumen is offered under the names of the markets, their own first: 60/70, VG 30, PG 64-22, 50/70, and 70#
+    in China, БНД 50/70 in Russian, AC 60/70 in Thailand. Sales see the name and the standard on the request.
+  - A driver chooses the same three. Loads of a product are shown to them also when its grade is published later.
+  - In the admin, "Product in the bot" on a category says which of the three it holds, and staff can see, change and
+    filter by what a driver carries.
 - The way to move the WhatsApp bot from the test site to the live site, and back: runbook 1.19. `whatsapp:connect` asks before it takes
   the messages from another server and refuses while the simulator is on, and `whatsapp:check` says where they go now.
 - Delivery step 28: the driver's file fills itself from the paper form. See ADR 0010, section 6.

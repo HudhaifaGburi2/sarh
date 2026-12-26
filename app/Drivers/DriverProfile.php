@@ -7,6 +7,7 @@ use App\Enums\DriverStatus;
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
+use App\Enums\ProductFamily;
 use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use App\Events\DriverPaperRenewed;
@@ -239,20 +240,29 @@ final class DriverProfile
         };
     }
 
-    /** @param array<string, mixed> $input */
+    /**
+     * Whole families ("carries") come from the bot. The app only knows single products, so without
+     * them the driver keeps the families that the app could not show.
+     *
+     * @param  array<string, mixed>  $input
+     */
     public function saveWork(Driver $driver, array $input): void
     {
         DriverLocked::unless($driver->status !== DriverStatus::Suspended);
         $products = Product::query()->published()->pluck('id')->all();
+        $input['carries'] ??= collect($driver->carries)->reject(fn (ProductFamily $family): bool => $family->products()->exists())->pluck('value')->all();
 
         $data = $this->validate($input, [
-            'products' => [$products === [] ? 'nullable' : 'required', 'array'],
+            'products' => [$products === [] || $input['carries'] !== [] ? 'nullable' : 'required', 'array'],
+            'carries' => ['array'],
+            'carries.*' => [Rule::enum(ProductFamily::class)],
             'products.*' => ['integer', Rule::in($products)],
             'countries' => ['required', 'array'],
             'countries.*' => ['string', Rule::in(config('sarh.driver_countries'))],
             'body' => ['nullable', Rule::enum(TruckBody::class)],
         ]);
 
+        $driver->update(['carries' => $data['carries'] ?? []]);
         $driver->products()->sync($data['products'] ?? []);
         $driver->syncDestinations($data['countries']);
         $driver->unsetRelation('products');

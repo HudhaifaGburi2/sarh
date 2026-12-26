@@ -6,6 +6,7 @@ use App\Drivers\HomeCountry;
 use App\Enums\Governorate;
 use App\Enums\OrganizationType;
 use App\Enums\PaymentMethod;
+use App\Enums\ProductFamily;
 use App\Enums\TruckBody;
 use App\Enums\TruckOwnership;
 use App\Filament\Support\LogisticsFields;
@@ -109,6 +110,7 @@ final class DriverForm
                 ]),
 
             Section::make(__('logistics.sections.work'))->columns(2)->schema([
+                Select::make('carries')->label(__('logistics.fields.carries'))->multiple()->options(ProductFamily::class)->helperText(__('logistics.hints.carries')),
                 LogisticsFields::products(),
                 Select::make('countries')->label(__('logistics.fields.countries'))->multiple()
                     ->options(fn (): array => collect((array) config('sarh.driver_countries'))->mapWithKeys(fn (string $code): array => [$code => Countries::name($code)])->all()),

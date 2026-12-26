@@ -35,10 +35,12 @@ return [
         'driver' => 'Driver', 'truck' => 'Truck', 'work' => 'What they carry and where they go', 'review' => 'Review',
         'documents' => 'Documents', 'private' => 'ID numbers', 'private_hint' => 'Encrypted. Leave a field empty to keep the saved number.',
     ],
+    'hints' => ['carries' => 'Every grade of it, also those not on the website yet.'],
+
     'fields' => [
         'name' => 'Name', 'type' => 'Type', 'status' => 'Status', 'country' => 'Country', 'city' => 'City',
         'registration_number' => 'Commercial registration number', 'contact_name' => 'Contact person', 'contact_phone' => 'Contact phone', 'notes' => 'Internal notes',
-        'organization' => 'Company', 'products' => 'Products', 'latitude' => 'Latitude', 'longitude' => 'Longitude', 'map' => 'Open the map',
+        'organization' => 'Company', 'carries' => 'Product type', 'products' => 'Products', 'latitude' => 'Latitude', 'longitude' => 'Longitude', 'map' => 'Open the map',
         'drivers_count' => 'Drivers', 'requests_count' => 'Requests',
         'full_name' => 'Full name', 'phone' => 'Phone', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth',
         'home_country' => 'Country of driver and truck', 'body' => 'Tank or flatbed', 'governorate' => 'Governorate', 'address' => 'Address', 'national_id' => 'National ID number', 'residence_card_no' => 'Residence card number',

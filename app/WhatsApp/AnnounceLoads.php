@@ -79,7 +79,7 @@ final class AnnounceLoads
 
         return Driver::query()->with(['user', 'vehicle', 'organization', 'products'])
             ->where('status', DriverStatus::Approved)->where('is_available', true)->whereIn('user_id', $chats->keys())
-            ->whereHas('products', fn (Builder $product) => $product->whereKey($load->product_id))
+            ->carrying($load->product)
             // Someone who gave it up, or waits for it, knows.
             ->whereDoesntHave('places', fn (Builder $place) => $place->where('load_id', $load->id))
             ->get()

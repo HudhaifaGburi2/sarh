@@ -22,14 +22,14 @@ final class Eligibility
     public static function refusal(Driver $driver, Load $load, Origin $by): ?Refused
     {
         $driver->loadMissing(['vehicle', 'organization', 'products']);
-        $load->loadMissing(['product', 'loadingSite', 'destination']);
+        $load->loadMissing(['product.category', 'loadingSite', 'destination']);
 
         // Staff speak with the driver first, so what the driver chose in the app does not stop them.
         if (! $by->isStaff()) {
             if ($load->audience === LoadAudience::Chosen && ! $load->chosenDrivers()->whereKey($driver->id)->exists()) {
                 return new Refused(Refusal::NotForDriver);
             }
-            if (! $driver->products->contains($load->product_id)) {
+            if (! $driver->canCarry($load->product)) {
                 return new Refused(Refusal::WrongProduct, ['product' => $load->product->localized('name')->text]);
             }
             if (! in_array($load->destination->country_iso3, $driver->destinations(), true)) {
