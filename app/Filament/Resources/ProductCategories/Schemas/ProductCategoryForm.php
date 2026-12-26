@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductCategories\Schemas;
 
 use App\Enums\ProductColor;
+use App\Enums\ProductFamily;
 use App\Filament\Support\PhotoUpload;
 use App\Filament\Support\SeoFields;
 use App\Filament\Support\SortInput;
@@ -33,6 +34,7 @@ class ProductCategoryForm
                         Textarea::make('description')->label(__('admin.fields.description'))->rows(4)->columnSpanFull(),
                         Select::make('product_color')->label(__('admin.fields.product_color'))
                             ->options(ProductColor::class)->default(ProductColor::Custom)->required(),
+                        Select::make('family')->label(__('admin.fields.family'))->options(ProductFamily::class)->helperText(__('admin.hints.family')),
                         SortInput::make(),
                         Toggle::make('is_published')->label(__('admin.fields.is_published')),
                     ]),

@@ -20,6 +20,7 @@ return [
         'tagline' => 'Tagline',
         'description' => 'Description',
         'product_color' => 'Product colour',
+        'family' => 'Product in the bot',
         'sort' => 'Order',
         'is_published' => 'Published',
         'seo_title' => 'Page title',
@@ -71,6 +72,7 @@ return [
     ],
 
     'hints' => [
+        'family' => 'Which of the three products of the bot this category holds. Clients see its published grades after choosing the product, and drivers who carry the product see its loads.',
         'density' => 'Liquids only: it shows a wrong weight or volume on a loading certificate. Not on the website.',
         'slug' => 'Lowercase Latin letters and hyphens; used in the page address.',
         'grade_code' => 'A Latin code such as 60/70, shown left to right.',

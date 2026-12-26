@@ -12,7 +12,7 @@ it('has the same texts in Arabic and English', function () {
 
 it('fits WhatsApp\'s limits', function (string $locale) {
     $texts = require lang_path("{$locale}/bot.php");
-    foreach ([...$texts['buttons'], $texts['help']['open']] as $title) {
+    foreach ([...$texts['buttons'], ...$texts['families'], $texts['help']['open']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::BUTTON, $title);
     }
     foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now']] as $title) {
@@ -70,10 +70,10 @@ it('says the same in every language of the buyers', function (string $language) 
 it('fits WhatsApp\'s limits in every language of the buyers', function (string $language) {
     $texts = require lang_path("{$language}/bot.php");
 
-    foreach ([...$texts['buttons'], $texts['help']['buyer']['open']] as $title) {
+    foreach ([...$texts['buttons'], ...$texts['families'], $texts['help']['buyer']['open']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::BUTTON, $title);
     }
-    foreach ([$texts['quote']['more'], $texts['quote']['other'], ...Arr::only($texts['buttons'], ['requests', 'quote', 'sales'])] as $title) {
+    foreach ([$texts['quote']['more'], $texts['quote']['any_grade'], ...Arr::only($texts['buttons'], ['requests', 'quote', 'sales'])] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
     expect(mb_strlen($texts['welcome']))->toBeLessThanOrEqual(Reply::TEXT)

@@ -36,10 +36,12 @@ return [
         'driver' => 'السائق', 'truck' => 'السيارة', 'work' => 'ما ينقله وأين يذهب', 'review' => 'المراجعة',
         'documents' => 'المستمسكات', 'private' => 'أرقام الهوية', 'private_hint' => 'مشفّرة. اترك الحقل فارغاً للإبقاء على الرقم المحفوظ.',
     ],
+    'hints' => ['carries' => 'كل درجات المنتج، حتى التي لم تُضف إلى الموقع بعد.'],
+
     'fields' => [
         'name' => 'الاسم', 'type' => 'النوع', 'status' => 'الحالة', 'country' => 'الدولة', 'city' => 'المدينة',
         'registration_number' => 'رقم التسجيل التجاري', 'contact_name' => 'اسم المسؤول', 'contact_phone' => 'هاتف المسؤول', 'notes' => 'ملاحظات داخلية',
-        'organization' => 'الشركة', 'products' => 'المنتجات', 'latitude' => 'خط العرض', 'longitude' => 'خط الطول', 'map' => 'فتح الخريطة',
+        'organization' => 'الشركة', 'carries' => 'نوع المنتج', 'products' => 'المنتجات', 'latitude' => 'خط العرض', 'longitude' => 'خط الطول', 'map' => 'فتح الخريطة',
         'drivers_count' => 'السواق', 'requests_count' => 'الطلبات',
         'full_name' => 'الاسم الرباعي واللقب', 'phone' => 'رقم الهاتف', 'birth_date' => 'تاريخ الولادة', 'birth_place' => 'محل الولادة',
         'home_country' => 'بلد السائق والشاحنة', 'body' => 'صهريج أم سطحة', 'governorate' => 'المحافظة', 'address' => 'العنوان (المحلة / الزقاق / الدار)', 'national_id' => 'رقم البطاقة الوطنية', 'residence_card_no' => 'رقم بطاقة السكن',

@@ -18,7 +18,7 @@ final class LoadDrivers
     {
         return Driver::query()->with(['user', 'vehicle', 'organization', 'products'])
             ->where('status', DriverStatus::Approved)->where('is_available', true)
-            ->whereHas('products', fn (Builder $product) => $product->whereKey($load->product_id))
+            ->carrying($load->product)
             // Someone who has it, waits for it or gave it up knows of it.
             ->whereDoesntHave('places', fn (Builder $place) => $place->where('load_id', $load->id))
             ->lazyById(200)

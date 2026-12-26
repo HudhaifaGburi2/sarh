@@ -34,12 +34,20 @@ it('takes a request to its end in every language, and saves English', function (
     expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
 
     taps('buy.quote', ABROAD);
-    taps("quote.product:{$this->grade->id}", ABROAD);
+    taps('quote.family:bitumen', ABROAD);
+    taps('quote.grade:60_70', ABROAD);
     writes('500', ABROAD);
     taps('quote.packing:'.$this->grade->packingTypes()->first()->key, ABROAD);
     taps('quote.country:CHN', ABROAD);
     writes('Test port', ABROAD);
-    $said = array_column(botSaid(), 'text');
+    $answers = botSaid();
+    $said = array_column($answers, 'text');
+    expect(array_column($answers[0]['raw']['interactive']['action']['buttons'], 'reply'))->toBe([
+        ['id' => 'quote.family:bitumen', 'title' => __('bot.families.bitumen', [], $language)],
+        ['id' => 'quote.family:sulfur', 'title' => __('bot.families.sulfur', [], $language)],
+        ['id' => 'quote.family:crude_oil', 'title' => __('bot.families.crude_oil', [], $language)],
+    ])->and($said[1])->toBe(__('bot.quote.standard', [], $language));
+    array_splice($said, 1, 1);
     expect(array_slice($said, 0, 5))->toBe(array_map(fn (string $key) => __("bot.quote.{$key}", [], $language), ['product', 'tons', 'packing', 'country', 'place']))
         ->and($said[5])->toStartWith(__('bot.quote.check', [], $language))->toContain(Locale::getDisplayRegion('-CN', $language))->toContain('500 '.__('ui.units.mt', [], $language));
 
@@ -50,7 +58,7 @@ it('takes a request to its end in every language, and saves English', function (
     $sent = collect(botSaid())->last();
     expect($sent['text'])->toStartWith(__('bot.quote.sent', ['reference' => $quote->reference], $language))
         ->and($sent['raw']['interactive']['action']['parameters'])->toBe(['display_text' => __('bot.buttons.account', [], $language), 'url' => url('/en/account')])
-        ->and($quote->locale)->toBe('en')->and($quote->product_snapshot['name'])->toBe($this->grade->localized('name', 'en')->text)
+        ->and($quote->locale)->toBe('en')->and($quote->product_snapshot['name'])->toBe('Bitumen 60/70')
         ->and(User::query()->where('phone_e164', '+'.ABROAD)->sole()->locale)->toBe('en')
         ->and(app()->getLocale())->toBe('ar')->and(app('translator')->getLocale())->toBe('ar');
 
@@ -76,7 +84,8 @@ it('follows what the client writes', function (string $text, ?string $language) 
 it('reads numbers and countries as they write them', function (string $language, string $tons, string $country) {
     taps("lang.{$language}", ABROAD);
     taps('buy.quote', ABROAD);
-    taps("quote.product:{$this->grade->id}", ABROAD);
+    taps('quote.family:bitumen', ABROAD);
+    taps('quote.grade:60_70', ABROAD);
     writes($tons, ABROAD);
     taps('quote.packing:'.$this->grade->packingTypes()->first()->key, ABROAD);
     writes($country, ABROAD);
@@ -101,3 +110,18 @@ it('shows a merchant their truck in their language', function (string $language,
     expect(botAnswer()['text'])->toContain(__('partners.truck.number', [], $language))->toContain(__('shipments.status.in_transit', [], $language))
         ->toContain($day)->toContain('/en/account/');
 })->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December']]);
+
+it('saves a product without a grade in English, whatever they read', function () {
+    taps('lang.zh', ABROAD);
+    taps('buy.quote', ABROAD);
+    writes('原油', ABROAD);
+    writes('500', ABROAD);
+    taps('quote.packing:bulk_vessel', ABROAD);
+    taps('quote.country:CHN', ABROAD);
+    taps('quote.later', ABROAD);
+    expect(collect(botSaid())->last()['text'])->toContain('原油');
+    taps('quote.send', ABROAD);
+    writes('Test Trading', ABROAD);
+    writes('Test Buyer', ABROAD);
+    expect(QuoteRequest::query()->sole()->productName())->toBe('Crude oil');
+});

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductColor;
+use App\Enums\ProductFamily;
 use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
@@ -29,8 +30,9 @@ use Spatie\Translatable\HasTranslations;
  * its pages through product_color.
  *
  * @property ProductColor $product_color
+ * @property ProductFamily|null $family which of the bot's three products it holds (ADR 0024)
  */
-#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'sort', 'is_published', 'seo_title', 'seo_description'])]
+#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'family', 'sort', 'is_published', 'seo_title', 'seo_description'])]
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
@@ -43,6 +45,7 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     {
         return [
             'product_color' => ProductColor::class,
+            'family' => ProductFamily::class,
             'is_published' => 'boolean',
             'sort' => 'integer',
         ];
