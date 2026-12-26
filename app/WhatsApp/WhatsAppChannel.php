@@ -13,10 +13,16 @@ interface WhatsAppChannel
     /** A sales number is set. Without one, links fall back to the contact page. */
     public function isConfigured(): bool;
 
+    /** A request goes on in WhatsApp after it is sent: with the bot or with sales. */
+    public function takesQuotes(): bool;
+
+    /** It goes on with the bot, not with a person. */
+    public function quotesGoToBot(): bool;
+
     /** A chat with sales, prefilled with $message. */
     public function chatLink(?string $message = null): string;
 
-    /** The customer's quotation request as a prefilled message to sales; null without a sales number. */
+    /** The customer's quotation request as a prefilled message, to the bot or to sales; null without a number. */
     public function quoteLink(QuoteRequest $quote): ?string;
 
     /** Staff's first reply, opened on the customer's number. */

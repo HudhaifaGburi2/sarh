@@ -18,6 +18,7 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -73,6 +74,7 @@ class ManageSalesSettings extends SettingsPage
                 TextInput::make('sales_email')->label(__('quote.settings.sales_email'))
                     ->helperText(__('quote.settings.sales_email_hint'))
                     ->email()->maxLength(190)->extraInputAttributes(['dir' => 'ltr']),
+                Toggle::make('quotes_to_bot')->label(__('quote.settings.quotes_to_bot'))->helperText(__('quote.settings.quotes_to_bot_hint'))->columnSpanFull(),
             ]),
             self::templates('whatsapp_template', __('quote.settings.templates'),
                 __('quote.settings.templates_hint', ['placeholders' => implode(' ', array_map(fn (string $key): string => '{'.$key.'}', QuoteMessage::PLACEHOLDERS))]),

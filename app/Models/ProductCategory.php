@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Catalogue\Choice;
 use App\Enums\ProductColor;
 use App\Enums\ProductFamily;
 use App\Models\Concerns\ClearsResponseCache;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
@@ -31,8 +33,10 @@ use Spatie\Translatable\HasTranslations;
  *
  * @property ProductColor $product_color
  * @property ProductFamily|null $family which of the bot's three products it holds (ADR 0024)
+ * @property list<array{name_ar?: string, name_en?: string, note?: string|null, product_id?: int|string|null}>|null $choices what a client picks on its card (ADR 0025)
+ * @property list<string>|null $packing_options packing_types.key values; empty offers what suits its grades or its family
  */
-#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'family', 'sort', 'is_published', 'seo_title', 'seo_description'])]
+#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'family', 'choices', 'packing_options', 'sort', 'is_published', 'seo_title', 'seo_description'])]
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
@@ -46,6 +50,8 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
         return [
             'product_color' => ProductColor::class,
             'family' => ProductFamily::class,
+            'choices' => 'array',
+            'packing_options' => 'array',
             'is_published' => 'boolean',
             'sort' => 'integer',
         ];
@@ -79,6 +85,53 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     public function theme(): string
     {
         return $this->product_color->value;
+    }
+
+    /**
+     * What a client chooses on its card: the choices staff wrote, else its published grades. Load the products with it.
+     *
+     * @return Collection<string, Choice>
+     */
+    public function cardChoices(?string $locale = null): Collection
+    {
+        $locale ??= app()->getLocale();
+        $grades = $this->publishedGrades();
+
+        return collect($this->choices ?: [])
+            ->map(fn (array $row): Choice => Choice::fromRow($row, $grades->firstWhere('id', (int) ($row['product_id'] ?? 0)), $locale))
+            ->filter(fn (Choice $choice): bool => ! $choice->name->isEmpty())
+            ->whenEmpty(fn () => $grades->map(fn (Product $grade): Choice => Choice::ofGrade($grade, $locale)))
+            ->keyBy('key');
+    }
+
+    /** The grade whose main specs its card shows. */
+    public function cardGrade(): ?Product
+    {
+        $grades = $this->publishedGrades();
+
+        return $grades->firstWhere('is_featured', true) ?? $grades->first();
+    }
+
+    /** @return Collection<int, PackingType> */
+    public function packingTypes(): Collection
+    {
+        $keys = $this->packing_options ?: $this->publishedGrades()->flatMap(fn (Product $grade): array => $grade->packing_options ?? [])->all();
+
+        return PackingType::byKey()->filter(fn (PackingType $type): bool => $keys === []
+            ? $this->family === null || $this->family->comesIn($type->key)
+            : in_array($type->key, $keys, true))->values()->toBase();
+    }
+
+    /** @return Collection<int, Product> */
+    private function publishedGrades(): Collection
+    {
+        return $this->products->where('is_published', true)->sortBy([['sort', 'asc'], ['id', 'asc']])->values()->toBase();
+    }
+
+    /** @param  Builder<self>  $query with all that a card shows */
+    public function scopeForCards(Builder $query): void
+    {
+        $query->with(['media', 'products' => fn ($products) => $products->where('is_published', true)->with(['specs', 'media'])]);
     }
 
     /** @return HasMany<Product, $this> */

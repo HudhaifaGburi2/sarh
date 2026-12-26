@@ -19,8 +19,7 @@ class CatalogueController extends Controller
         $categories = ProductCategory::query()
             ->published()
             ->ordered()
-            ->with('media')
-            ->withCount(['products as grades_count' => fn (Builder $query) => $query->where('is_published', true)])
+            ->forCards()
             ->get();
 
         return view('pages.products.index', ['categories' => $categories]);

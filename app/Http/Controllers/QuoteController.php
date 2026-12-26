@@ -12,6 +12,7 @@ class QuoteController extends Controller
     {
         $id = fn (string $key): ?int => ctype_digit((string) $request->query($key)) ? (int) $request->query($key) : null;
 
-        return view('pages.quote', ['product' => $id('product'), 'photo' => $id('photo')]);
+        return view('pages.quote', ['product' => $id('product'), 'photo' => $id('photo'), 'category' => $id('category'),
+            'choice' => $request->string('choice')->limit(60, '')->value(), 'packing' => $request->string('packing')->limit(60, '')->value()]);
     }
 }

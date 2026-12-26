@@ -54,6 +54,9 @@ section for the delivery step you are on before changing code.
   the same keys as `lang/zh`. A new text for buyers goes in all of them. `app()->getLocale()` is English meanwhile; `Language::spoken()` is what they read.
 - Products in the bot (ADR 0024): the three of `ProductFamily` are always offered, whatever the catalogue has. Bitumen is only 60/70, under
   the names in `BitumenGrade`: what a client asks for, never a promise. Whether a driver carries a product is `Driver::canCarry()`.
+- Product cards and contacts (ADR 0025): a card is a published `ProductCategory`; what is chosen on it is a `Catalogue\Choice`, never a promise. Only `KeepContact`
+  writes a contact. Where a request goes on is `WhatsAppChannel::quotesGoToBot()`. Nothing that names a laboratory report, its client or cargo goes on the site
+  or in the repository.
 - Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
   place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their

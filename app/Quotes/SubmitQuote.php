@@ -2,11 +2,14 @@
 
 namespace App\Quotes;
 
+use App\Contacts\KeepContact;
+use App\Enums\ProductFamily;
 use App\Enums\QuoteStatus;
 use App\Events\QuoteRequested;
 use App\Http\Middleware\CaptureUtm;
 use App\Models\Media;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
 use App\Support\References;
 use App\Support\ShareLinks;
@@ -20,12 +23,15 @@ use Illuminate\Support\Str;
  */
 final class SubmitQuote
 {
+    public function __construct(private readonly KeepContact $contact) {}
+
     /**
      * @param  array<string, mixed>  $data  validated form data, phone already in E.164
-     * @param  array{name?: string, standard?: string}  $chosen  what they asked for in the WhatsApp bot, in place of the catalogue's words
+     * @param  array{name?: string, standard?: string}  $chosen  what they asked for on the card or in the WhatsApp bot, in place of the catalogue's words
+     * @param  ProductCategory|ProductFamily|null  $of  which of the products it is, when no grade says it
      * @param  Request|null  $request  null when it did not come from a page, such as from WhatsApp
      */
-    public function __invoke(array $data, ?Product $product, ?Media $photo, ?Request $request, array $chosen = []): QuoteRequest
+    public function __invoke(array $data, ?Product $product, ?Media $photo, ?Request $request, array $chosen = [], ProductCategory|ProductFamily|null $of = null): QuoteRequest
     {
         $locale = app()->getLocale();
         $utm = $request ? (array) session()->get(CaptureUtm::SESSION_KEY, []) : [];
@@ -35,7 +41,8 @@ final class SubmitQuote
             'reference' => References::next('QR'),
             'locale' => $locale,
             'product_id' => $product?->getKey(),
-            'product_snapshot' => $product ? [...self::snapshot($product, $photo, $locale), ...$chosen] : ($chosen ?: null),
+            'category_id' => $product->category_id ?? ($of instanceof ProductFamily ? ProductCategory::query()->where('family', $of)->ordered()->value('id') : $of?->getKey()),
+            'product_snapshot' => $product ? [...self::snapshot($product, $photo, $locale), ...$chosen, ...self::isOtherStandard($product, $chosen) ? ['key_specs' => []] : []] : ($chosen ?: null),
             'media_id' => $photo?->getKey(),
             'consent_at' => now(),
             'source_url' => $request ? Str::limit((string) ($request->headers->get('referer') ?? $request->fullUrl()), 490, '') : null,
@@ -49,10 +56,22 @@ final class SubmitQuote
 
         // Spam (a filled honeypot) is kept for staff to look at, but announced to no one.
         if ($quote->status !== QuoteStatus::Spam) {
+            // From the chat, WhatsApp has proved the number.
+            ($this->contact)($quote, provenByWhatsApp: $request === null);
             QuoteRequested::dispatch($quote);
         }
 
         return $quote;
+    }
+
+    /**
+     * They asked for the grade under another standard: the catalogue's limits are not that standard's.
+     *
+     * @param  array{name?: string, standard?: string}  $chosen
+     */
+    private static function isOtherStandard(Product $product, array $chosen): bool
+    {
+        return filled($chosen['standard'] ?? null) && ! str_contains((string) $product->standard, $chosen['standard']);
     }
 
     /** @return array{name: string, grade_code: string|null, standard: string|null, category: string, key_specs: list<string>, photo_url: string|null, url: string} */

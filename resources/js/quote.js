@@ -33,7 +33,19 @@ export function bootQuoteLinks() {
     event.stopPropagation();
     openQuoteSheet({ product: toId(url.searchParams.get('product')), photo: toId(url.searchParams.get('photo')) });
   }, true);
+
+  // A product's card (x-product-card) is a form that goes to the same page with what was chosen on it.
+  document.addEventListener('submit', (event) => {
+    if (event.defaultPrevented || !event.target.matches?.('[data-quote-card]') || !document.getElementById('quote-sheet')) {
+      return;
+    }
+    event.preventDefault();
+    const chosen = new FormData(event.target);
+    openQuoteSheet({ product: null, photo: null, category: toId(chosen.get('category')), choice: chosen.get('choice'), packing: chosen.get('packing') });
+  });
 }
+
+const prefill = (wire, { product, photo, category = null, choice = null, packing = null }) => wire.prefill(product, photo, category, choice, packing);
 
 export function openQuoteSheet(detail) {
   // Kept for a form that is still loading: it reads this when it starts.
@@ -59,12 +71,15 @@ export function quoteForm({ sheet, whatsapp }) {
       wire = this.$wire;
       if (sheet) {
         const pending = window.__quotePrefill;
-        if (pending && (pending.product !== wire.productId || pending.photo !== wire.mediaId)) {
-          wire.prefill(pending.product, pending.photo);
+        if (pending && (pending.category || pending.product !== wire.productId || pending.photo !== wire.mediaId)) {
+          prefill(wire, pending);
         }
-        window.addEventListener('quote-prefill', (event) => wire.prefill(event.detail.product, event.detail.photo));
+        window.addEventListener('quote-prefill', (event) => prefill(wire, event.detail));
       }
       this.recall();
+      if (!wire.phoneCountry && !wire.country) {
+        wire.locate(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '');
+      }
     },
 
     recall() {
@@ -74,7 +89,7 @@ export function quoteForm({ sheet, whatsapp }) {
       } catch {
         saved = null;
       }
-      if (!saved || REMEMBERED.some((key) => wire[key])) {
+      if (!saved || wire.name || wire.phone) {
         return;
       }
       REMEMBERED.forEach((key) => {
@@ -89,7 +104,7 @@ export function quoteForm({ sheet, whatsapp }) {
       localStorage.removeItem(STORAGE_KEY);
       REMEMBERED.forEach((key) => { wire[key] = ''; });
       this.remembered = false;
-      this.$nextTick(() => root.querySelector('#f-name')?.focus());
+      this.$nextTick(() => root.querySelector('#f-phone')?.focus());
     },
 
     remember() {
@@ -126,7 +141,12 @@ export function quoteForm({ sheet, whatsapp }) {
 
       if (!wire.reference) {
         popup?.close();
-        this.$nextTick(() => root.querySelector('[aria-invalid="true"]')?.focus());
+        this.$nextTick(() => {
+          // A field cannot take the focus while "more details" is closed around it; a group of chips passes it to its first one.
+          const wrong = root.querySelector('[aria-invalid="true"]');
+          wrong?.closest('details')?.setAttribute('open', '');
+          (wrong?.matches('fieldset') ? wrong.querySelector('input') : wrong)?.focus();
+        });
         return;
       }
 

@@ -26,6 +26,9 @@ class SalesSettings extends Settings
     /** Where new quotation requests are emailed; null sends none. */
     public ?string $sales_email;
 
+    /** The website's requests go on with the WhatsApp bot while it is live, else with sales. */
+    public bool $quotes_to_bot;
+
     public static function group(): string
     {
         return 'sales';

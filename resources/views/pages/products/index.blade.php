@@ -1,4 +1,4 @@
-{{-- /products: the categories as large portrait cards under a short introduction. --}}
+{{-- /products: one card for each product, with what to choose and the quotation button (ADR 0025). --}}
 <x-layouts.site :title="__('catalogue.index.title')" :description="__('catalogue.index.lead')"
     :image="$categories->first()?->shareImage()?->getAvailableUrl(['og'])">
 
@@ -11,8 +11,8 @@
             @else
                 <ul class="grid gap-s-6 md:grid-cols-2 lg:grid-cols-3" data-category-grid>
                     @foreach ($categories as $category)
-                        <li data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 60 }}">
-                            <x-category-card :category="$category" :priority="$loop->first" />
+                        <li class="h-full" data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 60 }}">
+                            <x-product-card :category="$category" :priority="$loop->first" />
                         </li>
                     @endforeach
                 </ul>

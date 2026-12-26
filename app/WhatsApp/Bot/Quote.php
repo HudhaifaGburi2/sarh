@@ -8,6 +8,7 @@ use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\WhatsAppConversation;
 use App\PhoneLogin\PhoneAccount;
+use App\Quotes\ConfirmOnWhatsApp;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -31,7 +32,7 @@ final class Quote implements Flow
 
     private const MAX_TONS = 10_000_000;
 
-    public function __construct(private readonly SubmitQuote $submit, private readonly SignInCode $code) {}
+    public function __construct(private readonly SubmitQuote $submit, private readonly ConfirmOnWhatsApp $confirm, private readonly SignInCode $code) {}
 
     public function prefix(): string
     {
@@ -79,6 +80,11 @@ final class Quote implements Flow
 
     public function input(Chat $chat, Incoming $incoming): Reply|false
     {
+        // They come from the website, with the number of the request they sent there.
+        if ($incoming->type === 'text' && preg_match('/\bQR-\d{8}-\d{4,}\b/', $incoming->text, $found)) {
+            return $this->fromWebsite($chat, $found[0]);
+        }
+
         $draft = $this->draft($chat);
 
         if ($draft === null) {
@@ -135,6 +141,26 @@ final class Quote implements Flow
             $action === 'send' && $draft['step'] === 'check' => $this->next($chat, ['check' => true]),
             default => $this->ask($chat),
         };
+    }
+
+    /** What the request says is shown only to the phone it was sent with; anyone else gets a person. */
+    private function fromWebsite(Chat $chat, string $reference): Reply
+    {
+        $chat->put('quote', null);
+        $quote = ($this->confirm)($reference, (string) $chat->conversation->phone_e164);
+
+        if (! $quote) {
+            return Help::person($chat);
+        }
+
+        $chat->put('as', null);
+
+        return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference])."\n\n".$this->rows([
+            'product' => $quote->productName() ?: __('account.general_request'),
+            'tons' => rtrim(rtrim(number_format((float) $quote->quantity_mt, 2), '0'), '.').' '.__('ui.units.mt'),
+            'packing' => PackingType::byKey()->get((string) $quote->packing_key)?->localized('name')->text,
+            'to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, Countries::name($quote->country_iso3, Language::spoken())])),
+        ]))->branded()->buttons(['buy.requests' => __('bot.buttons.requests'), 'human' => __('bot.buttons.sales')]), asDriver: false);
     }
 
     private function typed(Chat $chat, string $step, string $text): Reply
@@ -289,7 +315,7 @@ final class Quote implements Flow
             'phone_e164' => $phone,
             'quantity_mt' => $draft['tons'],
             'packing_key' => $draft['packing'] ?? $this->packings($draft)->keys()->first(),
-        ], $product, $product?->cardImage(), null, self::chosen($draft, app()->getLocale()));
+        ], $product, $product?->cardImage(), null, self::chosen($draft, app()->getLocale()), self::familyOf($draft));
 
         $chat->put('quote', null);
         RateLimiter::hit(self::limit($chat), 86400);
@@ -307,12 +333,18 @@ final class Quote implements Flow
         $packing = $this->packings($draft);
         $packing = $packing->get($draft['packing'] ?? '') ?? ($packing->count() === 1 ? $packing->first() : null);
 
-        return collect([
+        return $this->rows([
             'product' => $product ?? __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $draft['tons'], 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => $packing?->localized('name')->text,
             'to' => implode(__('bot.quote.comma'), array_filter([$draft['place'], Countries::name($draft['country'], Language::spoken())])),
-        ])->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
+        ]);
+    }
+
+    /** @param array<string, string|null> $rows */
+    private function rows(array $rows): string
+    {
+        return collect($rows)->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
     }
 
     /**

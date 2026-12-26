@@ -434,6 +434,25 @@ one; otherwise the old file stays open and its broker keeps seeing the driver's 
 
 A broker sees the driver's papers until the file is cleared or cancelled. Who opened them is in the activity log (`customs`).
 
+### 1.20 The three product cards
+
+Once, after the release that has them, in the app's Terminal:
+
+```bash
+php artisan sarh:products
+```
+
+It prepares bitumen 60/70, sulfur and crude oil and lists what else is still on the site. `php artisan sarh:products --only`
+also hides those; nothing is deleted. It can run again: a card that is ready is left as staff changed it, and only
+`--replace` writes it anew.
+
+After that everything is in the admin: Categories for the picture, texts, choices and packing of a card, Products and
+grades for full specifications. A new category that is published is a new card.
+
+A request goes on in WhatsApp with the bot when the bot is live and its number is in Settings › WhatsApp bot. Until then,
+keep that number empty and it goes to the number in Settings › Sales. "Continue website requests with the bot" there turns
+it off by hand. Try it once with your own phone: the bot must answer with the number of your request.
+
 ## 2. Releasing
 
 ### 2.1 Staging

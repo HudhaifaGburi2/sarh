@@ -7,7 +7,11 @@ use App\Enums\ProductFamily;
 use App\Filament\Support\PhotoUpload;
 use App\Filament\Support\SeoFields;
 use App\Filament\Support\SortInput;
+use App\Models\PackingType;
+use App\Models\Product;
 use App\Models\ProductCategory;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -41,6 +45,25 @@ class ProductCategoryForm
                 Section::make(__('admin.fields.hero'))
                     ->columnSpanFull()
                     ->schema([PhotoUpload::make('hero')->label(__('admin.fields.hero'))->hiddenLabel()]),
+                Section::make(__('admin.card.title'))->description(__('admin.card.hint'))
+                    ->columnSpanFull()
+                    ->schema([
+                        Repeater::make('choices')->label(__('admin.card.choices'))->helperText(__('admin.card.choices_hint'))
+                            ->addActionLabel(__('admin.card.add_choice'))->defaultItems(0)->maxItems(12)->reorderable()->collapsible()
+                            ->itemLabel(fn (array $state): ?string => $state['name_ar'] ?? null)
+                            ->columns(2)
+                            ->schema([
+                                TextInput::make('name_ar')->label(__('admin.card.name_ar'))->required()->maxLength(40)->distinct(),
+                                TextInput::make('name_en')->label(__('admin.card.name_en'))->required()->maxLength(40)->distinct()->extraInputAttributes(['dir' => 'ltr']),
+                                TextInput::make('note')->label(__('admin.card.note'))->helperText(__('admin.card.note_hint'))->maxLength(40),
+                                Select::make('product_id')->label(__('admin.card.grade'))->helperText(__('admin.card.grade_hint'))
+                                    ->options(fn (?ProductCategory $record): array => $record?->products()->ordered()->get()
+                                        ->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all() ?? []),
+                            ]),
+                        CheckboxList::make('packing_options')->label(__('admin.fields.packing_options'))->helperText(__('admin.card.packing_hint'))
+                            ->options(fn (): array => PackingType::byKey()->map(fn (PackingType $type): string => $type->localized('name')->text)->all())
+                            ->columns(2),
+                    ]),
                 Section::make(__('admin.tabs.seo'))
                     ->columnSpanFull()
                     ->collapsed()

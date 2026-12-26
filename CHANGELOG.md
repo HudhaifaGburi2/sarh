@@ -16,6 +16,16 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 30: product cards that take the request, and a list of contacts. See ADR 0025.
+  - The products page shows a card for each product, with its picture, main specs, what to choose and "Request quotation".
+    Pictures, texts, choices and packing are edited in the admin, and a new published category is a new card.
+  - `php artisan sarh:products` prepares bitumen 60/70, sulfur and crude oil on the live site.
+  - The request form asks for the WhatsApp number first and is shorter: the destination is optional and the rest is under
+    "More details". The country follows the browser's time zone.
+  - The request goes on with the WhatsApp bot once it is live, until then with sales (Settings, Sales). The bot
+    recognises its number and confirms it to the phone that sent it.
+  - Sales › Contacts: everyone who asked for a price, one for each WhatsApp number, with filters and Excel. New offers go
+    only to those who ticked the separate box for them.
 - Delivery step 29: bitumen, sulfur and crude oil in the WhatsApp bot, in all ten languages. See ADR 0024.
   - A client chooses one of the three with a button, or writes its name, also when the website has no products yet.
   - Our 60/70 bitumen is offered under the names of the markets, their own first: 60/70, VG 30, PG 64-22, 50/70, and 70#
