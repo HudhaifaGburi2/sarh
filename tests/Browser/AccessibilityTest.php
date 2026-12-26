@@ -10,7 +10,9 @@ const SHEET_OPEN = '#quote-sheet[open] [data-quote-form] form';
 
 /**
  * JavaScript: show every reveal at once (the reduced-motion layout). axe scrolls each
- * element into view and would otherwise measure a card halfway through its fade-in.
+ * element into view and would otherwise measure a card halfway through its fade-in, or a link
+ * fading from the browser's blue: a link styled before the stylesheet arrived, in a section
+ * that content-visibility then skips, starts its colour transition only when scrolled to.
  */
 function settleReveals(): string
 {
@@ -42,22 +44,25 @@ it('has no serious accessibility issues in the open menu, quote sheet and lightb
     $this->refreshApplicationWithLocale($locale);
     $grade = demoCatalogue(photos: true);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(390, 844)
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(390, 844)
         ->click('[aria-controls="mobile-menu"]')
-        ->wait(0.6)
-        ->assertNoAccessibilityIssues(2);
+        ->wait(0.6);
+    $page->script(settleReveals());
+    $page->assertNoAccessibilityIssues(2);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
         ->click('[data-primary-quote]')
         ->wait(1.5)
-        ->assertPresent(SHEET_OPEN)
-        ->assertNoAccessibilityIssues(2);
+        ->assertPresent(SHEET_OPEN);
+    $page->script(settleReveals());
+    $page->assertNoAccessibilityIssues(2);
 
-    visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
+    $page = visit("/{$locale}/products/bitumen/60-70")->resize(1440, 900)
         ->click('[data-slide]:first-child button')
         ->wait(1.2)
-        ->assertAttribute('.pswp', 'aria-label', __('catalogue.lightbox.dialog', ['name' => $grade->getTranslation('name', $locale)], $locale))
-        ->assertNoAccessibilityIssues(2);
+        ->assertAttribute('.pswp', 'aria-label', __('catalogue.lightbox.dialog', ['name' => $grade->getTranslation('name', $locale)], $locale));
+    $page->script(settleReveals());
+    $page->assertNoAccessibilityIssues(2);
 })->with(['ar', 'en']);
 
 it('starts with a skip link and shows a 3px amber focus ring', function (string $locale) {
