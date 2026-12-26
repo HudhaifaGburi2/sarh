@@ -6,6 +6,7 @@ use App\Enums\LoadAudience;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\TruckBody;
+use App\Enums\TrucksBy;
 use App\Shipments\Pay\TonPay;
 use Database\Factories\LoadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -48,6 +49,21 @@ class Load extends Model
 
     protected $attributes = ['status' => 'draft', 'audience' => 'all', 'truck_body' => 'tank', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'early_access' => false, 'driver_fee_currency' => 'USD'];
 
+    protected static function booted(): void
+    {
+        // A trader who brings the trucks pays the drivers too.
+        static::saving(function (Load $its): void {
+            if (($its->driver_fee ?? $its->driver_rate) !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
+                $its->driver_fee = $its->driver_rate = null;
+            }
+
+            // By the ton, the fee is what the planned weight would bring: an estimate for lists and totals.
+            if ($its->driver_rate !== null) {
+                $its->driver_fee = TonPay::amount($its->driver_rate, (int) $its->planned_kg_per_truck);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -72,16 +88,6 @@ class Load extends Model
             'closes_at' => 'datetime',
             'filled_at' => 'datetime',
         ];
-    }
-
-    /** By the ton, the fee is what the planned weight would bring: an estimate for lists and totals. */
-    protected static function booted(): void
-    {
-        self::saving(function (self $load): void {
-            if ($load->driver_rate !== null) {
-                $load->driver_fee = TonPay::amount($load->driver_rate, (int) $load->planned_kg_per_truck);
-            }
-        });
     }
 
     public function getActivitylogOptions(): LogOptions

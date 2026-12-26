@@ -59,6 +59,7 @@
                 <h3 class="text-md font-semibold">{{ __('partners.truck.road') }}</h3>
                 <p class="text-sm">{{ __('partners.truck.from_to', ['from' => GroupMessage::place($trip->loadingSite, app()->getLocale()), 'to' => GroupMessage::place($trip->destination, app()->getLocale())]) }}</p>
                 <dl class="grid grid-cols-2 gap-s-4">
+                    @if ($trip->order?->bringsTrucks() && $trip->driver)<x-account.fact :label="__('partners.truck.driver')" class="col-span-2" data-driver>{{ $trip->driver->full_name }}</x-account.fact>@endif
                     @if ($trip->plate)<x-account.fact :label="__('partners.truck.plate')"><bdi dir="ltr">{{ $trip->plate }}</bdi></x-account.fact>@endif
                     @if ($trip->trailer_plate)<x-account.fact :label="__('partners.truck.trailer')"><bdi dir="ltr">{{ $trip->trailer_plate }}</bdi></x-account.fact>@endif
                     @if ($trip->status->isLive() && $trip->status !== \App\Enums\ShipmentStatus::Arrived)

@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Models\Shipment;
 use App\Models\Site;
+use App\Orders\ContractFactory;
 use App\Orders\ContractNumber;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -24,6 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -65,11 +67,48 @@ final class LogisticsFields
         return TextInput::make('contract_reference')->label(__('loads.fields.contract_reference'))->helperText(__('loads.hints.contract'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr'])
             ->rule(fn (Get $get, ?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record, $of): void {
                 [$merchant, $quote, $order] = $of($get, $record);
-                if ($problem = ContractNumber::problem((string) $value, $merchant, $quote, $order)) {
+                $problem = ContractNumber::problem((string) $value, $merchant, $quote, $order)
+                    // The field of a factory that is fixed is closed, so this is said here.
+                    ?? ($order?->loading_site_id && ContractFactory::isFixed($order) ? ContractFactory::problem($order->loading_site_id, (string) $value, $order) : null);
+
+                if ($problem) {
                     $fail($problem);
                 }
             })
-            ->dehydrateStateUsing(fn (?string $state): ?string => ContractNumber::clean($state));
+            ->dehydrateStateUsing(fn (?string $state): ?string => ContractNumber::clean($state))
+            // Another order of the contract says where it is loaded.
+            ->live(onBlur: true)->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                if (blank($get('loading_site_id')) && ($factory = ContractFactory::ofContract($state))) {
+                    $set('loading_site_id', $factory->id);
+                }
+            });
+    }
+
+    /** The factory of an order, which is that of its contract. */
+    public static function factory(): Select
+    {
+        return self::site('loading_site_id', __('loads.fields.factory'), type: SiteType::Manufacturer)->helperText(__('loads.hints.factory'))
+            ->rule(fn (Get $get, ?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
+                if ($problem = ContractFactory::problem((int) $value, (string) $get('contract_reference'), $record instanceof Order ? $record : null)) {
+                    $fail($problem);
+                }
+            })
+            // An order from before this rule may still be saved without one.
+            ->required(fn (Get $get, ?Model $record): bool => filled($get('contract_reference')) && ! ($record instanceof Order && $record->loading_site_id === null && $record->contract_reference === $get('contract_reference')))
+            ->validationMessages(['required' => __('loads.errors.factory_needed')]);
+    }
+
+    /** Where a load or a truck is loaded: at the factory of its order, when it has one. */
+    public static function loadingSite(): Select
+    {
+        return self::site('loading_site_id', __('loads.fields.loading_site'))
+            ->rule(fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                $order = filled($get('order_id')) ? Order::query()->find($get('order_id')) : null;
+                $factory = $order ? ContractFactory::of($order) : null;
+                if ($factory && $factory->id !== (int) $value) {
+                    $fail(__('loads.errors.factory_order', ['site' => self::siteLabel($factory)]));
+                }
+            });
     }
 
     /** The same under a field, in the colour of a warning. */
@@ -115,7 +154,7 @@ final class LogisticsFields
         return Select::make($name)->label($label)->searchable()
             ->options(fn (?Model $record): array => Site::query()->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', self::kept($record, $name)))
                 ->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
-                ->when($type, fn ($sites) => $sites->where('type', $type))->orderBy('name')->get()
+                ->when($type, fn ($sites) => $sites->where(fn (Builder $any) => $any->where('type', $type)->orWhere('id', self::kept($record, $name))))->orderBy('name')->get()
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());
     }
 
@@ -150,14 +189,18 @@ final class LogisticsFields
     /** @return list<TextInput|Select> one amount for the trip, or a price for each ton that the factory's scale shows */
     public static function fee(): array
     {
+        $oursToPay = fn (Get $get): bool => blank($get('order_id')) || ! Order::query()->find($get('order_id'))?->bringsTrucks();
+
+        $by = fn (Get $get, string $way): bool => $oursToPay($get) && $get('pay_by') === $way;
+
         return [
-            self::payBy(fn (?Model $record): string => $record && $record->getAttribute('driver_rate') === null && $record->getAttribute('driver_fee') !== null ? 'trip' : 'ton'),
-            Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->required()->selectablePlaceholder(false),
-            self::price('driver_rate', 100000)->label(__('loads.fields.driver_rate'))->helperText(__('loads.hints.driver_rate'))->visible(fn (Get $get): bool => $get('pay_by') === 'ton')
-                // Chosen the other way, the price for a ton goes.
-                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $get('pay_by') === 'ton' ? self::typed($state) : null),
-            self::price('driver_fee', 100000000)->label(__('loads.fields.driver_fee'))->helperText(__('loads.hints.driver_fee'))->visible(fn (Get $get): bool => $get('pay_by') === 'trip')
-                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $get('pay_by') === 'trip' ? self::typed($state) : null),
+            self::payBy(fn (?Model $record): string => $record && $record->getAttribute('driver_rate') === null && $record->getAttribute('driver_fee') !== null ? 'trip' : 'ton')->visible($oursToPay),
+            Select::make('driver_fee_currency')->label(__('loads.fields.currency'))->options(self::CURRENCIES)->default('USD')->visible($oursToPay)->required()->selectablePlaceholder(false),
+            self::price('driver_rate', 100000)->label(__('loads.fields.driver_rate'))->helperText(__('loads.hints.driver_rate'))->visible(fn (Get $get): bool => $by($get, 'ton'))
+                // Chosen the other way, or for a trader's own trucks, the price for a ton goes.
+                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $by($get, 'ton') ? self::typed($state) : null),
+            self::price('driver_fee', 100000000)->label(__('loads.fields.driver_fee'))->helperText(__('loads.hints.driver_fee'))->visible(fn (Get $get): bool => $by($get, 'trip'))
+                ->dehydratedWhenHidden()->dehydrateStateUsing(fn (Get $get, mixed $state): ?string => $by($get, 'trip') ? self::typed($state) : null),
         ];
     }
 

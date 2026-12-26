@@ -5,6 +5,7 @@ use App\Enums\PayState;
 use App\Enums\Refusal;
 use App\Enums\ShipmentEventType;
 use App\Enums\ShipmentStatus;
+use App\Enums\TrucksBy;
 use App\Events\FeeChanged;
 use App\Filament\Resources\FactoryAccounts\Pages\ListFactoryAccounts;
 use App\Filament\Resources\FactoryAccounts\Pages\ViewFactoryAccount;
@@ -16,6 +17,7 @@ use App\Filament\Resources\Shipments\Pages\ListShipments;
 use App\Filament\Resources\Shipments\Pages\ViewShipment;
 use App\Loads\AcceptLoad;
 use App\Models\Load;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Shipment;
 use App\Models\Site;
@@ -79,6 +81,18 @@ it('leaves a trip with one amount alone', function () {
     $trip = tonTrip(with: ['driver_rate' => null, 'driver_fee' => 1250]);
     scaled($trip, 30000);
     expect($trip->refresh()->driver_fee)->toBe('1250.00');
+});
+
+it('pays the factory but no driver when the trader brings the trucks', function () {
+    $order = Order::factory()->create(['trucks_by' => TrucksBy::Trader]);
+    $load = Load::factory()->create(['order_id' => $order->id, 'driver_rate' => 30, 'factory_rate' => 200]);
+    expect($load->refresh()->only(['driver_rate', 'driver_fee', 'factory_rate']))->toBe(['driver_rate' => null, 'driver_fee' => null, 'factory_rate' => '200.00']);
+
+    $trip = tonTrip(with: ['order_id' => $order->id, 'factory_rate' => 200]);
+    scaled($trip, 33950);
+    expect($trip->refresh()->only(['driver_rate', 'driver_fee', 'factory_due']))->toBe(['driver_rate' => null, 'driver_fee' => null, 'factory_due' => '6790.00'])
+        ->and($trip->isFeeEstimated())->toBeFalse()
+        ->and(refusal(fn () => app(ChangeFee::class)($trip, '30', 'USD', payOffice(), 'x', true)))->toBe(Refusal::TraderPays);
 });
 
 it('tells the driver of a corrected weight, not of the first one', function () {

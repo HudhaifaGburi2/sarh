@@ -399,6 +399,20 @@ They sign in at `/account` with their phone and a WhatsApp code, once step 1.9 i
 
 The office gets a bell when a merchant confirms a delivery, in red when weight or seals are not right.
 
+**The drivers' file for the security permit.** A factory with an account finds each order with its drivers under "Orders and
+drivers" and downloads the Excel file itself. For one without an account, open the order (or the load) in the admin and
+press **Drivers' file for the factory**. Check the company's name and the rows marked as missing first. The file holds ID
+numbers and names of family members: send it to that factory only. Admin › Transport › Drivers does the same for ticked drivers.
+
+**Permit lists (البرقيات).** Admin › Transport › Permit lists › **New**: the trader (empty for our own drivers), the factory, the
+route, and the trader's Excel file. Look at the column "What is missing", correct or remove those rows, then **Send to the
+factory**. The factory submits the names and presses **The permit was given** on its page, or you do it in the admin. The list
+is then valid for a month; **New list with the same names** prepares the next one.
+
+- Turn on **Loading only with a security permit** on a factory (Admin › Transport › Places) only when the lists of its current
+  drivers are valid. From that moment nobody else can take a load there, not even when our staff add them.
+- For a trader who sends their own trucks, choose **Who sends the trucks: the trader** on the order before announcing its load.
+
 ### 1.17 The drivers' loyalty program
 
 It is closed until you open it, but points are counted from the first closed trip, so nobody loses any.

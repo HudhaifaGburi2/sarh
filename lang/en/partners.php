@@ -6,7 +6,7 @@ return [
     'nav' => 'Account sections',
     'companies' => 'Your companies',
     'pages' => [
-        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
+        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'groups' => 'Orders and drivers', 'permits' => 'Permit lists', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
     ],
     'empty' => [
         'title' => 'There is no company for this number', 'text' => 'Request a quotation with this number and it appears here. If your company works with us, write to us and we add you to it.',
@@ -18,7 +18,7 @@ return [
         'on_way' => 'Trucks now', 'arrived' => 'Trucks delivered (:count)', 'expected' => 'Expected :day', 'confirm' => 'Confirm what arrived', 'progress' => ':delivered delivered and :moving on the way of :total',
     ],
     'truck' => [
-        'back' => 'All orders', 'number' => 'Shipment', 'plate' => 'Truck', 'trailer' => 'Trailer', 'road' => 'Road', 'from_to' => 'From :from to :to', 'steps' => 'The trip', 'not_reported' => 'Not reported',
+        'back' => 'All orders', 'number' => 'Shipment', 'driver' => 'Driver', 'plate' => 'Truck', 'trailer' => 'Trailer', 'road' => 'Road', 'from_to' => 'From :from to :to', 'steps' => 'The trip', 'not_reported' => 'Not reported',
         'expected' => 'Expected arrival', 'usual' => 'The usual time on this road', 'no_day' => 'We tell you once the day is known', 'weights' => 'Weights', 'loaded' => 'When loaded', 'received' => 'At your site', 'difference' => 'Difference',
         'planned' => 'Planned weight', 'short' => ':kg kg less (:percent%)', 'more' => ':kg kg more', 'same' => 'No difference', 'papers' => 'Papers', 'certificate' => 'Loading certificate :number of :day', 'seals' => 'Seals: :seals',
         'no_papers' => 'The papers appear after loading.', 'receipt' => 'Photo of the delivery receipt', 'confirm_title' => 'What arrived?', 'confirm_text' => 'Write the weight from your scale, and check the seals before unloading. It cannot be changed after you send it.',
@@ -41,6 +41,13 @@ return [
         'none' => 'No drivers under your company yet', 'text' => 'A driver registers in the app and chooses your company. Then we approve them.', 'invite' => 'Send the registration link', 'help' => 'A driver left the company? Tell us',
         'message' => "Hello, please register as a driver in the Sarh Al-Ofuq app and choose our company “:company”:\n:url", 'help_message' => 'Hello, this is :company. I want to change our list of drivers: ',
         'free' => 'Free', 'busy' => 'On a trip', 'pending' => 'We are checking their file', 'expires' => ':paper: runs out on :day', 'expired' => ':paper: ran out on :day', 'no_truck' => 'No truck in their file',
+    ],
+    'groups' => [
+        'text' => 'Each order with the company it is for and the drivers who will load at your site. Download the drivers\' file to get the security permit.',
+        'none' => 'No orders at your site now', 'none_text' => 'Each order loaded at your site appears here with the company it is for, and then the drivers when they accept.', 'waiting' => 'No drivers are waiting to load for this order now. They appear here when they accept a load.',
+        'company' => 'Company', 'product' => 'Product', 'order' => 'Order', 'names' => 'Names of the drivers', 'download' => 'Download the drivers\' file (:count)', 'preparing' => 'Preparing the file',
+        'private' => 'The file holds ID numbers and names of the drivers\' family members. Use it for the security permit only. Each download is logged with the name of who made it.',
+        'gone' => 'No drivers are waiting to load for this order any more.',
     ],
     'trucks' => [
         'none' => 'No trucks wait for a certificate', 'none_text' => 'When we send a truck to your site, it appears here with the driver and the plate.', 'no_site' => 'We have no loading site for your company yet. Write to us to add it.',

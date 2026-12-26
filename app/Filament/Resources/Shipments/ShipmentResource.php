@@ -24,6 +24,7 @@ use App\Loads\GroupMessage;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Orders\ContractFactory;
 use App\Shipments\ExpectedArrival;
 use App\Support\Weight;
 use App\WeighSlips\RecordWeighSlip;
@@ -94,12 +95,15 @@ class ShipmentResource extends Resource
                     if ($order = Order::query()->find($state)) {
                         $set('product_id', $order->product_id);
                         $set('destination_site_id', $order->destination_site_id);
+                        if ($factory = ContractFactory::of($order)) {
+                            $set('loading_site_id', $factory->id);
+                        }
                     }
                 }),
             LogisticsFields::product()->required(),
             TonsInput::make('planned_kg', 100)->label(__('shipments.fields.planned_kg'))->required()->live(onBlur: true)
                 ->belowContent(fn (Get $get): ?Text => LogisticsFields::warnTooMany($get('order_id'), 1, Weight::kg($get('planned_kg')))),
-            LogisticsFields::site('loading_site_id', __('loads.fields.loading_site'))->required(),
+            LogisticsFields::loadingSite()->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required()
                 ->different('loading_site_id')->validationMessages(['different' => __('loads.errors.same_site')]),
             LogisticsFields::site('border_site_id', __('customs.fields.border'), type: SiteType::Border)->helperText(__('customs.hints.border_load')),

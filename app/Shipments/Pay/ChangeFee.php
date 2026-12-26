@@ -24,6 +24,10 @@ final class ChangeFee
     {
         return Once::run($by, 'driver.fee', function () use ($shipment, $fee, $currency, $by, $reason, $byTon): Shipment {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipment->id);
+            if ($shipment->order?->bringsTrucks()) {
+                throw new Refused(Refusal::TraderPays);
+            }
+
             $before = $shipment->feeText();
             $rate = $byTon ? $fee : null;
             $fee = $byTon ? TonPay::amount($fee, $shipment->weighSlip?->isConfirmed() ? (int) $shipment->weighSlip->net_kg : $shipment->planned_kg) : $fee;

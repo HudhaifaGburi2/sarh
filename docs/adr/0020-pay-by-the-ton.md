@@ -18,6 +18,8 @@
   the office sees by how much, and no money is asked back by itself.
 - A trip by the ton closes only once its weight is confirmed, because a closed trip takes no slip any more.
   Such a trip takes a slip from any place, not only from a factory.
+- A trader who brings the trucks pays their drivers (ADR 0030): such loads and trips have neither a price for a ton nor
+  an amount. We still owe the factory for what they load.
 
 ## The factory
 
