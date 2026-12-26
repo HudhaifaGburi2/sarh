@@ -8,6 +8,7 @@ use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Resources\Loads\Pages\ViewLoad;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\Attempt;
+use App\Filament\Support\DriverSheetActions;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Orders\RunOrder;
@@ -32,6 +33,7 @@ class ViewOrder extends ViewRecord
             Action::make('announce')->label(__('loads.actions.announce'))->icon(Heroicon::OutlinedMegaphone)->color('success')
                 ->visible(fn (Order $record): bool => LoadResource::canCreate() && $isOpen($record) && ! $record->hasArrived())
                 ->url(fn (Order $record): string => LoadResource::getUrl('create', ['order' => $record->id])),
+            DriverSheetActions::forTrips(),
             $this->button('confirm', Heroicon::OutlinedCheck, 'success')
                 ->visible(fn (Order $record): bool => $record->status === OrderStatus::Requested)->requiresConfirmation()->modalDescription(__('loads.order_actions.confirm_hint'))
                 ->action(fn (Order $record, RunOrder $run) => $this->change(fn () => $run->confirm($record, ViewLoad::by()))),

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders;
 use App\Enums\Incoterm;
 use App\Enums\OrderStatus;
 use App\Enums\OrganizationType;
+use App\Enums\TrucksBy;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -16,6 +17,7 @@ use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
 use App\Merchants\MerchantOrders;
 use App\Models\Order;
+use App\Orders\ContractFactory;
 use App\Support\Weight;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -86,10 +88,14 @@ class OrderResource extends Resource
             LogisticsFields::contract(fn (Get $get, ?Model $record): array => [
                 (int) $get('merchant_id'), null, $record instanceof Order ? $record : null,
             ]),
+            LogisticsFields::factory()->disabled(fn (?Order $record): bool => $record?->loading_site_id !== null && ContractFactory::isFixed($record))
+                ->helperText(fn (?Order $record): string => __($record?->loading_site_id !== null && ContractFactory::isFixed($record) ? 'loads.hints.factory_frozen' : 'loads.hints.factory')),
             LogisticsFields::product()->required()->disabled($hasTrucks)->helperText($frozen),
             TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required(),
             Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
+            Select::make('trucks_by')->label(__('permits.fields.trucks_by'))->options(TrucksBy::class)->default(TrucksBy::Us)->required()->selectablePlaceholder(false)
+                ->disabled($hasTrucks)->helperText(fn (?Order $record): string => $frozen($record) ?? __('permits.hints.trucks_by')),
             // Later it changes with the buttons on the order's page, because loads and trucks follow it.
             Select::make('status')->label(__('loads.fields.status'))->options(fn (): array => collect([OrderStatus::Requested, OrderStatus::Confirmed])->mapWithKeys(fn (OrderStatus $status): array => [$status->value => $status->getLabel()])->all())
                 ->default(OrderStatus::Confirmed->value)->required()->selectablePlaceholder(false)->visibleOn('create'),
@@ -128,9 +134,11 @@ class OrderResource extends Resource
                 Section::make(__('loads.sections.order'))->columns(2)->columnSpan(['lg' => 2])->schema([
                     $entry('merchant.name', 'merchant')->weight('semibold'),
                     $entry('contract_reference')->fontFamily('mono')->copyable(),
+                    $entry('factory')->state(fn (Order $record): ?string => $record->loadingSite ? LogisticsFields::siteLabel($record->loadingSite) : null),
                     $entry('product')->state(fn (Order $record): string => $record->product->localized('name')->text),
                     $entry('destination')->state(fn (Order $record): string => LogisticsFields::siteLabel($record->destination)),
                     $entry('incoterm'),
+                    $entry('trucks_by')->label(__('permits.fields.trucks_by')),
                     $entry('quoteRequest.reference', 'quote')->url(fn (Order $record): ?string => $record->quoteRequest ? QuoteRequestResource::getUrl('view', ['record' => $record->quoteRequest]) : null),
                     $entry('notes')->columnSpanFull(),
                 ]),

@@ -22,6 +22,20 @@ All notable changes to this project are recorded here. The format follows
     On a phone it fills the screen. The countries used most come first.
   - A whole number that is pasted or filled in by the browser chooses its country by itself.
   - The request form, the company sign-in and later forms all use the same one.
+- Delivery step 34: one factory for each contract, and its drivers for the security permit. See ADR 0029.
+  - An order names its factory, the same for all orders of a contract. No load or truck of it can be sent to another one.
+  - "Drivers' file for the factory" on an order, a load and the list of drivers: an Excel file with a row for each driver, all the
+    rows of the paper form as columns, and the company they load for. It says which rows of a form are empty.
+  - Factories have a new page in their account, "Orders and drivers": each order with its company and the drivers who accepted, and
+    their file to download. A factory only sees drivers who will load at its own sites.
+  - Every download is logged, and the privacy page tells drivers what the factory gets.
+  - Permit lists (البرقيات), see ADR 0030: the drivers of one trader for one route (Basra, Jordan or Syria) at one factory, valid for a month. Staff
+    upload the trader's Excel file of driver forms, see what is missing in each row, and send the list to the factory, which downloads it, marks
+    who got no permit, and says when it was given.
+  - Only a driver on a valid list for the same trader, factory and route can take a load, once "Loading only with a security permit" is on for the factory.
+    A driver may be on the lists of several routes.
+  - Orders can say that the trader sends the trucks: the loads go only to the drivers on the trader's list, without a fee or points from us, and the trader
+    sees who drives. Drivers new to us get a file when the permit is given, and sign in with their phone.
 - Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
   - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
     A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer

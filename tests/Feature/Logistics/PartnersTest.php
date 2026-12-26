@@ -91,7 +91,7 @@ it('opens the first page of the company, and asks everyone else to sign in', fun
     asPartner($company);
     $this->get(route('account'))->assertRedirect($page);
     $this->get($page)->assertOk()->assertSee($company->name)->assertSee('noindex', false);
-})->with([[OrganizationType::Merchant, 'orders'], [OrganizationType::Carrier, 'loads'], [OrganizationType::Manufacturer, 'trucks']]);
+})->with([[OrganizationType::Merchant, 'orders'], [OrganizationType::Carrier, 'loads'], [OrganizationType::Manufacturer, 'groups']]);
 
 it('has only the pages of its kind', function () {
     $carrier = Organization::factory()->carrier()->create();

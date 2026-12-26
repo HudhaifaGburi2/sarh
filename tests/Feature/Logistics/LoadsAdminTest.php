@@ -270,7 +270,7 @@ it('shows an order with its loads and trucks, and announces from it', function (
     transportAdmin();
     Livewire::test(CreateOrder::class)->fillForm([
         'merchant_id' => ($merchant = Organization::factory()->create())->id, 'product_id' => Product::factory()->create()->id, 'quantity_kg' => '250',
-        'destination_site_id' => Site::factory()->create(['country_iso3' => 'JOR'])->id, 'contract_reference' => 'SO-20270310-JOR-000009-C',
+        'destination_site_id' => Site::factory()->create(['country_iso3' => 'JOR'])->id, 'contract_reference' => 'SO-20270310-JOR-000009-C', 'loading_site_id' => Site::factory()->create()->id,
     ])->call('create')->assertHasNoFormErrors();
     $order = Order::sole();
     expect($order->only('merchant_id', 'quantity_kg'))->toBe(['merchant_id' => $merchant->id, 'quantity_kg' => 250000]);

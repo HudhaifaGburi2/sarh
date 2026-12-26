@@ -43,6 +43,13 @@ class ViewDriver extends ViewRecord
             ActionGroup::make([
                 Action::make('message')->label(__('logistics.actions.message'))->icon(Heroicon::OutlinedChatBubbleLeftRight)
                     ->authorize('update')->url(fn (Driver $record): string => self::messageLink($record))->openUrlInNewTab(),
+                Action::make('ours')->label(__('permits.via_trader.open'))->icon(Heroicon::OutlinedUserPlus)->authorize('update')
+                    ->visible(fn (Driver $record): bool => $record->via_trader)->requiresConfirmation()->modalDescription(__('permits.via_trader.open_text'))
+                    ->action(function (Driver $record): void {
+                        $record->forceFill(['via_trader' => false])->save();
+                        activity('drivers')->performedOn($record)->causedBy(auth()->user())->event('made_ours')->log('made_ours');
+                        Notification::make()->title(__('logistics.actions.done'))->success()->send();
+                    }),
                 Action::make('private')->label(__('logistics.actions.private'))->icon(Heroicon::OutlinedIdentification)
                     ->authorize('viewPrivate')
                     ->modalDescription(__('logistics.actions.private_logged'))->modalSubmitAction(false)

@@ -106,6 +106,7 @@ final class QuoteActions
                     ->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_place', ['place' => implode(' · ', array_filter([$record->destination_port ?: $record->city, $record->countryName()]))])),
                 Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
                 LogisticsFields::contract(fn (Get $get, ?Model $record): array => [filled($get('merchant_id')) ? (int) $get('merchant_id') : null, $record instanceof QuoteRequest ? $record : null, null]),
+                LogisticsFields::factory(),
             ])
             ->action(fn (QuoteRequest $record, array $data, OrderFromQuote $make) => redirect(OrderResource::getUrl('view', ['record' => Attempt::run(fn (): Order => $make($record, $data))])));
     }

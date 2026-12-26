@@ -24,6 +24,10 @@ final class ChangeFee
     {
         return Once::run($by, 'driver.fee', function () use ($shipment, $fee, $currency, $by, $reason): Shipment {
             $shipment = Shipment::query()->lockForUpdate()->findOrFail($shipment->id);
+            if ($shipment->order?->bringsTrucks()) {
+                throw new Refused(Refusal::TraderPays);
+            }
+
             $before = Money::text($shipment->driver_fee, $shipment->driver_fee_currency);
             $hasPaid = bccomp($shipment->driver_paid, '0', 2) > 0;
 

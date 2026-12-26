@@ -14,6 +14,7 @@ use App\Filament\Resources\Drivers\Pages\ViewDriver;
 use App\Filament\Resources\Drivers\RelationManagers\PointsRelationManager;
 use App\Filament\Resources\Drivers\Schemas\DriverForm;
 use App\Filament\Resources\Shipments\RelationManagers\ShipmentsRelationManager;
+use App\Filament\Support\DriverSheetActions;
 use App\Models\Driver;
 use App\Models\DriverReading;
 use App\Models\Product;
@@ -112,7 +113,7 @@ class DriverResource extends Resource
                 TextColumn::make('user.phone_e164')->label(__('logistics.fields.phone'))->copyable()
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('user', fn (Builder $user) => $user->where('phone_e164', 'like', Phone::pattern($search))))
                     ->extraAttributes(['dir' => 'ltr']),
-                TextColumn::make('status')->label(__('logistics.fields.status'))->badge()->sortable(),
+                TextColumn::make('status')->label(__('logistics.fields.status'))->badge()->sortable()->description(fn (Driver $record): ?string => $record->via_trader ? __('permits.via_trader.label') : null),
                 TextColumn::make('vehicle.plate_number')->label(__('logistics.fields.plate'))->searchable()->placeholder('—')
                     ->formatStateUsing(fn (Driver $record): string => (string) $record->vehicle?->plate())->extraAttributes(['dir' => 'ltr']),
                 TextColumn::make('organization.name')->label(__('logistics.fields.carrier'))->searchable()->placeholder(__('logistics.fields.independent')),
@@ -137,7 +138,8 @@ class DriverResource extends Resource
                         ->orWhereHas('vehicle', fn (Builder $vehicle) => $vehicle->where('registration_expires_on', '<', $limit)->orWhere('insurance_expires_on', '<', $limit)));
                 }),
             ])
-            ->recordActions([ViewAction::make(), EditAction::make()]);
+            ->recordActions([ViewAction::make(), EditAction::make()])
+            ->toolbarActions([DriverSheetActions::forDrivers()]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -193,7 +195,7 @@ class DriverResource extends Resource
                         ViewEntry::make('formReading')->hiddenLabel()->view('filament.drivers.form-reading'),
                     ]),
                     Section::make(__('logistics.sections.review'))->schema([
-                        $entry('status', 'status')->badge(),
+                        $entry('status', 'status')->badge()->helperText(fn (Driver $record): ?string => $record->via_trader ? __('permits.via_trader.label').'. '.__('permits.via_trader.text') : null),
                         $entry('rejection_reason', 'reason')->visible(fn (Driver $record): bool => filled($record->rejection_reason)),
                         $entry('missing', 'missing')->listWithLineBreaks()->placeholder(__('logistics.fields.complete'))
                             ->state(fn (Driver $record): array => array_map(

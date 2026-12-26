@@ -12,6 +12,8 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Order;
 use App\Models\Shipment;
+use App\Orders\ContractFactory;
+use App\Permits\Permits;
 use App\Support\Once;
 use App\Support\Origin;
 use App\Support\Refused;
@@ -88,6 +90,9 @@ final class StartShipment
         if ($refused = Eligibility::driverRefusal($driver, $day, $shipment->crossesBorder(), $by)) {
             throw $refused;
         }
+        if ($refused = Permits::refusal($driver, $shipment, $day->toDateString())) {
+            throw $refused;
+        }
     }
 
     /** @param array<string, mixed> $data */
@@ -99,6 +104,10 @@ final class StartShipment
         // Also when a driver presses in the second in which our staff call the order off.
         if ($order && ! $order->status->isOpen()) {
             throw new Refused(Refusal::OrderClosed, ['status' => $order->status->getLabel()]);
+        }
+
+        if ($order) {
+            ContractFactory::settle($order, (int) $data['loading_site_id']);
         }
 
         $shipment = new Shipment;

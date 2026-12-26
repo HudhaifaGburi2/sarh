@@ -17,7 +17,7 @@ class LoadFactory extends Factory
     {
         return [
             'product_id' => Product::factory(),
-            'loading_site_id' => Site::factory()->state(['city' => 'بيجي']),
+            'loading_site_id' => fn (array $with) => OrderFactory::plantOf($with['order_id'] ?? null),
             'destination_site_id' => Site::factory()->state(['type' => SiteType::Customer, 'city' => 'عمّان', 'country_iso3' => 'JOR']),
             'total_quantity_kg' => 1000000,
             'trucks_needed' => 5,

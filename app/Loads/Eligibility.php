@@ -7,10 +7,12 @@ use App\Enums\LoadAudience;
 use App\Enums\OrganizationStatus;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
+use App\Enums\TrucksBy;
 use App\Loyalty\Program;
 use App\Models\Driver;
 use App\Models\Load;
 use App\Models\Shipment;
+use App\Permits\Permits;
 use App\Support\Origin;
 use App\Support\Refused;
 use Illuminate\Support\Carbon;
@@ -22,17 +24,19 @@ final class Eligibility
     public static function refusal(Driver $driver, Load $load, Origin $by): ?Refused
     {
         $driver->loadMissing(['vehicle', 'organization', 'products']);
-        $load->loadMissing(['product.category', 'loadingSite', 'destination']);
+        $load->loadMissing(['product.category', 'loadingSite', 'destination', 'order']);
+        // The trader chose the driver for this product and this road.
+        $isTraders = $load->order?->trucks_by === TrucksBy::Trader;
 
         // Staff speak with the driver first, so what the driver chose in the app does not stop them.
         if (! $by->isStaff()) {
             if ($load->audience === LoadAudience::Chosen && ! $load->chosenDrivers()->whereKey($driver->id)->exists()) {
                 return new Refused(Refusal::NotForDriver);
             }
-            if (! $driver->canCarry($load->product)) {
+            if (! $isTraders && ! $driver->canCarry($load->product)) {
                 return new Refused(Refusal::WrongProduct, ['product' => $load->product->localized('name')->text]);
             }
-            if (! in_array($load->destination->country_iso3, $driver->destinations(), true)) {
+            if (! $isTraders && ! in_array($load->destination->country_iso3, $driver->destinations(), true)) {
                 return new Refused(Refusal::WrongCountry);
             }
             // The higher levels of the loyalty program may take a new load a little earlier.
@@ -43,6 +47,11 @@ final class Eligibility
                     return new Refused(Refusal::NotYet, ['time' => $opens->setTimezone((string) config('sarh.display_timezone'))->locale(app()->getLocale() === 'ar' ? 'ar_IQ' : 'en')->translatedFormat('g:i A')]);
                 }
             }
+        }
+
+        // Without the permit the factory does not let the truck in, whoever sends it.
+        if ($refused = Permits::refusal($driver, $load, self::day($load->loading_to)->toDateString())) {
+            return $refused;
         }
 
         // Also for our staff: barrels cannot go in a tank, whoever asks.

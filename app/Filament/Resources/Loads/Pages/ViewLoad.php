@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Loads\Pages;
 use App\Enums\LoadStatus;
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Support\Attempt;
+use App\Filament\Support\DriverSheetActions;
 use App\Filament\Support\LogisticsFields;
 use App\Loads\AcceptLoad;
 use App\Loads\GroupMessage;
@@ -62,6 +63,7 @@ class ViewLoad extends ViewRecord
                         Notification::make()->title($tooMany)->warning()->persistent()->send();
                     }
                 }),
+            DriverSheetActions::forTrips()->visible(fn (Load $record): bool => ! $record->status->isPrivate() && DriverSheetActions::may()),
             ActionGroup::make([
                 EditAction::make(),
                 $this->button('close', Heroicon::OutlinedLockClosed)
