@@ -15,7 +15,7 @@
                 <div class="flex flex-col gap-s-1">
                     <h3 id="order-{{ $order->id }}" class="text-lg font-semibold">{{ $order->product->localized('name')->text }} · {{ Weight::label($order->quantity_kg) }}</h3>
                     <p class="text-sm text-ink-muted">
-                        <bdi dir="ltr">{{ $order->reference }}</bdi>@if ($order->destination) · {{ __('partners.orders.to', ['place' => GroupMessage::place($order->destination, app()->getLocale())]) }}@endif
+                        <bdi dir="ltr">{{ $order->reference }}</bdi>@if ($order->contract_reference) · {{ __('partners.orders.contract') }} <bdi dir="ltr" data-contract>{{ $order->contract_reference }}</bdi>@endif@if ($order->destination) · {{ __('partners.orders.to', ['place' => GroupMessage::place($order->destination, app()->getLocale())]) }}@endif
                     </p>
                 </div>
                 <x-badge :variant="['completed' => 'success', 'cancelled' => 'neutral'][$order->status->value] ?? 'info'">{{ $order->status->getLabel() }}</x-badge>

@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\LoadStatus;
-use App\Enums\OrderStatus;
 use App\Enums\Refusal;
 use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Loads\Pages\CreateLoad;
@@ -99,8 +98,8 @@ it('still saves an order and a load whose product or place was deleted', functio
     collect([$order->product, $order->destination, $load->loadingSite])->each->delete();
 
     Livewire::test(EditLoad::class, ['record' => $load->id])->fillForm(['driver_fee' => 1400])->call('save')->assertHasNoFormErrors();
-    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['status' => OrderStatus::Completed])->call('save')->assertHasNoFormErrors();
-    expect($load->refresh()->driver_fee)->toBe('1400.00')->and($order->refresh()->status)->toBe(OrderStatus::Completed);
+    Livewire::test(EditOrder::class, ['record' => $order->id])->fillForm(['quantity_kg' => '600'])->call('save')->assertHasNoFormErrors();
+    expect($load->refresh()->driver_fee)->toBe('1400.00')->and($order->refresh()->quantity_kg)->toBe(600000);
 
     // Another order cannot start with them.
     $form = Livewire::test(CreateLoad::class)->fillForm(['product_id' => $order->product_id, 'destination_site_id' => $order->destination_site_id])->call('create');

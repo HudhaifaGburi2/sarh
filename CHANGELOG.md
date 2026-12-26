@@ -17,6 +17,18 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 33: the line from the offer to the last truck does not come loose. See ADR 0028.
+  - "Turn into an order" proposes the number of the contract from the offer's: the same country and serial, today's date and the letter `C`.
+    A number that does not fit the offer, or belongs to another client, is refused with the reason. The bot no longer gives a new offer
+    the serial of a contract that was typed by hand.
+  - An order has buttons to confirm, complete, reopen and cancel it. Cancelling ends its loads and stops trucks not loaded yet, with the reason;
+    loaded trucks finish their trip. Before, drivers could go on accepting loads of a cancelled order.
+  - When all of an order has arrived, the office's bell says so, and the order can be completed.
+  - The order shows what is announced without a driver, what was delivered, and any tons above the order. Announcing more trucks than it
+    needs gives a warning.
+  - Shipments and orders are found by the number of the contract. The client sees it on their orders.
+  - Fixed: a truck could carry another product than its order; client and product of an order could change under its trucks; a request could be marked
+    lost while its order went on; two people could make two orders of one request; each new order of a client made their place again.
 - Delivery step 32: the bot leads clients abroad to a numbered quotation, and has a way back everywhere. See ADR 0027.
   - Numbers from outside Iraq and Syria are offered "Request a quote" and the language. "Talk to our team" comes with the number of
     their request. The menu of Iraqi and Syrian numbers stays as it was.

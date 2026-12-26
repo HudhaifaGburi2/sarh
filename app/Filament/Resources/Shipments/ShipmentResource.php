@@ -35,6 +35,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -76,7 +78,7 @@ class ShipmentResource extends Resource
     /** @return list<string> */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['tracking_no', 'plate', 'driver.full_name'];
+        return ['tracking_no', 'plate', 'driver.full_name', 'order.reference', 'order.contract_reference'];
     }
 
     /** A truck without an announcement: our own stock, or a driver found by phone. */
@@ -84,8 +86,7 @@ class ShipmentResource extends Resource
     {
         return $schema->columns(2)->components([
             Select::make('order_id')->label(__('shipments.fields.order'))->helperText(__('loads.hints.no_order'))->placeholder(__('loads.fields.order_none'))
-                ->options(fn (): array => Order::query()->with(['merchant', 'product'])->latest('id')->limit(200)->get()
-                    ->mapWithKeys(fn (Order $order): array => [$order->id => OrderResource::label($order)])->all())
+                ->options(fn (): array => LogisticsFields::orders())
                 ->searchable()->live()->columnSpanFull()
                 ->afterStateUpdated(function (Set $set, mixed $state): void {
                     if ($order = Order::query()->find($state)) {
@@ -94,7 +95,8 @@ class ShipmentResource extends Resource
                     }
                 }),
             LogisticsFields::product()->required(),
-            TonsInput::make('planned_kg', 100)->label(__('shipments.fields.planned_kg'))->required(),
+            TonsInput::make('planned_kg', 100)->label(__('shipments.fields.planned_kg'))->required()->live(onBlur: true)
+                ->belowContent(fn (Get $get): ?Text => LogisticsFields::warnTooMany($get('order_id'), 1, Weight::kg($get('planned_kg')))),
             LogisticsFields::site('loading_site_id', __('loads.fields.loading_site'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required()
                 ->different('loading_site_id')->validationMessages(['different' => __('loads.errors.same_site')]),
@@ -117,6 +119,8 @@ class ShipmentResource extends Resource
             ->columns([
                 TextColumn::make('tracking_no')->label(__('shipments.fields.tracking_no'))->searchable()->sortable()->copyable()->fontFamily('mono')->weight('medium')
                     ->description(fn (Shipment $record): ?string => $record->order?->merchant->name),
+                TextColumn::make('order.reference')->label(__('shipments.fields.order'))->searchable(['reference', 'contract_reference'])->placeholder('—')->fontFamily('mono')->toggleable()
+                    ->description(fn (Shipment $record): ?string => $record->order?->contract_reference),
                 TextColumn::make('driver.full_name')->label(__('shipments.fields.driver'))->searchable()->placeholder(__('shipments.fields.none'))
                     ->description(fn (Shipment $record): ?string => $record->plate),
                 TextColumn::make('product')->label(__('loads.fields.product'))->state(fn (Shipment $record): string => $record->product->localized('name')->text)

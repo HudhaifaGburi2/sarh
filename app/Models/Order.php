@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\Incoterm;
+use App\Enums\LoadStatus;
 use App\Enums\OrderStatus;
 use App\Enums\ShipmentStatus;
 use App\Support\References;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -88,9 +90,51 @@ class Order extends Model
         return $this->hasMany(CustomsPaper::class)->latest('id');
     }
 
-    /** Kilograms on trucks that were not cancelled: what is already arranged. */
+    /** @return Collection<int, Shipment> its trucks but the cancelled ones; asked anew each time, unless a list has loaded them all */
+    private function trips(): Collection
+    {
+        $all = $this->relationLoaded('shipments') ? $this->shipments->loadMissing(['weighSlip', 'certificate']) : $this->shipments()->with(['weighSlip', 'certificate'])->get();
+
+        return $all->where('status', '!=', ShipmentStatus::Cancelled);
+    }
+
+    /** Kilograms on trucks that were not cancelled: what is already arranged. What was loaded counts, or the plan until then. */
     public function arrangedKg(): int
     {
-        return (int) $this->shipments()->where('status', '!=', ShipmentStatus::Cancelled)->sum('planned_kg');
+        return (int) $this->trips()->sum(fn (Shipment $trip): int => $trip->loadedKg() ?? $trip->planned_kg);
+    }
+
+    /** Kilograms on places that are announced and that no driver has taken yet. */
+    public function announcedKg(): int
+    {
+        return (int) ($this->relationLoaded('loads') ? $this->loads : $this->loads()->get())->filter(fn (Load $load): bool => $load->status->isRunning() || $load->status === LoadStatus::Scheduled)
+            ->sum(fn (Load $load): int => $load->openKg());
+    }
+
+    /** What nobody has arranged or announced yet. Less than zero when there is more than was ordered. */
+    public function leftKg(): int
+    {
+        return $this->quantity_kg - $this->arrangedKg() - $this->announcedKg();
+    }
+
+    /** Trucks of this weight that the order has no need of, if $kg more is sent. Part of a last truck is no truck too many. */
+    public function trucksTooMany(int $kg, int $perTruck): int
+    {
+        return max(0, intdiv($kg - $this->leftKg(), max(1, $perTruck)));
+    }
+
+    /** All of it has arrived and nothing more is on its way: what is missing is less than half a truck. */
+    public function hasArrived(): bool
+    {
+        $trips = $this->trips();
+
+        return $trips->isNotEmpty() && $trips->every(fn (Shipment $trip): bool => $trip->isDelivered()) && $this->announcedKg() === 0
+            && $this->quantity_kg - $this->arrangedKg() < $trips->avg('planned_kg') / 2;
+    }
+
+    /** Someone was told of it: another client or product would leave trucks on the wrong contract. */
+    public function hasTrucks(): bool
+    {
+        return $this->loads()->where('status', '!=', LoadStatus::Cancelled)->exists() || $this->shipments()->where('status', '!=', ShipmentStatus::Cancelled)->exists();
     }
 }

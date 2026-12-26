@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Orders;
 use App\Enums\Incoterm;
 use App\Enums\OrderStatus;
 use App\Enums\OrganizationType;
-use App\Enums\ShipmentStatus;
 use App\Filament\Resources\Orders\Pages\CreateOrder;
 use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
@@ -15,6 +14,7 @@ use App\Filament\Resources\QuoteRequests\QuoteRequestResource;
 use App\Filament\Resources\Shipments\RelationManagers\ShipmentsRelationManager;
 use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
+use App\Merchants\MerchantOrders;
 use App\Models\Order;
 use App\Support\Weight;
 use BackedEnum;
@@ -22,17 +22,18 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /** What merchants bought, and how much of it is on trucks. */
 class OrderResource extends Resource
@@ -64,20 +65,34 @@ class OrderResource extends Resource
 
     public static function label(Order $order): string
     {
-        return implode(' · ', [$order->reference, $order->merchant->name, $order->product->localized('name')->text, Weight::label($order->quantity_kg)]);
+        return implode(' · ', array_filter([$order->reference, $order->contract_reference, $order->merchant->name, $order->product->localized('name')->text, Weight::label($order->quantity_kg)]));
+    }
+
+    /** @return list<string> the contract, the offer and the client lead to the order too */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['reference', 'contract_reference', 'quoteRequest.reference', 'merchant.name'];
     }
 
     public static function form(Schema $schema): Schema
     {
+        // Loads and trucks have gone out for this client and this product.
+        $hasTrucks = fn (?Order $record): bool => $record?->hasTrucks() ?? false;
+        $frozen = fn (?Order $record): ?string => $hasTrucks($record) ? __('loads.hints.order_frozen') : null;
+
         return $schema->columns(2)->components([
             Select::make('merchant_id')->label(__('loads.fields.merchant'))->required()->searchable()->preload()
-                ->relationship('merchant', 'name', fn (Builder $query) => $query->where('type', OrganizationType::Merchant)),
-            TextInput::make('contract_reference')->label(__('loads.fields.contract_reference'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr']),
-            LogisticsFields::product()->required(),
+                ->relationship('merchant', 'name', fn (Builder $query) => $query->where('type', OrganizationType::Merchant))->disabled($hasTrucks)->helperText($frozen),
+            LogisticsFields::contract(fn (Get $get, ?Model $record): array => [
+                (int) $get('merchant_id'), null, $record instanceof Order ? $record : null,
+            ]),
+            LogisticsFields::product()->required()->disabled($hasTrucks)->helperText($frozen),
             TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required(),
             Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
-            Select::make('status')->label(__('loads.fields.status'))->options(OrderStatus::class)->default(OrderStatus::Confirmed)->required()->selectablePlaceholder(false),
+            // Later it changes with the buttons on the order's page, because loads and trucks follow it.
+            Select::make('status')->label(__('loads.fields.status'))->options(fn (): array => collect([OrderStatus::Requested, OrderStatus::Confirmed])->mapWithKeys(fn (OrderStatus $status): array => [$status->value => $status->getLabel()])->all())
+                ->default(OrderStatus::Confirmed->value)->required()->selectablePlaceholder(false)->visibleOn('create'),
             Textarea::make('notes')->label(__('loads.fields.notes'))->rows(3)->maxLength(5000)->columnSpanFull(),
         ]);
     }
@@ -85,16 +100,15 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['merchant', 'product', 'destination'])
-                ->withSum(['shipments as arranged' => fn (Builder $shipments) => $shipments->where('status', '!=', ShipmentStatus::Cancelled)], 'planned_kg'))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['merchant', 'product', 'destination', 'shipments.weighSlip', 'shipments.certificate']))
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('reference')->label(__('loads.fields.reference'))->searchable()->sortable()->copyable()->fontFamily('mono')->weight('medium')
+                TextColumn::make('reference')->label(__('loads.fields.reference'))->searchable(['reference', 'contract_reference'])->sortable()->copyable()->fontFamily('mono')->weight('medium')
                     ->description(fn (Order $record): ?string => $record->contract_reference),
                 TextColumn::make('merchant.name')->label(__('loads.fields.merchant'))->searchable(),
                 TextColumn::make('product')->label(__('loads.fields.product'))->state(fn (Order $record): string => $record->product->localized('name')->text),
                 TextColumn::make('quantity_kg')->label(__('loads.fields.quantity'))->sortable()->alignEnd()->formatStateUsing(fn (int $state): string => Weight::label($state)),
-                TextColumn::make('arranged')->label(__('loads.fields.arranged'))->alignEnd()->state(fn (Order $record): string => Weight::label((int) $record->getAttribute('arranged'))),
+                TextColumn::make('arranged')->label(__('loads.fields.arranged'))->alignEnd()->state(fn (Order $record): string => Weight::label($record->arrangedKg())),
                 TextColumn::make('destination.name')->label(__('loads.fields.destination'))->state(fn (Order $record): string => LogisticsFields::siteLabel($record->destination)),
                 TextColumn::make('status')->label(__('loads.fields.status'))->badge()->sortable(),
             ])
@@ -113,7 +127,7 @@ class OrderResource extends Resource
             Grid::make(['default' => 1, 'lg' => 3])->columnSpanFull()->schema([
                 Section::make(__('loads.sections.order'))->columns(2)->columnSpan(['lg' => 2])->schema([
                     $entry('merchant.name', 'merchant')->weight('semibold'),
-                    $entry('contract_reference'),
+                    $entry('contract_reference')->fontFamily('mono')->copyable(),
                     $entry('product')->state(fn (Order $record): string => $record->product->localized('name')->text),
                     $entry('destination')->state(fn (Order $record): string => LogisticsFields::siteLabel($record->destination)),
                     $entry('incoterm'),
@@ -124,7 +138,10 @@ class OrderResource extends Resource
                     $entry('status')->badge()->columnSpanFull(),
                     $entry('quantity_kg', 'quantity')->formatStateUsing(fn (int $state): string => Weight::label($state)),
                     $entry('arranged')->state(fn (Order $record): string => Weight::label($record->arrangedKg())),
-                    $entry('left')->state(fn (Order $record): string => Weight::label(max(0, $record->quantity_kg - $record->arrangedKg()))),
+                    $entry('announced')->state(fn (Order $record): string => Weight::label($record->announcedKg())),
+                    $entry('left')->label(fn (Order $record): string => __($record->leftKg() < 0 ? 'loads.fields.too_much' : 'loads.fields.left'))
+                        ->state(fn (Order $record): string => Weight::label(abs($record->leftKg())))->color(fn (Order $record): ?string => $record->leftKg() < 0 ? 'danger' : null),
+                    $entry('delivered')->state(fn (Order $record): string => Weight::label(MerchantOrders::progress($record)['delivered'])),
                     $entry('trucks_moving')->state(fn (Order $record): int => $record->shipments()->live()->count()),
                 ]),
             ]),

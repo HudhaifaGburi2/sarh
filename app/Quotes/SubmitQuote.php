@@ -11,6 +11,7 @@ use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
+use App\Orders\ContractNumber;
 use App\Settings\SalesSettings;
 use App\Support\Countries;
 use App\Support\Phone;
@@ -77,7 +78,7 @@ final class SubmitQuote
     {
         $country = Countries::fromAlpha2(Phone::country((string) $data['phone_e164'])) ?? (string) $data['country_iso3'];
 
-        return References::offer($country, (int) ($this->settings->serials_used[$country] ?? 0));
+        return References::offer($country, max((int) ($this->settings->serials_used[$country] ?? 0), ContractNumber::lastSerial($country)));
     }
 
     /**

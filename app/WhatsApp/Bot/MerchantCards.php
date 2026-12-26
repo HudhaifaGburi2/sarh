@@ -2,6 +2,7 @@
 
 namespace App\WhatsApp\Bot;
 
+use App\Enums\OrderStatus;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
 use App\Http\Controllers\AccountController;
@@ -31,7 +32,9 @@ final class MerchantCards
      */
     public static function orders(Collection $companies, ?string $driver = null): Reply
     {
-        $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company));
+        $orders = $companies->flatMap(fn (Organization $company): Collection => MerchantOrders::of($company))
+            // Called off before a truck went: nothing of it will come.
+            ->reject(fn (Order $order): bool => $order->status === OrderStatus::Cancelled && $order->shipments->isEmpty());
 
         if ($orders->isEmpty()) {
             return self::requests($companies, $driver, hasOrders: false);

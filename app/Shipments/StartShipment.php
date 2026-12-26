@@ -96,6 +96,11 @@ final class StartShipment
         // Locked before its trip is written: two first trucks of one order would each wait for the other.
         $order = isset($data['order_id']) ? Order::query()->lockForUpdate()->find($data['order_id']) : null;
 
+        // Also when a driver presses in the second in which our staff call the order off.
+        if ($order && ! $order->status->isOpen()) {
+            throw new Refused(Refusal::OrderClosed, ['status' => $order->status->getLabel()]);
+        }
+
         $shipment = new Shipment;
         $shipment->fill([...$data, ...$driver ? self::carriedBy($driver, $by) : [], 'status' => $driver ? ShipmentStatus::Assigned : ShipmentStatus::Planned]);
         $this->saving(function () use ($shipment): void {
