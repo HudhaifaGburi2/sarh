@@ -45,10 +45,10 @@ it('takes a request in the chat, and opens the account with a code', function ()
     expect(botAnswer())->text->toBe(welcomeText())->buttons->toContain('buy.quote')->and(User::query()->count())->toBe(0);
 
     taps('buy.quote', CLIENT);
-    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
+    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur', 'home']);
     taps('quote.family:bitumen', CLIENT);
     expect(botAnswer())->text->toBe(__('bot.quote.standard'))
-        ->buttons->toBe(['quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70', 'quote.grade:any']);
+        ->buttons->toBe(['quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70', 'quote.grade:any', 'quote.back', 'home']);
     taps('quote.grade:60_70', CLIENT);
     expect(botAnswer()['text'])->toBe(__('bot.quote.tons'));
     writes('٥٠٠ طن', CLIENT);
@@ -57,10 +57,10 @@ it('takes a request in the chat, and opens the account with a code', function ()
     taps("quote.packing:{$packing->key}", CLIENT);
     expect(botAnswer())->text->toBe(__('bot.quote.country'))->buttons->toContain('quote.country:JOR');
     taps('quote.country:JOR', CLIENT);
-    expect(botAnswer())->text->toBe(__('bot.quote.place'))->buttons->toBe(['quote.later']);
+    expect(botAnswer())->text->toBe(__('bot.quote.place'))->buttons->toBe(['quote.later', 'quote.back', 'home']);
     writes('ميناء العقبة', CLIENT);
     expect(botAnswer())->text->toContain('500')->toContain('ميناء العقبة')->toContain(__('bot.quote.consent'))
-        ->buttons->toBe(['quote.send', 'quote.start', 'human']);
+        ->buttons->toBe(['quote.send', 'quote.back', 'quote.start']);
     taps('quote.send', CLIENT);
     expect(botAnswer()['text'])->toBe(__('bot.quote.company'))->and(QuoteRequest::query()->count())->toBe(0)->and(User::query()->count())->toBe(0);
     writes('شركة تجريبية', CLIENT);
@@ -82,9 +82,10 @@ it('takes a request in the chat, and opens the account with a code', function ()
 
     // One message: the request, the account and the code, under the logo.
     expect($sent['text'])->toContain($quote->reference)->toContain(chatCode($sent['text']))
-        ->and($sent['raw']['interactive']['type'])->toBe('cta_url')
+        // WhatsApp has no other button beside a link button, so the page stands in the text and sales keeps its button.
+        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])
         ->and($sent['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/logo.png')
-        ->and($sent['raw']['interactive']['action']['parameters']['url'])->toEndWith('/ar/account');
+        ->and($sent['text'])->toEndWith('/ar/account');
 
     // The names and the code are not kept in the log of the chat.
     $log = WhatsAppMessage::query()->pluck('body')->implode("\n");
@@ -122,7 +123,7 @@ it('asks a client it knows for neither the company nor the name', function () {
     expect(QuoteRequest::query()->sole())->company->toBe('شركة معروفة')->customer_name->toBe('زبون معروف')->organization_id->toBe($company->id)
         // They have signed in before: no code they did not ask for.
         ->and($sent['text'])->toBe(__('bot.quote.sent', ['reference' => QuoteRequest::query()->sole()->reference]))
-        ->and($sent['buttons'])->toBe(['buy.requests', 'human'])
+        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])
         ->and(Organization::query()->count())->toBe(1);
 });
 
@@ -208,7 +209,7 @@ it('sells the three products with an empty catalogue, and sales see which', func
     sellCrudeOil();
     Product::query()->update(['is_published' => false]);
     taps('buy.quote', CLIENT);
-    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toHaveCount(3);
+    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toHaveCount(4);
     taps("quote.family:{$family->value}", CLIENT);
     // Nothing published: only bitumen has a question, about the name of it.
     if ($family === ProductFamily::Bitumen) {
@@ -218,7 +219,7 @@ it('sells the three products with an empty catalogue, and sales see which', func
 
     expect(botAnswer()['text'])->toBe(__('bot.quote.tons'));
     writes('500', CLIENT);
-    expect($packing = botAnswer())->text->toBe(__('bot.quote.packing'))->and($packing['buttons'])->toBe(array_map(fn (string $key): string => "quote.packing:{$key}", $packings));
+    expect($packing = botAnswer())->text->toBe(__('bot.quote.packing'))->and($packing['buttons'])->toBe([...array_map(fn (string $key): string => "quote.packing:{$key}", $packings), 'quote.back', 'home']);
     taps($packing['buttons'][0], CLIENT);
     taps('quote.country:JOR', CLIENT);
     taps('quote.later', CLIENT);
@@ -260,9 +261,9 @@ it('takes another product when they tap an earlier button, and a grade from an o
 
 it('does not offer crude oil while it is hidden, also not to who writes it or taps an old button', function (Closure $ask) {
     taps('buy.quote', CLIENT);
-    expect(botAnswer()['buttons'])->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
+    expect(botAnswer()['buttons'])->toBe(['quote.family:bitumen', 'quote.family:sulfur', 'home']);
     $ask();
-    expect(collect(botSaid())->last())->text->toContain(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
+    expect(collect(botSaid())->last())->text->toContain(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur', 'home']);
 })->with([
     'an old button' => [fn () => taps('quote.family:crude_oil', CLIENT)],
     'its name' => [fn () => writes('نفط خام', CLIENT)],
@@ -289,10 +290,10 @@ it('calls our 60/70 as the market of the client does', function (string $phone, 
     taps('quote.family:bitumen', $phone);
     $rows = collect(botSaid())->last()['raw']['interactive']['action']['sections'][0]['rows'];
     expect($rows[0])->toBe($first)
-        // Once each, the names known everywhere among them, and "not sure" at the end.
+        // Once each, the names known everywhere among them, and "not sure" after them, then the ways out.
         ->and(array_unique(array_column($rows, 'id')))->toHaveCount(count($rows))
         ->and(array_column($rows, 'id'))->toContain('quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70')
-        ->and(end($rows)['title'])->toBe(__('bot.quote.any_grade', [], $language));
+        ->and(array_column(array_slice($rows, -3), 'title'))->toBe([__('bot.quote.any_grade', [], $language), __('bot.buttons.back', [], $language), __('bot.buttons.home', [], $language)]);
 
     foreach ($rows as $row) {
         expect(mb_strlen($row['title']))->toBeLessThanOrEqual(24)->and(mb_strlen($row['description'] ?? ''))->toBeLessThanOrEqual(72);

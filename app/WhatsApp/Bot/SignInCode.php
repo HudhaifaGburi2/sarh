@@ -46,8 +46,10 @@ final class SignInCode implements Flow
             return $reply;
         }
 
-        return $reply->then(__('bot.code.ready', ['phone' => "\u{2066}{$user->phone_e164}\u{2069}", ...self::values($code)]))->branded()
-            ->asPrivate()->link(__('bot.buttons.account'), $page);
+        $reply = $reply->then(__('bot.code.ready', ['phone' => "\u{2066}{$user->phone_e164}\u{2069}", ...self::values($code)]))->branded()->asPrivate();
+
+        // WhatsApp puts no button beside a link button, and a client keeps the way to sales: their link stands in the text.
+        return $asDriver ? $reply->link(__('bot.buttons.account'), $page) : $reply->then(__('bot.buttons.account').":\n".$page);
     }
 
     /** @return array<string, string> the button that gives a driver a code, while the app is open */

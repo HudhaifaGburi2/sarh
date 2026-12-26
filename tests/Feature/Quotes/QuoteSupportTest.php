@@ -35,6 +35,19 @@ it('numbers references per Baghdad day and never reuses one', function () {
         ->and(References::format('QR', $late, 42))->toBe('QR-20261221-0042');
 });
 
+it('numbers offers in the format of the company, with a serial for each country', function () {
+    $day = Carbon::parse('2026-12-20 22:30:00', 'UTC');
+
+    expect(References::offer('CHN', at: $day))->toBe('SO-20261221-CHN-000001-O')
+        ->and(References::offer('CHN', at: $day->copy()->addMonth()))->toBe('SO-20270121-CHN-000002-O')
+        ->and(References::offer('IND', at: $day))->toBe('SO-20261221-IND-000001-O')
+        // After the serials of the register, also when more are given there later.
+        ->and(References::offer('JOR', 4, $day))->toBe('SO-20261221-JOR-000005-O')
+        ->and(References::offer('JOR', 4, $day))->toBe('SO-20261221-JOR-000006-O')
+        ->and(References::offer('JOR', 9, $day))->toBe('SO-20261221-JOR-000010-O')
+        ->and(References::offer('JOR', 9, $day))->toBe('SO-20261221-JOR-000011-O');
+});
+
 it('reads Arabic-Indic digits and separators', function () {
     expect(Digits::latin('٠٧٩١٢٣٤٥٦٧'))->toBe('0791234567')
         ->and(Digits::number('٥٬٠٠٠'))->toBe('5000')

@@ -73,6 +73,16 @@ final readonly class Reply
         return $this->with(['buttons' => [], 'rows' => array_slice($rows, 0, self::MAX_ROWS, true), 'open' => $open]);
     }
 
+    /**
+     * Buttons while they fit, else a list: the ways on from a message.
+     *
+     * @param  array<string, string>  $choices
+     */
+    public function choices(array $choices): self
+    {
+        return count($choices) > self::MAX_BUTTONS ? $this->list(__('bot.buttons.choose'), $choices) : $this->buttons($choices);
+    }
+
     /** A button that opens a page or another chat. It cannot stand beside other buttons. */
     public function link(string $title, string $url): self
     {

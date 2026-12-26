@@ -198,7 +198,9 @@ final class Loads implements Flow
         $all = LoadBoard::for($driver);
         // The last row leads to the rest, when there is one.
         $size = $all->count() > Reply::MAX_ROWS ? Reply::MAX_ROWS - 1 : Reply::MAX_ROWS;
-        $loads = $all->slice($page * $size, $size);
+        // Later pages also need a row back.
+        $from = $page === 0 ? 0 : $size + ($page - 1) * ($size - 1);
+        $loads = $all->slice($from, $page === 0 ? $size : $size - 1);
 
         if ($all->isEmpty()) {
             return Reply::text(__('bot.loads.none'))->buttons(['reg.papers' => __('bot.buttons.papers'), 'human' => __('bot.buttons.human')]);
@@ -215,7 +217,8 @@ final class Loads implements Flow
         ]])->all();
 
         return Reply::text(__('bot.loads.list'))->list(__('bot.buttons.choose'), [
-            ...$rows, ...$all->count() > ($page + 1) * $size ? ['load.list:'.($page + 2) => [__('bot.loads.more'), '']] : [],
+            ...$rows, ...$all->count() > $from + $loads->count() ? ['load.list:'.($page + 2) => [__('bot.loads.more'), '']] : [],
+            ...$page > 0 ? Navigation::back("load.list:{$page}") : [],
         ]);
     }
 

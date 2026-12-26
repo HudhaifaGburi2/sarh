@@ -15,16 +15,29 @@ final class References
     public static function next(string $prefix, ?CarbonInterface $at = null): string
     {
         $at ??= now();
-        $key = $prefix.'-'.self::day($at);
 
+        return self::format($prefix, $at, self::raise($prefix.'-'.self::day($at)));
+    }
+
+    /** The next number of this counter, always above $used. */
+    private static function raise(string $key, int $used = 0): int
+    {
         // One statement, so two people never hold the row and wait for each other. LAST_INSERT_ID keeps the number for this connection.
-        $value = DB::transaction(function () use ($key): int {
-            DB::insert('insert into reference_counters (`key`, `value`, created_at, updated_at) values (?, last_insert_id(1), ?, ?) on duplicate key update `value` = last_insert_id(`value` + 1), updated_at = values(updated_at)', [$key, now(), now()]);
+        return DB::transaction(function () use ($key, $used): int {
+            DB::insert('insert into reference_counters (`key`, `value`, created_at, updated_at) values (?, last_insert_id(?), ?, ?) on duplicate key update `value` = last_insert_id(greatest(`value`, ?) + 1), updated_at = values(updated_at)', [$key, $used + 1, now(), now(), $used]);
 
             return (int) DB::scalar('select last_insert_id()');
         });
+    }
 
-        return self::format($prefix, $at, $value);
+    /**
+     * SO-20261219-THA-000003-O: the company's own number of an offer (ADR 0027). The serial counts for each country and never restarts.
+     *
+     * @param  int  $used  the last serial given outside this system, on paper or in the register
+     */
+    public static function offer(string $country, int $used = 0, ?CarbonInterface $at = null): string
+    {
+        return sprintf('SO-%s-%s-%06d-O', self::day($at ?? now()), $country, self::raise("SO-{$country}", $used));
     }
 
     /** QR-20261220-0042 for the 42nd reference of that day (in Baghdad). */

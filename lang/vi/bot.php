@@ -4,9 +4,12 @@
 return [
     'welcome' => "Chào mừng quý khách đến với *Sarh Al-Ofuq*\n\nChúng tôi là công ty thương mại Iraq, cung cấp nhựa đường, lưu huỳnh và các sản phẩm dầu mỏ, từ nguồn đến tận địa điểm của quý khách.\n\nĐể nhận báo giá, hãy nhấn nút và trả lời vài câu hỏi ngắn. Đội ngũ kinh doanh của chúng tôi sẽ liên hệ với quý khách.",
     'choose_language' => 'Vui lòng chọn ngôn ngữ.',
+    'write_back' => 'Để quay lại, hãy viết: *quay lại*',
     'sorry' => 'Phía chúng tôi đã gặp sự cố. Hãy nhấn "Tiếp tục" hoặc trao đổi với nhân viên của chúng tôi.',
     'share_phone' => 'Để hỗ trợ quý khách, Sarh Al-Ofuq cần số điện thoại của quý khách. Hãy nhấn nút để chia sẻ với chúng tôi.',
     'buttons' => [
+        'back' => 'Quay lại',
+        'home' => 'Menu chính',
         'language' => '🌐 Ngôn ngữ·Language',
         'code' => 'Mã đăng nhập',
         'later' => 'Chưa quyết định',
@@ -75,7 +78,7 @@ return [
         'consent' => 'Khi gửi, quý khách đồng ý để chúng tôi lưu thông tin và mở tài khoản cho quý khách bằng số này.',
         'company' => 'Tên công ty của quý khách là gì?',
         'name' => 'Còn tên của quý khách? Viết xong, chúng tôi sẽ gửi yêu cầu ngay.',
-        'sent' => "Chúng tôi đã nhận được yêu cầu của quý khách ✅\nSố yêu cầu: *:reference*\nĐội ngũ kinh doanh đang chuẩn bị báo giá và sẽ nhắn cho quý khách.",
+        'sent' => "Chúng tôi đã nhận được yêu cầu của quý khách ✅\nSố báo giá:\n*:reference*\nĐội ngũ kinh doanh đang chuẩn bị báo giá và sẽ nhắn cho quý khách.",
         'rows' => [
             'product' => 'Sản phẩm',
             'tons' => 'Số lượng',
@@ -95,6 +98,7 @@ return [
         'suspended' => 'Tài khoản của quý khách hiện đang bị tạm khóa.',
         'hours' => 'Giờ làm việc: :hours',
         'buyer' => [
+            'menu' => 'Để trở về menu, hãy viết: *menu*',
             'asked' => 'Vâng, tất nhiên.',
             'voice' => 'Chúng tôi không thể nghe tin nhắn thoại tại đây.',
             'unclear' => 'Hãy để chúng tôi trao đổi trực tiếp với quý khách.',
@@ -104,6 +108,8 @@ return [
         ],
     ],
     'words' => [
+        'back' => ['quay lại', 'trở lại'],
+        'menu' => ['menu', 'menu chính'],
         'code' => ['mã', 'mã đăng nhập', 'code'],
         'orders' => ['shipment', 'order'],
         'stop' => ['dừng', 'stop'],

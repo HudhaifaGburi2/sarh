@@ -512,8 +512,8 @@ it('leads to every load, ten rows at a time', function () {
     writes('اكو شغل؟');
     expect($first = botAnswer())->buttons->toHaveCount(10)->and($first['buttons'][9])->toBe('load.list:2');
     taps('load.list:2');
-    expect($second = botAnswer())->buttons->toHaveCount(3);
-    expect(array_unique([...array_slice($first['buttons'], 0, 9), ...$second['buttons']]))->toHaveCount(12);
+    expect($second = botAnswer())->buttons->toHaveCount(4)->and($second['buttons'][3])->toBe('load.list:1');
+    expect(array_unique([...array_slice($first['buttons'], 0, 9), ...array_slice($second['buttons'], 0, 3)]))->toHaveCount(12);
     taps('load.list:9');
     expect(botAnswer()['buttons'])->toBe($first['buttons']);
 });

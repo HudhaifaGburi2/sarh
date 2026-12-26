@@ -127,8 +127,16 @@ final class Bot
             return $owner;
         }
 
+        $sawLanguages = $chat->get('languages') !== null;
+
+        if ($sawLanguages) {
+            $chat->put('languages', null);
+        }
+
         // Only shown: a half-written request goes on after the choice.
         if (Language::isAsked($chat->conversation, $incoming)) {
+            $chat->put('languages', true);
+
             return Language::list();
         }
 
@@ -139,6 +147,14 @@ final class Bot
         // The language is already the new one: the same step again.
         if (Language::chosen($chat->conversation, $incoming) !== null) {
             return $this->current($chat);
+        }
+
+        if (Navigation::isHome($incoming)) {
+            return $this->button($chat, 'home');
+        }
+
+        if (Navigation::isBack($incoming)) {
+            return $sawLanguages ? $this->current($chat) : $this->button($chat, Quote::isOpen($chat->conversation) ? 'quote.back' : 'reg.back');
         }
 
         if ($incoming->type === 'voice') {
@@ -163,6 +179,17 @@ final class Bot
         $chat->conversation->update(['misses' => 0]);
         [$prefix, $rest] = explode('.', $id, 2) + [1 => ''];
         [$action, $value] = explode(':', $rest, 2) + [1 => ''];
+
+        if ($prefix === 'home') {
+            Navigation::leave($chat);
+
+            return $this->current($chat);
+        }
+
+        // Back from "send the photo of this paper": the next photo is not that paper.
+        if ($prefix === 'menu' && $chat->get('paper') !== null) {
+            $chat->put('paper', null);
+        }
 
         // They went on to something else: the next text is no answer to a half-written request.
         if (! in_array($prefix, ['quote', 'code', 'menu', 'lang'], true) && $chat->get('quote') !== null) {

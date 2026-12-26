@@ -27,8 +27,17 @@ final class Quote implements Flow
     /** A request that was left half-written is forgotten after this long. */
     private const HOURS = 2;
 
-    /** Grades in one list; two rows are for "more" and "not sure". */
-    private const PAGE = 8;
+    /** Grades in one list; four rows are for "more", "not sure", "back" and "main menu". */
+    private const PAGE = 6;
+
+    /** The questions in their order, each with the answers it gives. "Back" forgets those of the question before (ADR 0027). */
+    private const STEPS = [
+        'product' => ['family', 'product', 'grade', 'packing'], 'grade' => ['product', 'grade', 'packing'], 'tons' => ['tons'], 'packing' => ['packing'],
+        'country' => ['country'], 'place' => ['place'], 'check' => ['check'], 'company' => ['company'], 'name' => [], 'send' => [],
+    ];
+
+    /** A request sent on the website, and the number of an offer (ADR 0027). */
+    private const REFERENCE = '/\b(?:QR-\d{8}-\d{4,}|SO-\d{8}-[A-Z]{3}-\d{6,}-O)\b/';
 
     private const MAX_TONS = 10_000_000;
 
@@ -80,8 +89,8 @@ final class Quote implements Flow
 
     public function input(Chat $chat, Incoming $incoming): Reply|false
     {
-        // They come from the website, with the number of the request they sent there.
-        if ($incoming->type === 'text' && preg_match('/\bQR-\d{8}-\d{4,}\b/', $incoming->text, $found)) {
+        // They come from the website with the number of the request they sent there, or ask about one from here.
+        if ($incoming->type === 'text' && preg_match(self::REFERENCE, $incoming->text, $found)) {
             return $this->fromWebsite($chat, $found[0]);
         }
 
@@ -109,13 +118,18 @@ final class Quote implements Flow
         return $this->typed($chat, $draft['step'], Str::squish($incoming->text));
     }
 
-    public function button(Chat $chat, string $action, string $value): Reply
+    public function button(Chat $chat, string $action, string $value): Reply|false
     {
         if ($action === 'start') {
             return $this->start($chat);
         }
 
         $draft = $this->draft($chat);
+
+        // Back from a request that is no longer open is the main menu.
+        if ($action === 'back') {
+            return $draft === null ? false : $this->back($chat, $draft);
+        }
 
         if ($draft === null) {
             // An old list. The product they tapped still counts.
@@ -160,7 +174,7 @@ final class Quote implements Flow
             'tons' => rtrim(rtrim(number_format((float) $quote->quantity_mt, 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => PackingType::byKey()->get((string) $quote->packing_key)?->localized('name')->text,
             'to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, Countries::name($quote->country_iso3, Language::spoken())])),
-        ]))->branded()->buttons(['buy.requests' => __('bot.buttons.requests'), 'human' => __('bot.buttons.sales')]), asDriver: false);
+        ]))->branded()->buttons(self::afterwards()), asDriver: false);
     }
 
     private function typed(Chat $chat, string $step, string $text): Reply
@@ -216,11 +230,59 @@ final class Quote implements Flow
     /** @param array<string, mixed> $answer */
     private function next(Chat $chat, array $answer): Reply
     {
-        $draft = [...$this->draft($chat) ?? [], ...$answer];
+        $before = $this->draft($chat) ?? [];
+        $draft = [...$before, ...$answer];
+        // Not every question is asked of everyone: only those are gone back to.
+        $draft['asked'] = array_values(array_unique([...$before['asked'] ?? [], $before['step'] ?? 'product']));
+        $draft['step'] = $this->step($chat, $draft);
+        $draft['at'] = now()->timestamp;
+        $chat->put('quote', $draft);
+
+        return $draft['step'] === 'send' ? $this->send($chat, (string) $chat->user()?->name) : $this->ask($chat);
+    }
+
+    /**
+     * The question before this one, without its answer. Before the first there is the main menu.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    private function back(Chat $chat, array $draft): Reply|false
+    {
+        $order = array_keys(self::STEPS);
+        $now = array_search($draft['step'], $order, true);
+
+        foreach (array_reverse(array_slice($order, 0, (int) $now)) as $step) {
+            if (! in_array($step, $draft['asked'] ?? [], true)) {
+                continue;
+            }
+
+            $earlier = array_diff_key($draft, array_flip(self::STEPS[$step]));
+            $earlier['step'] = $this->step($chat, $earlier);
+
+            // A question that another product does not need is passed over.
+            if (array_search($earlier['step'], $order, true) < $now) {
+                $chat->put('quote', [...$earlier, 'at' => now()->timestamp]);
+
+                return $this->ask($chat);
+            }
+        }
+
+        $chat->put('quote', null);
+
+        return false;
+    }
+
+    /**
+     * The first question without an answer.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    private function step(Chat $chat, array $draft): string
+    {
         $user = $chat->user();
         $isKnown = $chat->merchants()->isNotEmpty();
 
-        $draft['step'] = match (true) {
+        return match (true) {
             // A request without a grade needs its family, one that is still sold; an old list can name a grade outside them.
             self::familyOf($draft) === null && ! ($draft['product'] ?? 0) => 'product',
             ! isset($draft['product']) && (self::familyOf($draft) === ProductFamily::Bitumen || self::familyOf($draft)?->products()->exists()) => 'grade',
@@ -233,32 +295,34 @@ final class Quote implements Flow
             ! $user || $user->name === $user->phone_e164 => 'name',
             default => 'send',
         };
-        $draft['at'] = now()->timestamp;
-        $chat->put('quote', $draft);
-
-        return $draft['step'] === 'send' ? $this->send($chat, (string) $user?->name) : $this->ask($chat);
     }
 
     private function ask(Chat $chat): Reply
     {
         $draft = $this->draft($chat) ?? [];
         $text = fn (string $key): Reply => Reply::text(__("bot.quote.{$key}"));
+        $ways = self::ways();
 
         return match ($draft['step'] ?? 'product') {
             'grade' => self::familyOf($draft) === ProductFamily::Bitumen ? $this->bitumen($chat) : $this->grades($draft),
-            'tons' => $text('tons'),
+            'tons', 'company' => $text($draft['step'])->buttons($ways),
             'packing' => $text('packing')->list(__('bot.buttons.choose'), $this->packings($draft)
-                ->mapWithKeys(fn (PackingType $type): array => ["quote.packing:{$type->key}" => $type->localized('name')->text])->all()),
+                ->mapWithKeys(fn (PackingType $type): array => ["quote.packing:{$type->key}" => $type->localized('name')->text])->merge($ways)->all()),
             // Their own country first: most buy for where they are.
-            'country' => $text('country')->list(__('bot.buttons.choose'), collect([Countries::fromAlpha2($chat->conversation->country()), ...(array) config('sarh.driver_countries')])->filter()->unique()
-                ->mapWithKeys(fn (string $country): array => ["quote.country:{$country}" => Countries::name($country, Language::spoken())])->all()),
-            'place' => $text('place')->buttons(['quote.later' => __('bot.buttons.later')]),
+            'country' => $text('country')->list(__('bot.buttons.choose'), collect([Countries::fromAlpha2($chat->conversation->country()), ...(array) config('sarh.driver_countries')])->filter()->unique()->take(Reply::MAX_ROWS - count($ways))
+                ->mapWithKeys(fn (string $country): array => ["quote.country:{$country}" => Countries::name($country, Language::spoken())])->merge($ways)->all()),
+            'place' => $text('place')->buttons(['quote.later' => __('bot.buttons.later'), ...$ways]),
             'check' => Reply::text(__('bot.quote.check')."\n\n".$this->summary($draft)."\n\n".__('bot.quote.consent'))
-                ->buttons(['quote.send' => __('bot.buttons.right'), 'quote.start' => __('bot.buttons.again'), 'human' => __('bot.buttons.sales')]),
-            'company' => $text('company'),
-            'name', 'send' => $text('name'),
-            default => $text('product')->buttons(collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
+                ->buttons(['quote.send' => __('bot.buttons.right'), ...Navigation::back('quote.back'), 'quote.start' => __('bot.buttons.again')]),
+            'name', 'send' => $text('name')->buttons($ways),
+            default => $text('product')->choices([...collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()]), ...Navigation::home()]),
         };
+    }
+
+    /** @return array<string, string> the two ways out of a question */
+    private static function ways(): array
+    {
+        return [...Navigation::back('quote.back'), ...Navigation::home()];
     }
 
     private function again(Chat $chat, string $step): Reply
@@ -273,7 +337,7 @@ final class Quote implements Flow
             "quote.grade:{$grade->value}" => [$grade->title($language), implode(' · ', array_filter([$grade->standard(), Countries::name($grade->country(), $language)]))],
         ]);
 
-        return Reply::text(__('bot.quote.standard'))->list(__('bot.buttons.choose'), $rows->put('quote.grade:any', [__('bot.quote.any_grade'), ''])->all());
+        return Reply::text(__('bot.quote.standard'))->list(__('bot.buttons.choose'), $rows->put('quote.grade:any', [__('bot.quote.any_grade'), ''])->merge(self::ways())->all());
     }
 
     /** @param array<string, mixed> $draft */
@@ -292,7 +356,10 @@ final class Quote implements Flow
             $rows->put('quote.products:'.($page + 1), [__('bot.quote.more'), '']);
         }
 
-        return Reply::text(__('bot.quote.grade', ['product' => $family->getLabel()]))->list(__('bot.buttons.choose'), $rows->put('quote.product:any', [__('bot.quote.any_grade'), ''])->all());
+        // On a later page "back" is the page before.
+        $ways = [...Navigation::back($page > 0 ? 'quote.products:'.($page - 1) : 'quote.back'), ...Navigation::home()];
+
+        return Reply::text(__('bot.quote.grade', ['product' => $family->getLabel()]))->list(__('bot.buttons.choose'), $rows->put('quote.product:any', [__('bot.quote.any_grade'), ''])->merge($ways)->all());
     }
 
     private function send(Chat $chat, string $name): Reply
@@ -323,7 +390,13 @@ final class Quote implements Flow
         $chat->refresh()->merchants();
 
         return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference]))->branded()
-            ->buttons(['buy.requests' => __('bot.buttons.requests'), 'human' => __('bot.buttons.sales')]), asDriver: false);
+            ->buttons(self::afterwards()), asDriver: false);
+    }
+
+    /** @return array<string, string> talking to sales comes with the number: there is a request to talk about now */
+    private static function afterwards(): array
+    {
+        return ['human' => __('bot.buttons.sales'), 'buy.requests' => __('bot.buttons.requests'), ...Navigation::home()];
     }
 
     /** @param array<string, mixed> $draft */
@@ -358,7 +431,7 @@ final class Quote implements Flow
         $family = self::familyOf($draft);
 
         return collect($product?->packingTypes() ?? PackingType::byKey()->filter(fn (PackingType $type): bool => $family === null || $family->comesIn($type->key))->values())
-            ->keyBy('key')->take(Reply::MAX_ROWS);
+            ->keyBy('key')->take(Reply::MAX_ROWS - count(self::ways()));
     }
 
     /**
