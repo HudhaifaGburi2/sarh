@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Orders\Pages;
 
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Support\DriverSheetActions;
 use App\Models\Order;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -20,6 +21,7 @@ class ViewOrder extends ViewRecord
             Action::make('announce')->label(__('loads.actions.announce'))->icon(Heroicon::OutlinedMegaphone)->color('success')
                 ->visible(fn (): bool => LoadResource::canCreate())
                 ->url(fn (Order $record): string => LoadResource::getUrl('create', ['order' => $record->id])),
+            DriverSheetActions::forTrips(),
             EditAction::make(),
         ];
     }

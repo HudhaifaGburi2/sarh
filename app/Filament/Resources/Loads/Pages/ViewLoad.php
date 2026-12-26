@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Loads\Pages;
 use App\Enums\LoadStatus;
 use App\Filament\Resources\Loads\LoadResource;
 use App\Filament\Support\Attempt;
+use App\Filament\Support\DriverSheetActions;
 use App\Filament\Support\LogisticsFields;
 use App\Loads\AcceptLoad;
 use App\Loads\GroupMessage;
@@ -54,6 +55,7 @@ class ViewLoad extends ViewRecord
                 ->fillForm(fn (Load $record): array => ['trucks_needed' => $record->trucks_needed])
                 ->schema([TextInput::make('trucks_needed')->label(__('loads.fields.trucks_needed'))->integer()->minValue(1)->maxValue(500)->required()])
                 ->action(fn (Load $record, array $data, RunLoad $run) => $this->change(fn () => $run->setTrucks($record, (int) $data['trucks_needed']))),
+            DriverSheetActions::forTrips()->visible(fn (Load $record): bool => ! $record->status->isPrivate() && DriverSheetActions::may()),
             ActionGroup::make([
                 EditAction::make(),
                 $this->button('close', Heroicon::OutlinedLockClosed)

@@ -17,6 +17,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 34: the drivers of an order, for the factory's security permit. See ADR 0029.
+  - "Drivers' file for the factory" on an order, a load and the list of drivers: an Excel file with a row for each driver, all the
+    rows of the paper form as columns, and the company they load for. It says which rows of a form are empty.
+  - Factories have a new page in their account, "Orders and drivers": each order with its company and the drivers who accepted, and
+    their file to download. A factory only sees drivers who will load at its own sites.
+  - Every download is logged, and the privacy page tells drivers what the factory gets.
 - Delivery step 31: the public site on phones and tablets. See ADR 0026.
   - A bar under the thumb with Products, WhatsApp and "Request quotation" on phones and tablets. It takes the place of the floating
     button, which covered the text, and steps aside while the page shows the same buttons itself.

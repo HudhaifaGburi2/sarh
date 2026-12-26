@@ -6,7 +6,7 @@ return [
     'nav' => 'Account sections',
     'companies' => 'Your companies',
     'pages' => [
-        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
+        'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'groups' => 'Orders and drivers', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
     ],
     'empty' => [
         'title' => 'There is no company for this number', 'text' => 'Request a quotation with this number and it appears here. If your company works with us, write to us and we add you to it.',
@@ -41,6 +41,13 @@ return [
         'none' => 'No drivers under your company yet', 'text' => 'A driver registers in the app and chooses your company. Then we approve them.', 'invite' => 'Send the registration link', 'help' => 'A driver left the company? Tell us',
         'message' => "Hello, please register as a driver in the Sarh Al-Ofuq app and choose our company “:company”:\n:url", 'help_message' => 'Hello, this is :company. I want to change our list of drivers: ',
         'free' => 'Free', 'busy' => 'On a trip', 'pending' => 'We are checking their file', 'expires' => ':paper: runs out on :day', 'expired' => ':paper: ran out on :day', 'no_truck' => 'No truck in their file',
+    ],
+    'groups' => [
+        'text' => 'Each order with the company it is for and the drivers who will load at your site. Download the drivers\' file to get the security permit.',
+        'none' => 'No drivers on their way now', 'none_text' => 'When drivers accept a load from your site, they appear here under the company they load for.',
+        'company' => 'Company', 'product' => 'Product', 'order' => 'Order', 'names' => 'Names of the drivers', 'download' => 'Download the drivers\' file (:count)', 'preparing' => 'Preparing the file',
+        'private' => 'The file holds ID numbers and names of the drivers\' family members. Use it for the security permit only. Each download is logged with the name of who made it.',
+        'gone' => 'No drivers are waiting to load for this order any more.',
     ],
     'trucks' => [
         'none' => 'No trucks wait for a certificate', 'none_text' => 'When we send a truck to your site, it appears here with the driver and the plate.', 'no_site' => 'We have no loading site for your company yet. Write to us to add it.',

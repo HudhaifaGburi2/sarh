@@ -395,6 +395,11 @@ They sign in at `/account` with their phone and a WhatsApp code, once step 1.9 i
 
 The office gets a bell when a merchant confirms a delivery, in red when weight or seals are not right.
 
+**The drivers' file for the security permit.** A factory with an account finds each order with its drivers under "Orders and
+drivers" and downloads the Excel file itself. For one without an account, open the order (or the load) in the admin and
+press **Drivers' file for the factory**. Check the company's name and the rows marked as missing first. The file holds ID
+numbers and names of family members: send it to that factory only. Admin › Transport › Drivers does the same for ticked drivers.
+
 ### 1.17 The drivers' loyalty program
 
 It is closed until you open it, but points are counted from the first closed trip, so nobody loses any.
