@@ -57,8 +57,9 @@ it('lists the published categories on /products', function (string $locale) {
         ->assertSee('data-category-grid', false)
         ->assertSee(url("/{$locale}/products/bitumen"), false)
         ->assertSee($category->getTranslation('name', $locale))
-        // One published grade: the draft is not counted.
-        ->assertSee($locale === 'ar' ? 'درجة واحدة' : '1 grade')
+        // The published grade is what can be chosen, the draft is not.
+        ->assertSee('60/70')
+        ->assertDontSee('DR-1')
         ->assertDontSee($hidden->getTranslation('name', $locale));
 })->with(['ar', 'en']);
 

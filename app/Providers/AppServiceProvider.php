@@ -10,6 +10,7 @@ use App\PhoneLogin\ChatOtpChannel;
 use App\PhoneLogin\LogOtpChannel;
 use App\PhoneLogin\OtpChannel;
 use App\PhoneLogin\WhatsAppOtpChannel;
+use App\Support\CatalogueMenu;
 use App\WhatsApp\Bot\Bot;
 use App\WhatsApp\Bot\Loads;
 use App\WhatsApp\Bot\Merchant;
@@ -95,7 +96,10 @@ class AppServiceProvider extends ServiceProvider
         // What a visitor writes in the quotation form is text in our e-mail, never a link of theirs.
         Markdown::withSecuredEncoding();
 
-        // Company and sales settings appear on every public page (footer, contact, WhatsApp).
-        Event::listen(SettingsSaved::class, fn () => ResponseCache::clear());
+        // Company and sales settings appear on every public page (footer, contact, WhatsApp, the products that are sold).
+        Event::listen(SettingsSaved::class, function (): void {
+            CatalogueMenu::flush();
+            ResponseCache::clear();
+        });
     }
 }

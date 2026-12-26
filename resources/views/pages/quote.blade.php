@@ -5,7 +5,7 @@
     <x-section>
         <x-container size="wide" class="grid grid-cols-1 gap-s-9 lg:grid-cols-12">
             <div class="lg:col-span-7">
-                <livewire:quote-form :product="$product" :photo="$photo" />
+                <livewire:quote-form :product="$product" :photo="$photo" :category="$category" :choice="$choice" :packing="$packing" />
             </div>
 
             <aside class="flex flex-col gap-s-6 lg:col-span-4 lg:col-start-9" aria-labelledby="quote-next-title">

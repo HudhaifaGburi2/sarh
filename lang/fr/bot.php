@@ -59,8 +59,8 @@ return [
         'crude_oil' => 'Pétrole brut',
     ],
     'quote' => [
-        'product' => 'De quel produit avez-vous besoin ? Choisissez l’un des trois.',
-        'product_wrong' => 'Ici, nous prenons les demandes pour ces trois produits. Pour un autre produit, écrivez : agent',
+        'product' => 'De quel produit avez-vous besoin ? Choisissez ci-dessous.',
+        'product_wrong' => 'Ici, nous prenons les demandes pour ces produits. Pour un autre produit, écrivez : agent',
         'standard' => 'Notre bitume est de classe de pénétration 60/70. Sous quel nom ou quelle norme le souhaitez-vous ? L’offre précise les normes couvertes par le certificat d’essai.',
         'grade' => 'Quelle qualité souhaitez-vous (:product) ? Choisissez dans la liste.',
         'more' => 'Plus de qualités',

@@ -79,7 +79,7 @@ it('opens as a bottom sheet on phones at 60% and grows to 95% when typing', func
         ->assertScript('document.querySelector("[data-sticky-quote]").getBoundingClientRect().top >= innerHeight', true)
         ->screenshot(false, "quote-sheet-{$locale}-mobile");
 
-    $page->click('#f-name')->wait(0.6)->assertScript($height, 95)
+    $page->click('#f-phone')->wait(0.6)->assertScript($height, 95)
         ->screenshot(false, "quote-sheet-{$locale}-mobile-full")
         ->assertNoJavaScriptErrors();
 })->with(['ar', 'en']);
@@ -95,7 +95,7 @@ it('explains what is missing and focuses the first field to fix', function () {
         ->click('[data-quote-submit]')
         ->wait(1.2)
         ->assertAttribute('#f-name', 'aria-invalid', 'true')
-        ->assertFocused('#f-name')
+        ->assertFocused('#f-quantity')
         ->assertSeeIn('#quote-sheet', 'هذا الحقل مطلوب.')
         ->assertSeeIn('#quote-sheet', 'نحتاج موافقتك لنتواصل معك بخصوص الطلب.')
         ->screenshot(false, 'quote-errors-ar');

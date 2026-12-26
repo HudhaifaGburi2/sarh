@@ -59,8 +59,8 @@ return [
         'crude_oil' => 'Ham petrol',
     ],
     'quote' => [
-        'product' => 'Hangi ürüne ihtiyacınız var? Üçünden birini seçin.',
-        'product_wrong' => 'Burada bu üç ürün için talep alıyoruz. Başka bir ürün için şunu yazın: yetkili',
+        'product' => 'Hangi ürüne ihtiyacınız var? Aşağıdakilerden birini seçin.',
+        'product_wrong' => 'Burada bu ürünler için talep alıyoruz. Başka bir ürün için şunu yazın: yetkili',
         'standard' => 'Bitümümüz 60/70 penetrasyon sınıfıdır. Hangi ad veya standartla istiyorsunuz? Teklifte, test sertifikasının hangi standartları kapsadığı belirtilir.',
         'grade' => ':product için hangi sınıfı istiyorsunuz? Listeden seçin.',
         'more' => 'Diğer sınıflar',

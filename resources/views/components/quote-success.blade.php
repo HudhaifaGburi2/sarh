@@ -2,10 +2,10 @@
     After a quotation request: its number, a short summary, "Open WhatsApp" (the message is
     ready there; also the way in when the browser blocked the window) and "Continue browsing".
 --}}
-@props(['reference', 'whatsappUrl' => null, 'sheet' => false, 'product' => null, 'quantity' => null, 'destination' => null, 'country' => null])
+@props(['reference', 'whatsappUrl' => null, 'toBot' => false, 'sheet' => false, 'product' => null, 'quantity' => null, 'destination' => null, 'country' => null])
 @php
     $rows = array_filter([
-        __('quote.mail.fields.product') => $product?->text,
+        __('quote.mail.fields.product') => $product,
         __('quote.mail.fields.quantity') => filled($quantity) ? rtrim(rtrim(number_format((float) $quantity, 2), '0'), '.').' '.__('ui.units.mt') : null,
         __('quote.mail.fields.destination') => trim(($destination ?? '').(filled($country) ? ' · '.\App\Support\Countries::name($country) : ''), ' ·'),
     ]);
@@ -31,7 +31,7 @@
         @endif
     </div>
 
-    <p class="text-ink-muted">{{ $whatsappUrl ? __('quote.success.whatsapp_text') : __('quote.success.no_whatsapp_text') }}</p>
+    <p class="text-ink-muted">{{ $whatsappUrl ? __($toBot ? 'quote.success.bot_text' : 'quote.success.whatsapp_text') : __('quote.success.no_whatsapp_text') }}</p>
 
     <div class="flex w-full flex-col gap-s-3 @md:flex-row">
         @if ($whatsappUrl)

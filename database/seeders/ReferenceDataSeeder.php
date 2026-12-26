@@ -46,6 +46,27 @@ class ReferenceDataSeeder extends Seeder
         }
     }
 
+    /**
+     * Only the named ones that are not there yet, for the live site: what staff wrote stays as it is.
+     *
+     * @param  list<string>  $specs
+     * @param  list<string>  $packing
+     */
+    public function fill(array $specs, array $packing): void
+    {
+        foreach ($this->specDefinitions() as $sort => [$key, $ar, $en, $unit, $method, $group]) {
+            if (in_array($key, $specs, true)) {
+                SpecDefinition::query()->firstOrCreate(['key' => $key], ['label' => ['ar' => $ar, 'en' => $en], 'unit' => $unit, 'test_method' => $method, 'group' => $group, 'sort' => $sort]);
+            }
+        }
+
+        foreach ($this->packingTypes() as $sort => [$key, $name, $description, $icon]) {
+            if (in_array($key, $packing, true)) {
+                PackingType::query()->firstOrCreate(['key' => $key], ['name' => $name, 'description' => $description, 'icon' => $icon, 'sort' => $sort]);
+            }
+        }
+    }
+
     /** @return list<array{0: string, 1: string, 2: string, 3: ?string, 4: ?string, 5: SpecGroup}> */
     private function specDefinitions(): array
     {
@@ -58,6 +79,7 @@ class ReferenceDataSeeder extends Seeder
             ['solubility', 'الذوبانية في ثلاثي كلورو الإيثيلين', 'Solubility in trichloroethylene', '%', 'ASTM D2042', SpecGroup::Composition],
             ['density', 'الكثافة عند 25 °م', 'Density at 25 °C', 'g/cm³', 'ASTM D70', SpecGroup::Physical],
             ['loss_on_heating', 'الفقد بالتسخين', 'Loss on heating', '%', 'ASTM D6', SpecGroup::Thermal],
+            ['spot_test', 'اختبار البقعة (نافثا قياسية)', 'Spot test (standard naphtha)', null, 'AASHTO T 102', SpecGroup::Composition],
             ['kinematic_viscosity_135', 'اللزوجة الكينماتيكية عند 135 °م', 'Kinematic viscosity at 135 °C', 'mm²/s', 'ASTM D2170', SpecGroup::Physical],
             // Performance grade (AASHTO M 320)
             ['rotational_viscosity_135', 'اللزوجة الدورانية عند 135 °م', 'Rotational viscosity at 135 °C', 'Pa·s', 'ASTM D4402', SpecGroup::Physical],
@@ -75,7 +97,11 @@ class ReferenceDataSeeder extends Seeder
             ['purity', 'النقاوة', 'Purity', '%', null, SpecGroup::Composition],
             ['moisture', 'الرطوبة', 'Moisture', '%', null, SpecGroup::Composition],
             ['ash', 'الرماد', 'Ash', '%', null, SpecGroup::Composition],
+            ['ash_inorganic', 'الرماد (غير عضوي)', 'Ash (inorganic)', '%', null, SpecGroup::Composition],
+            ['ash_organic', 'الرماد (عضوي)', 'Ash (organic)', '%', null, SpecGroup::Composition],
             ['acidity', 'الحموضة (كحمض الكبريتيك)', 'Acidity (as H₂SO₄)', '%', null, SpecGroup::Composition],
+            ['appearance', 'الشكل', 'Appearance', null, null, SpecGroup::Physical],
+            ['color', 'اللون', 'Color', null, null, SpecGroup::Physical],
             ['particle_size', 'حجم الحبيبات', 'Particle size', 'mm', null, SpecGroup::Physical],
             ['h2s_content', 'محتوى كبريتيد الهيدروجين', 'Hydrogen sulfide content', 'mg/kg', null, SpecGroup::Composition],
             ['carbon_content', 'محتوى الكربون', 'Carbon content', '%', null, SpecGroup::Composition],

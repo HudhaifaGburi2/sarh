@@ -8,6 +8,7 @@ use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\WhatsAppConversation;
 use App\PhoneLogin\PhoneAccount;
+use App\Quotes\ConfirmOnWhatsApp;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -31,7 +32,7 @@ final class Quote implements Flow
 
     private const MAX_TONS = 10_000_000;
 
-    public function __construct(private readonly SubmitQuote $submit, private readonly SignInCode $code) {}
+    public function __construct(private readonly SubmitQuote $submit, private readonly ConfirmOnWhatsApp $confirm, private readonly SignInCode $code) {}
 
     public function prefix(): string
     {
@@ -79,6 +80,11 @@ final class Quote implements Flow
 
     public function input(Chat $chat, Incoming $incoming): Reply|false
     {
+        // They come from the website, with the number of the request they sent there.
+        if ($incoming->type === 'text' && preg_match('/\bQR-\d{8}-\d{4,}\b/', $incoming->text, $found)) {
+            return $this->fromWebsite($chat, $found[0]);
+        }
+
         $draft = $this->draft($chat);
 
         if ($draft === null) {
@@ -137,6 +143,26 @@ final class Quote implements Flow
         };
     }
 
+    /** What the request says is shown only to the phone it was sent with; anyone else gets a person. */
+    private function fromWebsite(Chat $chat, string $reference): Reply
+    {
+        $chat->put('quote', null);
+        $quote = ($this->confirm)($reference, (string) $chat->conversation->phone_e164);
+
+        if (! $quote) {
+            return Help::person($chat);
+        }
+
+        $chat->put('as', null);
+
+        return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference])."\n\n".$this->rows([
+            'product' => $quote->productName() ?: __('account.general_request'),
+            'tons' => rtrim(rtrim(number_format((float) $quote->quantity_mt, 2), '0'), '.').' '.__('ui.units.mt'),
+            'packing' => PackingType::byKey()->get((string) $quote->packing_key)?->localized('name')->text,
+            'to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, Countries::name($quote->country_iso3, Language::spoken())])),
+        ]))->branded()->buttons(['buy.requests' => __('bot.buttons.requests'), 'human' => __('bot.buttons.sales')]), asDriver: false);
+    }
+
     private function typed(Chat $chat, string $step, string $text): Reply
     {
         return match ($step) {
@@ -170,7 +196,7 @@ final class Quote implements Flow
 
     private function family(Chat $chat, string $family): Reply
     {
-        $family = ProductFamily::tryFrom($family);
+        $family = ProductFamily::tryFromSold($family);
 
         return $family === null ? $this->ask($chat) : $this->next($chat, ['family' => $family->value, 'product' => null, 'grade' => null, 'packing' => null]);
     }
@@ -178,7 +204,7 @@ final class Quote implements Flow
     /** Bitumen under the name of their market. It is always our 60/70, so a grade of that name in the catalogue is meant. */
     private function grade(Chat $chat, string $grade): Reply
     {
-        if ($grade !== 'any' && BitumenGrade::tryFrom($grade) === null) {
+        if (! ProductFamily::Bitumen->isSold() || ($grade !== 'any' && BitumenGrade::tryFrom($grade) === null)) {
             return $this->ask($chat);
         }
 
@@ -195,8 +221,8 @@ final class Quote implements Flow
         $isKnown = $chat->merchants()->isNotEmpty();
 
         $draft['step'] = match (true) {
-            // A request without a grade needs its family; an old list can name a grade outside the three.
-            ! isset($draft['family']) && ! ($draft['product'] ?? 0) => 'product',
+            // A request without a grade needs its family, one that is still sold; an old list can name a grade outside them.
+            self::familyOf($draft) === null && ! ($draft['product'] ?? 0) => 'product',
             ! isset($draft['product']) && (self::familyOf($draft) === ProductFamily::Bitumen || self::familyOf($draft)?->products()->exists()) => 'grade',
             ! isset($draft['tons']) => 'tons',
             ! isset($draft['packing']) && $this->packings($draft)->count() > 1 => 'packing',
@@ -231,7 +257,7 @@ final class Quote implements Flow
                 ->buttons(['quote.send' => __('bot.buttons.right'), 'quote.start' => __('bot.buttons.again'), 'human' => __('bot.buttons.sales')]),
             'company' => $text('company'),
             'name', 'send' => $text('name'),
-            default => $text('product')->buttons(collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
+            default => $text('product')->buttons(collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
         };
     }
 
@@ -289,7 +315,7 @@ final class Quote implements Flow
             'phone_e164' => $phone,
             'quantity_mt' => $draft['tons'],
             'packing_key' => $draft['packing'] ?? $this->packings($draft)->keys()->first(),
-        ], $product, $product?->cardImage(), null, self::chosen($draft, app()->getLocale()));
+        ], $product, $product?->cardImage(), null, self::chosen($draft, app()->getLocale()), self::familyOf($draft));
 
         $chat->put('quote', null);
         RateLimiter::hit(self::limit($chat), 86400);
@@ -307,12 +333,18 @@ final class Quote implements Flow
         $packing = $this->packings($draft);
         $packing = $packing->get($draft['packing'] ?? '') ?? ($packing->count() === 1 ? $packing->first() : null);
 
-        return collect([
+        return $this->rows([
             'product' => $product ?? __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $draft['tons'], 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => $packing?->localized('name')->text,
             'to' => implode(__('bot.quote.comma'), array_filter([$draft['place'], Countries::name($draft['country'], Language::spoken())])),
-        ])->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
+        ]);
+    }
+
+    /** @param array<string, string|null> $rows */
+    private function rows(array $rows): string
+    {
+        return collect($rows)->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
     }
 
     /**
@@ -359,7 +391,7 @@ final class Quote implements Flow
     /** @param array<string, mixed> $draft */
     private static function familyOf(array $draft): ?ProductFamily
     {
-        return ProductFamily::tryFrom((string) ($draft['family'] ?? ''));
+        return ProductFamily::tryFromSold($draft['family'] ?? '');
     }
 
     /** @return array<string, mixed>|null */

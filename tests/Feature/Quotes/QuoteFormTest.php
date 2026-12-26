@@ -72,7 +72,7 @@ it('switches grade from the sheet and resets packing the new grade lacks', funct
 it('explains every missing field in Arabic', function () {
     Livewire::test(QuoteForm::class, ['product' => $this->grade->id])
         ->call('submit')
-        ->assertHasErrors(['name' => 'required', 'company' => 'required', 'country' => 'required', 'destination' => 'required',
+        ->assertHasErrors(['name' => 'required', 'company' => 'required', 'country' => 'required',
             'phone' => 'required', 'quantity' => 'required', 'packing' => 'required', 'consent' => 'accepted'])
         ->assertSee('هذا الحقل مطلوب.')
         ->assertSee('نحتاج موافقتك لنتواصل معك بخصوص الطلب.');

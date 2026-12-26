@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\Incoterm;
 use App\Enums\PaymentTerms;
+use App\Enums\ProductFamily;
 use App\Filament\Support\PhoneInput;
 use App\Models\PackingType;
 use App\Models\Product;
@@ -16,8 +17,10 @@ use App\Support\References;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -73,6 +76,9 @@ class ManageSalesSettings extends SettingsPage
                 TextInput::make('sales_email')->label(__('quote.settings.sales_email'))
                     ->helperText(__('quote.settings.sales_email_hint'))
                     ->email()->maxLength(190)->extraInputAttributes(['dir' => 'ltr']),
+                CheckboxList::make('products_sold')->label(__('quote.settings.sold'))->helperText(__('quote.settings.sold_hint'))
+                    ->options(array_column(array_map(fn (ProductFamily $family): array => [$family->value, $family->getLabel()], ProductFamily::cases()), 1, 0))->required()->columns(3)->columnSpanFull(),
+                Toggle::make('quotes_to_bot')->label(__('quote.settings.quotes_to_bot'))->helperText(__('quote.settings.quotes_to_bot_hint'))->columnSpanFull(),
             ]),
             self::templates('whatsapp_template', __('quote.settings.templates'),
                 __('quote.settings.templates_hint', ['placeholders' => implode(' ', array_map(fn (string $key): string => '{'.$key.'}', QuoteMessage::PLACEHOLDERS))]),

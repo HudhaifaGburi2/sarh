@@ -369,7 +369,7 @@ system's living documentation.
 - `x-cta-band` — navy band with rivers motif, headline, primary CTA + WhatsApp CTA.
 
 ## Product browsing
-- `x-category-card` — large portrait card (4:5). Image fills; on hover the image scales 1.04
+- `x-product-card` (ADR 0025, replaced `x-category-card`) — large portrait card (4:5). Image fills; on hover the image scales 1.04
   over --dur-4 and a product-colour bar grows along the bottom edge; title, short line,
   grade count, arrow. Entire card is one link.
 - `x-grade-card` — image (4:3), grade name in LTR (e.g. "60/70"), standard (ASTM D946),

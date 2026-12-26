@@ -12,13 +12,29 @@
     data-popup-title="{{ __('quote.preparing_whatsapp') }}" data-quote-form class="@container">
     @if ($reference)
         <x-quote-success :reference="$reference" :whatsapp-url="$whatsappUrl" :sheet="$sheet"
-            :product="$product?->localized('name')" :quantity="$quantity" :destination="$destination" :country="$country" />
+            :product="$asked" :to-bot="$toBot" :quantity="$quantity" :destination="$destination" :country="$country" />
     @else
         <form x-on:submit.prevent="send()" novalidate class="flex flex-col gap-s-6">
             {{-- The grade and the photo the visitor was looking at. --}}
             <section aria-labelledby="quote-product-heading" class="flex flex-col gap-s-3">
                 <{{ $sectionHeading }} id="quote-product-heading" class="sr-only">{{ __('quote.sections.product') }}</{{ $sectionHeading }}>
-                @if ($product && ! $choosingProduct)
+                @if ($this->card && ! $choosingProduct)
+                    <div class="flex flex-col gap-s-4 rounded-md border border-border bg-surface-alt p-s-4" data-quote-category="{{ $categoryId }}">
+                        <div class="flex items-center gap-s-4">
+                            @if ($photo)
+                                <span class="block w-18 shrink-0 overflow-hidden rounded-sm" data-quote-photo="{{ $photo->id }}">
+                                    <x-image :image="$photo->responsiveImage()" :alt="$photo->alt()" ratio="1/1" sizes="72px" :position="$photo->objectPosition()" />
+                                </span>
+                            @endif
+                            <x-localized as="p" :text="$this->card->localized('name')" class="min-w-0 flex-1 text-md leading-snug font-semibold" />
+                            <button type="button" wire:click="chooseProduct" class="link inline-flex min-h-11 shrink-0 items-center text-sm font-semibold" data-quote-change>{{ __('quote.product.change') }}</button>
+                        </div>
+                        @if ($this->choices)
+                            <x-choice-chips name="choice" id="f-choice" wire:model="choice" :legend="__('catalogue.card.choose')" :error="$errors->first('choice')"
+                                :options="array_map(fn ($choice) => ['label' => $choice->name->keepUnits(), 'note' => $choice->note], $this->choices)" />
+                        @endif
+                    </div>
+                @elseif ($product && ! $choosingProduct)
                     <div class="flex flex-col gap-s-3 rounded-md border border-border bg-surface-alt p-s-4" data-quote-product="{{ $product->id }}">
                         <div class="flex items-start gap-s-4">
                             @if ($photo)
@@ -42,6 +58,11 @@
                         <div class="relative">
                             <select id="f-product" wire:change="pick($event.target.value)" class="control">
                                 <option value="">{{ __('quote.product.choose_placeholder') }}</option>
+                                <optgroup label="{{ __('quote.product.products') }}">
+                                    @foreach ($this->cardOptions as $id => $label)
+                                        <option value="c{{ $id }}" @selected($categoryId === $id)>{{ $label }}</option>
+                                    @endforeach
+                                </optgroup>
                                 @foreach ($this->productOptions as $category => $options)
                                     <optgroup label="{{ $category }}">
                                         @foreach ($options as $id => $label)
@@ -56,7 +77,16 @@
                 @endif
             </section>
 
-            {{-- Contact details. --}}
+            {{-- Quantity and packing. --}}
+            <section aria-labelledby="quote-order-heading" class="flex flex-col gap-s-4">
+                <{{ $sectionHeading }} id="quote-order-heading" class="sr-only">{{ __('quote.sections.order') }}</{{ $sectionHeading }}>
+                <x-number-unit name="quantity" wire:model="quantity" :label="__('quote.fields.quantity')" required field-class="@lg:max-w-1/2" />
+                @if ($this->packingOptions)
+                    <x-choice-chips name="packing" id="f-packing" wire:model="packing" :options="$this->packingOptions" :legend="__('quote.fields.packing')" :error="$errors->first('packing')" required />
+                @endif
+            </section>
+
+            {{-- Contact details: the WhatsApp number first, it is the one we cannot do without. --}}
             <section aria-labelledby="quote-contact-heading" class="flex flex-col gap-s-4">
                 <div class="flex flex-wrap items-baseline justify-between gap-s-2">
                     <{{ $sectionHeading }} id="quote-contact-heading" class="heading heading-sub text-h5">{{ __('quote.sections.contact') }}</{{ $sectionHeading }}>
@@ -65,54 +95,57 @@
                         <button type="button" x-on:click="forget()" class="link font-semibold">{{ __('quote.remember.clear') }}</button>
                     </p>
                 </div>
+                {{-- Country code and number; stored in E.164. --}}
+                @php $phoneError = $errors->first('phone') ?: $errors->first('phoneCountry'); @endphp
+                <x-field id="f-phone" :label="__('quote.fields.phone')" :hint="__('quote.fields.phone_hint')" :error="$phoneError" :required="true">
+                    <div class="flex gap-s-2" dir="ltr" x-data="{ codes: @js($this->dialCodes) }">
+                        <div class="control relative flex w-28 shrink-0 items-center justify-between gap-s-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
+                            <span x-text="codes[$wire.phoneCountry] ?? '+'" class="font-semibold">{{ $this->dialCodes[$phoneCountry] ?? '+' }}</span>
+                            <x-icon name="chevron-down" :size="16" class="text-ink-muted" />
+                            <label for="f-phoneCountry" class="sr-only">{{ __('quote.fields.phone_country') }}</label>
+                            <select id="f-phoneCountry" wire:model="phoneCountry" x-on:change="$wire.country || ($wire.country = $event.target.value)" class="absolute inset-0 cursor-pointer opacity-0" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
+                                <option value="">{{ __('quote.fields.phone_country') }}</option>
+                                @foreach ($this->dialCodes as $alpha3 => $code)
+                                    <option value="{{ $alpha3 }}">{{ $this->countries[$alpha3] }} &#x2066;{{ $code }}&#x2069;</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" wire:model="phone"
+                            aria-describedby="f-phone-hint f-phone-error" @if ($phoneError) aria-invalid="true" @endif
+                            class="control min-w-0 flex-1 rtl:text-right" placeholder="7X XXX XXXX">
+                    </div>
+                </x-field>
                 <div class="grid grid-cols-1 gap-s-4 @lg:grid-cols-2">
                     <x-input name="name" wire:model="name" :label="__('quote.fields.name')" autocomplete="name" required />
                     <x-input name="company" wire:model="company" :label="__('quote.fields.company')" autocomplete="organization" required />
                     <x-select name="country" wire:model="country" :options="$this->countries" :label="__('quote.fields.country')" required
                         x-on:change="$wire.phoneCountry || ($wire.phoneCountry = $event.target.value)" autocomplete="off" />
-                    <x-input name="destination" wire:model="destination" :label="__('quote.fields.destination')" :hint="__('quote.fields.destination_hint')" required />
-
-                    {{-- Country code and number; stored in E.164. --}}
-                    @php $phoneError = $errors->first('phone') ?: $errors->first('phoneCountry'); @endphp
-                    <x-field id="f-phone" :label="__('quote.fields.phone')" :error="$phoneError" :required="true">
-                        <div class="flex gap-s-2" dir="ltr" x-data="{ codes: @js($this->dialCodes) }">
-                            <div class="control relative flex w-28 shrink-0 items-center justify-between gap-s-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-                                <span x-text="codes[$wire.phoneCountry] ?? '+'" class="font-semibold">{{ $this->dialCodes[$phoneCountry] ?? '+' }}</span>
-                                <x-icon name="chevron-down" :size="16" class="text-ink-muted" />
-                                <label for="f-phoneCountry" class="sr-only">{{ __('quote.fields.phone_country') }}</label>
-                                <select id="f-phoneCountry" wire:model="phoneCountry" class="absolute inset-0 cursor-pointer opacity-0" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
-                                    <option value="">{{ __('quote.fields.phone_country') }}</option>
-                                    @foreach ($this->dialCodes as $alpha3 => $code)
-                                        <option value="{{ $alpha3 }}">{{ $this->countries[$alpha3] }} &#x2066;{{ $code }}&#x2069;</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" wire:model="phone"
-                                aria-describedby="f-phone-error" @if ($phoneError) aria-invalid="true" @endif
-                                class="control min-w-0 flex-1 rtl:text-right" placeholder="7X XXX XXXX">
-                        </div>
-                    </x-field>
-                    <x-input name="email" type="email" wire:model="email" :label="__('quote.fields.email')" autocomplete="email" inputmode="email" :ltr="true" :optional="true" />
+                    <x-input name="destination" wire:model="destination" :label="__('quote.fields.destination')" :hint="__('quote.fields.destination_hint')" :optional="true" />
                 </div>
             </section>
 
-            {{-- Quantity and delivery. --}}
-            <section aria-labelledby="quote-order-heading" class="flex flex-col gap-s-4">
-                <{{ $sectionHeading }} id="quote-order-heading" class="heading heading-sub text-h5">{{ __('quote.sections.order') }}</{{ $sectionHeading }}>
-                <x-number-unit name="quantity" wire:model="quantity" :label="__('quote.fields.quantity')" required field-class="@lg:max-w-1/2" />
-                @if ($this->packingOptions)
-                    <x-radio-tiles name="packing" wire:model="packing" :options="$this->packingOptions" :legend="__('quote.fields.packing')" :columns="2" required />
-                @endif
-                <div class="grid grid-cols-1 gap-s-4 @lg:grid-cols-2">
-                    <x-select name="incoterm" wire:model="incoterm" :options="$this->incoterms" :label="__('quote.fields.incoterm')" :optional="true" />
-                    <x-select name="deliveryWindow" wire:model="deliveryWindow" :options="$this->months" :label="__('quote.fields.delivery_window')"
-                        :placeholder="__('quote.fields.delivery_window_placeholder')" :optional="true" />
-                    <x-select name="payment" wire:model="payment" :options="$this->payments" :label="__('quote.fields.payment')" :optional="true" />
+            {{-- What sales can also ask in the chat. The browser keeps it open or closed. --}}
+            <details wire:ignore.self class="group/more rounded-md border border-border" data-quote-more>
+                <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-s-3 px-s-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                    <span>{{ __('quote.sections.more') }} <span class="font-normal text-ink-muted">({{ __('ui.optional') }})</span></span>
+                    <x-icon name="chevron-down" :size="18" class="text-ink-muted transition-transform duration-(--dur-2) group-open/more:rotate-180" />
+                </summary>
+                <div class="flex flex-col gap-s-4 border-t border-border p-s-4">
+                    <div class="grid grid-cols-1 gap-s-4 @lg:grid-cols-2">
+                        <x-input name="email" type="email" wire:model="email" :label="__('quote.fields.email')" autocomplete="email" inputmode="email" :ltr="true" />
+                        <x-select name="incoterm" wire:model="incoterm" :options="$this->incoterms" :label="__('quote.fields.incoterm')" />
+                        <x-select name="deliveryWindow" wire:model="deliveryWindow" :options="$this->months" :label="__('quote.fields.delivery_window')"
+                            :placeholder="__('quote.fields.delivery_window_placeholder')" />
+                        <x-select name="payment" wire:model="payment" :options="$this->payments" :label="__('quote.fields.payment')" />
+                    </div>
+                    <x-textarea name="notes" wire:model="notes" :label="__('quote.fields.notes')" :hint="__('quote.fields.notes_hint')" :rows="3" />
                 </div>
-                <x-textarea name="notes" wire:model="notes" :label="__('quote.fields.notes')" :hint="__('quote.fields.notes_hint')" :optional="true" :rows="3" />
-            </section>
+            </details>
 
-            <x-checkbox name="consent" wire:model="consent" :label="__('quote.fields.consent')" required />
+            <div class="flex flex-col">
+                <x-checkbox name="consent" wire:model="consent" :label="__('quote.fields.consent')" required />
+                <x-checkbox name="offers" wire:model="offers" :label="__('quote.fields.offers')" />
+            </div>
 
             {{-- Honeypot: off-screen and hidden from assistive technology. --}}
             <div class="absolute -start-[200vw] size-px overflow-hidden" aria-hidden="true">

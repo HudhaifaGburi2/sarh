@@ -26,6 +26,8 @@ use Livewire\Livewire;
 
 function crudeOil(): Product
 {
+    sellCrudeOil();
+
     return Product::factory()->create(['is_published' => true, 'category_id' => ProductCategory::factory()->create(['family' => ProductFamily::CrudeOil])->id]);
 }
 

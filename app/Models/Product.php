@@ -187,7 +187,7 @@ class Product extends Model implements HasMedia, HasShareImage, ReportsTranslati
     public function scopePublished(Builder $query): void
     {
         $query->where('is_published', true)
-            ->whereHas('category', fn (Builder $category) => $category->where('is_published', true));
+            ->whereHas('category', fn (Builder $category) => $category->published());
     }
 
     /** @param  Builder<self>  $query */

@@ -63,9 +63,11 @@ final class BlockSchemas
                 self::photo('image')->helperText(__('pages.hints.hero_image')),
             ],
             BlockType::Statement => [self::text('text', required: true, rows: 2), self::text('lead', rows: 3)],
-            BlockType::Showcase, BlockType::MarketsMap, BlockType::Gallery, BlockType::Contact => [
+            BlockType::Showcase, BlockType::MarketsMap, BlockType::Gallery, BlockType::SitePhotos, BlockType::Contact => [
                 self::text('title'), self::text('lead', rows: 2),
                 ...($type === BlockType::Gallery ? [self::photo('images', multiple: true)] : []),
+                ...($type === BlockType::SitePhotos ? [Select::make('show')->label(__('pages.fields.show'))
+                    ->options(['sites' => __('pages.fields.show_sites'), 'lab' => __('pages.fields.show_lab')])->default('sites')->selectablePlaceholder(false)] : []),
             ],
             BlockType::FeaturedGrades, BlockType::StatRow, BlockType::LogoStrip => [self::text('title')],
             BlockType::FeatureList => [

@@ -22,6 +22,7 @@ enum BlockType: string implements HasIcon, HasLabel
     case MarketsMap = 'markets_map';
     case LogoStrip = 'logo_strip';
     case Gallery = 'gallery';
+    case SitePhotos = 'site_photos';
     case Faq = 'faq';
     case RichText = 'rich_text';
     case Contact = 'contact';
@@ -50,6 +51,7 @@ enum BlockType: string implements HasIcon, HasLabel
             self::MarketsMap => Heroicon::OutlinedGlobeAsiaAustralia,
             self::LogoStrip => Heroicon::OutlinedCheckBadge,
             self::Gallery => Heroicon::OutlinedPhoto,
+            self::SitePhotos => Heroicon::OutlinedCamera,
             self::Faq => Heroicon::OutlinedQuestionMarkCircle,
             self::RichText => Heroicon::OutlinedDocumentText,
             self::Contact => Heroicon::OutlinedMapPin,
@@ -68,7 +70,7 @@ enum BlockType: string implements HasIcon, HasLabel
         return match ($this) {
             self::Hero => ['eyebrow', 'title', 'lead'],
             self::Statement => ['text', 'lead'],
-            self::Showcase, self::MarketsMap, self::LogoStrip, self::Gallery, self::Contact => ['title', 'lead'],
+            self::Showcase, self::MarketsMap, self::LogoStrip, self::Gallery, self::SitePhotos, self::Contact => ['title', 'lead'],
             self::FeaturedGrades, self::StatRow => ['title'],
             self::FeatureList => ['eyebrow', 'title', 'items.*.title', 'items.*.text'],
             self::Split => ['eyebrow', 'title', 'text', 'link_label'],
