@@ -2,14 +2,12 @@
 
 return [
     'title' => 'Company account',
-    'lead' => 'Sign in with your phone to follow your requests and trucks. Cargo companies and manufacturers that work with us sign in here too.',
     'nav' => 'Account sections',
     'companies' => 'Your companies',
     'pages' => [
         'orders' => 'Orders', 'requests' => 'Quotation requests', 'loads' => 'Loads', 'trips' => 'Trips and pay', 'drivers' => 'Drivers', 'groups' => 'Orders and drivers', 'permits' => 'Permit lists', 'trucks' => 'Waiting for a certificate', 'certificates' => 'Certificates', 'clearances' => 'Customs clearance',
     ],
     'empty' => [
-        'title' => 'There is no company for this number', 'text' => 'Request a quotation with this number and it appears here. If your company works with us, write to us and we add you to it.',
         'driver_title' => 'You are registered as a driver', 'driver_text' => 'Your loads and pay are in the driver app.', 'driver_open' => 'Open the driver app',
     ],
     'orders' => [
@@ -61,8 +59,8 @@ return [
         'none' => 'No certificates yet', 'none_text' => 'Every certificate you give one of our trucks appears here.', 'files' => 'Files we received', 'from' => ':day · :site', 'original' => 'Result',
     ],
     'people' => [
-        'title' => 'Who can open the company\'s account', 'count' => 'People', 'name' => 'Name', 'phone' => 'Phone', 'last_login' => 'Last sign-in', 'never' => 'Has not signed in yet', 'invite' => 'Add a person', 'invite_text' => 'They sign in on the website with their phone and a code sent on WhatsApp, and see only this company.',
-        'send' => 'Send the invitation on WhatsApp', 'remove' => 'Remove', 'remove_text' => 'They can no longer open the company\'s account. If their phone is the contact phone of a merchant, it is removed too, because it opens the account.', 'invited' => ':name was added. Send them the invitation on WhatsApp.', 'removed' => 'Removed', 'none' => 'Nobody yet',
+        'title' => 'Who can open the company\'s account', 'count' => 'People', 'name' => 'Name', 'phone' => 'Phone', 'last_login' => 'Last sign-in', 'never' => 'Has not signed in yet', 'invite' => 'Add a person', 'invite_text' => 'They sign in on the website with their phone and a code sent on WhatsApp, or with Google once the number is confirmed, and see only this company.',
+        'send' => 'Send the invitation on WhatsApp', 'remove' => 'Remove', 'remove_text' => 'They can no longer open the company\'s account. If their phone is the contact phone of a merchant, it is removed too, because it opens the account.', 'invited' => ':name was added. Send them the invitation on WhatsApp.', 'removed' => 'Removed', 'none' => 'Nobody yet', 'unproven' => 'Came with Google, number not confirmed',
         'not_possible' => 'This number belongs to our staff or to a suspended account.', 'message' => "Hello :name,\nWe opened an account for “:company” on the Sarh Al-Ofuq website. Sign in with this phone number, and the code arrives on WhatsApp:\n:url",
     ],
     'expected' => ['action' => 'Expected arrival', 'day' => 'Day', 'hint' => 'The merchant sees it. Leave it empty to work it out from earlier trips on the same road.', 'usual' => ':day, the usual time'],

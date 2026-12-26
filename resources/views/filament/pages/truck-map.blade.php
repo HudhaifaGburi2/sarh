@@ -5,7 +5,8 @@
     <div class="truck-map" wire:poll.60s="look">
         <div wire:ignore class="truck-map__view" id="truck-map" role="region" aria-label="{{ __('shipments.map.title') }}"
             data-tiles="{{ config('sarh.map_tiles') }}" data-trucks="{{ $trucks->toJson(JSON_UNESCAPED_UNICODE) }}"
-            data-texts="{{ json_encode(['open' => __('shipments.map.open'), 'in' => __('shipments.map.zoom_in'), 'out' => __('shipments.map.zoom_out')], JSON_UNESCAPED_UNICODE) }}"></div>
+            data-factories="{{ $this->factories()->toJson(JSON_UNESCAPED_UNICODE) }}"
+            data-texts="{{ json_encode(['open' => __('shipments.map.open'), 'factory' => __('shipments.map.factory'), 'in' => __('shipments.map.zoom_in'), 'out' => __('shipments.map.zoom_out')], JSON_UNESCAPED_UNICODE) }}"></div>
 
         <x-filament::section :heading="__('shipments.map.live').' ('.$trucks->count().')'" compact class="truck-map__list">
             @forelse ($trucks as $truck)

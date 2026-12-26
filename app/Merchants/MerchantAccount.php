@@ -66,14 +66,14 @@ final class MerchantAccount
     public static function isExpected(string $phoneE164): bool
     {
         return QuoteRequest::query()->genuine()->whereNull('organization_id')->where('phone_e164', $phoneE164)->exists()
-            || Organization::query()->where('type', OrganizationType::Merchant)->where('contact_phone_e164', $phoneE164)->whereDoesntHave('users')->exists()
+            || Organization::query()->where('type', OrganizationType::Merchant)->withContact($phoneE164)->whereDoesntHave('users')->exists()
             || User::query()->where('phone_e164', $phoneE164)->whereNull('phone_verified_at')->whereHas('organizations', fn ($company) => $company->where('type', OrganizationType::Merchant))->exists();
     }
 
     /** Staff made the company first, with this phone as its contact: the owner of the phone is that contact. */
     private static function companyWithTheirPhone(User $user): ?Organization
     {
-        $company = Organization::query()->where('type', OrganizationType::Merchant)->where('contact_phone_e164', $user->phone_e164)->oldest('id')->first();
+        $company = Organization::query()->where('type', OrganizationType::Merchant)->withContact((string) $user->phone_e164)->oldest('id')->first();
         $company?->users()->attach($user, ['role' => 'manager']);
 
         return $company;

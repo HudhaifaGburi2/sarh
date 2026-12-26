@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,9 +23,11 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Everyone who signs in: staff (a role, e-mail and password, at /admin), drivers (a driver
- * record) and members of a company (merchants). The last two sign in with their phone.
+ * record) and members of a company (merchants). The last two sign in with their phone, and
+ * members of a company also with Google (ADR 0031).
  *
  * @property Carbon|null $phone_verified_at
+ * @property string|null $given_phone_e164 typed after signing in with Google, and not proven
  * @property Carbon|null $suspended_at
  * @property Carbon|null $last_login_at
  */
@@ -72,6 +75,18 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->phone_e164 !== null && $this->suspended_at === null && ! $this->isStaff();
     }
 
+    /** May have an account on the website: with their phone, or with Google. Never staff, never a suspended account. */
+    public function isClient(): bool
+    {
+        return $this->suspended_at === null && ! $this->isStaff() && ($this->phone_e164 !== null || $this->identities()->exists());
+    }
+
+    /** Where we reach them. Only phone_e164 may open anything. */
+    public function contactPhone(): ?string
+    {
+        return $this->phone_e164 ?? $this->given_phone_e164;
+    }
+
     /**
      * Laravel forgets "remember me" for an account whose password is null, and people who sign in by
      * phone have none: they would need a new code every two hours. An empty one never opens the door
@@ -80,6 +95,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function getAuthPassword(): string
     {
         return (string) $this->password;
+    }
+
+    /** @return HasMany<LinkedIdentity, $this> */
+    public function identities(): HasMany
+    {
+        return $this->hasMany(LinkedIdentity::class);
     }
 
     /** @return HasOne<Driver, $this> */

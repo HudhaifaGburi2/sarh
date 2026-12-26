@@ -13,21 +13,27 @@ use App\Models\CustomsClearance;
 use App\Models\Order;
 use App\Models\Organization;
 use App\Models\User;
+use App\Partners\AccountKind;
 use App\Partners\PartnerPage;
 use App\Partners\Partners;
 use App\PhoneLogin\PhoneLogin;
+use App\Sso\Provider;
 use App\Support\PrivateFile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The account area of the website (ADR 0016): merchants, cargo companies, manufacturers and brokers sign in
- * by phone and see their own company. The pages themselves are App\Livewire\Account.
+ * with Google or by phone and see their own company. The pages themselves are App\Livewire\Account.
  */
 class AccountController extends Controller
 {
+    /** The kind of account they are registering, while Google and the phone come first. */
+    public const AS_KEY = 'account.as';
+
     /** The sign-in, or the first page of the first company. */
     public function __invoke(): View|RedirectResponse
     {
@@ -38,10 +44,42 @@ class AccountController extends Controller
             return view('pages.account.sign-in');
         }
 
+        if ($user->contactPhone() === null) {
+            return redirect()->route('account.phone');
+        }
+
         MerchantAccount::claim($user);
         $company = Partners::of($user)->first();
+        $as = AccountKind::read(session()->pull(self::AS_KEY));
 
-        return $company ? redirect()->route('account.page', [$company, self::firstPage($company)->value]) : view('pages.account.empty', ['user' => $user]);
+        return match (true) {
+            $as !== null => redirect()->route('account.register', ['as' => $as->value]),
+            $company !== null => redirect()->route('account.page', [$company, self::firstPage($company)->value]),
+            $user->driver()->exists() && config('sarh.features.driver_app') && ! $user->organizations()->exists() => view('pages.account.driver', ['user' => $user]),
+            // Nobody we know yet, or a company that we still check.
+            default => redirect()->route('account.register', ($waiting = $user->organizations()->latest('organizations.id')->first()) ? ['as' => AccountKind::of($waiting->type)->value] : []),
+        };
+    }
+
+    /** A new account: what kind, the phone and its code, then the short form of that kind (ADR 0030). */
+    public function register(Request $request): View|RedirectResponse
+    {
+        abort_unless(self::isOpen(), 404);
+        $user = self::user();
+
+        if ($user && $user->contactPhone() === null) {
+            return redirect()->route('account.phone');
+        }
+
+        return view('pages.account.register', ['user' => $user, 'as' => AccountKind::read($request->query('as'))->value ?? '']);
+    }
+
+    /** After Google: their phone, and the code when it is one we know (KeepPhone). */
+    public function phone(): View|RedirectResponse
+    {
+        $user = self::user();
+
+        return $user && $user->phone_e164 === null ? view('pages.account.phone', ['user' => $user]) : $this->signInFirst();
     }
 
     public function page(int $company, string $page): View|RedirectResponse
@@ -138,14 +176,15 @@ class AccountController extends Controller
     /** Shown in the menu and after a request only when a merchant can really sign in. */
     public static function isOpen(): bool
     {
-        return config('sarh.features.client_portal') && app(PhoneLogin::class)->isOpen();
+        return config('sarh.features.client_portal') && (Provider::ready() !== [] || app(PhoneLogin::class)->isOpen());
     }
 
-    private static function user(): ?User
+    /** Who is signed in by phone or with Google; our staff are not. */
+    public static function user(): ?User
     {
         $user = auth()->user();
 
-        if (! $user instanceof User || ! $user->isPhoneUser()) {
+        if (! $user instanceof User || ! $user->isClient()) {
             return null;
         }
 

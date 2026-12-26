@@ -19,8 +19,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property OrganizationType $type
  * @property OrganizationStatus $status
+ * @property bool $contact_unproven they registered with Google and typed the phone: nobody has shown that it is theirs
+ * @property int|null $fleet_size how many trucks a cargo company says it has
  */
-#[Fillable(['type', 'name', 'country_iso3', 'registration_no', 'licence_no', 'contact_name', 'contact_phone_e164', 'status', 'notes'])]
+#[Fillable(['type', 'name', 'country_iso3', 'registration_no', 'licence_no', 'fleet_size', 'contact_name', 'contact_phone_e164', 'contact_unproven', 'status', 'notes'])]
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
@@ -30,7 +32,7 @@ class Organization extends Model
 
     protected function casts(): array
     {
-        return ['type' => OrganizationType::class, 'status' => OrganizationStatus::class];
+        return ['type' => OrganizationType::class, 'status' => OrganizationStatus::class, 'fleet_size' => 'integer', 'contact_unproven' => 'boolean'];
     }
 
     /** @return BelongsToMany<User, $this> */
@@ -55,6 +57,16 @@ class Organization extends Model
     public function quoteRequests(): HasMany
     {
         return $this->hasMany(QuoteRequest::class);
+    }
+
+    /**
+     * The contact has this phone, and not only because somebody typed it (ADR 0031).
+     *
+     * @param  Builder<Organization>  $query
+     */
+    public function scopeWithContact(Builder $query, string $phoneE164): void
+    {
+        $query->where('contact_phone_e164', $phoneE164)->where('contact_unproven', false);
     }
 
     /** @param Builder<Organization> $query */

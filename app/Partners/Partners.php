@@ -27,10 +27,10 @@ final class Partners
         return $user && self::isKnown($user) ? self::query($user)->find($company) : null;
     }
 
-    /** Never our staff, nor someone who has not shown yet that the phone is theirs. */
+    /** Never our staff, nor someone who has not shown yet that the phone is theirs. Who came with Google has no phone that opens anything, and has told us one. */
     private static function isKnown(User $user): bool
     {
-        return $user->isPhoneUser() && $user->phone_verified_at !== null;
+        return $user->isClient() && ($user->phone_e164 !== null ? $user->phone_verified_at !== null : $user->given_phone_e164 !== null);
     }
 
     /**

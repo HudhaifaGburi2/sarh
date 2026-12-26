@@ -219,8 +219,8 @@ final class Registration implements Flow
         $quote = ['buy.quote' => __('bot.buttons.quote')];
 
         return $chat->mayBeDriver()
-            // WhatsApp shows three buttons, so the other language is a word to write.
-            ? Reply::text(__('bot.welcome')."\n\n".__('bot.other_language'))->branded()
+            // WhatsApp shows three buttons, so the other language, and a factory of Iraq (ADR 0031), are words to write.
+            ? Reply::text(implode("\n\n", [__('bot.welcome'), ...Factory::isOffered($chat) ? [__('bot.factory.offer')] : [], __('bot.other_language')]))->branded()
                 ->buttons([...$quote, 'buy.driver' => __('bot.buttons.register'), 'human' => __('bot.buttons.sales')])
             // Abroad they are here for a quotation. Sales is offered with its number (ADR 0027).
             : Reply::text(__('bot.welcome'))->branded()->buttons([...$quote, ...$chat->isOfferedSales() ? ['human' => __('bot.buttons.sales')] : [], ...Language::button()]);

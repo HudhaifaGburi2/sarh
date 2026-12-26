@@ -182,6 +182,22 @@ return [
         'rows' => ['product' => 'Product', 'tons' => 'Quantity', 'packing' => 'Packing', 'to' => 'Delivery'], 'comma' => ', ',
     ],
 
+    // A factory registers in the chat (ADR 0031): only Iraqi numbers are told of it.
+    'factory' => [
+        'offer' => 'To register a factory or supplier, write: *factory*',
+        'name' => "*Register a factory*\n\nA few short questions, then we check them and contact you.\n\nWhat is the factory's name?",
+        'supplies' => 'Which products do you supply? Choose from the list, or write them all in one message.', 'chosen' => 'You chose: :products', 'done' => 'That is all',
+        'governorate' => 'Which governorate is the factory in? Choose from the list, or write its name.', 'governorate_wrong' => 'We do not know this governorate.',
+        'place' => "Where is the loading place?\n\nSend the location from WhatsApp (attach, then location), or paste a Google Maps link. Drivers get it as a map link.",
+        'place_wrong' => 'We found no place in this message.', 'place_outside' => 'This place is outside Iraq.',
+        'person' => 'Who should we talk to? Write their name.',
+        'check' => 'This is what we have:', 'consent' => 'By sending it you agree that we keep this information, and that drivers coming to load see the place and your number.',
+        'rows' => ['name' => 'Factory', 'supplies' => 'Products', 'governorate' => 'Governorate', 'place' => 'Place', 'person' => 'Contact'],
+        'sent' => "We received the factory's registration ✅\nWe check the information and contact you.",
+        'waiting' => 'We are checking your factory\'s registration ✅ We will contact you soon.',
+        'approved' => ':name is approved ✅ Welcome as a partner of Sarh Al-Ofuq. Your account is open now.',
+    ],
+
     // The code for the website and the driver app (ADR 0021).
     'code' => [
         'ready' => "🔐 *Your account is ready*\nSign in to the website or the app with this number :phone\nSign-in code:\n*:code*\n\nIt works once, for :minutes minutes. Give it to nobody, even if they say they are from the company.\nFor a new code at any time, write here: code",
@@ -204,7 +220,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['back' => ['back', 'go back', 'previous'], 'menu' => ['menu', 'main menu', 'home'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['factory' => ['factory', 'supplier', 'register a factory', 'مصنع', 'معمل'], 'back' => ['back', 'go back', 'previous'], 'menu' => ['menu', 'main menu', 'home'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',

@@ -388,10 +388,10 @@ function taps(string $button, string $phone = '9647700000001'): TestResponse
     return fromWhatsApp(['type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => $button, 'title' => '…']]], $phone);
 }
 
-/** The greeting of someone new with an Iraqi number, which also says how to change the language (ADR 0022). */
+/** The greeting of someone new with an Iraqi number, which also says how to register a factory (ADR 0031) and change the language (ADR 0022). */
 function welcomeText(): string
 {
-    return __('bot.welcome')."\n\n".__('bot.other_language');
+    return __('bot.welcome')."\n\n".__('bot.factory.offer')."\n\n".__('bot.other_language');
 }
 
 /** A photo. Someone new has first said that they are a driver, and that answer is not looked at. */

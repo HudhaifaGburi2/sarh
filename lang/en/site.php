@@ -14,7 +14,7 @@ return [
         'markets' => 'Markets',
         'about' => 'About',
         'contact' => 'Contact',
-        'client_login' => 'Client login',
+        'client_login' => 'Sign in or register',
         'open_menu' => 'Open menu',
         'close_menu' => 'Close menu',
         'all_products' => 'All products',

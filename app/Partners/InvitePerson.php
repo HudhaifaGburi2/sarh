@@ -54,7 +54,7 @@ final class InvitePerson
     /** Opens WhatsApp with the invitation written, for staff to send themselves. */
     public static function message(Organization $company, User $person): string
     {
-        return WhatsApp::to((string) $person->phone_e164, __('partners.people.message', [
+        return WhatsApp::to((string) $person->contactPhone(), __('partners.people.message', [
             'name' => $person->name, 'company' => $company->name, 'url' => url('/ar/account'),
         ], 'ar'));
     }

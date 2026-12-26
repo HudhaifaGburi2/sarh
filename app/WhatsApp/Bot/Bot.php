@@ -39,7 +39,7 @@ final class Bot
         ]);
 
         // The answer to one of these questions is a personal value: the log does not keep it.
-        if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== [] || in_array($conversation->state['quote']['step'] ?? null, ['company', 'name'], true)) {
+        if (array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== [] || in_array($conversation->state['quote']['step'] ?? null, ['company', 'name'], true) || Factory::asksName($conversation)) {
             $message->update(['body' => null]);
         }
 
@@ -154,7 +154,11 @@ final class Bot
         }
 
         if (Navigation::isBack($incoming)) {
-            return $sawLanguages ? $this->current($chat) : $this->button($chat, Quote::isOpen($chat->conversation) ? 'quote.back' : 'reg.back');
+            return $sawLanguages ? $this->current($chat) : $this->button($chat, match (true) {
+                Quote::isOpen($chat->conversation) => 'quote.back',
+                Factory::isOpen($chat->conversation) => 'fac.back',
+                default => 'reg.back',
+            });
         }
 
         if ($incoming->type === 'voice') {
@@ -192,8 +196,10 @@ final class Bot
         }
 
         // They went on to something else: the next text is no answer to a half-written request.
-        if (! in_array($prefix, ['quote', 'code', 'menu', 'lang'], true) && $chat->get('quote') !== null) {
-            $chat->put('quote', null);
+        foreach (['quote' => 'quote', 'fac' => 'factory'] as $its => $note) {
+            if (! in_array($prefix, [$its, 'code', 'menu', 'lang'], true) && $chat->get($note) !== null) {
+                $chat->put($note, null);
+            }
         }
 
         foreach ($this->flows as $flow) {

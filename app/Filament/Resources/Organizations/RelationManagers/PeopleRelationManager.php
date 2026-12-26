@@ -18,7 +18,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
-/** Who may open the company's account on the website. They sign in with their phone (ADR 0016). */
+/** Who may open the company's account on the website. They sign in with their phone (ADR 0016) or with Google (ADR 0031). */
 class PeopleRelationManager extends RelationManager
 {
     protected static string $relationship = 'users';
@@ -44,7 +44,8 @@ class PeopleRelationManager extends RelationManager
             ->emptyStateHeading(__('partners.people.none'))->emptyStateDescription(__('partners.people.invite_text'))
             ->columns([
                 TextColumn::make('name')->label(__('partners.people.name'))->weight('medium'),
-                TextColumn::make('phone_e164')->label(__('partners.people.phone'))->formatStateUsing(fn (string $state): string => Phone::international($state))->extraAttributes(['dir' => 'ltr'])->copyable(),
+                TextColumn::make('phone_e164')->label(__('partners.people.phone'))->state(fn (User $record): ?string => $record->contactPhone())->formatStateUsing(fn (string $state): string => Phone::international($state))
+                    ->description(fn (User $record): ?string => $record->phone_e164 === null ? __('partners.people.unproven') : null)->extraAttributes(['dir' => 'ltr'])->copyable(),
                 TextColumn::make('last_login_at')->label(__('partners.people.last_login'))->since($tz)->dateTimeTooltip('Y-m-d H:i', $tz)->placeholder(__('partners.people.never')),
             ])
             ->headerActions([
