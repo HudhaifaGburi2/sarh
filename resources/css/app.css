@@ -589,6 +589,22 @@
     }
   }
 
+  /* The countries of a phone field: the whole screen above the keyboard on a phone, a small window elsewhere.
+     --free is set by resources/js/phone.js. */
+  .country-list {
+    inset: 0;
+    width: 100%;
+    height: var(--free, 100dvh);
+    margin: 0 auto auto;
+    font-weight: 400;
+
+    @media (width >= 45rem) {
+      width: 26rem;
+      height: min(36rem, 85dvh);
+      margin: auto;
+    }
+  }
+
   .ui-modal {
     margin: auto;
     width: min(100% - 2 * var(--gutter), 40rem);

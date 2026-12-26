@@ -92,6 +92,12 @@ final class Countries
         return count($found) === 1 ? array_values($found)[0] : null;
     }
 
+    /** @return list<string> the other names people give a country */
+    public static function alsoCalled(string $alpha3): array
+    {
+        return array_map(strval(...), array_keys(self::ALSO, $alpha3, true));
+    }
+
     public static function exists(?string $alpha3): bool
     {
         return $alpha3 !== null && isset(self::alpha2ByAlpha3()[$alpha3]);

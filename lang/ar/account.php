@@ -3,7 +3,7 @@
 // Phone sign-in (driver app and merchant account) and the merchant's requests page.
 return [
     'phone' => 'رقم الهاتف',
-    'phone_hint' => 'الرقم الذي عليه واتساب، مع رمز الدولة، مثل ‎+962 79 123 4567',
+    'phone_hint' => 'الرقم الذي عليه واتساب. اختر رمز الدولة ثم اكتبه.',
     'send' => 'أرسل الرمز على واتساب',
     'code' => 'الرمز',
     'code_hint' => 'ستة أرقام أرسلناها على واتساب إلى الرقم :phone. صالح لمدة 5 دقائق.',

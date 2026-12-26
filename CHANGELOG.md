@@ -17,6 +17,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 36: one phone field for the whole website (`x-phone-input`, ADR 0025).
+  - The country code has the flag and opens a list to search in, by Arabic or English name, short name (UAE, UK) or code.
+    On a phone it fills the screen. The countries used most come first.
+  - A whole number that is pasted or filled in by the browser chooses its country by itself.
+  - The request form, the company sign-in and later forms all use the same one.
 - Delivery step 35: factories and other companies register themselves, and Google comes before the code. See ADR 0031.
   - `/account` says who it is for and leads to a registration page. The kind of account comes first (merchant, factory or supplier, transport
     company, customs broker), then the few questions of that kind. Drivers are sent to their app.
