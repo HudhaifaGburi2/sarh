@@ -2,6 +2,7 @@
 
 namespace App\Drivers;
 
+use App\Drivers\Reading\DriverPapers;
 use App\Enums\DriverStatus;
 use App\Enums\Refusal;
 use App\Events\DriverReviewed;
@@ -88,6 +89,7 @@ final class ReviewDriver
             'reviewed_at' => now(),
         ]);
 
+        DriverPapers::close($driver);
         DriverReviewed::dispatch($driver);
     }
 }

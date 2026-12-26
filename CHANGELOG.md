@@ -16,6 +16,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 28: the driver's file fills itself from the paper form. See ADR 0010, section 6.
+  - Photos are read through OpenRouter (`google/gemini-3.8-flash`), only on hosts that keep no data. Set
+    `SARH_READING_API_KEY` to an OpenRouter key.
+  - When every row passes the checks, the driver's and the truck's details are filled at once. Before, they waited for
+    the driver's answer.
+  - The driver's page shows whether the form was read and why not, reads the photo again, and opens the doubtful rows
+    beside the photo for our staff to correct and save.
+  - The driver's page says "Inside and outside Iraq" in words, beside the list of countries.
 - Delivery step 23: pay by the ton, for the driver and the factory. See ADR 0020.
   - A load or trip has the driver's price for a ton, or one amount as before. The pay is an estimate until the weight of
     القبان is confirmed; a trip by the ton closes only then.

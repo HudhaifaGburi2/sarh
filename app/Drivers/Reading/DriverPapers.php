@@ -8,10 +8,12 @@ use App\Drivers\HomeCountry;
 use App\Enums\DriverDocument;
 use App\Enums\Governorate;
 use App\Enums\ReadingStatus;
+use App\Enums\TruckBody;
 use App\Events\DriverPaperRead;
 use App\Jobs\ReadDriverPaper;
 use App\Models\Driver;
 use App\Models\DriverReading;
+use App\Models\User;
 use App\Support\TypedDate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Registration from photos (ADR 0010): the driver photographs the paper form and the licence,
  * the reader returns every field, and the driver is asked only about what is missing or wrong.
- * Nothing read reaches the driver's file before it passes the rules of the typed form.
+ * Nothing read reaches the driver's file before it passes the rules of the typed form. A form
+ * without a doubt fills an empty file at once; the driver still sees it and may correct it.
  */
 final class DriverPapers
 {
@@ -97,7 +100,34 @@ final class DriverPapers
             $this->confirm($driver, $reading->document, []);
         }
 
+        if ($reading->document === DriverDocument::DriverForm) {
+            $this->fill($driver, $reading);
+        }
+
         DriverPaperRead::dispatch($reading);
+    }
+
+    /**
+     * Every row passed both checks, the reader's and ours: the details are in the file before anyone
+     * looks. What is there already is replaced only when the driver or our staff confirm it.
+     */
+    private function fill(Driver $driver, DriverReading $reading): void
+    {
+        if (! $driver->status->isEditable() || array_diff(DriverProfile::missingDetails($driver), ['work']) === [] || $this->doubts($driver, $reading) !== []) {
+            return;
+        }
+
+        try {
+            $this->profile->savePaper($driver, $reading->document, $reading->values ?? []);
+        } catch (ValidationException) {
+            // Another driver took one of the numbers in this moment. The question about it comes with the check.
+        }
+    }
+
+    /** @return array<string, string> field => what is wrong or was not clear */
+    public function doubts(Driver $driver, DriverReading $reading): array
+    {
+        return collect($this->fields($driver, $reading))->whereNotNull('problem')->pluck('problem', 'name')->all();
     }
 
     /** No answer. The form can be photographed again, or its rows typed; the licence's two rows are asked. */
@@ -123,7 +153,7 @@ final class DriverPapers
 
         $value = trim($value);
         $value = match (true) {
-            str_ends_with($field, '_date') || str_ends_with($field, '_on') => TypedDate::parse($value) ?? $value,
+            self::isDate($field) => TypedDate::parse($value) ?? $value,
             $field === 'governorate' => Governorate::tryFrom($value)->value ?? Governorate::fromText($value)->value ?? $value,
             default => $value,
         };
@@ -146,11 +176,45 @@ final class DriverPapers
     }
 
     /**
-     * @param  array<string, mixed>  $changes  what the driver typed: field => value
+     * Our staff compared the form with its photo and confirm it instead of the driver.
+     *
+     * @param  array<string, mixed>  $values  field => value, as staff left them
      *
      * @throws ValidationException
      */
-    public function confirm(Driver $driver, DriverDocument $paper, array $changes): void
+    public function confirmByStaff(Driver $driver, User $staff, string $country, ?TruckBody $body, array $values): void
+    {
+        $values = Arr::map($values, fn (mixed $value, string $field): mixed => is_string($value) && self::isDate($field) ? TypedDate::parse($value) ?? $value : $value);
+
+        DB::transaction(function () use ($driver, $staff, $country, $body, $values): void {
+            $this->profile->saveCountry($driver, $country);
+            $this->confirm($driver, DriverDocument::DriverForm, $values, byDriver: false);
+            // Not on the form. A truck shared with another driver never comes out of a form.
+            $driver->vehicle?->update(['body' => HomeCountry::body($country, $body)]);
+            activity('drivers')->performedOn($driver)->causedBy($staff)->event('form_confirmed')->log('form_confirmed');
+        });
+    }
+
+    /** Our staff have decided on the file: a form still waiting for its driver is no longer a question. */
+    public static function close(Driver $driver): void
+    {
+        $driver->readings()->where('document', DriverDocument::DriverForm)->where('status', ReadingStatus::Check)
+            ->update(['status' => ReadingStatus::Confirmed, 'values' => null, 'confirmed_at' => now()]);
+        $driver->unsetRelation('readings');
+    }
+
+    private static function isDate(string $field): bool
+    {
+        return str_ends_with($field, '_date') || str_ends_with($field, '_on');
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes  what was typed: field => value
+     * @param  bool  $byDriver  only the rows the driver changed are named to the reviewer
+     *
+     * @throws ValidationException
+     */
+    public function confirm(Driver $driver, DriverDocument $paper, array $changes, bool $byDriver = true): void
     {
         $reading = $driver->readings()->where('document', $paper)->first();
         DriverLocked::unless($reading?->status === ReadingStatus::Check);
@@ -158,7 +222,7 @@ final class DriverPapers
         $read = $reading->values ?? [];
         $changes = array_map(fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', Arr::only($changes, array_keys($read)));
 
-        DB::transaction(function () use ($driver, $paper, $reading, $read, $changes): void {
+        DB::transaction(function () use ($driver, $paper, $reading, $read, $changes, $byDriver): void {
             $this->profile->savePaper($driver, $paper, [...$read, ...$changes]);
             // The values now live in the driver's file; here only the names of changed rows stay.
             $reading->update([
@@ -166,7 +230,7 @@ final class DriverPapers
                 'values' => null,
                 'corrected' => array_values(array_unique([
                     ...$reading->corrected ?? [],
-                    ...array_keys(array_filter($changes, fn (string $value, string $field): bool => $value !== $read[$field], ARRAY_FILTER_USE_BOTH)),
+                    ...$byDriver ? array_keys(array_filter($changes, fn (string $value, string $field): bool => $value !== $read[$field], ARRAY_FILTER_USE_BOTH)) : [],
                 ])),
                 'confirmed_at' => now(),
             ]);
@@ -191,8 +255,8 @@ final class DriverPapers
         ]])->all();
     }
 
-    /** @return list<array{name: string, value: string, problem: string|null}> */
-    private function fields(Driver $driver, DriverReading $reading): array
+    /** @return list<array{name: string, value: string, problem: string|null}> the rows waiting for a look */
+    public function fields(Driver $driver, DriverReading $reading): array
     {
         $values = $reading->values ?? [];
         $errors = $this->profile->paperErrors($driver, $reading->document, $values);
