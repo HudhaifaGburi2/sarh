@@ -165,7 +165,7 @@ it('gives a file to a broker, writes to them and asks the driver', function () {
     expect($clearance->refresh()->broker_id)->toBe($broker->id)->and($clearance->fee_usd)->toBe('120.50')->and($clearance->declaration_no)->toBeNull();
 
     $url = Livewire::test(ViewCustomsClearance::class, ['record' => $clearance->id])->assertActionVisible('tell_broker')->instance()->getAction('tell_broker')->getUrl();
-    expect($url)->toContain('9647700000077')->and(urldecode($url))->toContain("/ar/account/{$broker->id}/clearances/{$clearance->id}", $clearance->shipment->tracking_no);
+    expect($url)->toContain('9647700000077')->and(urldecode($url))->toContain("/ar/account/{$broker->code}/clearances/{$clearance->public_id}", $clearance->shipment->tracking_no);
 
     Livewire::test(ViewCustomsClearance::class, ['record' => $clearance->id])->callAction('ask_driver')->assertNotified(__('customs.actions.asked'));
     expect($clearance->shipment->driver->user->notifications()->get()->pluck('data.kind'))->toContain('customs_papers');

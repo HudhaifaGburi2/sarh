@@ -103,7 +103,7 @@ final class MerchantCards
             self::expected($trip) ?? ($trip->status->isLive() && $trip->status !== ShipmentStatus::Arrived ? __('partners.truck.no_day') : null),
             $certificate ? __('partners.truck.certificate', ['number' => $certificate->certificate_no, 'day' => $certificate->issued_on?->format('d/m/Y')]) : null,
             $certificate && $certificate->seals !== [] ? __('partners.truck.seals', ['seals' => implode(', ', $certificate->seals)]) : null,
-            ...AccountController::isOpen() ? ['', __($isToConfirm ? 'bot.buyer.confirm' : 'bot.buyer.more'), url("/{$locale}/account/{$company->id}/trucks/{$trip->tracking_no}")] : [],
+            ...AccountController::isOpen() ? ['', __($isToConfirm ? 'bot.buyer.confirm' : 'bot.buyer.more'), url("/{$locale}/account/{$company->code}/trucks/{$trip->tracking_no}")] : [],
         ];
 
         return Reply::text(implode("\n", array_filter($lines, fn (?string $line): bool => $line !== null)))->buttons([

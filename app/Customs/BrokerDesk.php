@@ -31,6 +31,12 @@ final class BrokerDesk
         return self::of($broker)->where('status', '!=', ClearanceStatus::Cancelled)->with(self::RELATIONS)->find($clearance);
     }
 
+    /** By the code in an address. */
+    public static function byCode(Organization $broker, string $code): ?CustomsClearance
+    {
+        return ($id = self::of($broker)->where('public_id', $code)->value('id')) ? self::find($broker, $id) : null;
+    }
+
     /** @return Builder<CustomsClearance> */
     private static function of(Organization $broker): Builder
     {

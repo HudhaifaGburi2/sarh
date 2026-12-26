@@ -62,7 +62,7 @@ it('lets a merchant follow the trucks and confirm what arrived', function (strin
     $truck(ShipmentStatus::Departed, ['expected_on' => now()->addDays(2)]);
     asPartner($merchant);
 
-    $page = visit("/{$locale}/account/{$merchant->id}/orders")->wait(0.8);
+    $page = visit("/{$locale}/account/{$merchant->code}/orders")->wait(0.8);
     $page->assertPresent('[data-order]')->assertCount('[data-trucks="on_way"] [data-truck]', 2);
     partnerScreen($page, "account-orders-{$locale}");
 
@@ -89,7 +89,7 @@ it('lets a cargo company take a place for its driver and see what it is owed', f
     app(PayDriver::class)($paid, '500', PaymentMethod::cases()[0], now(), Origin::staff(staff()));
     asPartner($company);
 
-    $page = visit("/{$locale}/account/{$company->id}/loads")->resize(390, 844)->wait(0.8)->assertPresent("[data-load=\"{$load->id}\"]");
+    $page = visit("/{$locale}/account/{$company->code}/loads")->resize(390, 844)->wait(0.8)->assertPresent("[data-load=\"{$load->id}\"]");
     $page->click('[data-pick]')->wait(0.8);
     partnerScreen($page, "account-loads-{$locale}");
     $page->resize(390, 844)->click("input[name=\"driver\"][value=\"{$first->id}\"]")->click('[data-choose] button[type="submit"]')->wait(1.2)->assertPresent('[data-place="taken"]');
@@ -115,7 +115,7 @@ it('lets a manufacturer write certificates and send the sheet', function (string
     ]), ['سائق تجريبي أول المثال', 'سائق تجريبي ثان المثال']);
     asPartner($company);
 
-    $page = visit("/{$locale}/account/{$company->id}/trucks")->resize(390, 844)->wait(0.8)->assertCount('[data-truck]', 2);
+    $page = visit("/{$locale}/account/{$company->code}/trucks")->resize(390, 844)->wait(0.8)->assertCount('[data-truck]', 2);
     $page->click("[data-truck=\"{$trucks[0]->tracking_no}\"] [data-open]")->wait(0.8)->assertVisible('[data-write]');
     $page->click('[data-write] button[type="submit"]')->wait(1)->assertAttribute('[name="form.number"]', 'aria-invalid', 'true');
     partnerScreen($page, "account-trucks-{$locale}");
@@ -132,7 +132,7 @@ it('goes back to the sign-in when the session has ended, instead of an error', f
     $company = $this->plant->organization;
     $trip = Shipment::factory()->driven(ShipmentStatus::AtLoading, partnerDriver('سائق تجريبي'))->create(['loading_site_id' => $this->plant->id, 'product_id' => $this->product->id]);
     asPartner($company);
-    $page = visit("/ar/account/{$company->id}/trucks")->resize(390, 844)->wait(0.8);
+    $page = visit("/ar/account/{$company->code}/trucks")->resize(390, 844)->wait(0.8);
     auth()->guard('web')->logout();
     $page->click("[data-truck=\"{$trip->tracking_no}\"] [data-open]")->wait(1.5)->assertPathIs('/ar/account')->assertPresent('#f-phone');
 });

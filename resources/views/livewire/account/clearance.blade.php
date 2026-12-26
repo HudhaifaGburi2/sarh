@@ -42,7 +42,7 @@
         <section class="flex flex-col gap-s-4 rounded-lg border border-border bg-surface p-s-5 md:p-s-6">
             <div class="flex flex-wrap items-center justify-between gap-s-3">
                 <h3 class="text-md font-semibold">{{ __('customs.fields.papers') }} <bdi dir="ltr" class="font-normal text-ink-muted" data-count>{{ $pack->count() }}</bdi></h3>
-                <x-button variant="ghost" size="sm" icon="download" :href="route('account.customs-pack', [$company, $customs->id])" data-pack>{{ __('customs.broker.download') }}</x-button>
+                <x-button variant="ghost" size="sm" icon="download" :href="route('account.customs-pack', [$company, $customs])" data-pack>{{ __('customs.broker.download') }}</x-button>
             </div>
             <ul class="flex flex-col divide-y divide-border">
                 @foreach ($pack->items as $item)
@@ -53,7 +53,7 @@
                         </span>
                         <span class="flex flex-wrap items-center gap-s-4">
                             @forelse ($item->files as $file)
-                                <a href="{{ route('account.customs-paper', [$company, $customs->id, $item->key(), $loop->count > 1 ? $loop->iteration : null]) }}" target="_blank" rel="noopener" class="link inline-flex min-h-11 items-center gap-s-2 text-sm font-semibold"><x-icon name="image" :size="18" />{{ __('customs.pack.open') }}@if ($loop->count > 1) {{ $loop->iteration }}@endif</a>
+                                <a href="{{ route('account.customs-paper', [$company, $customs, $item->key(), $loop->count > 1 ? $loop->iteration : null]) }}" target="_blank" rel="noopener" class="link inline-flex min-h-11 items-center gap-s-2 text-sm font-semibold"><x-icon name="image" :size="18" />{{ __('customs.pack.open') }}@if ($loop->count > 1) {{ $loop->iteration }}@endif</a>
                             @empty
                                 <x-badge :variant="$item->isThere() ? 'success' : ($item->isMissing() ? 'warning' : 'neutral')">{{ __('customs.'.($item->isThere() ? 'pack.known' : 'sheet.missing')) }}</x-badge>
                             @endforelse

@@ -151,7 +151,7 @@ final class CustomsActions
         return self::button('tell_broker', Heroicon::OutlinedChatBubbleLeftRight)
             ->visible(fn (CustomsClearance $record): bool => filled($record->broker?->contact_phone_e164) && $record->status->isOpen())
             ->url(fn (CustomsClearance $record): string => WhatsApp::to((string) $record->broker?->contact_phone_e164, __('customs.actions.message', [
-                'tracking' => $record->shipment->tracking_no, 'plate' => (string) $record->shipment->plate, 'border' => $record->border->name, 'url' => url("/ar/account/{$record->broker_id}/clearances/{$record->id}"),
+                'tracking' => $record->shipment->tracking_no, 'plate' => (string) $record->shipment->plate, 'border' => $record->border->name, 'url' => url("/ar/account/{$record->broker?->code}/clearances/{$record->public_id}"),
             ], 'ar')))->openUrlInNewTab();
     }
 

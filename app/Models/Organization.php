@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
+use App\Support\PublicId;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * A company we work with: a merchant (buys from us), a manufacturer (we load at its sites),
  * a carrier (a cargo company whose drivers work with us) or a customs broker.
  *
+ * @property string $public_id the random part of its code
+ * @property-read string $code what stands in an address: the random part and the letter of its type
  * @property OrganizationType $type
  * @property OrganizationStatus $status
  * @property bool $contact_unproven they registered with Google and typed the phone: nobody has shown that it is theirs
@@ -30,9 +33,20 @@ class Organization extends Model
 
     protected $attributes = ['status' => 'pending'];
 
+    protected static function booted(): void
+    {
+        self::creating(PublicId::give(...));
+    }
+
     protected function casts(): array
     {
         return ['type' => OrganizationType::class, 'status' => OrganizationStatus::class, 'fleet_size' => 'integer', 'contact_unproven' => 'boolean'];
+    }
+
+    /** The letter follows the type. Links with the letter of before still open: Partners::byCode() reads only the random part. */
+    protected function getCodeAttribute(): string
+    {
+        return $this->public_id.$this->type->letter();
     }
 
     /** @return BelongsToMany<User, $this> */

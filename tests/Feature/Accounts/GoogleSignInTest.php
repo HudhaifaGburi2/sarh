@@ -133,7 +133,7 @@ it('asks for the code once when the number is known, and joins the two', functio
     auth()->logout();
     backFromGoogle();
     $this->assertAuthenticatedAs($owner);
-    $this->get(route('account'))->assertRedirectContains("/account/{$company->id}/");
+    $this->get(route('account'))->assertRedirectContains("/account/{$company->code}/");
 });
 
 it('keeps requests and companies away from somebody who only typed the number', function () {

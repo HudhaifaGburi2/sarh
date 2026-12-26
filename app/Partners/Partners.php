@@ -27,6 +27,12 @@ final class Partners
         return $user && self::isKnown($user) ? self::query($user)->find($company) : null;
     }
 
+    /** The same by the code in an address. The letter at its end is for people (OrganizationType::letter()). */
+    public static function byCode(?User $user, string $code): ?Organization
+    {
+        return $user && self::isKnown($user) ? self::query($user)->firstWhere('public_id', substr($code, 0, -1)) : null;
+    }
+
     /** Never our staff, nor someone who has not shown yet that the phone is theirs. Who came with Google has no phone that opens anything, and has told us one. */
     private static function isKnown(User $user): bool
     {

@@ -17,6 +17,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 37: the addresses of accounts have a random code instead of a number, such as `/account/k7m4q9tzw2c/requests`. See ADR 0032.
+  - The last letter says the type of account: `c` merchant, `f` factory, `t` transport company, `b` customs broker. It only informs; nothing opens because of it.
+  - Customs files and their papers have a random code as well. Links that were sent with a number still open for whoever may see them.
+  - New tests try every address of the accounts from every type of company, and get nothing of another company.
 - Delivery step 35: factories and other companies register themselves, and Google comes before the code. See ADR 0031.
   - `/account` says who it is for and leads to a registration page. The kind of account comes first (merchant, factory or supplier, transport
     company, customs broker), then the few questions of that kind. Drivers are sent to their app.

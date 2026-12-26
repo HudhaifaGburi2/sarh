@@ -81,7 +81,7 @@ it('lets a broker clear a truck from start to end', function (string $locale) {
     app(MoveClearance::class)->clear(customsTruck('سائق تجريبي ثالث المثال'), $this->by, 'D-2040', '150.00');
     asPartner($this->broker);
 
-    $page = visit("/{$locale}/account/{$this->broker->id}/clearances")->wait(0.8)->assertCount('[data-group="open"] [data-clearance]', 2)->assertCount('[data-group="done"] [data-clearance]', 1);
+    $page = visit("/{$locale}/account/{$this->broker->code}/clearances")->wait(0.8)->assertCount('[data-group="open"] [data-clearance]', 2)->assertCount('[data-group="done"] [data-clearance]', 1);
     partnerScreen($page, "customs-list-{$locale}");
 
     $page->resize(390, 844)->click("[data-clearance=\"{$clearance->id}\"] a")->wait(1)->assertPresent('[data-customs-status="collecting"]');
@@ -107,11 +107,11 @@ it('lets a broker add a photo and take it out again', function () {
     $photo = tempnam(sys_get_temp_dir(), 'declaration').'.jpg';
     imagejpeg(imagecreatetruecolor(900, 1200), $photo);
 
-    $page = visit("/ar/account/{$this->broker->id}/clearances/{$clearance->id}")->resize(390, 844)->wait(0.8);
+    $page = visit("/ar/account/{$this->broker->code}/clearances/{$clearance->public_id}")->resize(390, 844)->wait(0.8);
     $page->click('[data-add] summary')->wait(0.3)->fill('#f-number', 'D-2042')->attach('#f-file', $photo)->wait(1.5)->click('[data-add-save]')->wait(2);
     $paper = $clearance->papers()->where('kind', CustomsPaperKind::Declaration)->sole();
-    $page->assertPresent("[data-item=\"declaration-{$paper->id}\"]")->click("[data-item=\"declaration-{$paper->id}\"] [data-remove]")->wait(0.3)
-        ->click("[data-item=\"declaration-{$paper->id}\"] [data-yes]")->wait(1.2)->assertMissing("[data-item=\"declaration-{$paper->id}\"]")->assertNoJavaScriptErrors();
+    $page->assertPresent("[data-item=\"declaration-{$paper->public_id}\"]")->click("[data-item=\"declaration-{$paper->public_id}\"] [data-remove]")->wait(0.3)
+        ->click("[data-item=\"declaration-{$paper->public_id}\"] [data-yes]")->wait(1.2)->assertMissing("[data-item=\"declaration-{$paper->public_id}\"]")->assertNoJavaScriptErrors();
     expect($clearance->papers()->where('kind', CustomsPaperKind::Declaration)->exists())->toBeFalse();
 });
 

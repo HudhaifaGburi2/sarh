@@ -97,7 +97,7 @@ it('takes one truck from the announcement to closed', function () {
     $step('at_border')->assertJsonPath('data.customs.state', 'working');
     expect($heard($no))->toBeTrue();
     $this->actingAs($atBroker);
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertSee('5501')->assertSee('B-77')->assertDontSee('4,350');
+    $this->get(route('account.clearance', [$broker, $clearance]))->assertOk()->assertSee('5501')->assertSee('B-77')->assertDontSee('4,350');
     $desk = Livewire::test(Clearance::class, ['company' => $broker, 'clearance' => $clearance->id])->call('choose', 'submit')->set('declarationNo', 'D-9')->call('save')->assertHasNoErrors();
     $this->travelTo("{$atBorder} 14:00:00");
     $desk->call('choose', 'clear')->set('fee', '4150')->call('save')->assertHasNoErrors();
