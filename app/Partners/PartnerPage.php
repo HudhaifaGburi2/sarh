@@ -13,6 +13,7 @@ enum PartnerPage: string
     case Trips = 'trips';
     case Drivers = 'drivers';
     case Groups = 'groups';
+    case Permits = 'permits';
     case Trucks = 'trucks';
     case Certificates = 'certificates';
     case Clearances = 'clearances';
@@ -23,7 +24,7 @@ enum PartnerPage: string
         return match ($type) {
             OrganizationType::Merchant => [self::Orders, self::Requests],
             OrganizationType::Carrier => [self::Loads, self::Trips, self::Drivers],
-            OrganizationType::Manufacturer => [self::Groups, self::Trucks, self::Certificates],
+            OrganizationType::Manufacturer => [self::Groups, self::Permits, self::Trucks, self::Certificates],
             OrganizationType::Broker => [self::Clearances],
         };
     }
@@ -43,7 +44,7 @@ enum PartnerPage: string
     {
         return match ($this) {
             self::Orders => 'package',
-            self::Requests, self::Certificates => 'file-text',
+            self::Requests, self::Certificates, self::Permits => 'file-text',
             self::Loads => 'route',
             self::Trips => 'banknote',
             self::Drivers, self::Groups => 'user',

@@ -14,6 +14,7 @@ use App\Models\Driver;
 use App\Models\Load;
 use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
+use App\Permits\Permits;
 use App\Settings\BotSettings;
 use App\Support\Origin;
 use App\Support\QuietHours;
@@ -77,9 +78,9 @@ final class AnnounceLoads
             ->whereNotIn('id', WhatsAppMessage::query()->where('dedupe_key', 'like', "load:{$load->id}:%")->select('conversation_id'))
             ->orderByDesc('last_inbound_at')->pluck('user_id')->flip();
 
-        return Driver::query()->with(['user', 'vehicle', 'organization', 'products'])
+        return Driver::query()->with(['user', 'vehicle', 'organization', 'products', 'privateDetails'])
             ->where('status', DriverStatus::Approved)->where('is_available', true)->whereIn('user_id', $chats->keys())
-            ->carrying($load->product)
+            ->tap(fn (Builder $drivers) => Permits::candidates($drivers, $load))
             // Someone who gave it up, or waits for it, knows.
             ->whereDoesntHave('places', fn (Builder $place) => $place->where('load_id', $load->id))
             ->get()

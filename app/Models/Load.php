@@ -6,6 +6,7 @@ use App\Enums\LoadAudience;
 use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\TruckBody;
+use App\Enums\TrucksBy;
 use Database\Factories\LoadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +45,16 @@ class Load extends Model
     use HasFactory, LogsActivity;
 
     protected $attributes = ['status' => 'draft', 'audience' => 'all', 'truck_body' => 'tank', 'trucks_taken' => 0, 'show_total_quantity' => true, 'show_full_hours' => 48, 'early_access' => false, 'driver_fee_currency' => 'USD'];
+
+    protected static function booted(): void
+    {
+        // A trader who brings the trucks pays the drivers too.
+        static::saving(function (Load $its): void {
+            if ($its->driver_fee !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
+                $its->driver_fee = null;
+            }
+        });
+    }
 
     protected function casts(): array
     {

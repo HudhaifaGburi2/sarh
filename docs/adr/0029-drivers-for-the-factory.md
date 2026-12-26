@@ -35,5 +35,5 @@
 
 ## Open
 
-- Whether the permit is given for each order or each truck. Its state is not kept yet.
+- The permit is asked for by list, not by order: ADR 0030.
 - The new part of the privacy page is to be reviewed by the company's lawyer with the rest.

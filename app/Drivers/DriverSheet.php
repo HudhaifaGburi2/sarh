@@ -5,6 +5,8 @@ namespace App\Drivers;
 use App\Enums\TruckOwnership;
 use App\Models\Driver;
 use App\Models\DriverPrivateDetail;
+use App\Models\PermitList;
+use App\Models\PermitName;
 use App\Models\User;
 use App\Support\Phone;
 use Illuminate\Database\Eloquent\Collection;
@@ -48,10 +50,28 @@ final class DriverSheet
         $drivers->each(fn (Driver $driver) => activity('drivers')->performedOn($driver)->causedBy($by)
             ->withProperties(['columns' => $columns, 'company' => $company])->event('exported_private')->log('exported_private'));
 
-        $headings = [__('driver_sheet.columns.row', [], 'ar'), __('driver_sheet.columns.company', [], 'ar'), ...array_values(array_intersect_key(self::columns('ar'), array_flip($columns)))];
-        $name = 'drivers-'.now((string) config('sarh.display_timezone'))->format('Y-m-d-Hi').'.xlsx';
+        return self::file($drivers->map(fn (Driver $driver): array => self::row($driver, $columns))->values()->all(), $columns, $company);
+    }
 
-        return response()->streamDownload(function () use ($drivers, $columns, $company, $headings): void {
+    /** Everyone in a برقية, with the form as the trader sent it. */
+    public static function permit(PermitList $list, User $by): StreamedResponse
+    {
+        $names = $list->names()->whereNull('refused_at')->orderBy('id')->get();
+        activity('permits')->performedOn($list)->causedBy($by)->withProperties(['names' => $names->count()])->event('exported_private')->log('exported_private');
+
+        return self::file($names->map(fn (PermitName $name): array => array_map(fn (string $column): string => $name->details[$column] ?? '', self::FORM))->values()->all(), self::FORM, $list->company('ar'), $list->reference);
+    }
+
+    /**
+     * @param  list<list<string>>  $rows
+     * @param  list<string>  $columns
+     */
+    private static function file(array $rows, array $columns, string $company, string $name = 'drivers'): StreamedResponse
+    {
+        $headings = [__('driver_sheet.columns.row', [], 'ar'), __('driver_sheet.columns.company', [], 'ar'), ...array_values(array_intersect_key(self::columns('ar'), array_flip($columns)))];
+        $name .= '-'.now((string) config('sarh.display_timezone'))->format('Y-m-d-Hi').'.xlsx';
+
+        return response()->streamDownload(function () use ($rows, $columns, $company, $headings): void {
             $writer = new Writer;
             $writer->openToFile('php://output');
             $sheet = $writer->getCurrentSheet();
@@ -68,8 +88,9 @@ final class DriverSheet
 
             $writer->addRow(Row::fromValuesWithStyle($headings, new Style(fontBold: true)));
             // Text, so that Excel keeps every digit of an ID and the zeros in front, and nothing typed is a formula.
-            $drivers->values()->each(fn (Driver $driver, int $i) => $writer->addRow(Row::fromValuesWithStyle(
-                [$i + 1, $company, ...self::row($driver, $columns)], new Style(format: '@'), detectFormulas: false)));
+            foreach ($rows as $i => $row) {
+                $writer->addRow(Row::fromValuesWithStyle([$i + 1, $company, ...$row], new Style(format: '@'), detectFormulas: false));
+            }
             $writer->close();
         }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }

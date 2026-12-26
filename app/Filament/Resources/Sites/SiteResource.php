@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Sites;
 
+use App\Enums\Axis;
 use App\Enums\SiteType;
 use App\Filament\Resources\Sites\Pages\ManageSites;
 use App\Filament\Support\LogisticsFields;
@@ -15,7 +16,9 @@ use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -55,7 +58,7 @@ class SiteResource extends Resource
     {
         return $schema->columns(2)->components([
             TextInput::make('name')->label(__('logistics.fields.name'))->required()->maxLength(160)->columnSpanFull(),
-            Select::make('type')->label(__('logistics.fields.type'))->options(SiteType::class)->required()->native(false)->default(SiteType::Manufacturer),
+            Select::make('type')->label(__('logistics.fields.type'))->options(SiteType::class)->required()->native(false)->default(SiteType::Manufacturer)->live(),
             Select::make('organization_id')->label(__('logistics.fields.organization'))->relationship('organization', 'name')->searchable()->preload(),
             Select::make('country_iso3')->label(__('logistics.fields.country'))->options(fn (): array => Countries::all())->searchable()->required()->default('IRQ'),
             TextInput::make('city')->label(__('logistics.fields.city'))->maxLength(80),
@@ -64,6 +67,10 @@ class SiteResource extends Resource
             TextInput::make('contact_name')->label(__('logistics.fields.contact_name'))->maxLength(120),
             PhoneInput::make('contact_phone_e164')->label(__('logistics.fields.contact_phone')),
             LogisticsFields::products()->columnSpanFull(),
+            Toggle::make('needs_permit')->label(__('permits.fields.needs_permit'))->helperText(__('permits.hints.needs_permit'))->columnSpanFull()
+                ->visible(fn (Get $get): bool => $get('type') === SiteType::Manufacturer || $get('type') === SiteType::Manufacturer->value),
+            Select::make('axis')->label(__('permits.fields.axis'))->options(Axis::class)->placeholder(__('permits.hints.axis_usual'))->helperText(__('permits.hints.axis'))
+                ->hidden(fn (Get $get): bool => $get('type') === SiteType::Manufacturer || $get('type') === SiteType::Manufacturer->value),
         ]);
     }
 
