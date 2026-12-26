@@ -113,7 +113,7 @@ it('learns nothing from words that both sides use', function (string $text) {
 
 it('changes the language when asked, with a word or a button', function () {
     writes('English', IRAQ);
-    expect(botAnswer()['text'])->toBe(__('bot.welcome', [], 'en')."\n\n".__('bot.other_language', [], 'en'));
+    expect(botAnswer()['text'])->toBe(__('bot.welcome', [], 'en')."\n\n".__('bot.factory.offer', [], 'en')."\n\n".__('bot.other_language', [], 'en'));
     writes('عربي', IRAQ);
     expect(botAnswer()['text'])->toBe(welcomeText());
     taps('lang.en', IRAQ);

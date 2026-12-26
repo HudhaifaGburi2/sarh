@@ -11,7 +11,7 @@ use App\WhatsApp\Incoming;
 final class Navigation
 {
     /** What was begun and is dropped on the way to the main menu. What a driver has already sent is in their file and stays. */
-    private const BEGUN = ['quote', 'as', 'paper', 'fix'];
+    private const BEGUN = ['quote', 'factory', 'as', 'paper', 'fix'];
 
     /** @return array<string, string> the button or row back, as this step's own action */
     public static function back(string $id): array

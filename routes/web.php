@@ -9,6 +9,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuoteOpenedController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SsoController;
 use App\Http\Controllers\WhatsAppReceiptController;
 use App\Http\Middleware\DriverApp;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,9 @@ Route::group([
     // the phone sign-in (ADR 0009, ADR 0016). Never cached.
     Route::middleware(DoNotCacheResponse::class)->prefix('account')->group(function (): void {
         Route::get('/', AccountController::class)->name('account');
+        Route::get('register', [AccountController::class, 'register'])->name('account.register');
+        Route::get('phone', [AccountController::class, 'phone'])->name('account.phone');
+        Route::get('with/{provider}', [SsoController::class, 'start'])->name('account.sso');
         Route::post('sign-out', [AccountController::class, 'signOut'])->name('account.sign-out');
         Route::get('{company}/trucks/{tracking}', [AccountController::class, 'truck'])->whereNumber('company')->name('account.truck');
         Route::get('{company}/trucks/{tracking}/receipt', [AccountController::class, 'receipt'])->whereNumber('company')->name('account.receipt');
@@ -67,6 +71,9 @@ Route::group([
 | Outside the locale prefix: links that travel in WhatsApp messages, and the browser's
 | "WhatsApp opened" beacon (signed, so it needs no CSRF token).
 */
+// Back from Google, say. This address is registered there, so it never changes.
+Route::get('auth/{provider}/callback', [SsoController::class, 'callback'])->middleware(DoNotCacheResponse::class)->name('sso.callback');
+
 // For search engines: one sitemap per language, and robots.txt (no static file in public/).
 Route::get('sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('sitemap-{locale}.xml', [SitemapController::class, 'locale'])->where('locale', '[a-z]{2}')->name('sitemap.locale');

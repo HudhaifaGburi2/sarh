@@ -12,6 +12,7 @@ use App\PhoneLogin\OtpChannel;
 use App\PhoneLogin\WhatsAppOtpChannel;
 use App\Support\CatalogueMenu;
 use App\WhatsApp\Bot\Bot;
+use App\WhatsApp\Bot\Factory;
 use App\WhatsApp\Bot\Loads;
 use App\WhatsApp\Bot\Merchant;
 use App\WhatsApp\Bot\Quote;
@@ -58,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Meta's Cloud API, or the simulator outside production (ADR 0011).
         $this->app->bind(Gateway::class, fn (): Gateway => Simulator::isOn() ? new Simulator : new CloudApi);
-        $this->app->bind(Bot::class, fn (Application $app): Bot => new Bot($app->make(Messenger::class), [$app->make(SignInCode::class), $app->make(Quote::class), $app->make(Merchant::class), $app->make(Trip::class), $app->make(Loads::class), $app->make(Registration::class)]));
+        $this->app->bind(Bot::class, fn (Application $app): Bot => new Bot($app->make(Messenger::class), [$app->make(SignInCode::class), $app->make(Quote::class), $app->make(Factory::class), $app->make(Merchant::class), $app->make(Trip::class), $app->make(Loads::class), $app->make(Registration::class)]));
         $this->app->bind(GroupLink::class, BotLink::class);
 
         // Who reads a driver's paper from a photo (ADR 0010).

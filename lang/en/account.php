@@ -12,6 +12,7 @@ return [
     'resend' => 'Send a new code',
     'change_phone' => 'Change the number',
     'sign_out' => 'Sign out',
+    'no_name' => 'No name',
     'pending' => 'We are reviewing your company account. You can follow your requests now.',
     'empty_title' => 'No requests from this number',
     'empty_text' => 'When you request a quotation with this number, it appears here with its status.',
@@ -31,6 +32,7 @@ return [
         'not_sent' => 'We could not send the code. Check that the number has WhatsApp and try again in a minute.',
         'too_many' => 'Wait :seconds seconds before asking for a new code.',
         'code' => 'The code is wrong or has expired. Ask for a new one.',
+        'sso' => 'Signing in with Google was not completed. Try again, or use a code on WhatsApp.',
         'not_allowed' => 'This number cannot sign in. Please contact us.',
     ],
 ];

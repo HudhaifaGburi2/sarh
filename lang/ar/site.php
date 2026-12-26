@@ -14,7 +14,7 @@ return [
         'markets' => 'الأسواق',
         'about' => 'من نحن',
         'contact' => 'تواصل معنا',
-        'client_login' => 'دخول العملاء',
+        'client_login' => 'الدخول والتسجيل',
         'open_menu' => 'فتح القائمة',
         'close_menu' => 'إغلاق القائمة',
         'all_products' => 'كل المنتجات',

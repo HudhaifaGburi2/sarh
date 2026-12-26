@@ -510,6 +510,24 @@ A request goes on in WhatsApp with the bot when the bot is live and its number i
 keep that number empty and it goes to the number in Settings › Sales. "Continue website requests with the bot" there turns
 it off by hand. Try it once with your own phone: the bot must answer with the number of your request.
 
+### 1.21 Sign-in with Google, and companies that register themselves
+
+**Google**, once for both sites, at console.cloud.google.com with an account of the company:
+
+1. Make a project, then **Google Auth Platform › Get started**: the name صرح الأفق, a support e-mail, audience **External**.
+2. **Branding**: the site, its privacy page, and the authorised domain `sarhalofuq.com`. **Data access**: only `openid`, `email` and `profile`.
+3. **Clients › Create client › Web application**, with these authorised redirect URIs, exactly:
+   `https://staging.sarhalofuq.com/auth/google/callback` and `https://sarhalofuq.com/auth/google/callback`.
+4. **Audience › Publish app**. Until then only listed test accounts can sign in.
+5. In Coolify, on the test site first: `SARH_GOOGLE_CLIENT_ID`, `SARH_GOOGLE_CLIENT_SECRET` and `SARH_FEATURE_CLIENT_PORTAL=true`. Redeploy.
+
+Try it at `/account`: the button "Continue with Google", then a phone number. `redirect_uri_mismatch` on Google's page means that an
+address in step 3 is not exactly the same. `APP_URL` has to be the address people open. Without both values the button is not there.
+
+**Companies that register** come with a bell and a number beside Admin › Transport › Companies. Open the company, call its number,
+look at its products and place, then **Approve**. "The number is not confirmed" means it was typed after Google: call before you approve.
+The new factory is then offered for orders of its products. In the bot, a factory in Iraq writes **مصنع**.
+
 ## 2. Releasing
 
 ### 2.1 Staging

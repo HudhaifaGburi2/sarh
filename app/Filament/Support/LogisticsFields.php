@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Enums\DriverStatus;
 use App\Enums\OrderStatus;
 use App\Enums\SiteType;
+use App\Enums\TruckBody;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Driver;
 use App\Models\Load;
@@ -28,6 +29,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /** Fields shared by the orders, loads and shipments forms. */
 final class LogisticsFields
@@ -45,8 +47,14 @@ final class LogisticsFields
                     $fail(__('loads.errors.order_product', ['product' => $order->product->localized('name')->text]));
                 }
             })
-            ->options(fn (?Model $record): array => Product::query()->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', self::kept($record, $name)))->ordered()->get()
-                ->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all());
+            ->options(fn (?Model $record): array => self::productNames(self::kept($record, $name)));
+    }
+
+    /** @return array<int, string> */
+    public static function productNames(?int $kept = null): array
+    {
+        return Product::query()->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', $kept))->ordered()->get()
+            ->mapWithKeys(fn (Product $product): array => [$product->id => $product->localized('name')->text])->all();
     }
 
     /**
@@ -84,10 +92,12 @@ final class LogisticsFields
             });
     }
 
-    /** The factory of an order, which is that of its contract. */
+    /** The factory of an order, which is that of its contract. Those that supply the product come first (ADR 0031): its field is live. */
     public static function factory(): Select
     {
         return self::site('loading_site_id', __('loads.fields.factory'), type: SiteType::Manufacturer)->helperText(__('loads.hints.factory'))
+            ->options(fn (Get $get, ?Model $record): array => self::factories((int) $get('product_id'), self::kept($record, 'loading_site_id')))
+            ->live()
             ->rule(fn (Get $get, ?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $record): void {
                 if ($problem = ContractFactory::problem((int) $value, (string) $get('contract_reference'), $record instanceof Order ? $record : null)) {
                     $fail($problem);
@@ -96,6 +106,32 @@ final class LogisticsFields
             // An order from before this rule may still be saved without one.
             ->required(fn (Get $get, ?Model $record): bool => filled($get('contract_reference')) && ! ($record instanceof Order && $record->loading_site_id === null && $record->contract_reference === $get('contract_reference')))
             ->validationMessages(['required' => __('loads.errors.factory_needed')]);
+    }
+
+    /** @return array<int|string, string|array<int, string>> under two headings, once there is a product */
+    private static function factories(int $product, ?int $kept): array
+    {
+        $sites = Site::query()->withTrashed()->with('products')->where(fn (Builder $any) => $any
+            ->where(fn (Builder $open) => $open->whereNull('deleted_at')->where('type', SiteType::Manufacturer)->usable())->orWhere('id', $kept))->orderBy('name')->get();
+        [$these, $rest] = $sites->partition(fn (Site $site): bool => $site->products->contains($product));
+        $labels = fn (Collection $of): array => $of->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all();
+
+        return $these->isEmpty() ? $labels($sites) : array_filter([__('register.admin.these') => $labels($these), __('register.admin.rest') => $labels($rest)]);
+    }
+
+    /** What to know of a factory before trucks are sent to it. */
+    public static function siteFacts(?Site $site): string
+    {
+        if ($site === null) {
+            return '';
+        }
+
+        return implode(' · ', array_filter([
+            $site->trucks_per_day ? __('register.admin.per_day', ['count' => $site->trucks_per_day]) : null,
+            ...array_map(fn (string $body): ?string => TruckBody::tryFrom($body)?->getLabel(), $site->truck_bodies ?? []),
+            $site->loading_hours,
+            $site->mapUrl() === null ? __('register.admin.no_place') : null,
+        ]));
     }
 
     /** Where a load or a truck is loaded: at the factory of its order, when it has one. */
@@ -152,7 +188,7 @@ final class LogisticsFields
     public static function site(string $name, string $label, ?array $countries = null, ?SiteType $type = null): Select
     {
         return Select::make($name)->label($label)->searchable()
-            ->options(fn (?Model $record): array => Site::query()->withTrashed()->where(fn (Builder $any) => $any->whereNull('deleted_at')->orWhere('id', self::kept($record, $name)))
+            ->options(fn (?Model $record): array => Site::query()->withTrashed()->where(fn (Builder $any) => $any->where(fn (Builder $open) => $open->whereNull('deleted_at')->usable())->orWhere('id', self::kept($record, $name)))
                 ->when($countries, fn ($sites) => $sites->whereIn('country_iso3', $countries))
                 ->when($type, fn ($sites) => $sites->where(fn (Builder $any) => $any->where('type', $type)->orWhere('id', self::kept($record, $name))))->orderBy('name')->get()
                 ->mapWithKeys(fn (Site $site): array => [$site->id => self::siteLabel($site)])->all());

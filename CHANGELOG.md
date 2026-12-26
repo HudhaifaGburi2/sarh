@@ -22,6 +22,17 @@ All notable changes to this project are recorded here. The format follows
     On a phone it fills the screen. The countries used most come first.
   - A whole number that is pasted or filled in by the browser chooses its country by itself.
   - The request form, the company sign-in and later forms all use the same one.
+- Delivery step 35: factories and other companies register themselves, and Google comes before the code. See ADR 0031.
+  - `/account` says who it is for and leads to a registration page. The kind of account comes first (merchant, factory or supplier, transport
+    company, customs broker), then the few questions of that kind. Drivers are sent to their app.
+  - "Continue with Google" on the website, with the code on WhatsApp as the second way. Whoever comes with Google gives a phone number; a number
+    we know already is confirmed once with the code. The bot and the driver app sign in as before.
+  - Factories say what they supply and where they are, and if they like how many trucks they load a day, which bodies and when. In Iraq they can
+    do it in the bot too, by writing "factory".
+  - Staff get a bell, check the company and approve it with one button, with a message on WhatsApp for it. Before that it opens nothing.
+  - An order asks for the product first and then offers the factories that supply it before the others. Companies, places and orders are filtered by product
+    and by factory, and the truck map shows the factories.
+  - The privacy page says what we keep about a company and what we take from Google.
 - Delivery step 34: one factory for each contract, and its drivers for the security permit. See ADR 0029.
   - An order names its factory, the same for all orders of a contract. No load or truck of it can be sent to another one.
   - "Drivers' file for the factory" on an order, a load and the list of drivers: an Excel file with a row for each driver, all the

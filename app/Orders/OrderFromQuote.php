@@ -20,7 +20,7 @@ final class OrderFromQuote
     /** The company we know this customer as: theirs already, or the one with their phone. */
     public static function knownMerchant(QuoteRequest $quote): ?Organization
     {
-        return $quote->organization ?? Organization::query()->where('type', OrganizationType::Merchant)->where('contact_phone_e164', $quote->phone_e164)->oldest('id')->first();
+        return $quote->organization ?? Organization::query()->where('type', OrganizationType::Merchant)->withContact($quote->phone_e164)->oldest('id')->first();
     }
 
     /**

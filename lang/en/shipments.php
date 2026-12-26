@@ -23,7 +23,7 @@ return [
     'notify' => ['delivered' => 'Shipment :tracking was delivered', 'open' => 'Confirm the delivery', 'late' => 'Shipment :tracking is late', 'open_trip' => 'Open the shipment'],
     'delay' => ['not_loading' => 'Its loading day passed and it has not arrived there', 'silent' => 'No news for a while'],
     'map' => [
-        'title' => 'Truck map', 'live' => 'Trucks on the road', 'none' => 'No shipments are running', 'seen' => 'Last seen :ago', 'never' => 'No place received yet', 'show' => 'Show on the map', 'open' => 'Open the shipment',
+        'title' => 'Truck map', 'live' => 'Trucks on the road', 'none' => 'No shipments are running', 'seen' => 'Last seen :ago', 'never' => 'No place received yet', 'show' => 'Show on the map', 'open' => 'Open the shipment', 'factory' => 'Open the factory',
         'hint' => 'Where the phone was at the last step or the last time the app was open. It is not live tracking.', 'late' => 'Late', 'zoom_in' => 'Zoom in', 'zoom_out' => 'Zoom out',
     ],
     'filters' => ['live' => 'Running now', 'no_certificate' => 'No confirmed certificate'],

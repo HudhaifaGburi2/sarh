@@ -9,6 +9,7 @@ import { phoneField } from './phone';
 import bootAnalytics from './analytics';
 import bootMotion from './motion';
 import { heroFilm, rail, showcase } from './story';
+import { firstMistake, herePlace } from './register';
 import { dialog, lazyImage, tabs, toasts, tooltip } from './ui';
 
 // Make brand images available to Vite::asset() in Blade. Vite 8 drops an unused glob,
@@ -31,6 +32,8 @@ Alpine.data('turnstile', turnstile);
 Alpine.data('heroFilm', heroFilm);
 Alpine.data('showcase', showcase);
 Alpine.data('rail', rail);
+Alpine.data('firstMistake', firstMistake);
+Alpine.data('herePlace', herePlace);
 
 // A company's account whose session ended, or that was closed to this person, answers a press with an
 // error page. Instead of showing it, start again at the account's door: it asks to sign in, or says why.

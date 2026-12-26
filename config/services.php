@@ -14,6 +14,13 @@ return [
     |
     */
 
+    // Sign in with Google, ADR 0031 and docs/RUNBOOK.md. Off while empty.
+    'google' => [
+        'client_id' => env('SARH_GOOGLE_CLIENT_ID'),
+        'client_secret' => env('SARH_GOOGLE_CLIENT_SECRET'),
+        'redirect' => '/auth/google/callback',
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
