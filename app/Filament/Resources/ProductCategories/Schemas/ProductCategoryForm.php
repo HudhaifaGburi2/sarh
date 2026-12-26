@@ -60,6 +60,7 @@ class ProductCategoryForm
                 Section::make(__('admin.card.title'))->description(__('admin.card.hint'))
                     ->columnSpanFull()
                     ->schema([
+                        TextInput::make('inspection')->label(__('admin.card.inspection'))->helperText(__('admin.card.inspection_hint'))->maxLength(160),
                         Repeater::make('choices')->label(__('admin.card.choices'))->helperText(__('admin.card.choices_hint'))
                             ->addActionLabel(__('admin.card.add_choice'))->defaultItems(0)->maxItems(12)->reorderable()->collapsible()
                             ->itemLabel(fn (array $state): ?string => $state['name_ar'] ?? null)

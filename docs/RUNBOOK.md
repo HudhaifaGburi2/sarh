@@ -488,7 +488,7 @@ also hides those; nothing is deleted. It can run again: a card that is ready is 
 Crude oil is prepared but hidden, on the site and in the bot: Settings › Sales, "What we sell" shows or hides a product in both.
 
 After that everything is in the admin: Categories for the picture, texts, choices and packing of a card, Products and
-grades for full specifications and photos, Pages › Our products for the photos from our sites under the cards. A new category that is published is a new card.
+grades for full specifications and photos, Pages › Our products for the photos under the cards (those of the type Lab go to "Bitumen testing"). A new category that is published is a new card.
 
 A request goes on in WhatsApp with the bot when the bot is live and its number is in Settings › WhatsApp bot. Until then,
 keep that number empty and it goes to the number in Settings › Sales. "Continue website requests with the bot" there turns

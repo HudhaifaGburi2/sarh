@@ -114,8 +114,13 @@ it('swipes the photos of a card and opens them full screen', function (string $l
         ->screenshot(false, "product-lightbox-{$locale}-desktop");
     $page->click('.pswp__button--close')->wait(1)->assertScript('location.pathname', "/{$locale}/products");
 
+    $page->script("document.querySelector('[data-photo-rail]').scrollIntoView()");
+    $page->wait(1)->screenshot(false, "product-sites-{$locale}-desktop");
+    $page->script("[...document.querySelectorAll('[data-photo-rail]')].at(-1).scrollIntoView()");
+    $page->wait(1)->screenshot(false, "product-tests-{$locale}-desktop");
+
     // The photos of our sites below: full screen without the button of one product.
     $page->script("document.querySelector('[data-photo-rail]').scrollIntoView()");
-    $page->wait(1)->click('[data-photo-rail] [data-slide]:first-child button')->wait(2)
+    $page->wait(1)->click('[data-photo-rail]:not([data-photo-rail] ~ *) [data-slide]:first-child button')->wait(2)
         ->assertPresent('.pswp--open .pswp__caption-title')->assertMissing('.pswp__caption-quote')->assertNoJavaScriptErrors();
 })->with([['ar', 'ArrowLeft'], ['en', 'ArrowRight']]);

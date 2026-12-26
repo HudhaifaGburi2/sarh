@@ -23,7 +23,8 @@ All notable changes to this project are recorded here. The format follows
   - `php artisan sarh:products` prepares bitumen 60/70, sulfur and crude oil on the live site. The sulfur, in lumps and powder, has
     real photos and values marked as typical. A heated tanker is no longer offered for it, also in the bot.
   - Clients swipe through the photos of a card and open them full screen. Under the cards is a gallery of real photos from our
-    sites. Both are managed in the admin (Categories and Products, Photos; Pages, Our products).
+    sites, and one of bitumen tests. All are managed in the admin (Categories and Products, Photos; Pages, Our products).
+  - A card has a line about inspection reports (Categories, "Inspection line"): SGS reports are issued for bitumen and sulfur.
   - Settings › Sales has "What we sell". Crude oil is not ticked: it is hidden on the site and in the bot, in all languages.
   - The request form asks for the WhatsApp number first and is shorter: the destination is optional and the rest is under
     "More details". The country follows the browser's time zone.

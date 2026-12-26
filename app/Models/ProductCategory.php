@@ -36,7 +36,7 @@ use Spatie\Translatable\HasTranslations;
  * @property list<array{name_ar?: string, name_en?: string, note?: string|null, product_id?: int|string|null}>|null $choices what a client picks on its card (ADR 0025)
  * @property list<string>|null $packing_options packing_types.key values; empty offers what suits its grades or its family
  */
-#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'family', 'choices', 'packing_options', 'sort', 'is_published', 'seo_title', 'seo_description'])]
+#[Fillable(['slug', 'name', 'tagline', 'description', 'product_color', 'family', 'choices', 'packing_options', 'inspection', 'sort', 'is_published', 'seo_title', 'seo_description'])]
 class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsTranslationStatus
 {
     /** @use HasFactory<ProductCategoryFactory> */
@@ -46,7 +46,7 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     public const CARD_PHOTOS = 8;
 
     /** @var list<string> */
-    public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];
+    public array $translatable = ['name', 'tagline', 'description', 'inspection', 'seo_title', 'seo_description'];
 
     protected function casts(): array
     {

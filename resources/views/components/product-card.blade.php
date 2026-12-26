@@ -35,6 +35,12 @@
             {{-- Where the specs will stand, so the choices of the cards line up. --}}
             <x-localized as="p" :text="$category->localized('description')" class="flex items-center border-y border-border py-s-4 text-sm lg:min-h-26" />
         @endif
+        @unless ($category->localized('inspection')->isEmpty())
+            <p class="flex items-start gap-s-2 text-sm font-semibold" data-inspection>
+                <x-icon name="shield-check" :size="18" class="mt-0.5 shrink-0 text-accent-ink" />
+                <x-localized :text="$category->localized('inspection')" />
+            </p>
+        @endunless
         @if ($choices)
             <x-choice-chips name="choice" :id="$id.'-choice'" :legend="__('catalogue.card.choose')" :options="$choices" />
         @endif

@@ -6,6 +6,8 @@ return [
 
     'card' => [
         'photos' => 'Photos of the card',
+        'inspection' => 'Inspection line',
+        'inspection_hint' => 'A short line on the card about inspection reports. Only what we always do; never that the product is "SGS certified". Leave it empty to hide it.',
         'photos_hint' => 'Clients swipe through them on the card after the main photo, up to eight. The photos of the grade on the card (Products, Photos) are added to them. The same photo is shown once.',
         'title' => 'Product card',
         'hint' => 'What the customer chooses on the card on the products page before asking for a quotation.',

@@ -52,8 +52,8 @@ class PrepareProducts extends Command
     ];
 
     /**
-     * Caption and alternative text, Arabic and English. The sulfur ones are real photos from the owner. The others are made on a
-     * computer: never shown as photos of our cargo.
+     * Caption and alternative text, Arabic and English. The two "product" ones are made on a computer: never shown as photos of our
+     * cargo. The others are real, from the owner. The ones of tests say what is tested, never that the laboratory is ours.
      */
     private const PICTURES = [
         'product-bitumen' => ['صورة توضيحية', 'Illustration', 'صورة توضيحية: بيتومين أسود لامع', 'Illustration: glossy black bitumen'],
@@ -62,10 +62,26 @@ class PrepareProducts extends Command
         'sulfur-face' => ['الكبريت في الموقع', 'Sulfur at the site', 'كبريت أصفر مكدّس في الموقع', 'Yellow sulfur stacked at the site'],
         'sulfur-bags' => ['كبريت معبأ في أكياس جامبو', 'Sulfur packed in jumbo bags', 'أكياس جامبو بيضاء مملوءة بالكبريت الأصفر', 'White jumbo bags filled with yellow sulfur'],
         'sulfur-yard' => ['التعبئة في ساحة الكبريت', 'Filling bags in the sulfur yard', 'حفارة وأكياس جامبو أمام أكوام الكبريت في الساحة', 'An excavator and jumbo bags in front of heaps of sulfur in the yard'],
+        'bags-yard' => ['أكياس معبأة جاهزة للتحميل', 'Filled bags ready for loading', 'أكياس جامبو معبأة على منصات خشبية في الساحة', 'Filled jumbo bags on wooden pallets in the yard'],
+        'bags-rows' => ['صفوف الأكياس في ساحة التحميل', 'Rows of bags in the loading yard', 'صفوف طويلة من الأكياس المعبأة على منصات خشبية', 'Long rows of filled bags on wooden pallets'],
+        'bag-filling' => ['تعبئة كيس جامبو', 'Filling a jumbo bag', 'عامل يعبئ كيس جامبو أبيض من أنبوب التعبئة', 'A worker fills a white jumbo bag from the filling pipe'],
+        'lab-penetration' => ['فحص الاختراق', 'Penetration test', 'جهاز الاختراق وإبرته فوق عينة بيتومين في حمام ماء', 'A penetrometer with its needle on a bitumen sample in a water bath'],
+        'lab-flash' => ['فحص نقطة الوميض', 'Flash point test', 'لهب فوق كأس مفتوح لعينة بيتومين على سخان', 'A flame over an open cup of bitumen on a heater'],
+        'lab-softening' => ['فحص نقطة التليّن', 'Softening point test', 'حلقتان من البيتومين مع ميزان حرارة في كأس ماء', 'Two rings of bitumen and a thermometer in a beaker of water'],
+        'lab-ductility' => ['جهاز فحص المطيلية', 'Ductility tester', 'حوض جهاز المطيلية ومسطرته', 'The bath and the scale of a ductility tester'],
+        'lab-molds' => ['صب العينات في القوالب', 'Pouring samples into moulds', 'صب البيتومين الساخن في قوالب نحاسية', 'Hot bitumen poured into brass moulds'],
+        'lab-balance' => ['وزن العينة', 'Weighing the sample', 'صب عينة بيتومين في صحن على ميزان دقيق', 'A bitumen sample poured into a dish on a precision balance'],
+    ];
+
+    /** The first photos under the cards: our sites, then the tests of bitumen (ShotType::Lab). */
+    private const SITE_PHOTOS = [
+        'sulfur-yard', 'bags-yard', 'bag-filling', 'sulfur-bags',
+        'lab-penetration', 'lab-flash', 'lab-softening', 'lab-ductility', 'lab-molds', 'lab-balance',
     ];
 
     /** Files that came with the code, now or before, not from staff. */
-    private const OURS = ['placeholder-horizon.jpg', 'placeholder-sulfur.jpg', 'product-bitumen.jpg', 'product-crude.jpg', 'sulfur-pile.jpg', 'sulfur-face.jpg', 'sulfur-bags.jpg', 'sulfur-yard.jpg'];
+    private const OURS = ['placeholder-horizon.jpg', 'placeholder-sulfur.jpg', 'product-bitumen.jpg', 'product-crude.jpg', 'sulfur-pile.jpg', 'sulfur-face.jpg', 'sulfur-bags.jpg', 'sulfur-yard.jpg',
+        'bags-yard.jpg', 'bags-rows.jpg', 'bag-filling.jpg', 'lab-penetration.jpg', 'lab-flash.jpg', 'lab-softening.jpg', 'lab-ductility.jpg', 'lab-molds.jpg', 'lab-balance.jpg'];
 
     private const BITUMEN_PACKING = ['drums_180kg', 'bitubag', 'flexitank', 'bulk_truck'];
 
@@ -107,7 +123,7 @@ class PrepareProducts extends Command
 
             // The first photos for the gallery under the cards.
             if ($family === ProductFamily::Sulfur && ($page = Page::query()->where('slug', 'products')->first())) {
-                $this->pictures($page, 'gallery', ['sulfur-yard', 'sulfur-bags']);
+                $this->pictures($page, 'gallery', self::SITE_PHOTOS);
             }
 
             $this->info("{$name}: ready.");
@@ -135,7 +151,7 @@ class PrepareProducts extends Command
                 'en' => 'Penetration grade 60/70 bitumen for hot-mix asphalt on roads and airfields.',
             ],
             'packing_options' => self::BITUMEN_PACKING,
-        ], self::BITUMEN, ['product-bitumen']);
+        ], self::BITUMEN, ['product-bitumen', 'bag-filling', 'bags-rows', 'lab-penetration', 'lab-softening']);
     }
 
     private function sulfur(ProductCategory $card): Product
@@ -205,9 +221,15 @@ class PrepareProducts extends Command
                 'caption' => ['ar' => $captionAr, 'en' => $captionEn],
                 'alt' => ['ar' => $altAr, 'en' => $altEn],
                 'shot_type' => match ($picture) {
-                    'sulfur-bags' => ShotType::Packing->value,
-                    'sulfur-yard' => ShotType::Storage->value,
-                    default => ShotType::Product->value,
+                    'sulfur-bags', 'bag-filling' => ShotType::Packing->value,
+                    'sulfur-yard', 'bags-yard', 'bags-rows' => ShotType::Storage->value,
+                    default => str_starts_with($picture, 'lab-') ? ShotType::Lab->value : ShotType::Product->value,
+                },
+                // Upright ones are cut to the width of a card: keep what they show.
+                'focal' => match ($picture) {
+                    'bags-yard', 'bags-rows' => ['x' => 50, 'y' => 60],
+                    'bag-filling' => ['x' => 50, 'y' => 20],
+                    default => ['x' => 50, 'y' => 50],
                 },
             ])->toMediaCollection($collection);
         }
@@ -251,6 +273,7 @@ class PrepareProducts extends Command
                     $choice('PG 64-22', 'PG 64-22', 'AASHTO M 320'),
                     $choice('50/70', '50/70', 'EN 12591'),
                 ],
+                'inspection' => ['ar' => 'يصدر تقرير فحص من SGS مع كل عقد جديد.', 'en' => 'An SGS inspection report is issued for every new contract.'],
                 'packing_options' => self::BITUMEN_PACKING,
             ], 'product-bitumen'],
             [ProductFamily::Sulfur, [
@@ -259,6 +282,7 @@ class PrepareProducts extends Command
                 'tagline' => ['ar' => 'للأسمدة وحمض الكبريتيك والصناعات الكيميائية.', 'en' => 'For fertilizers, sulfuric acid and the chemical industry.'],
                 'description' => ['ar' => 'القيم نموذجية. شهادة الفحص تبيّن قيم كل شحنة.', 'en' => 'The values are typical. The test certificate gives those of each cargo.'],
                 'choices' => [$choice('كتل', 'Lumps'), $choice('مسحوق', 'Powder')],
+                'inspection' => ['ar' => 'تصدر تقارير فحص من SGS للكبريت أيضاً.', 'en' => 'SGS inspection reports are issued for sulfur too.'],
                 'packing_options' => self::SULFUR_PACKING,
             ], 'sulfur-pile'],
             [ProductFamily::CrudeOil, [

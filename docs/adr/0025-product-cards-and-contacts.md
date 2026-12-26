@@ -39,12 +39,16 @@
 - **The pictures of a card are swiped**: its main photo, its own photos, then those of the grade it shows, at most eight. A tap
   opens them full screen.
 - **`/products` is a page in Admin › Pages**, so staff write its words and the blocks under the cards. The block "Photos from our
-  sites" shows every photo of the page and is hidden without one. Only real photos belong in it.
+  sites" shows the photos of the page, either those of the type Lab or all the others, and is hidden without one. The page has it
+  twice: our sites, then bitumen testing. Only real photos belong in it.
 
 ## The specs
 
 The limits of ASTM D946 as listed in the laboratory report the owner chose as the source. Only the limits are published:
 no result, and nothing that names a report, a laboratory, a client or a cargo.
+
+A card can also have one line about inspection (`inspection`, written by staff). By the owner's decision it says that SGS reports are
+issued. It never says that a product is certified, and there is no logo.
 
 The sulfur has the rounded results of one tested sample that the owner sent, in lumps and powder. They are marked typical
 wherever they stand, because no limit or standard came with them. The company sells
@@ -52,8 +56,10 @@ lumps and powder, not granular sulfur. Crude oil has none: it is hidden.
 
 ## The pictures
 
-The sulfur ones are real photos from the site that the owner sent (765 to 1024 pixels wide, so larger ones are welcome). No one in
-them can be recognised, and their files name no place. The other two were
+Real ones, all from the owner: sulfur at the site, stills from videos of bags being filled and stored, and tools and steps of
+laboratory tests on bitumen. They are 520 to 1024 pixels wide, so larger ones are welcome. No one in them can be recognised, and
+neither the pictures, their files nor their texts name a company or a place. Captions of tests say what is tested, not whose
+laboratory it is. Two others (bitumen, crude oil) were
 made on a computer for this site and are captioned "Illustration": they are not photos of the company's cargo or places.
 Staff replace them in the admin.
 

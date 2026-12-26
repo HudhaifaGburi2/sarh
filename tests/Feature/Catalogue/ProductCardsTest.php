@@ -5,6 +5,7 @@
  */
 
 use App\Enums\ProductFamily;
+use App\Enums\ShotType;
 use App\Filament\Pages\ManageSalesSettings;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Livewire\QuoteForm;
@@ -182,8 +183,12 @@ it('shows the photos of our sites under the cards, once there are some', functio
     $this->refreshApplicationWithLocale($locale);
     productCards();
     $page = Page::query()->where('slug', 'products')->sole();
-    // Two of them come with the cards.
-    expect($page->getMedia('gallery')->pluck('file_name')->all())->toBe(['sulfur-yard.jpg', 'sulfur-bags.jpg']);
+    // The first ones come with the cards: our sites in one gallery, the tests of bitumen in another.
+    $first = $page->getMedia('gallery');
+    expect($first)->toHaveCount(10)->and($first->filter(fn ($photo) => $photo->shotType() === ShotType::Lab))->toHaveCount(6);
+    $this->get("/{$locale}/products")->assertSeeInOrder($locale === 'ar'
+        ? ['data-photo-rail', 'تعبئة كيس جامبو', 'data-photo-rail', 'فحص البيتومين', 'فحص الاختراق']
+        : ['data-photo-rail', 'Filling a jumbo bag', 'data-photo-rail', 'Bitumen testing', 'Penetration test'], false);
     $page->clearMediaCollection('gallery');
     $this->get("/{$locale}/products")->assertOk()->assertDontSee('data-photo-rail', false);
 
@@ -191,4 +196,16 @@ it('shows the photos of our sites under the cards, once there are some', functio
     $page->update(['title' => ['ar' => 'ما نبيعه', 'en' => 'What we sell']]);
 
     $this->get("/{$locale}/products")->assertSeeInOrder([$locale === 'ar' ? 'ما نبيعه' : 'What we sell', 'data-product-card="sulfur"', 'data-photo-rail', $locale === 'ar' ? 'التحميل في الموقع' : 'Loading at the site'], false);
+})->with(['ar', 'en']);
+
+it('says on the card that inspection reports are issued, in the words of staff', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    productCards();
+    $this->get("/{$locale}/products")
+        ->assertSee($locale === 'ar' ? 'يصدر تقرير فحص من SGS مع كل عقد جديد.' : 'An SGS inspection report is issued for every new contract.')
+        ->assertSee($locale === 'ar' ? 'تصدر تقارير فحص من SGS للكبريت أيضاً.' : 'SGS inspection reports are issued for sulfur too.');
+
+    cardOf(ProductFamily::Bitumen)->update(['inspection' => ['ar' => '', 'en' => '']]);
+    cardOf(ProductFamily::Sulfur)->update(['inspection' => ['ar' => 'فحص عند الطلب.', 'en' => 'Inspection on request.']]);
+    $this->get("/{$locale}/products")->assertDontSee('SGS')->assertSee($locale === 'ar' ? 'فحص عند الطلب.' : 'Inspection on request.');
 })->with(['ar', 'en']);

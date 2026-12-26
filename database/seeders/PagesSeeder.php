@@ -116,6 +116,12 @@ class PagesSeeder extends Seeder
                     [BlockType::SitePhotos, [
                         'title' => self::t('من مواقعنا', 'From our sites'),
                         'lead' => self::t('صور حقيقية من مواقع العمل والتحميل.', 'Real photos of our work and loading sites.'),
+                        'show' => 'sites',
+                    ]],
+                    [BlockType::SitePhotos, [
+                        'title' => self::t('فحص البيتومين', 'Bitumen testing'),
+                        'lead' => self::t('أجهزة الفحوص المخبرية للبيتومين وخطواتها.', 'The tools and steps of laboratory tests on bitumen.'),
+                        'show' => 'lab',
                     ]],
                 ]],
             ['about', self::t('من نحن', 'About us'), self::t(
