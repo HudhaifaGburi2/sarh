@@ -2,7 +2,7 @@
 
 return [
     'phone' => 'Phone number',
-    'phone_hint' => 'The number you use on WhatsApp, with the country code, such as +962 79 123 4567',
+    'phone_hint' => 'The number you use on WhatsApp. Choose the country code, then type it.',
     'send' => 'Send the code on WhatsApp',
     'code' => 'Code',
     'code_hint' => 'Six digits we sent on WhatsApp to :phone. It works for 5 minutes.',

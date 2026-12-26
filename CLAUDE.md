@@ -61,6 +61,7 @@ section for the delivery step you are on before changing code.
   or in the repository.
 - Phones first (ADR 0026): check a public page at 320, 390 and 820 wide. The main buttons of a page stand in `.actions` with `data-page-actions`, so `x-thumb-bar` steps aside;
   a page with a quotation button of its own passes `:bar="false"`. Fields are never under 16px on phones. `tablet:` is 720px, `short:` a phone held sideways.
+- Phone numbers on the website are typed only in `x-phone-input` (ADR 0025): never build another. Countries and codes come from `DialCodes`, flags from `npm run flags`.
 - Loads and trips (ADR 0012): only the actions in `app/Loads` and `app/Shipments` change a load, a
   place or a shipment. They take an `Origin`, refuse with `Refused` (a reason in `Refusal` plus a
   text in `lang/*/refusals.php`), lock load → place → shipment in that order, and dispatch their

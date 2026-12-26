@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\DialCodes;
+
 it('links the label, hint and error to the input', function () {
     $this->withViewErrors(['company' => 'Enter your company name.'])
         ->blade('<x-input name="company" label="Company" hint="As registered" required />')
@@ -30,6 +32,25 @@ it('keeps phone numbers left to right with a telephone keyboard', function () {
         ->assertSee('autocomplete="tel"', false)
         ->assertSee('dir="ltr"', false)
         ->assertSee('aria-describedby="f-phone-hint f-phone-error"', false);
+});
+
+it('offers every country with its code, its flag and the names that find it', function () {
+    app()->setLocale('ar');
+    $options = collect(DialCodes::options())->keyBy(0);
+
+    expect($options->count())->toBeGreaterThan(230)
+        ->and($options['IRQ'])->toBe(['IRQ', 'iq', 'العراق', '+964', 1, 'العراق iraq كردستان iq irq'])
+        ->and($options['JOR'][3])->toBe('+962')
+        // Several countries share +1: a whole number is the main one's, unless another was chosen.
+        ->and([$options['USA'][3], $options['USA'][4], $options['CAN'][3], $options['CAN'][4]])->toBe(['+1', 1, '+1', 0])
+        ->and($options['ARE'][5])->toContain('uae')
+        ->and(collect(DialCodes::FIRST)->diff($options->keys()))->toBeEmpty()
+        ->and($options->reject(fn (array $option): bool => is_file(public_path("images/flags/{$option[1]}.webp"))))->toBeEmpty();
+});
+
+it('gives one number to a form without a Livewire property', function () {
+    $this->blade('<x-phone-input name="phone" value="+962791234567" />')
+        ->assertSee('<input type="hidden" name="phone" x-ref="value" value="+962791234567">', false);
 });
 
 it('sends the unit with the quantity', function () {

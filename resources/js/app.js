@@ -5,6 +5,7 @@ import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.e
 import siteNav from './nav';
 import { gallery, stickyBar, thumbBar } from './catalogue';
 import { bootQuoteLinks, quoteForm, sheetSnap, turnstile } from './quote';
+import { phoneField } from './phone';
 import bootAnalytics from './analytics';
 import bootMotion from './motion';
 import { heroFilm, rail, showcase } from './story';
@@ -25,6 +26,7 @@ Alpine.data('gallery', gallery);
 Alpine.data('stickyBar', stickyBar);
 Alpine.data('thumbBar', thumbBar);
 Alpine.data('quoteForm', quoteForm);
+Alpine.data('phoneField', phoneField);
 Alpine.data('sheetSnap', sheetSnap);
 Alpine.data('turnstile', turnstile);
 Alpine.data('heroFilm', heroFilm);

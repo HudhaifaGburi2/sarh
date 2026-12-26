@@ -97,24 +97,8 @@
                 </div>
                 {{-- Country code and number; stored in E.164. --}}
                 @php $phoneError = $errors->first('phone') ?: $errors->first('phoneCountry'); @endphp
-                <x-field id="f-phone" :label="__('quote.fields.phone')" :hint="__('quote.fields.phone_hint')" :error="$phoneError" :required="true">
-                    <div class="flex gap-s-2" dir="ltr" x-data="{ codes: @js($this->dialCodes) }">
-                        <div class="control relative flex w-28 shrink-0 items-center justify-between gap-s-1 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
-                            <span x-text="codes[$wire.phoneCountry] ?? '+'" class="font-semibold">{{ $this->dialCodes[$phoneCountry] ?? '+' }}</span>
-                            <x-icon name="chevron-down" :size="16" class="text-ink-muted" />
-                            <label for="f-phoneCountry" class="sr-only">{{ __('quote.fields.phone_country') }}</label>
-                            <select id="f-phoneCountry" wire:model="phoneCountry" x-on:change="$wire.country || ($wire.country = $event.target.value)" class="absolute inset-0 cursor-pointer opacity-0" dir="{{ LaravelLocalization::getCurrentLocaleDirection() }}">
-                                <option value="">{{ __('quote.fields.phone_country') }}</option>
-                                @foreach ($this->dialCodes as $alpha3 => $code)
-                                    <option value="{{ $alpha3 }}">{{ $this->countries[$alpha3] }} &#x2066;{{ $code }}&#x2069;</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" wire:model="phone"
-                            aria-describedby="f-phone-hint f-phone-error" @if ($phoneError) aria-invalid="true" @endif
-                            class="control min-w-0 flex-1 rtl:text-right" placeholder="7X XXX XXXX">
-                    </div>
-                </x-field>
+                <x-phone-input name="phone" wire:model="phone" country="phoneCountry" :label="__('quote.fields.phone')" :hint="__('quote.fields.phone_hint')"
+                    :error="$phoneError" required x-on:country-picked="$wire.country || ($wire.country = $event.detail)" />
                 <div class="grid grid-cols-1 gap-s-4 @lg:grid-cols-2">
                     <x-input name="name" wire:model="name" :label="__('quote.fields.name')" autocomplete="name" required />
                     <x-input name="company" wire:model="company" :label="__('quote.fields.company')" autocomplete="organization" required />
