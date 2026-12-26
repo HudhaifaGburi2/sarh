@@ -120,7 +120,7 @@ final class Language
 
     public static function list(): Reply
     {
-        return Reply::text(__('bot.choose_language'))->list(__('bot.buttons.language'),
+        return Reply::text(__('bot.choose_language')."\n\n".__('bot.write_back'))->list(__('bot.buttons.language'),
             collect(self::ALL)->mapWithKeys(fn (array $names, string $code): array => ["lang.{$code}" => [$names[0], $names[0] === $names[1] ? '' : $names[1]]])->all());
     }
 

@@ -19,7 +19,7 @@ use App\Settings\SalesSettings;
 use App\WhatsApp\WhatsAppChannel;
 use Livewire\Livewire;
 
-const BUYER = '962791234567';
+const CARD_BUYER = '962791234567';
 
 beforeEach(function () {
     $this->refreshApplicationWithLocale('ar');
@@ -49,7 +49,7 @@ function botIsLive(): void
 
 it('keeps one contact for a number, as they wrote themselves the last time', function () {
     sendsRequest(['email' => 'a@example.test']);
-    expect(Contact::sole())->phone_e164->toBe('+'.BUYER)->company->toBe('شركة الطرق')->wants_offers_at->toBeNull()->whatsapp_confirmed_at->toBeNull();
+    expect(Contact::sole())->phone_e164->toBe('+'.CARD_BUYER)->company->toBe('شركة الطرق')->wants_offers_at->toBeNull()->whatsapp_confirmed_at->toBeNull();
 
     sendsRequest(['company' => 'شركة الجسور', 'offers' => true]);
     expect(Contact::sole())->company->toBe('شركة الجسور')->email->toBe('a@example.test')->wants_offers_at->not->toBeNull()
@@ -67,7 +67,7 @@ it('keeps no contact of spam', function () {
 });
 
 it('lets nobody change a confirmed contact by typing its number on the website', function () {
-    Contact::factory()->create(['phone_e164' => '+'.BUYER, 'name' => 'سارة', 'company' => 'شركتها', 'whatsapp_confirmed_at' => now()]);
+    Contact::factory()->create(['phone_e164' => '+'.CARD_BUYER, 'name' => 'سارة', 'company' => 'شركتها', 'whatsapp_confirmed_at' => now()]);
 
     sendsRequest(['offers' => true]);
 
@@ -105,7 +105,7 @@ it('confirms the request in the chat to the phone that sent it', function (strin
     $quote = sendsRequest();
     parse_str((string) parse_url((string) app(WhatsAppChannel::class)->quoteLink($quote), PHP_URL_QUERY), $link);
 
-    writes($link['text'], BUYER);
+    writes($link['text'], CARD_BUYER);
 
     expect(botAnswer()['text'])->toContain($quote->reference)->toContain('500')->not->toContain('*:')
         ->and($quote->refresh()->whatsapp_opened_at)->not->toBeNull()
@@ -131,7 +131,7 @@ it('tells someone else nothing about a request, and tells staff that they wrote'
 
 it('keeps a contact of a request made in the chat, already confirmed', function () {
     botIsLive();
-    app(SubmitQuote::class)(['customer_name' => 'سام', 'company' => 'شركة', 'country_iso3' => 'JOR', 'phone_e164' => '+'.BUYER, 'quantity_mt' => 5], null, null, null, ['name' => 'كبريت'], ProductFamily::Sulfur);
+    app(SubmitQuote::class)(['customer_name' => 'سام', 'company' => 'شركة', 'country_iso3' => 'JOR', 'phone_e164' => '+'.CARD_BUYER, 'quantity_mt' => 5], null, null, null, ['name' => 'كبريت'], ProductFamily::Sulfur);
 
     expect(Contact::sole()->whatsapp_confirmed_at)->not->toBeNull()->and(QuoteRequest::sole()->category->family)->toBe(ProductFamily::Sulfur);
 });
@@ -140,7 +140,7 @@ it('shows the contacts to sales, with search, filters and Excel', function () {
     sendsRequest(['offers' => true]);
     $sulfur = Contact::factory()->create(['name' => '=1+1']);
     QuoteRequest::factory()->create(['phone_e164' => $sulfur->phone_e164, 'category_id' => ProductCategory::query()->where('slug', 'sulfur')->value('id'), 'product_id' => null]);
-    $bitumen = Contact::query()->where('phone_e164', '+'.BUYER)->sole();
+    $bitumen = Contact::query()->where('phone_e164', '+'.CARD_BUYER)->sole();
 
     $this->actingAs(staff('sales'));
     Livewire::test(ManageContacts::class)
@@ -151,7 +151,7 @@ it('shows the contacts to sales, with search, filters and Excel', function () {
         ->callTableAction('edit', $bitumen, ['name' => 'أحمد', 'wants_offers_at' => false, 'note' => 'اتصل بنا'])->assertHasNoTableActionErrors()
         ->assertTableActionHidden('delete', $bitumen);
 
-    expect($bitumen->refresh())->wants_offers_at->toBeNull()->note->toBe('اتصل بنا')->phone_e164->toBe('+'.BUYER);
+    expect($bitumen->refresh())->wants_offers_at->toBeNull()->note->toBe('اتصل بنا')->phone_e164->toBe('+'.CARD_BUYER);
 
     ob_start();
     ContactExport::download(Contact::query())->sendContent();

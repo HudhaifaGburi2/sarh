@@ -21,6 +21,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\On;
@@ -41,7 +42,7 @@ class ViewLoad extends ViewRecord
 
         return [
             $this->button('publish', Heroicon::OutlinedMegaphone, 'success')
-                ->visible($is(LoadStatus::Draft))->requiresConfirmation()->modalDescription(__('loads.actions.publish_confirm'))
+                ->visible($is(LoadStatus::Draft))->requiresConfirmation()->modalDescription(fn (Load $record): string => implode(' ', array_filter([__('loads.actions.publish_confirm'), LogisticsFields::tooMany($record->order, $record->trucks_needed, $record->planned_kg_per_truck)])))
                 ->action(fn (Load $record, RunLoad $run) => $this->change(fn () => $run->publish($record))),
             Action::make('share')->label(__('loads.actions.share'))->icon(Heroicon::OutlinedShare)->color('success')
                 ->visible($is(LoadStatus::Open))
@@ -54,7 +55,14 @@ class ViewLoad extends ViewRecord
                 ->visible(fn (Load $record): bool => ! $record->status->isPrivate() && $record->status !== LoadStatus::Cancelled)->modalWidth('md')
                 ->fillForm(fn (Load $record): array => ['trucks_needed' => $record->trucks_needed])
                 ->schema([TextInput::make('trucks_needed')->label(__('loads.fields.trucks_needed'))->integer()->minValue(1)->maxValue(500)->required()])
-                ->action(fn (Load $record, array $data, RunLoad $run) => $this->change(fn () => $run->setTrucks($record, (int) $data['trucks_needed']))),
+                ->action(function (Load $record, array $data, RunLoad $run): void {
+                    $this->change(fn () => $run->setTrucks($record, (int) $data['trucks_needed']));
+
+                    // What is announced is counted already.
+                    if ($record->order && ($tooMany = LogisticsFields::tooMany($record->order->refresh(), $record->refresh()->trucks_needed, $record->planned_kg_per_truck, $record->trucks_needed * $record->planned_kg_per_truck))) {
+                        Notification::make()->title($tooMany)->warning()->persistent()->send();
+                    }
+                }),
             DriverSheetActions::forTrips()->visible(fn (Load $record): bool => ! $record->status->isPrivate() && DriverSheetActions::may()),
             ActionGroup::make([
                 EditAction::make(),

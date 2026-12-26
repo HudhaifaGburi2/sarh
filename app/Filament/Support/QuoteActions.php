@@ -3,23 +3,29 @@
 namespace App\Filament\Support;
 
 use App\Enums\Incoterm;
+use App\Enums\OrderStatus;
 use App\Enums\OrganizationType;
 use App\Enums\QuoteStatus;
+use App\Enums\Refusal;
 use App\Filament\Resources\Orders\OrderResource;
+use App\Models\Order;
 use App\Models\Organization;
 use App\Models\QuoteRequest;
 use App\Models\User;
+use App\Orders\ContractNumber;
 use App\Orders\OrderFromQuote;
 use App\Quotes\QuoteExport;
+use App\Support\Refused;
 use App\WhatsApp\WhatsAppChannel;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** The quote pipeline's actions, shared by the table, the request page and the board. */
@@ -50,7 +56,7 @@ final class QuoteActions
                 Textarea::make('note')->label(__('quote.admin.fields.note_optional'))->rows(3)->maxLength(2000),
             ])
             ->action(function (QuoteRequest $record, array $data): void {
-                self::changeStatus($record, QuoteStatus::from($data['status'] instanceof QuoteStatus ? $data['status']->value : (string) $data['status']), $data['note'] ?? null);
+                Attempt::quietly(fn () => self::changeStatus($record, QuoteStatus::from($data['status'] instanceof QuoteStatus ? $data['status']->value : (string) $data['status']), $data['note'] ?? null));
 
                 Notification::make()->title(__('quote.admin.actions.status_done'))->success()->send();
             })
@@ -88,6 +94,8 @@ final class QuoteActions
             ->url(fn (QuoteRequest $record): ?string => ($order = $record->orders->first()) ? OrderResource::getUrl('view', ['record' => $order]) : null)
             ->fillForm(fn (QuoteRequest $record): array => [
                 'merchant_id' => OrderFromQuote::knownMerchant($record)?->id, 'product_id' => $record->product_id, 'quantity_kg' => (int) round((float) $record->quantity_mt * 1000), 'incoterm' => $record->incoterm,
+                // The offer becomes the contract: the same country and serial, today's date and the letter C.
+                'contract_reference' => ContractNumber::fromOffer($record->reference),
             ])
             ->schema([
                 Select::make('merchant_id')->label(__('loads.fields.merchant'))->searchable()->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_merchant', ['name' => $record->company]))
@@ -97,9 +105,9 @@ final class QuoteActions
                 LogisticsFields::site('destination_site_id', __('loads.fields.destination'))
                     ->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_place', ['place' => implode(' · ', array_filter([$record->destination_port ?: $record->city, $record->countryName()]))])),
                 Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
-                TextInput::make('contract_reference')->label(__('loads.fields.contract_reference'))->maxLength(40)->extraInputAttributes(['dir' => 'ltr']),
+                LogisticsFields::contract(fn (Get $get, ?Model $record): array => [filled($get('merchant_id')) ? (int) $get('merchant_id') : null, $record instanceof QuoteRequest ? $record : null, null]),
             ])
-            ->action(fn (QuoteRequest $record, array $data, OrderFromQuote $make) => redirect(OrderResource::getUrl('view', ['record' => $make($record, $data)])));
+            ->action(fn (QuoteRequest $record, array $data, OrderFromQuote $make) => redirect(OrderResource::getUrl('view', ['record' => Attempt::run(fn (): Order => $make($record, $data))])));
     }
 
     public static function statusBulk(): BulkAction
@@ -112,13 +120,17 @@ final class QuoteActions
             ])
             ->action(function (Collection $records, array $data): void {
                 $status = $data['status'] instanceof QuoteStatus ? $data['status'] : QuoteStatus::from((string) $data['status']);
+                $refused = [];
                 foreach ($records as $record) {
-                    if ($record instanceof QuoteRequest) {
-                        self::changeStatus($record, $status);
+                    try {
+                        $record instanceof QuoteRequest && self::changeStatus($record, $status);
+                    } catch (Refused $no) {
+                        $refused[] = "{$record->reference}: {$no->forStaff()}";
                     }
                 }
 
                 Notification::make()->title(__('quote.admin.actions.status_done'))->success()->send();
+                $refused === [] || Notification::make()->title(implode("\n", $refused))->warning()->persistent()->send();
             })
             ->authorize('update')
             ->deselectRecordsAfterCompletion();
@@ -134,8 +146,15 @@ final class QuoteActions
             ));
     }
 
+    /** @throws Refused when its order goes on: a request that is an order was won */
     public static function changeStatus(QuoteRequest $record, QuoteStatus $status, ?string $note = null): void
     {
+        $order = $status === QuoteStatus::Won ? null : $record->orders()->where('status', '!=', OrderStatus::Cancelled)->first();
+
+        if ($order) {
+            throw new Refused(Refusal::HasOrder, ['order' => $order->reference]);
+        }
+
         $record->update(['status' => $status]);
 
         if (filled($note)) {

@@ -34,6 +34,7 @@ final class MerchantOrders
     /** @return array{delivered: int, moving: int, trucks: int, trucks_delivered: int} kilograms and trucks; moving: loaded and on the way */
     public static function progress(Order $order): array
     {
+        $order->loadMissing(['shipments.weighSlip', 'shipments.certificate']);
         $delivered = $order->shipments->filter(fn (Shipment $trip): bool => $trip->isDelivered());
         $moving = $order->shipments->filter(fn (Shipment $trip): bool => $trip->status->isLive() && ! $trip->status->isBeforeLoading());
         $kg = fn (Shipment $trip): int => $trip->received_kg ?? $trip->loadedKg() ?? $trip->planned_kg;

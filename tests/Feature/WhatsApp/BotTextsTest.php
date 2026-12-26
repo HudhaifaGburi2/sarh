@@ -23,7 +23,7 @@ it('fits WhatsApp\'s limits', function (string $locale) {
     expect(mb_strlen($texts['is_form']))->toBeLessThanOrEqual(Reply::TEXT);
     // What ends a registration or a request, with the account and the code below it.
     foreach ([$texts['submitted'], $texts['read_by_staff'], $texts['quote']['sent']] as $end) {
-        expect(mb_strlen("{$end}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 20);
+        expect(mb_strlen("{$end}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 120);
     }
 
     // A template: at most 1024, no {{n}} at either end, and an example for each.
@@ -77,6 +77,6 @@ it('fits WhatsApp\'s limits in every language of the buyers', function (string $
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
     expect(mb_strlen($texts['welcome']))->toBeLessThanOrEqual(Reply::TEXT)
-        ->and(mb_strlen("{$texts['quote']['sent']}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 20)
+        ->and(mb_strlen("{$texts['quote']['sent']}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 120)
         ->and(count(Language::ALL))->toBeLessThanOrEqual(Reply::MAX_ROWS);
 })->with(array_values(array_diff(array_keys(Language::ALL), ['ar', 'en'])));

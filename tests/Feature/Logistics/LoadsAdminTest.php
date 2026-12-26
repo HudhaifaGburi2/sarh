@@ -270,14 +270,14 @@ it('shows an order with its loads and trucks, and announces from it', function (
     transportAdmin();
     Livewire::test(CreateOrder::class)->fillForm([
         'merchant_id' => ($merchant = Organization::factory()->create())->id, 'product_id' => Product::factory()->create()->id, 'quantity_kg' => '250',
-        'destination_site_id' => Site::factory()->create(['country_iso3' => 'JOR'])->id, 'contract_reference' => 'C-1',
+        'destination_site_id' => Site::factory()->create(['country_iso3' => 'JOR'])->id, 'contract_reference' => 'SO-20270310-JOR-000009-C',
     ])->call('create')->assertHasNoFormErrors();
     $order = Order::sole();
     expect($order->only('merchant_id', 'quantity_kg'))->toBe(['merchant_id' => $merchant->id, 'quantity_kg' => 250000]);
 
     $trip = Shipment::factory()->driven()->create(['order_id' => $order->id]);
     $load = Load::factory()->open()->create(['order_id' => $order->id]);
-    Livewire::test(ViewOrder::class, ['record' => $order->id])->assertSee('250')->assertSee('34 طن')->assertSee('216')
+    Livewire::test(ViewOrder::class, ['record' => $order->id])->assertSee('250')->assertSee('34 طن')->assertSee('170 طن')->assertSee('46 طن')
         ->assertActionHasUrl('announce', LoadResource::getUrl('create', ['order' => $order->id]));
     Livewire::test(ShipmentsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])->assertCanSeeTableRecords([$trip])->assertSee($trip->tracking_no);
     Livewire::test(LoadsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])->assertCanSeeTableRecords([$load]);

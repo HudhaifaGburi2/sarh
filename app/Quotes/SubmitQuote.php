@@ -11,6 +11,10 @@ use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
+use App\Orders\ContractNumber;
+use App\Settings\SalesSettings;
+use App\Support\Countries;
+use App\Support\Phone;
 use App\Support\References;
 use App\Support\ShareLinks;
 use Illuminate\Http\Request;
@@ -23,7 +27,7 @@ use Illuminate\Support\Str;
  */
 final class SubmitQuote
 {
-    public function __construct(private readonly KeepContact $contact) {}
+    public function __construct(private readonly KeepContact $contact, private readonly SalesSettings $settings) {}
 
     /**
      * @param  array<string, mixed>  $data  validated form data, phone already in E.164
@@ -38,7 +42,7 @@ final class SubmitQuote
 
         $quote = QuoteRequest::query()->create([
             ...$data,
-            'reference' => References::next('QR'),
+            'reference' => $request ? References::next('QR') : $this->offerNumber($data),
             'locale' => $locale,
             'product_id' => $product?->getKey(),
             'category_id' => $product->category_id ?? ($of instanceof ProductFamily ? ProductCategory::query()->where('family', $of)->ordered()->value('id') : $of?->getKey()),
@@ -62,6 +66,19 @@ final class SubmitQuote
         }
 
         return $quote;
+    }
+
+    /**
+     * A request from WhatsApp gets the number of its offer at once, under the country of the proven phone (ADR 0027).
+     * Shared prefixes (+1, +7) are told apart by the whole number; a number of no country counts for where they want the delivery.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function offerNumber(array $data): string
+    {
+        $country = Countries::fromAlpha2(Phone::country((string) $data['phone_e164'])) ?? (string) $data['country_iso3'];
+
+        return References::offer($country, max((int) ($this->settings->serials_used[$country] ?? 0), ContractNumber::lastSerial($country)));
     }
 
     /**
