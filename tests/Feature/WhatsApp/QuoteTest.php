@@ -229,7 +229,7 @@ it('sells the three products with an empty catalogue, and sales see which', func
         ->and(QuoteMessage::values($quote)['product'])->toBe($name);
 })->with([
     'bitumen' => [ProductFamily::Bitumen, 'بيتومين 60/70 (VG 30)', ['drums_180kg', 'bitubag', 'jumbo_bag_1mt', 'flexitank', 'bulk_truck', 'bulk_vessel']],
-    'sulfur' => [ProductFamily::Sulfur, 'كبريت', ['jumbo_bag_1mt', 'bulk_truck', 'bulk_vessel']],
+    'sulfur' => [ProductFamily::Sulfur, 'كبريت', ['jumbo_bag_1mt', 'bulk_vessel']],
     'crude oil' => [ProductFamily::CrudeOil, 'نفط خام', ['bulk_truck', 'bulk_vessel']],
 ]);
 

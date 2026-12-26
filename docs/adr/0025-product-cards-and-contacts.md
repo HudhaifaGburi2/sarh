@@ -32,18 +32,22 @@
 - **`php artisan sarh:products` prepares the live site**, once, instead of a migration: it writes texts and publishes, and
   the owner says when. It leaves cards that staff changed, and hides other grades only with `--only`.
 
-## The specs of the 60/70
+## The specs
 
 The limits of ASTM D946 as listed in the laboratory report the owner chose as the source. Only the limits are published:
-no result, and nothing that names a report, a laboratory, a client or a cargo. Sulfur and crude oil have no limits until
-the owner sends their specifications.
+no result, and nothing that names a report, a laboratory, a client or a cargo.
+
+The sulfur has the rounded results of one tested sample that the owner sent, in lumps and powder. They are marked typical
+wherever they stand, because no limit or standard came with them. The company sells
+lumps and powder, not granular sulfur. Crude oil has none until the owner sends its specifications.
 
 ## The pictures
 
-Made on a computer for this site, and captioned "Illustration". They are not photos of the company's cargo or places.
+The sulfur is a real photo from the site that the owner sent (768 pixels wide, so a larger one is welcome). The other two were
+made on a computer for this site and are captioned "Illustration": they are not photos of the company's cargo or places.
 Staff replace them in the admin.
 
 ## Open
 
-- The specifications of sulfur and crude oil, and which forms and kinds can really be supplied.
+- The specifications of crude oil, the limits we can promise for sulfur, and which kinds of crude can really be supplied.
 - The privacy page has a new part on contacts and offers, to be reviewed by the company's lawyer with the rest.

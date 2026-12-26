@@ -104,12 +104,14 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
             ->keyBy('key');
     }
 
-    /** The grade whose main specs its card shows. */
+    /** The grade whose main specs its card shows: the one its choices belong to, if they name one. */
     public function cardGrade(): ?Product
     {
         $grades = $this->publishedGrades();
+        $chosen = collect($this->choices ?: [])->pluck('product_id')->map(fn ($id): int => (int) $id);
 
-        return $grades->firstWhere('is_featured', true) ?? $grades->first();
+        return $grades->first(fn (Product $grade): bool => $chosen->contains($grade->id))
+            ?? $grades->firstWhere('is_featured', true) ?? $grades->first();
     }
 
     /** @return Collection<int, PackingType> */

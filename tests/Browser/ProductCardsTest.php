@@ -69,7 +69,7 @@ it('opens the optional details when something in them is wrong', function () {
 
     visit('/en/products')->resize(1440, 900)
         ->click('[data-product-card="sulfur"] [data-card-quote]')->wait(2)
-        ->fill('#f-quantity', '500')->click('#quote-sheet label:has(input[value="bulk_truck"])')
+        ->fill('#f-quantity', '500')->click('#quote-sheet label:has(input[value="jumbo_bag_1mt"])')
         ->select('#f-phoneCountry', 'JOR')->fill('#f-phone', '0791234567')
         ->fill('#f-name', 'Ahmad Khalid')->fill('#f-company', 'Modern Roads Co.')->check('#f-consent')
         ->click('[data-quote-more] summary')->fill('#f-email', 'not an email')->click('[data-quote-more] summary')

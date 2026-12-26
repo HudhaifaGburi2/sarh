@@ -61,7 +61,8 @@ enum ProductFamily: string implements HasLabel
     {
         return ! in_array($packing, match ($this) {
             self::Bitumen => [],
-            self::Sulfur => ['drums_180kg', 'bitubag', 'flexitank'],
+            // Lumps and powder: not for a heated tanker.
+            self::Sulfur => ['drums_180kg', 'bitubag', 'flexitank', 'bulk_truck'],
             self::CrudeOil => ['drums_180kg', 'bitubag', 'jumbo_bag_1mt', 'flexitank'],
         }, true);
     }
