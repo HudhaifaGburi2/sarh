@@ -2,9 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\SiteType;
+use App\Filament\Resources\Organizations\OrganizationResource;
 use App\Filament\Resources\Shipments\ShipmentResource;
 use App\Loads\GroupMessage;
+use App\Models\Product;
 use App\Models\Shipment;
+use App\Models\Site;
 use App\Shipments\LateTrips;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -50,6 +54,18 @@ class TruckMap extends Page
     public function look(): void
     {
         $this->dispatch('trucks', trucks: $this->trucks()->all());
+    }
+
+    /** @return Collection<int, array{name: string, products: string, at: array{float, float}, url: string}> the places we load at (ADR 0031) */
+    public function factories(): Collection
+    {
+        return Site::query()->where('type', SiteType::Manufacturer)->usable()->whereNotNull(['latitude', 'longitude'])->with(['products', 'organization'])->get()->toBase()
+            ->map(fn (Site $site): array => [
+                'name' => $site->name,
+                'products' => $site->products->map(fn (Product $product): string => $product->localized('name')->text)->implode(' · '),
+                'at' => [(float) $site->latitude, (float) $site->longitude],
+                'url' => $site->organization ? OrganizationResource::getUrl('view', ['record' => $site->organization]) : (string) $site->mapUrl(),
+            ]);
     }
 
     /** @return Collection<int, array{id: string, driver: string, plate: string, status: string, to: string, late: string|null, at: array{float, float}|null, seen: string, url: string}> */

@@ -38,6 +38,14 @@ function start(place) {
     L.tileLayer(place.dataset.tiles, { maxZoom: 18, attribution: CREDIT }).addTo(map).on('tileload', () => place.classList.add('has-pictures'));
   }
 
+  // The factories stand still, below the trucks.
+  JSON.parse(place.dataset.factories || '[]').forEach((factory) => {
+    const box = document.createElement('div');
+    box.style.display = 'contents';
+    box.append(line('strong', factory.name), line('span', factory.products), line('a', texts.factory, { href: factory.url }));
+    L.marker(factory.at, { title: factory.name, zIndexOffset: -1000, icon: L.divIcon({ className: 'truck-map__factory' }) }).addTo(map).bindPopup(box);
+  });
+
   const pins = new Map();
   const draw = (trucks) => {
     const seen = trucks.filter(({ at }) => at);

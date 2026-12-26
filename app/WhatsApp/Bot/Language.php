@@ -100,7 +100,7 @@ final class Language
     public static function chosen(WhatsAppConversation $conversation, Incoming $incoming): ?string
     {
         // The name of a company or a person can be any word, and "ไทย" is also a country to deliver to.
-        $isText = $incoming->type === 'text' && ! Quote::asksName($conversation) && ! Quote::namesCountry($conversation, $incoming->text);
+        $isText = $incoming->type === 'text' && ! Quote::asksName($conversation) && ! Factory::asksName($conversation) && ! Quote::namesCountry($conversation, $incoming->text);
 
         foreach (self::ALL as $code => $names) {
             if ($incoming->button === "lang.{$code}" || ($isText && in_array($incoming->plain(), [...array_map(mb_strtolower(...), $names), ...(array) __("bot.words.languages.{$code}", [], 'ar')], true))) {
@@ -115,7 +115,7 @@ final class Language
     public static function isAsked(WhatsAppConversation $conversation, Incoming $incoming): bool
     {
         return $incoming->button === 'lang.list'
-            || ($incoming->type === 'text' && ! Quote::asksName($conversation) && in_array($incoming->plain(), (array) __('bot.words.languages.list', [], 'ar'), true));
+            || ($incoming->type === 'text' && ! Quote::asksName($conversation) && ! Factory::asksName($conversation) && in_array($incoming->plain(), (array) __('bot.words.languages.list', [], 'ar'), true));
     }
 
     public static function list(): Reply
@@ -145,6 +145,6 @@ final class Language
     /** What answers a question of ours is a place, a name or a number, often in the other alphabet. */
     private static function isAnswer(WhatsAppConversation $conversation): bool
     {
-        return array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== [] || Quote::isOpen($conversation);
+        return array_intersect_key($conversation->state ?? [], ['fix' => true, 'owner' => true]) !== [] || Quote::isOpen($conversation) || Factory::isOpen($conversation);
     }
 }

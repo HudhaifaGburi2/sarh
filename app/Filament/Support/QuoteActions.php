@@ -100,7 +100,7 @@ final class QuoteActions
             ->schema([
                 Select::make('merchant_id')->label(__('loads.fields.merchant'))->searchable()->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_merchant', ['name' => $record->company]))
                     ->options(fn (): array => Organization::query()->where('type', OrganizationType::Merchant)->orderBy('name')->pluck('name', 'id')->all()),
-                LogisticsFields::product()->required(),
+                LogisticsFields::product()->required()->live(),
                 TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
                 LogisticsFields::site('destination_site_id', __('loads.fields.destination'))
                     ->placeholder(fn (QuoteRequest $record): string => __('loads.fields.new_place', ['place' => implode(' · ', array_filter([$record->destination_port ?: $record->city, $record->countryName()]))])),

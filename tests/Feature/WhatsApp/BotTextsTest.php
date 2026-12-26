@@ -15,14 +15,14 @@ it('fits WhatsApp\'s limits', function (string $locale) {
     foreach ([...$texts['buttons'], ...$texts['families'], $texts['help']['open']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::BUTTON, $title);
     }
-    foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now']] as $title) {
+    foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now'], $texts['factory']['done']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
-    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
+    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['factory']['offer']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['form']))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['is_form']))->toBeLessThanOrEqual(Reply::TEXT);
     // What ends a registration or a request, with the account and the code below it.
-    foreach ([$texts['submitted'], $texts['read_by_staff'], $texts['quote']['sent']] as $end) {
+    foreach ([$texts['submitted'], $texts['read_by_staff'], $texts['quote']['sent'], $texts['factory']['sent']] as $end) {
         expect(mb_strlen("{$end}\n\n{$texts['code']['ready']}"))->toBeLessThanOrEqual(Reply::TEXT - 120);
     }
 

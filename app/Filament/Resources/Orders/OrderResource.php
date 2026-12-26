@@ -17,6 +17,7 @@ use App\Filament\Support\LogisticsFields;
 use App\Filament\Support\TonsInput;
 use App\Merchants\MerchantOrders;
 use App\Models\Order;
+use App\Models\Site;
 use App\Orders\ContractFactory;
 use App\Support\Weight;
 use BackedEnum;
@@ -88,9 +89,14 @@ class OrderResource extends Resource
             LogisticsFields::contract(fn (Get $get, ?Model $record): array => [
                 (int) $get('merchant_id'), null, $record instanceof Order ? $record : null,
             ]),
+            // Before the factory: those that supply it are offered first.
+            LogisticsFields::product()->required()->live()->disabled($hasTrucks)->helperText($frozen),
             LogisticsFields::factory()->disabled(fn (?Order $record): bool => $record?->loading_site_id !== null && ContractFactory::isFixed($record))
-                ->helperText(fn (?Order $record): string => __($record?->loading_site_id !== null && ContractFactory::isFixed($record) ? 'loads.hints.factory_frozen' : 'loads.hints.factory')),
-            LogisticsFields::product()->required()->disabled($hasTrucks)->helperText($frozen),
+                ->helperText(fn (?Order $record, Get $get): string => match (true) {
+                    $record?->loading_site_id !== null && ContractFactory::isFixed($record) => __('loads.hints.factory_frozen'),
+                    // What the chosen factory said about its loading, to know before trucks are sent.
+                    default => LogisticsFields::siteFacts(Site::query()->find($get('loading_site_id'))) ?: __('loads.hints.factory'),
+                }),
             TonsInput::make('quantity_kg')->label(__('loads.fields.quantity'))->required(),
             LogisticsFields::site('destination_site_id', __('loads.fields.destination'))->required(),
             Select::make('incoterm')->label(__('loads.fields.incoterm'))->options(Incoterm::class),
@@ -121,6 +127,8 @@ class OrderResource extends Resource
             ->filters([
                 SelectFilter::make('status')->label(__('loads.fields.status'))->options(OrderStatus::class)->multiple(),
                 SelectFilter::make('merchant_id')->label(__('loads.fields.merchant'))->relationship('merchant', 'name')->searchable()->preload(),
+                SelectFilter::make('product_id')->label(__('loads.fields.product'))->options(fn (): array => LogisticsFields::productNames())->searchable(),
+                SelectFilter::make('loading_site_id')->label(__('loads.fields.factory'))->relationship('loadingSite', 'name')->searchable()->preload(),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()]);
     }
