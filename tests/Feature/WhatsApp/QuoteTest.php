@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
 use App\Quotes\QuoteMessage;
+use App\Settings\SalesSettings;
 use App\Support\Countries;
 use Livewire\Livewire;
 
@@ -44,7 +45,7 @@ it('takes a request in the chat, and opens the account with a code', function ()
     expect(botAnswer())->text->toBe(welcomeText())->buttons->toContain('buy.quote')->and(User::query()->count())->toBe(0);
 
     taps('buy.quote', CLIENT);
-    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur', 'quote.family:crude_oil']);
+    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
     taps('quote.family:bitumen', CLIENT);
     expect(botAnswer())->text->toBe(__('bot.quote.standard'))
         ->buttons->toBe(['quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70', 'quote.grade:any']);
@@ -204,6 +205,7 @@ it('takes five requests a day from one phone, then a person goes on', function (
 });
 
 it('sells the three products with an empty catalogue, and sales see which', function (ProductFamily $family, string $name, array $packings) {
+    sellCrudeOil();
     Product::query()->update(['is_published' => false]);
     taps('buy.quote', CLIENT);
     expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toHaveCount(3);
@@ -234,6 +236,7 @@ it('sells the three products with an empty catalogue, and sales see which', func
 ]);
 
 it('takes another product when they tap an earlier button, and a grade from an old list', function () {
+    sellCrudeOil();
     taps('buy.quote', CLIENT);
     taps('quote.family:bitumen', CLIENT);
     taps('quote.grade:pg_64_22', CLIENT);
@@ -254,6 +257,22 @@ it('takes another product when they tap an earlier button, and a grade from an o
     taps('quote.product:any', CLIENT);
     expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.product'));
 });
+
+it('does not offer crude oil while it is hidden, also not to who writes it or taps an old button', function (Closure $ask) {
+    taps('buy.quote', CLIENT);
+    expect(botAnswer()['buttons'])->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
+    $ask();
+    expect(collect(botSaid())->last())->text->toContain(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur']);
+})->with([
+    'an old button' => [fn () => taps('quote.family:crude_oil', CLIENT)],
+    'its name' => [fn () => writes('نفط خام', CLIENT)],
+    'hidden while they were asked' => [function () {
+        sellCrudeOil();
+        taps('quote.family:crude_oil', CLIENT);
+        app(SalesSettings::class)->fill(['products_sold' => ['bitumen', 'sulfur']])->save();
+        writes('500', CLIENT);
+    }],
+]);
 
 it('knows a product by the words people write', function (string $text, ?ProductFamily $family) {
     expect(ProductFamily::named($text))->toBe($family);

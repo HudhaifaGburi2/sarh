@@ -63,7 +63,7 @@ it('registers a driver with one photo and three taps', function () {
     taps('reg.right');
     expect(botAnswer())->text->toBe(__('bot.body'))->buttons->toBe(['reg.body:tank', 'reg.body:flatbed']);
     taps('reg.body:flatbed');
-    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'])->toBe(['reg.carry:all', 'reg.carry:bitumen', 'reg.carry:sulfur', 'reg.carry:crude_oil']);
+    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'])->toBe(['reg.carry:all', 'reg.carry:bitumen', 'reg.carry:sulfur']);
     taps('reg.carry:bitumen');
     expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both']);
     taps('reg.go:in');

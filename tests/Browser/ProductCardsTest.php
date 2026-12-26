@@ -6,9 +6,12 @@
  */
 
 use App\Enums\ProductFamily;
+use App\Filament\Pages\ManageSalesSettings;
 use App\Filament\Resources\Contacts\ContactResource;
+use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\ProductCategories\ProductCategoryResource;
 use App\Models\Contact;
+use App\Models\Page;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
 use App\Settings\BotSettings;
@@ -29,7 +32,7 @@ it('takes a client from the card to the bot', function (string $locale, string $
 
     $page = visit("/{$locale}/products")->resize($width, $height)
         ->assertNoJavaScriptErrors()
-        ->assertScript('document.querySelectorAll("[data-product-card]").length', 3)
+        ->assertScript('document.querySelectorAll("[data-product-card]").length', 2)
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true);
     $page->script(scrollThrough());
     $page->wait(2)->screenshot(true, "product-cards-{$locale}-{$device}");
@@ -91,4 +94,28 @@ it('shows staff the card and the contacts', function (string $locale) {
 
     visit(ContactResource::getUrl())->resize(1440, 900)->assertNoJavaScriptErrors()->assertSee('Highway Infra')->wait(1)->screenshot(false, "admin-contacts-{$locale}");
     visit(ProductCategoryResource::getUrl('edit', ['record' => $card]))->resize(1440, 900)->assertNoJavaScriptErrors()->wait(1.5)->screenshot(true, "admin-card-{$locale}");
+    visit(ManageSalesSettings::getUrl())->resize(1440, 900)->assertNoJavaScriptErrors()->wait(1)->screenshot(false, "admin-what-we-sell-{$locale}");
+    visit(PageResource::getUrl('edit', ['record' => Page::query()->where('slug', 'products')->sole()]).'?tab=gallery::tab')->resize(1440, 900)->assertNoJavaScriptErrors()->wait(1.5)->screenshot(false, "admin-site-photos-{$locale}");
 })->with(['ar', 'en']);
+
+it('swipes the photos of a card and opens them full screen', function (string $locale, string $next) {
+    $this->refreshApplicationWithLocale($locale);
+    makeCards();
+
+    $page = visit("/{$locale}/products")->resize(1440, 900)->assertNoJavaScriptErrors();
+    $card = '[data-product-card="sulfur"]';
+    $page->click("{$card} [data-card-next]")->wait(1)
+        ->assertScript("document.querySelector('{$card} [data-card-counter] [x-text]').textContent", '2')
+        ->screenshotElement($card, "product-gallery-{$locale}-desktop");
+    $page->keys("{$card} [data-slide]:nth-child(2) button", $next)->wait(1)
+        ->assertScript("document.querySelector('{$card} [data-card-counter] [x-text]').textContent", '3');
+    $page->click("{$card} [data-slide]:nth-child(3) button")->wait(2)
+        ->assertPresent('.pswp--open .pswp__caption-quote')
+        ->screenshot(false, "product-lightbox-{$locale}-desktop");
+    $page->click('.pswp__button--close')->wait(1)->assertScript('location.pathname', "/{$locale}/products");
+
+    // The photos of our sites below: full screen without the button of one product.
+    $page->script("document.querySelector('[data-photo-rail]').scrollIntoView()");
+    $page->wait(1)->click('[data-photo-rail] [data-slide]:first-child button')->wait(2)
+        ->assertPresent('.pswp--open .pswp__caption-title')->assertMissing('.pswp__caption-quote')->assertNoJavaScriptErrors();
+})->with([['ar', 'ArrowLeft'], ['en', 'ArrowRight']]);

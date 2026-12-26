@@ -42,6 +42,9 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     /** @use HasFactory<ProductCategoryFactory> */
     use ClearsResponseCache, FlushesCatalogueMenu, HasFactory, HasResponsiveImages, HasTranslations, HasTranslationStatus, InteractsWithMedia, KeptWhileUsed, LogsChanges, SoftDeletes;
 
+    /** More are on the page of the grade. */
+    public const CARD_PHOTOS = 8;
+
     /** @var list<string> */
     public array $translatable = ['name', 'tagline', 'description', 'seo_title', 'seo_description'];
 
@@ -67,6 +70,21 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
         $media = $this->getFirstMedia('hero');
 
         return $media instanceof Media ? $media : null;
+    }
+
+    /**
+     * The pictures a client swipes through on its card: its own, then those of the grade on the card. The same file in two
+     * places is shown once.
+     *
+     * @return Collection<int, Media>
+     */
+    public function cardPhotos(): Collection
+    {
+        $own = collect([$this->shareImage(), ...$this->getMedia('gallery')])->filter(fn (mixed $photo): bool => $photo instanceof Media);
+        // By name: the server makes an upload smaller in its own time, so sizes differ for a while.
+        $ofGrade = $this->cardGrade()?->photos()->whereNotIn('file_name', $own->pluck('file_name'));
+
+        return $own->concat($ofGrade ?? [])->take(self::CARD_PHOTOS)->values();
     }
 
     /** The category's page in a given locale, for links made outside the public site (admin). */
@@ -142,10 +160,17 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
         return $this->hasMany(Product::class, 'category_id');
     }
 
-    /** @param  Builder<self>  $query */
+    /** @param  Builder<self>  $query on the site: published, and not of a product that is not sold */
     public function scopePublished(Builder $query): void
     {
-        $query->where('is_published', true);
+        $query->where('is_published', true)
+            ->where(fn (Builder $category) => $category->whereNull('family')->orWhereIn('family', ProductFamily::sold()));
+    }
+
+    /** What scopePublished() asks, for one that is loaded. */
+    public function isOnSite(): bool
+    {
+        return $this->is_published && ($this->family === null || $this->family->isSold());
     }
 
     /** @param  Builder<self>  $query */
@@ -162,6 +187,7 @@ class ProductCategory extends Model implements HasMedia, HasShareImage, ReportsT
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('hero')->singleFile()->acceptsMimeTypes(ImageRenditions::ACCEPTED_TYPES);
+        $this->addMediaCollection('gallery')->acceptsMimeTypes(ImageRenditions::ACCEPTED_TYPES);
     }
 
     public function getRouteKeyName(): string

@@ -111,6 +111,13 @@ class PagesSeeder extends Seeder
                 $cta,
             ]],
 
+            ['products', self::t('منتجاتنا', 'Our products'),
+                self::t('اختر المنتج والمواصفة التي تحتاجها، واطلب عرض السعر. نكمل معك على واتساب.', 'Choose the product and the spec you need, then request a quotation. We continue with you on WhatsApp.'), [
+                    [BlockType::SitePhotos, [
+                        'title' => self::t('من مواقعنا', 'From our sites'),
+                        'lead' => self::t('صور حقيقية من مواقع العمل والتحميل.', 'Real photos of our work and loading sites.'),
+                    ]],
+                ]],
             ['about', self::t('من نحن', 'About us'), self::t(
                 'شركة عراقية لتجارة وتوريد البيتومين والكبريت والمنتجات النفطية، من المصدر إلى موقعك.',
                 'An Iraqi company trading and supplying bitumen, sulfur and petroleum products, from source to your site.',

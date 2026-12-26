@@ -21,7 +21,10 @@ All notable changes to this project are recorded here. The format follows
   - The products page shows a card for each product, with its picture, main specs, what to choose and "Request quotation".
     Pictures, texts, choices and packing are edited in the admin, and a new published category is a new card.
   - `php artisan sarh:products` prepares bitumen 60/70, sulfur and crude oil on the live site. The sulfur, in lumps and powder, has
-    a real photo and values marked as typical. A heated tanker is no longer offered for it, also in the bot.
+    real photos and values marked as typical. A heated tanker is no longer offered for it, also in the bot.
+  - Clients swipe through the photos of a card and open them full screen. Under the cards is a gallery of real photos from our
+    sites. Both are managed in the admin (Categories and Products, Photos; Pages, Our products).
+  - Settings › Sales has "What we sell". Crude oil is not ticked: it is hidden on the site and in the bot, in all languages.
   - The request form asks for the WhatsApp number first and is shorter: the destination is optional and the rest is under
     "More details". The country follows the browser's time zone.
   - The request goes on with the WhatsApp bot once it is live, until then with sales (Settings, Sales). The bot

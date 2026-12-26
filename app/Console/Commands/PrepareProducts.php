@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use App\Enums\ProductColor;
 use App\Enums\ProductFamily;
+use App\Enums\ShotType;
 use App\Models\Media;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SpecDefinition;
@@ -49,8 +51,21 @@ class PrepareProducts extends Command
         ['color', ['ar' => 'أصفر ساطع', 'en' => 'Bright yellow'], null],
     ];
 
-    /** Pictures that came with the code, not from staff. */
-    private const OURS = ['placeholder-horizon.jpg', 'placeholder-sulfur.jpg', 'product-bitumen.jpg', 'product-sulfur.jpg', 'sulfur-site.jpg', 'product-crude.jpg'];
+    /**
+     * Caption and alternative text, Arabic and English. The sulfur ones are real photos from the owner. The others are made on a
+     * computer: never shown as photos of our cargo.
+     */
+    private const PICTURES = [
+        'product-bitumen' => ['صورة توضيحية', 'Illustration', 'صورة توضيحية: بيتومين أسود لامع', 'Illustration: glossy black bitumen'],
+        'product-crude' => ['صورة توضيحية', 'Illustration', 'صورة توضيحية: عينات نفط خام في زجاج مختبر', 'Illustration: crude oil samples in laboratory glass'],
+        'sulfur-pile' => ['كبريت كتل ومسحوق', 'Sulfur in lumps and powder', 'كومة كبريت أصفر من كتل ومسحوق', 'A heap of yellow sulfur in lumps and powder'],
+        'sulfur-face' => ['الكبريت في الموقع', 'Sulfur at the site', 'كبريت أصفر مكدّس في الموقع', 'Yellow sulfur stacked at the site'],
+        'sulfur-bags' => ['كبريت معبأ في أكياس جامبو', 'Sulfur packed in jumbo bags', 'أكياس جامبو بيضاء مملوءة بالكبريت الأصفر', 'White jumbo bags filled with yellow sulfur'],
+        'sulfur-yard' => ['التعبئة في ساحة الكبريت', 'Filling bags in the sulfur yard', 'حفارة وأكياس جامبو أمام أكوام الكبريت في الساحة', 'An excavator and jumbo bags in front of heaps of sulfur in the yard'],
+    ];
+
+    /** Files that came with the code, now or before, not from staff. */
+    private const OURS = ['placeholder-horizon.jpg', 'placeholder-sulfur.jpg', 'product-bitumen.jpg', 'product-crude.jpg', 'sulfur-pile.jpg', 'sulfur-face.jpg', 'sulfur-bags.jpg', 'sulfur-yard.jpg'];
 
     private const BITUMEN_PACKING = ['drums_180kg', 'bitubag', 'flexitank', 'bulk_truck'];
 
@@ -88,8 +103,18 @@ class PrepareProducts extends Command
                 }
             });
 
-            $this->picture($card, 'hero', $picture);
+            $this->pictures($card, 'hero', [$picture]);
+
+            // The first photos for the gallery under the cards.
+            if ($family === ProductFamily::Sulfur && ($page = Page::query()->where('slug', 'products')->first())) {
+                $this->pictures($page, 'gallery', ['sulfur-yard', 'sulfur-bags']);
+            }
+
             $this->info("{$name}: ready.");
+        }
+
+        if (! ProductFamily::CrudeOil->isSold()) {
+            $this->line('Crude oil is prepared but hidden, on the site and in the bot. Tick it in Settings › Sales, What we sell, to show it.');
         }
 
         $this->others();
@@ -110,7 +135,7 @@ class PrepareProducts extends Command
                 'en' => 'Penetration grade 60/70 bitumen for hot-mix asphalt on roads and airfields.',
             ],
             'packing_options' => self::BITUMEN_PACKING,
-        ], self::BITUMEN, 'product-bitumen');
+        ], self::BITUMEN, ['product-bitumen']);
     }
 
     private function sulfur(ProductCategory $card): Product
@@ -122,14 +147,15 @@ class PrepareProducts extends Command
                 'en' => 'Sulfur of typically 99.8% purity for fertilizers, sulfuric acid and the chemical industry.',
             ],
             'packing_options' => self::SULFUR_PACKING,
-        ], self::SULFUR, 'sulfur-site', typical: true);
+        ], self::SULFUR, ['sulfur-pile', 'sulfur-face', 'sulfur-bags'], typical: true);
     }
 
     /**
      * @param  array<string, mixed>  $facts
      * @param  list<array{string, float|int|array<string, string>|null, float|int|null}>  $specs
+     * @param  list<string>  $pictures
      */
-    private function grade(Product $grade, array $facts, array $specs, string $picture, bool $typical = false): Product
+    private function grade(Product $grade, array $facts, array $specs, array $pictures, bool $typical = false): Product
     {
         $grade->fill([
             ...$facts,
@@ -149,7 +175,7 @@ class PrepareProducts extends Command
             ]);
         }
 
-        $this->picture($grade, 'gallery', $picture);
+        $this->pictures($grade, 'gallery', $pictures);
 
         return $grade;
     }
@@ -159,8 +185,12 @@ class PrepareProducts extends Command
         return (int) SpecDefinition::query()->where('key', $key)->valueOrFail('id');
     }
 
-    /** Takes the place of nothing, or of a placeholder; a photo that staff uploaded stays. */
-    private function picture(ProductCategory|Product $of, string $collection, string $picture): void
+    /**
+     * Takes the place of nothing, or of pictures of ours; a photo that staff uploaded stays.
+     *
+     * @param  list<string>  $pictures  keys of PICTURES
+     */
+    private function pictures(ProductCategory|Product|Page $of, string $collection, array $pictures): void
     {
         $of->getMedia($collection)->filter(fn ($media): bool => $media instanceof Media && in_array($media->file_name, self::OURS, true))->each->delete();
 
@@ -168,16 +198,19 @@ class PrepareProducts extends Command
             return;
         }
 
-        $of->addMedia(resource_path("images/products/{$picture}.jpg"))->preservingOriginal()->withCustomProperties([
-            // The sulfur is a photo the owner sent. The others are made on a computer: never shown as photos of our cargo.
-            'caption' => $picture === 'sulfur-site' ? ['ar' => 'صورة حقيقية من الموقع', 'en' => 'Real photo from the site'] : ['ar' => 'صورة توضيحية', 'en' => 'Illustration'],
-            'alt' => match ($picture) {
-                'product-bitumen' => ['ar' => 'صورة توضيحية: بيتومين أسود لامع', 'en' => 'Illustration: glossy black bitumen'],
-                'sulfur-site' => ['ar' => 'كبريت أصفر، كتل ومسحوق، مكدّس في الموقع', 'en' => 'Yellow sulfur in lumps and powder, piled at the site'],
-                default => ['ar' => 'صورة توضيحية: عينات نفط خام في زجاج مختبر', 'en' => 'Illustration: crude oil samples in laboratory glass'],
-            },
-            'shot_type' => 'product',
-        ])->toMediaCollection($collection);
+        foreach ($pictures as $picture) {
+            [$captionAr, $captionEn, $altAr, $altEn] = self::PICTURES[$picture];
+
+            $of->addMedia(resource_path("images/products/{$picture}.jpg"))->preservingOriginal()->withCustomProperties([
+                'caption' => ['ar' => $captionAr, 'en' => $captionEn],
+                'alt' => ['ar' => $altAr, 'en' => $altEn],
+                'shot_type' => match ($picture) {
+                    'sulfur-bags' => ShotType::Packing->value,
+                    'sulfur-yard' => ShotType::Storage->value,
+                    default => ShotType::Product->value,
+                },
+            ])->toMediaCollection($collection);
+        }
     }
 
     private function others(): void
@@ -227,7 +260,7 @@ class PrepareProducts extends Command
                 'description' => ['ar' => 'القيم نموذجية. شهادة الفحص تبيّن قيم كل شحنة.', 'en' => 'The values are typical. The test certificate gives those of each cargo.'],
                 'choices' => [$choice('كتل', 'Lumps'), $choice('مسحوق', 'Powder')],
                 'packing_options' => self::SULFUR_PACKING,
-            ], 'sulfur-site'],
+            ], 'sulfur-pile'],
             [ProductFamily::CrudeOil, [
                 'slug' => 'crude-oil', 'product_color' => ProductColor::Energy,
                 'name' => ['ar' => 'نفط خام', 'en' => 'Crude oil'],

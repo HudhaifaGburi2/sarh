@@ -4,6 +4,8 @@ namespace App\Filament\Resources\ProductCategories\Schemas;
 
 use App\Enums\ProductColor;
 use App\Enums\ProductFamily;
+use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
+use App\Filament\Resources\Products\RelationManagers\GalleryRelationManager;
 use App\Filament\Support\PhotoUpload;
 use App\Filament\Support\SeoFields;
 use App\Filament\Support\SortInput;
@@ -16,6 +18,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -45,6 +48,15 @@ class ProductCategoryForm
                 Section::make(__('admin.fields.hero'))
                     ->columnSpanFull()
                     ->schema([PhotoUpload::make('hero')->label(__('admin.fields.hero'))->hiddenLabel()]),
+                Section::make(__('admin.card.photos'))->description(__('admin.card.photos_hint'))
+                    ->columnSpanFull()
+                    ->visibleOn('edit')
+                    ->schema([
+                        Livewire::make(GalleryRelationManager::class, fn (ProductCategory $record): array => [
+                            'ownerRecord' => $record,
+                            'pageClass' => EditProductCategory::class,
+                        ])->key('gallery'),
+                    ]),
                 Section::make(__('admin.card.title'))->description(__('admin.card.hint'))
                     ->columnSpanFull()
                     ->schema([

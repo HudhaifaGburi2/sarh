@@ -246,6 +246,8 @@ return [
         'export' => 'Export to Excel',
     ],
     'settings' => [
+        'sold' => 'What we sell',
+        'sold_hint' => 'Only the ticked products appear on the website and in the WhatsApp bot, for quotations and for drivers who register. Nothing is deleted: tick a product again and its card comes back as it was.',
         'quotes_to_bot' => 'Continue website requests with the bot',
         'quotes_to_bot_hint' => 'After sending the request, the customer opens WhatsApp on the bot\'s number and it confirms the request at once. If the bot is off, or its number is not in the WhatsApp bot settings, the request goes to the sales number above.',
         'nav_group' => 'Settings',

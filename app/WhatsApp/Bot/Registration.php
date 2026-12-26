@@ -503,13 +503,13 @@ final class Registration implements Flow
     private function askCarries(): Reply
     {
         return Reply::text(__('bot.carries'))->list(__('bot.buttons.choose'), ['reg.carry:all' => __('bot.all_products'),
-            ...collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["reg.carry:{$family->value}" => $family->getLabel()])]);
+            ...collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["reg.carry:{$family->value}" => $family->getLabel()])]);
     }
 
     private function carries(Chat $chat, Driver $driver, string $family): Reply
     {
         // A row of an old list is asked again.
-        $chat->put('carry', $family === 'all' ? 'all' : ProductFamily::tryFrom($family)?->value);
+        $chat->put('carry', $family === 'all' ? 'all' : ProductFamily::tryFromSold($family)?->value);
 
         return $this->current($chat);
     }
@@ -522,10 +522,10 @@ final class Registration implements Flow
     private function goes(Chat $chat, Driver $driver, string $where): Reply
     {
         $all = (array) config('sarh.driver_countries');
-        $family = ProductFamily::tryFrom((string) $chat->get('carry'));
+        $family = ProductFamily::tryFromSold($chat->get('carry'));
 
         $this->profile->saveWork($driver, [
-            'carries' => array_column($family ? [$family] : ProductFamily::cases(), 'value'),
+            'carries' => array_column($family ? [$family] : ProductFamily::sold(), 'value'),
             'products' => ($family?->products() ?? Product::query()->published())->pluck('id')->all(),
             'countries' => match ($where) {
                 'in' => ['IRQ'],

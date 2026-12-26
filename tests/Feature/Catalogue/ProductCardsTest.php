@@ -5,18 +5,22 @@
  */
 
 use App\Enums\ProductFamily;
+use App\Filament\Pages\ManageSalesSettings;
 use App\Filament\Resources\ProductCategories\Pages\EditProductCategory;
 use App\Livewire\QuoteForm;
+use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
 /** The live site after `sarh:products`. The sizes of the pictures are only made where a test looks at them. */
 function productCards(bool $pictures = false): void
 {
+    sellCrudeOil();
     fakeMediaDisk();
     $pictures || Queue::fake();
     test()->artisan('sarh:products')->assertSuccessful();
@@ -139,3 +143,52 @@ it('keeps the request as the client chose it', function (ProductFamily $family, 
     'without a grade' => [ProductFamily::CrudeOil, 'light', 'نفط خام · خفيف', 'API > 31.1°', 0],
     'only the product' => [ProductFamily::CrudeOil, '', 'نفط خام', null, 0],
 ]);
+
+it('hides crude oil on the whole site until staff tick it in the settings', function () {
+    $this->refreshApplicationWithLocale('ar');
+    productCards();
+    $card = cardOf(ProductFamily::CrudeOil);
+    $this->actingAs(staff('admin'));
+    Livewire::test(ManageSalesSettings::class)->fillForm(['products_sold' => ['bitumen', 'sulfur']])->call('save')->assertHasNoFormErrors();
+    auth()->logout();
+
+    foreach (['/ar', '/ar/products', '/ar/quote', '/sitemap.xml'] as $path) {
+        $this->get($path)->assertOk()->assertDontSee('نفط خام')->assertDontSee('crude-oil');
+    }
+    $this->get('/ar/products')->assertSee('data-product-card="sulfur"', false);
+    $this->get('/ar/products/crude-oil')->assertNotFound();
+    Livewire::test(QuoteForm::class)->call('prefill', null, null, $card->id)->assertSet('categoryId', null);
+    // Nothing is lost: it comes back with one tick.
+    expect($card->fresh()->is_published)->toBeTrue();
+    sellCrudeOil();
+    $this->get('/ar/products')->assertSee('data-product-card="crude-oil"', false);
+});
+
+it('lets a client swipe the photos of the card and of its grade, each once', function () {
+    $this->refreshApplicationWithLocale('ar');
+    productCards();
+    $card = cardOf(ProductFamily::Sulfur);
+    // The first is the picture of the card and of its page.
+    expect($card->cardPhotos()->pluck('file_name')->all())->toBe(['sulfur-pile.jpg', 'sulfur-face.jpg', 'sulfur-bags.jpg']);
+
+    $card->addMedia(UploadedFile::fake()->image('photo.jpg', 1200, 900))->usingFileName('loading.jpg')->withCustomProperties(['alt' => ['ar' => 'تحميل الكبريت', 'en' => 'Loading sulfur']])->toMediaCollection('gallery');
+    $card->products()->sole()->addMedia(UploadedFile::fake()->image('photo.jpg', 1000, 800))->usingFileName('bags.jpg')->toMediaCollection('gallery');
+
+    expect($card->fresh()->cardPhotos()->pluck('file_name')->all())->toBe(['sulfur-pile.jpg', 'loading.jpg', 'sulfur-face.jpg', 'sulfur-bags.jpg', 'bags.jpg']);
+    $this->get('/ar/products')->assertSee('data-card-photos="5"', false)->assertSee('تحميل الكبريت');
+});
+
+it('shows the photos of our sites under the cards, once there are some', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    productCards();
+    $page = Page::query()->where('slug', 'products')->sole();
+    // Two of them come with the cards.
+    expect($page->getMedia('gallery')->pluck('file_name')->all())->toBe(['sulfur-yard.jpg', 'sulfur-bags.jpg']);
+    $page->clearMediaCollection('gallery');
+    $this->get("/{$locale}/products")->assertOk()->assertDontSee('data-photo-rail', false);
+
+    $page->addMedia(UploadedFile::fake()->image('photo.jpg', 1200, 900))->withCustomProperties(['alt' => ['ar' => 'شاحنة', 'en' => 'A truck'], 'caption' => ['ar' => 'التحميل في الموقع', 'en' => 'Loading at the site']])->toMediaCollection('gallery');
+    $page->update(['title' => ['ar' => 'ما نبيعه', 'en' => 'What we sell']]);
+
+    $this->get("/{$locale}/products")->assertSeeInOrder([$locale === 'ar' ? 'ما نبيعه' : 'What we sell', 'data-product-card="sulfur"', 'data-photo-rail', $locale === 'ar' ? 'التحميل في الموقع' : 'Loading at the site'], false);
+})->with(['ar', 'en']);

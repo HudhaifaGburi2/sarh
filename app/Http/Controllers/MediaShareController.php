@@ -56,6 +56,6 @@ class MediaShareController extends Controller
     {
         return $owner instanceof Product
             ? Product::query()->published()->whereKey($owner->getKey())->exists()
-            : (bool) $owner->is_published;
+            : $owner->isOnSite();
     }
 }

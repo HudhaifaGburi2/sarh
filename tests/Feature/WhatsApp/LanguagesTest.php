@@ -45,7 +45,6 @@ it('takes a request to its end in every language, and saves English', function (
     expect(array_column($answers[0]['raw']['interactive']['action']['buttons'], 'reply'))->toBe([
         ['id' => 'quote.family:bitumen', 'title' => __('bot.families.bitumen', [], $language)],
         ['id' => 'quote.family:sulfur', 'title' => __('bot.families.sulfur', [], $language)],
-        ['id' => 'quote.family:crude_oil', 'title' => __('bot.families.crude_oil', [], $language)],
     ])->and($said[1])->toBe(__('bot.quote.standard', [], $language));
     array_splice($said, 1, 1);
     expect(array_slice($said, 0, 5))->toBe(array_map(fn (string $key) => __("bot.quote.{$key}", [], $language), ['product', 'tons', 'packing', 'country', 'place']))
@@ -112,6 +111,7 @@ it('shows a merchant their truck in their language', function (string $language,
 })->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December']]);
 
 it('saves a product without a grade in English, whatever they read', function () {
+    sellCrudeOil();
     taps('lang.zh', ABROAD);
     taps('buy.quote', ABROAD);
     writes('原油', ABROAD);

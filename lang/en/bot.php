@@ -167,7 +167,7 @@ return [
     'families' => ['bitumen' => 'Bitumen', 'sulfur' => 'Sulfur', 'crude_oil' => 'Crude oil'],
     // A quotation request in the chat (ADR 0021).
     'quote' => [
-        'product' => 'Which product do you need? Choose one of the three.', 'product_wrong' => 'Here we take requests for these three products. For another one, write: help',
+        'product' => 'Which product do you need? Choose one of these.', 'product_wrong' => 'Here we take requests for these products. For another one, write: help',
         'standard' => 'Our bitumen is penetration grade 60/70. Under which name or standard do you need it? The offer states which standards the test certificate covers.',
         'grade' => 'Which grade of :product? Choose from the list.', 'more' => 'More grades', 'any_grade' => 'Not sure',
         'tons' => 'How many tons? Write only the number, such as 500.', 'tons_wrong' => 'We did not understand the quantity.',

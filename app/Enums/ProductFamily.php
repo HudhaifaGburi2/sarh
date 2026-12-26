@@ -3,12 +3,14 @@
 namespace App\Enums;
 
 use App\Models\Product;
+use App\Settings\SalesSettings;
 use App\WhatsApp\Bot\Language;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The three products of the company, as the WhatsApp bot offers them (ADR 0024). They are always there; the
+ * The products of the company, as the WhatsApp bot offers them (ADR 0024). Only the ones that are sold (Settings › Sales)
+ * are shown, on the website too. They are there whatever the catalogue has; the
  * catalogue adds grades to one when a category of the website says that it holds it.
  */
 enum ProductFamily: string implements HasLabel
@@ -23,6 +25,25 @@ enum ProductFamily: string implements HasLabel
         'sulfur' => ['sulphur', 'गंधक', 'सल्फर', 'গন্ধক', '硫黄'],
         'crude_oil' => ['النفط الخام', 'crude', 'petrole brut'],
     ];
+
+    /** @return list<self> */
+    public static function sold(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $family): bool => $family->isSold()));
+    }
+
+    /** One of them by its value, if it is sold: an old button or link may name one that is not any more. */
+    public static function tryFromSold(mixed $value): ?self
+    {
+        $family = self::tryFrom((string) $value);
+
+        return $family?->isSold() ? $family : null;
+    }
+
+    public function isSold(): bool
+    {
+        return in_array($this->value, app(SalesSettings::class)->products_sold, true);
+    }
 
     /** In the language of the reader, also one that only the bot knows. */
     public function getLabel(): string

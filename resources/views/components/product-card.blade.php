@@ -1,11 +1,11 @@
 {{--
-    A product on /products (ADR 0025): picture, main specs, what to choose, and "Request quotation" at the bottom.
+    A product on /products (ADR 0025): pictures to swipe, main specs, what to choose, and "Request quotation" at the bottom.
     A plain form that goes to /quote with the choices; resources/js/quote.js opens the quote sheet instead.
     category: ProductCategory from forCards(). Everything on it is edited in the admin (Categories).
 --}}
-@props(['category', 'priority' => false])
+@props(['category', 'priority' => false, 'sizes' => '(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw'])
 @php
-    $hero = $category->shareImage();
+    $photos = $category->cardPhotos();
     $name = $category->localized('name');
     $grade = $category->cardGrade();
     $id = 'card-'.$category->id;
@@ -15,15 +15,14 @@
 <article data-product="{{ $category->theme() }}" data-product-card="{{ $category->slug }}" aria-labelledby="{{ $id }}"
     {{ $attributes->class('group/card relative flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface shadow-1') }}>
     <div class="relative isolate overflow-hidden bg-navy-900 text-sand-50">
-        @if ($hero)
-            <x-image :image="$hero->responsiveImage()" :alt="$hero->alt()" :priority="$priority" ratio="4/3" class="bg-navy-900!"
-                sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw" :position="$hero->objectPosition()"
-                img-class="transition-transform duration-(--dur-4) ease-out group-hover/card:scale-[1.03]" />
+        @if ($photos->isNotEmpty())
+            <x-card-photos :photos="$photos" :name="$name->text" :quote="route('quote.create', ['category' => $category->id])" :priority="$priority" :sizes="$sizes">
+                <span class="pointer-events-none absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/25 via-45% to-navy-950/0" aria-hidden="true"></span>
+            </x-card-photos>
         @else
             <span class="relative block aspect-[4/3]"><x-motif.horizon-arcs :count="3" class="absolute inset-0 size-full text-product opacity-40" /></span>
         @endif
-        <span class="absolute inset-0 bg-linear-to-t from-navy-950/90 via-navy-950/25 via-45% to-navy-950/0" aria-hidden="true"></span>
-        <x-localized as="h2" :id="$id" :text="$name" class="heading heading-sub absolute inset-x-0 bottom-0 p-s-5 text-h3 text-sand-50" />
+        <x-localized as="h2" :id="$id" :text="$name" class="heading heading-sub pointer-events-none absolute inset-x-0 bottom-0 p-s-5 text-h3 text-sand-50" />
         <span class="absolute bottom-0 start-0 h-1.5 w-16 bg-product" aria-hidden="true"></span>
     </div>
 

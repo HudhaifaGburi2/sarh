@@ -32,6 +32,15 @@
 - **`php artisan sarh:products` prepares the live site**, once, instead of a migration: it writes texts and publishes, and
   the owner says when. It leaves cards that staff changed, and hides other grades only with `--only`.
 
+- **What is sold is one setting** (Settings › Sales, "What we sell"). A product that is not ticked is hidden on the site
+  (`ProductCategory::scopePublished()`) and in the bot (`ProductFamily::sold()`), for quotations and for drivers who register.
+  Nothing is deleted, and an old button or link to it asks again. The owner hid crude oil this way (2026-12-26); staff still see
+  all products in the admin.
+- **The pictures of a card are swiped**: its main photo, its own photos, then those of the grade it shows, at most eight. A tap
+  opens them full screen.
+- **`/products` is a page in Admin › Pages**, so staff write its words and the blocks under the cards. The block "Photos from our
+  sites" shows every photo of the page and is hidden without one. Only real photos belong in it.
+
 ## The specs
 
 The limits of ASTM D946 as listed in the laboratory report the owner chose as the source. Only the limits are published:
@@ -39,15 +48,16 @@ no result, and nothing that names a report, a laboratory, a client or a cargo.
 
 The sulfur has the rounded results of one tested sample that the owner sent, in lumps and powder. They are marked typical
 wherever they stand, because no limit or standard came with them. The company sells
-lumps and powder, not granular sulfur. Crude oil has none until the owner sends its specifications.
+lumps and powder, not granular sulfur. Crude oil has none: it is hidden.
 
 ## The pictures
 
-The sulfur is a real photo from the site that the owner sent (768 pixels wide, so a larger one is welcome). The other two were
+The sulfur ones are real photos from the site that the owner sent (765 to 1024 pixels wide, so larger ones are welcome). No one in
+them can be recognised, and their files name no place. The other two were
 made on a computer for this site and are captioned "Illustration": they are not photos of the company's cargo or places.
 Staff replace them in the admin.
 
 ## Open
 
-- The specifications of crude oil, the limits we can promise for sulfur, and which kinds of crude can really be supplied.
+- The limits we can promise for sulfur. Before crude oil is shown again: its specifications and which kinds can really be supplied.
 - The privacy page has a new part on contacts and offers, to be reviewed by the company's lawyer with the rest.

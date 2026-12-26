@@ -5,6 +5,8 @@ return [
     'language' => ['switch' => 'العربية', 'current' => 'English'],
 
     'card' => [
+        'photos' => 'Photos of the card',
+        'photos_hint' => 'Clients swipe through them on the card after the main photo, up to eight. The photos of the grade on the card (Products, Photos) are added to them. The same photo is shown once.',
         'title' => 'Product card',
         'hint' => 'What the customer chooses on the card on the products page before asking for a quotation.',
         'choices' => 'Specs the customer chooses from',
@@ -86,7 +88,7 @@ return [
     ],
 
     'hints' => [
-        'family' => 'Which of the three products of the bot this category holds. Clients see its published grades after choosing the product, and drivers who carry the product see its loads.',
+        'family' => 'Which product of the bot this category holds. If that product is not ticked in Settings › Sales, What we sell, the category is hidden on the website and in the bot. Clients see its published grades after choosing the product, and drivers who carry the product see its loads.',
         'density' => 'Liquids only: it shows a wrong weight or volume on a loading certificate. Not on the website.',
         'slug' => 'Lowercase Latin letters and hyphens; used in the page address.',
         'grade_code' => 'A Latin code such as 60/70, shown left to right.',

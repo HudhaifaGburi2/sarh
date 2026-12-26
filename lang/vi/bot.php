@@ -59,8 +59,8 @@ return [
         'crude_oil' => 'Dầu thô',
     ],
     'quote' => [
-        'product' => 'Quý khách cần sản phẩm nào? Hãy chọn một trong ba.',
-        'product_wrong' => 'Tại đây chúng tôi nhận yêu cầu cho ba sản phẩm này. Nếu cần sản phẩm khác, hãy viết: nhân viên',
+        'product' => 'Quý khách cần sản phẩm nào? Hãy chọn một sản phẩm bên dưới.',
+        'product_wrong' => 'Tại đây chúng tôi nhận yêu cầu cho các sản phẩm này. Nếu cần sản phẩm khác, hãy viết: nhân viên',
         'standard' => 'Nhựa đường của chúng tôi có mác độ kim lún 60/70. Quý khách cần theo tên gọi hoặc tiêu chuẩn nào? Báo giá sẽ ghi rõ các tiêu chuẩn mà chứng nhận thử nghiệm bao gồm.',
         'grade' => 'Quý khách cần loại :product nào? Hãy chọn trong danh sách.',
         'more' => 'Thêm loại khác',

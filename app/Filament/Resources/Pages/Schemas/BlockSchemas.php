@@ -63,7 +63,7 @@ final class BlockSchemas
                 self::photo('image')->helperText(__('pages.hints.hero_image')),
             ],
             BlockType::Statement => [self::text('text', required: true, rows: 2), self::text('lead', rows: 3)],
-            BlockType::Showcase, BlockType::MarketsMap, BlockType::Gallery, BlockType::Contact => [
+            BlockType::Showcase, BlockType::MarketsMap, BlockType::Gallery, BlockType::SitePhotos, BlockType::Contact => [
                 self::text('title'), self::text('lead', rows: 2),
                 ...($type === BlockType::Gallery ? [self::photo('images', multiple: true)] : []),
             ],

@@ -196,7 +196,7 @@ final class Quote implements Flow
 
     private function family(Chat $chat, string $family): Reply
     {
-        $family = ProductFamily::tryFrom($family);
+        $family = ProductFamily::tryFromSold($family);
 
         return $family === null ? $this->ask($chat) : $this->next($chat, ['family' => $family->value, 'product' => null, 'grade' => null, 'packing' => null]);
     }
@@ -204,7 +204,7 @@ final class Quote implements Flow
     /** Bitumen under the name of their market. It is always our 60/70, so a grade of that name in the catalogue is meant. */
     private function grade(Chat $chat, string $grade): Reply
     {
-        if ($grade !== 'any' && BitumenGrade::tryFrom($grade) === null) {
+        if (! ProductFamily::Bitumen->isSold() || ($grade !== 'any' && BitumenGrade::tryFrom($grade) === null)) {
             return $this->ask($chat);
         }
 
@@ -221,8 +221,8 @@ final class Quote implements Flow
         $isKnown = $chat->merchants()->isNotEmpty();
 
         $draft['step'] = match (true) {
-            // A request without a grade needs its family; an old list can name a grade outside the three.
-            ! isset($draft['family']) && ! ($draft['product'] ?? 0) => 'product',
+            // A request without a grade needs its family, one that is still sold; an old list can name a grade outside them.
+            self::familyOf($draft) === null && ! ($draft['product'] ?? 0) => 'product',
             ! isset($draft['product']) && (self::familyOf($draft) === ProductFamily::Bitumen || self::familyOf($draft)?->products()->exists()) => 'grade',
             ! isset($draft['tons']) => 'tons',
             ! isset($draft['packing']) && $this->packings($draft)->count() > 1 => 'packing',
@@ -257,7 +257,7 @@ final class Quote implements Flow
                 ->buttons(['quote.send' => __('bot.buttons.right'), 'quote.start' => __('bot.buttons.again'), 'human' => __('bot.buttons.sales')]),
             'company' => $text('company'),
             'name', 'send' => $text('name'),
-            default => $text('product')->buttons(collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
+            default => $text('product')->buttons(collect(ProductFamily::sold())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
         };
     }
 
@@ -391,7 +391,7 @@ final class Quote implements Flow
     /** @param array<string, mixed> $draft */
     private static function familyOf(array $draft): ?ProductFamily
     {
-        return ProductFamily::tryFrom((string) ($draft['family'] ?? ''));
+        return ProductFamily::tryFromSold($draft['family'] ?? '');
     }
 
     /** @return array<string, mixed>|null */

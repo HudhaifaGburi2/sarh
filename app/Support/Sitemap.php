@@ -20,7 +20,8 @@ final class Sitemap
         $locales = Locales::codes();
         $everywhere = fn (callable $url): array => collect($locales)->mapWithKeys(fn (string $locale): array => [$locale => $url($locale)])->all();
 
-        $pages = Page::query()->published()->orderBy('sort')->orderBy('id')->get()
+        // The products page is in the catalogue below: it is there without its texts too.
+        $pages = Page::query()->published()->where('slug', '!=', 'products')->orderBy('sort')->orderBy('id')->get()
             ->map(fn (Page $page): array => ['urls' => $everywhere($page->publicUrl(...)), 'lastmod' => $page->updated_at]);
 
         $categories = ProductCategory::query()->published()->orderBy('sort')->orderBy('id')->get();

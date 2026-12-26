@@ -73,10 +73,12 @@ export function openLightbox(root, index, onChange) {
           text.append(element('p', 'pswp__caption-title', labels.title));
           if (data.caption) text.append(element('p', 'pswp__caption-text', data.caption, data.captionLang));
           if (labels.summary) text.append(element('p', 'pswp__caption-summary', labels.summary));
+          bar.replaceChildren(text);
+          if (!data.quote) return;
           const quote = element('a', 'pswp__caption-quote', labels.quote);
           quote.href = data.quote;
           quote.dataset.track = 'quote_open';
-          bar.replaceChildren(text, quote);
+          bar.append(quote);
         };
         pswp.on('change', render);
         render();

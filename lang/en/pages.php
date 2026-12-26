@@ -15,6 +15,7 @@ return [
         'markets_map' => ['label' => 'Markets map', 'hint' => 'The active markets on a map of the region, with routes from the loading port in southern Iraq.'],
         'logo_strip' => ['label' => 'Partner logos', 'hint' => 'Inspection partners and certification bodies from Settings › Company. Hidden while empty.'],
         'gallery' => ['label' => 'Photo gallery', 'hint' => 'Photos chosen from the page photos, with their captions.'],
+        'site_photos' => ['label' => 'Photos from our sites', 'hint' => 'A gallery that clients swipe and open full screen. It shows every photo in the Photos tab of this page, in that order. Only real photos of our sites and work belong here. Hidden while there are none.'],
         'faq' => ['label' => 'Questions', 'hint' => 'Questions and answers that open on tap.'],
         'rich_text' => ['label' => 'Text', 'hint' => 'Long text in Markdown: headings, lists and links.'],
         'contact' => ['label' => 'Contact details', 'hint' => 'Address, hours, email and phone from Settings, and the office map.'],
@@ -33,6 +34,12 @@ return [
         'all' => 'All grades',
         'previous' => 'Previous grades',
         'next' => 'Next grades',
+    ],
+
+    'photos' => [
+        'gallery' => 'Photos from our sites',
+        'previous' => 'Previous photos',
+        'next' => 'Next photos',
     ],
 
     'map' => [
