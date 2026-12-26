@@ -5,6 +5,7 @@ use App\Drivers\Reading\PaperNotRead;
 use App\Drivers\ReviewDriver;
 use App\Enums\DriverDocument;
 use App\Enums\DriverStatus;
+use App\Enums\ProductFamily;
 use App\Enums\ReadingStatus;
 use App\Enums\TruckBody;
 use App\Events\DriverReviewed;
@@ -62,8 +63,8 @@ it('registers a driver with one photo and three taps', function () {
     taps('reg.right');
     expect(botAnswer())->text->toBe(__('bot.body'))->buttons->toBe(['reg.body:tank', 'reg.body:flatbed']);
     taps('reg.body:flatbed');
-    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'][0])->toBe('reg.carry:all');
-    taps($carries['buttons'][1]);
+    expect($carries = botAnswer())->text->toBe(__('bot.carries'))->and($carries['buttons'])->toBe(['reg.carry:all', 'reg.carry:bitumen', 'reg.carry:sulfur', 'reg.carry:crude_oil']);
+    taps('reg.carry:bitumen');
     expect(botAnswer())->text->toBe(__('bot.goes'))->buttons->toBe(['reg.go:in', 'reg.go:out', 'reg.go:both']);
     taps('reg.go:in');
     expect(botAnswer())->text->toStartWith(__('bot.submitted'));
@@ -72,7 +73,8 @@ it('registers a driver with one photo and three taps', function () {
     expect($driver)->status->toBe(DriverStatus::Submitted)->full_name->toBe('سائق تجريبي أول المثال')
         ->and($driver->privateDetails->national_id)->toBe('100000000001')
         ->and($driver->destinations())->toBe(['IRQ'])
-        ->and($driver->products)->not->toBeEmpty()
+        ->and($driver->carries->all())->toBe([ProductFamily::Bitumen])
+        ->and($driver->products->modelKeys())->toEqualCanonicalizing(ProductFamily::Bitumen->products()->pluck('id')->all())->not->toBeEmpty()
         ->and($driver->vehicle->body)->toBe(TruckBody::Flatbed)
         ->and($driver->document(DriverDocument::DriverForm))->not->toBeNull()
         ->and($driver->user->hasAnyRole(['owner', 'sales']))->toBeFalse();
@@ -428,7 +430,9 @@ it('registers a Syrian driver without a question about Iraqi numbers', function 
     taps('reg.from:SYR');
     expect(botAnswer())->text->toStartWith(__('bot.check'));
     taps('reg.right');
-    // Their truck is a flatbed: no question.
+    // Their truck is a flatbed: no question about it.
+    expect(botAnswer())->text->toBe(__('bot.carries'));
+    taps('reg.carry:all');
     expect(botAnswer())->text->toBe(__('bot.goes'));
     taps('reg.go:both');
     expect(botAnswer())->text->toStartWith(__('bot.submitted'))

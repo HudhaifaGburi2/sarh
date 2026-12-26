@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\ProductColor;
+use App\Enums\ProductFamily;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SpecDefinition;
@@ -36,6 +37,7 @@ class DemoCatalogueSeeder extends Seeder
                 'tagline' => $category['tagline'],
                 'description' => $category['description'],
                 'product_color' => $category['color'],
+                'family' => ProductFamily::tryFrom($category['slug']),
                 'sort' => $sort,
                 'is_published' => true,
             ]);

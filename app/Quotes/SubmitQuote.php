@@ -22,9 +22,10 @@ final class SubmitQuote
 {
     /**
      * @param  array<string, mixed>  $data  validated form data, phone already in E.164
+     * @param  array{name?: string, standard?: string}  $chosen  what they asked for in the WhatsApp bot, in place of the catalogue's words
      * @param  Request|null  $request  null when it did not come from a page, such as from WhatsApp
      */
-    public function __invoke(array $data, ?Product $product, ?Media $photo, ?Request $request): QuoteRequest
+    public function __invoke(array $data, ?Product $product, ?Media $photo, ?Request $request, array $chosen = []): QuoteRequest
     {
         $locale = app()->getLocale();
         $utm = $request ? (array) session()->get(CaptureUtm::SESSION_KEY, []) : [];
@@ -34,7 +35,7 @@ final class SubmitQuote
             'reference' => References::next('QR'),
             'locale' => $locale,
             'product_id' => $product?->getKey(),
-            'product_snapshot' => $product ? self::snapshot($product, $photo, $locale) : null,
+            'product_snapshot' => $product ? [...self::snapshot($product, $photo, $locale), ...$chosen] : ($chosen ?: null),
             'media_id' => $photo?->getKey(),
             'consent_at' => now(),
             'source_url' => $request ? Str::limit((string) ($request->headers->get('referer') ?? $request->fullUrl()), 490, '') : null,

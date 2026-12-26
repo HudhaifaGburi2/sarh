@@ -5,7 +5,9 @@
  * and gives the code that opens the website with the same number.
  */
 
+use App\Enums\BitumenGrade;
 use App\Enums\OrganizationType;
+use App\Enums\ProductFamily;
 use App\Livewire\Account\SignIn;
 use App\Models\Driver;
 use App\Models\Organization;
@@ -14,6 +16,7 @@ use App\Models\QuoteRequest;
 use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
+use App\Quotes\QuoteMessage;
 use App\Support\Countries;
 use Livewire\Livewire;
 
@@ -28,7 +31,8 @@ beforeEach(function () {
 function asksForPrice(Product $product, string $phone = CLIENT): void
 {
     taps('buy.quote', $phone);
-    taps("quote.product:{$product->id}", $phone);
+    taps("quote.family:{$product->category->family->value}", $phone);
+    taps('quote.grade:60_70', $phone);
     writes('٥٠٠ طن', $phone);
     taps('quote.packing:'.$product->packingTypes()->first()->key, $phone);
     taps('quote.country:JOR', $phone);
@@ -40,9 +44,11 @@ it('takes a request in the chat, and opens the account with a code', function ()
     expect(botAnswer())->text->toBe(welcomeText())->buttons->toContain('buy.quote')->and(User::query()->count())->toBe(0);
 
     taps('buy.quote', CLIENT);
-    expect($products = botAnswer())->text->toBe(__('bot.quote.product'))
-        ->and($products['buttons'])->toContain('quote.product:other')->and(count($products['buttons']))->toBeLessThanOrEqual(10);
-    taps("quote.product:{$this->grade->id}", CLIENT);
+    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toBe(['quote.family:bitumen', 'quote.family:sulfur', 'quote.family:crude_oil']);
+    taps('quote.family:bitumen', CLIENT);
+    expect(botAnswer())->text->toBe(__('bot.quote.standard'))
+        ->buttons->toBe(['quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70', 'quote.grade:any']);
+    taps('quote.grade:60_70', CLIENT);
     expect(botAnswer()['text'])->toBe(__('bot.quote.tons'));
     writes('٥٠٠ طن', CLIENT);
     $packing = $this->grade->packingTypes()->first();
@@ -121,9 +127,13 @@ it('asks a client it knows for neither the company nor the name', function () {
 
 it('says what it did not understand and asks again', function () {
     taps('buy.quote', CLIENT);
-    writes('بيتومين', CLIENT);
-    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.product'));
-    taps('quote.product:other', CLIENT);
+    writes('شمع', CLIENT);
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.product_wrong')."\n\n".__('bot.quote.product'));
+    writes('نريد بتومين', CLIENT);
+    expect(botAnswer()['text'])->toBe(__('bot.quote.standard'));
+    writes('PG 68-22', CLIENT);
+    expect(botAnswer()['text'])->toBe(__('bot.quote.standard'));
+    taps('quote.grade:any', CLIENT);
     botSaid();
 
     foreach (['كثير', '0', '-5', '99999999'] as $wrong) {
@@ -143,7 +153,7 @@ it('says what it did not understand and asks again', function () {
     writes('تركيا', CLIENT);
     expect(botAnswer()['text'])->toBe(__('bot.quote.place'));
     taps('quote.later', CLIENT);
-    expect(botAnswer()['text'])->toContain('1,000')->toContain(__('account.general_request'));
+    expect(botAnswer()['text'])->toContain('1,000')->toContain('المنتج: بيتومين 60/70');
     expect(QuoteRequest::query()->count())->toBe(0);
 });
 
@@ -192,3 +202,114 @@ it('takes five requests a day from one phone, then a person goes on', function (
     taps('buy.quote', CLIENT);
     expect(botAnswer()['text'])->toBe(__('bot.quote.product'));
 });
+
+it('sells the three products with an empty catalogue, and sales see which', function (ProductFamily $family, string $name, array $packings) {
+    Product::query()->update(['is_published' => false]);
+    taps('buy.quote', CLIENT);
+    expect(botAnswer())->text->toBe(__('bot.quote.product'))->buttons->toHaveCount(3);
+    taps("quote.family:{$family->value}", CLIENT);
+    // Nothing published: only bitumen has a question, about the name of it.
+    if ($family === ProductFamily::Bitumen) {
+        expect(botAnswer()['text'])->toBe(__('bot.quote.standard'));
+        taps('quote.grade:vg_30', CLIENT);
+    }
+
+    expect(botAnswer()['text'])->toBe(__('bot.quote.tons'));
+    writes('500', CLIENT);
+    expect($packing = botAnswer())->text->toBe(__('bot.quote.packing'))->and($packing['buttons'])->toBe(array_map(fn (string $key): string => "quote.packing:{$key}", $packings));
+    taps($packing['buttons'][0], CLIENT);
+    taps('quote.country:JOR', CLIENT);
+    taps('quote.later', CLIENT);
+    expect(collect(botSaid())->last()['text'])->toContain(__('bot.quote.rows.product').": {$name}");
+    taps('quote.send', CLIENT);
+    writes('شركة تجريبية', CLIENT);
+    writes('زبون تجريبي', CLIENT);
+    $quote = QuoteRequest::query()->sole();
+    expect($quote)->product_id->toBeNull()->and($quote->productName())->toBe($name)
+        ->and(QuoteMessage::values($quote)['product'])->toBe($name);
+})->with([
+    'bitumen' => [ProductFamily::Bitumen, 'بيتومين 60/70 (VG 30)', ['drums_180kg', 'bitubag', 'jumbo_bag_1mt', 'flexitank', 'bulk_truck', 'bulk_vessel']],
+    'sulfur' => [ProductFamily::Sulfur, 'كبريت', ['jumbo_bag_1mt', 'bulk_truck', 'bulk_vessel']],
+    'crude oil' => [ProductFamily::CrudeOil, 'نفط خام', ['bulk_truck', 'bulk_vessel']],
+]);
+
+it('takes another product when they tap an earlier button, and a grade from an old list', function () {
+    taps('buy.quote', CLIENT);
+    taps('quote.family:bitumen', CLIENT);
+    taps('quote.grade:pg_64_22', CLIENT);
+    taps('quote.family:crude_oil', CLIENT);
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.tons'))
+        ->and(WhatsAppConversation::query()->sole()->state['quote'])->family->toBe('crude_oil')->product->toBeNull();
+
+    // Two hours later the draft is gone; what they tap still counts, also a product outside the three.
+    $wax = Product::query()->where('slug', 'paraffin-wax')->sole();
+    $this->travel(3)->hours();
+    taps("quote.product:{$wax->id}", CLIENT);
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.tons'))->and(WhatsAppConversation::query()->sole()->state['quote']['product'])->toBe($wax->id);
+    $this->travel(3)->hours();
+    taps('quote.family:sulfur', CLIENT);
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.grade', ['product' => 'كبريت']));
+    // "Not sure" of a list from before the three products says nothing about which.
+    $this->travel(3)->hours();
+    taps('quote.product:any', CLIENT);
+    expect(collect(botSaid())->last()['text'])->toBe(__('bot.quote.product'));
+});
+
+it('knows a product by the words people write', function (string $text, ?ProductFamily $family) {
+    expect(ProductFamily::named($text))->toBe($family);
+})->with([
+    ['بتومين', ProductFamily::Bitumen], ['البيتومين 60/70', ProductFamily::Bitumen], ['Asphalt please', ProductFamily::Bitumen], ['我们需要沥青', ProductFamily::Bitumen],
+    ['كبريت', ProductFamily::Sulfur], ['sulphur', ProductFamily::Sulfur], ['Сера', ProductFamily::Sulfur], ['Kükürt', ProductFamily::Sulfur],
+    ['نفط خام', ProductFamily::CrudeOil], ['النفط الخام', ProductFamily::CrudeOil], ['CRUDE OIL', ProductFamily::CrudeOil], ['ต้องการน้ำมันดิบ', ProductFamily::CrudeOil],
+    ['bitumen and sulfur', null], ['wax', null], ['серая краска', null], ['', null],
+]);
+
+it('calls our 60/70 as the market of the client does', function (string $phone, string $language, array $first) {
+    taps("lang.{$language}", $phone);
+    taps('buy.quote', $phone);
+    taps('quote.family:bitumen', $phone);
+    $rows = collect(botSaid())->last()['raw']['interactive']['action']['sections'][0]['rows'];
+    expect($rows[0])->toBe($first)
+        // Once each, the names known everywhere among them, and "not sure" at the end.
+        ->and(array_unique(array_column($rows, 'id')))->toHaveCount(count($rows))
+        ->and(array_column($rows, 'id'))->toContain('quote.grade:60_70', 'quote.grade:vg_30', 'quote.grade:pg_64_22', 'quote.grade:50_70')
+        ->and(end($rows)['title'])->toBe(__('bot.quote.any_grade', [], $language));
+
+    foreach ($rows as $row) {
+        expect(mb_strlen($row['title']))->toBeLessThanOrEqual(24)->and(mb_strlen($row['description'] ?? ''))->toBeLessThanOrEqual(72);
+    }
+})->with([
+    'India in English' => ['919800000001', 'en', ['id' => 'quote.grade:vg_30', 'title' => 'VG 30', 'description' => 'IS 73 · India']],
+    'India in Hindi' => ['919800000001', 'hi', ['id' => 'quote.grade:vg_30', 'title' => 'VG 30', 'description' => 'IS 73 · भारत']],
+    'China' => ['8613800000001', 'zh', ['id' => 'quote.grade:cn_70', 'title' => 'A级70号沥青', 'description' => 'JTG F40 · 中国']],
+    'Chinese from Iraq' => [CLIENT, 'zh', ['id' => 'quote.grade:cn_70', 'title' => 'A级70号沥青', 'description' => 'JTG F40 · 中国']],
+    'Chinese from Germany' => ['4915100000001', 'zh', ['id' => 'quote.grade:cn_70', 'title' => 'A级70号沥青', 'description' => 'JTG F40 · 中国']],
+    'Turkey' => ['905300000001', 'tr', ['id' => 'quote.grade:50_70', 'title' => 'B 50/70', 'description' => 'EN 12591']],
+    'Vietnam' => ['84900000001', 'vi', ['id' => 'quote.grade:tcvn_60_70', 'title' => '60/70', 'description' => 'TCVN 7493 · Việt Nam']],
+    'Thailand' => ['66800000001', 'th', ['id' => 'quote.grade:ac_60_70', 'title' => 'AC 60/70', 'description' => 'TIS 851 · ไทย']],
+    'Armenia in Russian' => ['37490000001', 'ru', ['id' => 'quote.grade:bnd_50_70', 'title' => 'БНД 50/70', 'description' => 'GOST 33133']],
+    'Morocco in French' => ['212600000001', 'fr', ['id' => 'quote.grade:50_70', 'title' => '50/70', 'description' => 'EN 12591']],
+    'Bangladesh' => ['8801700000001', 'bn', ['id' => 'quote.grade:60_70', 'title' => '60/70', 'description' => 'ASTM D946']],
+]);
+
+it('keeps the grade of the catalogue and the standard they asked for', function () {
+    taps('buy.quote', CLIENT);
+    // Written at once, without choosing the product first.
+    writes('vg30', CLIENT);
+    writes('500', CLIENT);
+    taps('quote.packing:'.$this->grade->packingTypes()->first()->key, CLIENT);
+    taps('quote.country:JOR', CLIENT);
+    taps('quote.later', CLIENT);
+    taps('quote.send', CLIENT);
+    writes('شركة تجريبية', CLIENT);
+    writes('زبون تجريبي', CLIENT);
+    expect(QuoteRequest::query()->sole())->product_id->toBe($this->grade->id)->productName()->toBe('بيتومين 60/70 (VG 30)')
+        ->product_snapshot->toMatchArray(['standard' => 'IS 73', 'grade_code' => '60/70']);
+});
+
+it('knows a grade by its name', function (string $text, ?BitumenGrade $grade) {
+    expect(BitumenGrade::named($text))->toBe($grade);
+})->with([
+    ['VG-30', BitumenGrade::Viscosity], ['pg 64-22', BitumenGrade::Performance], ['بيتومين ٦٠/٧٠', BitumenGrade::Astm], ['60-70', BitumenGrade::Astm], ['50/70', BitumenGrade::European],
+    ['70号', BitumenGrade::Chinese], ['БНД 50/70', BitumenGrade::Russian], ['AC 60/70', BitumenGrade::Thai], ['PG 68-22', null], ['80/100', null], ['VG 300', null], ['500', null],
+]);

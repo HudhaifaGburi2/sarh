@@ -122,6 +122,12 @@ final class CloudApi implements Gateway
         return array_values((array) $this->manage('get', config('sarh.whatsapp.business_account_id').'/subscribed_apps')->json('data'));
     }
 
+    /** @return list<string> where Meta delivers our account's messages, when we have said so (`whatsapp:connect`) */
+    public function deliveryAddresses(): array
+    {
+        return array_values(array_unique(array_filter(array_column($this->subscriptions(), 'override_callback_uri'))));
+    }
+
     /** @return list<array<string, mixed>> name, language and status of each template */
     public function templates(): array
     {

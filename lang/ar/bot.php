@@ -163,9 +163,13 @@ return [
         'told' => ['merchant_truck_left' => 'شحنتكم في الطريق 🚚', 'merchant_truck_arrived' => 'وصلت شحنتكم ✅', 'merchant_truck_delivered' => 'تم تسليم شحنتكم ✅'],
     ],
 
+    // The three the company sells (App\Enums\ProductFamily): buttons for a client, rows for a driver.
+    'families' => ['bitumen' => 'بيتومين', 'sulfur' => 'كبريت', 'crude_oil' => 'نفط خام'],
     // A quotation request in the chat (ADR 0021), in the plain Arabic of the website.
     'quote' => [
-        'product' => 'أي منتج تحتاجون؟ اختاروا من القائمة.', 'more' => 'منتجات أكثر', 'other' => 'منتج آخر',
+        'product' => 'أي منتج تحتاجون؟ اختاروا واحداً من الثلاثة.', 'product_wrong' => 'نستقبل هنا طلبات هذه المنتجات الثلاثة. لمنتج آخر اكتبوا: موظف.',
+        'standard' => 'البيتومين لدينا بدرجة اختراق 60/70. بأي اسم أو مواصفة تطلبونه؟ يذكر العرض المواصفات التي تثبتها شهادة الفحص.',
+        'grade' => 'أي نوع أو درجة من :product؟ اختاروا من القائمة.', 'more' => 'درجات أكثر', 'any_grade' => 'لست متأكداً',
         'tons' => 'ما الكمية بالطن؟ اكتبوا الرقم فقط، مثل 500.', 'tons_wrong' => 'لم نفهم الكمية.',
         'packing' => 'كيف تريدون التعبئة؟',
         'country' => 'إلى أي بلد التسليم؟ اختاروا من القائمة، أو اكتبوا اسم البلد.', 'country_wrong' => 'لم نعرف هذا البلد.',

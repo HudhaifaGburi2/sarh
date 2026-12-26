@@ -2,6 +2,8 @@
 
 namespace App\WhatsApp\Bot;
 
+use App\Enums\BitumenGrade;
+use App\Enums\ProductFamily;
 use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\WhatsAppConversation;
@@ -24,7 +26,7 @@ final class Quote implements Flow
     /** A request that was left half-written is forgotten after this long. */
     private const HOURS = 2;
 
-    /** Products in one list; two rows are for "more" and "something else". */
+    /** Grades in one list; two rows are for "more" and "not sure". */
     private const PAGE = 8;
 
     private const MAX_TONS = 10_000_000;
@@ -113,11 +115,19 @@ final class Quote implements Flow
             // An old list. The product they tapped still counts.
             $reply = $this->start($chat);
 
-            return $action === 'product' && $this->draft($chat) !== null ? $this->product($chat, $value) : $reply;
+            return match (true) {
+                $this->draft($chat) === null => $reply,
+                $action === 'family' => $this->family($chat, $value),
+                $action === 'grade' => $this->grade($chat, $value),
+                $action === 'product' => $this->product($chat, $value),
+                default => $reply,
+            };
         }
 
         return match (true) {
-            $action === 'products' => $this->products(max(0, (int) $value)),
+            $action === 'family' => $this->family($chat, $value),
+            $action === 'grade' => $this->grade($chat, $value),
+            $action === 'products' && $draft['step'] === 'grade' => $this->grades($draft, max(0, (int) $value)),
             $action === 'product' => $this->product($chat, $value),
             $action === 'packing' && $draft['step'] === 'packing' && $this->packings($draft)->has($value) => $this->next($chat, ['packing' => $value]),
             $action === 'country' && $draft['step'] === 'country' && Countries::exists($value) => $this->next($chat, ['country' => $value]),
@@ -130,6 +140,12 @@ final class Quote implements Flow
     private function typed(Chat $chat, string $step, string $text): Reply
     {
         return match ($step) {
+            'product', 'grade' => match (true) {
+                ($grade = BitumenGrade::named($text)) !== null => $this->grade($chat, $grade->value),
+                ($family = ProductFamily::named($text)) !== null => $this->family($chat, $family->value),
+                $step === 'product' => $this->again($chat, 'product'),
+                default => $this->ask($chat),
+            },
             'tons' => ($tons = self::tons($text)) === null ? $this->again($chat, 'tons') : $this->next($chat, ['tons' => $tons]),
             'country' => ($country = Countries::find($text, Language::spoken())) === null ? $this->again($chat, 'country') : $this->next($chat, ['country' => $country]),
             'place' => $this->next($chat, ['place' => mb_substr($text, 0, 120)]),
@@ -142,10 +158,33 @@ final class Quote implements Flow
 
     private function product(Chat $chat, string $id): Reply
     {
-        $product = $id === 'other' ? 0 : Product::query()->published()->whereKey((int) $id)->value('id');
+        if ($id === 'any') {
+            return isset($this->draft($chat)['family']) ? $this->next($chat, ['product' => 0, 'packing' => null]) : $this->ask($chat);
+        }
+
+        $product = Product::query()->published()->with('category')->find((int) $id);
 
         // Taken from the list a moment ago: show what there is now.
-        return $product === null ? $this->products() : $this->next($chat, ['product' => (int) $product, 'packing' => null]);
+        return $product === null ? $this->next($chat, []) : $this->next($chat, ['family' => $product->category?->family?->value, 'product' => $product->id, 'grade' => null, 'packing' => null]);
+    }
+
+    private function family(Chat $chat, string $family): Reply
+    {
+        $family = ProductFamily::tryFrom($family);
+
+        return $family === null ? $this->ask($chat) : $this->next($chat, ['family' => $family->value, 'product' => null, 'grade' => null, 'packing' => null]);
+    }
+
+    /** Bitumen under the name of their market. It is always our 60/70, so a grade of that name in the catalogue is meant. */
+    private function grade(Chat $chat, string $grade): Reply
+    {
+        if ($grade !== 'any' && BitumenGrade::tryFrom($grade) === null) {
+            return $this->ask($chat);
+        }
+
+        $product = ProductFamily::Bitumen->products()->where('grade_code', BitumenGrade::Astm->code())->ordered()->value('id');
+
+        return $this->next($chat, ['family' => ProductFamily::Bitumen->value, 'grade' => $grade, 'product' => (int) $product, 'packing' => null]);
     }
 
     /** @param array<string, mixed> $answer */
@@ -156,7 +195,9 @@ final class Quote implements Flow
         $isKnown = $chat->merchants()->isNotEmpty();
 
         $draft['step'] = match (true) {
-            ! isset($draft['product']) => 'product',
+            // A request without a grade needs its family; an old list can name a grade outside the three.
+            ! isset($draft['family']) && ! ($draft['product'] ?? 0) => 'product',
+            ! isset($draft['product']) && (self::familyOf($draft) === ProductFamily::Bitumen || self::familyOf($draft)?->products()->exists()) => 'grade',
             ! isset($draft['tons']) => 'tons',
             ! isset($draft['packing']) && $this->packings($draft)->count() > 1 => 'packing',
             ! isset($draft['country']) => 'country',
@@ -178,6 +219,7 @@ final class Quote implements Flow
         $text = fn (string $key): Reply => Reply::text(__("bot.quote.{$key}"));
 
         return match ($draft['step'] ?? 'product') {
+            'grade' => self::familyOf($draft) === ProductFamily::Bitumen ? $this->bitumen($chat) : $this->grades($draft),
             'tons' => $text('tons'),
             'packing' => $text('packing')->list(__('bot.buttons.choose'), $this->packings($draft)
                 ->mapWithKeys(fn (PackingType $type): array => ["quote.packing:{$type->key}" => $type->localized('name')->text])->all()),
@@ -189,7 +231,7 @@ final class Quote implements Flow
                 ->buttons(['quote.send' => __('bot.buttons.right'), 'quote.start' => __('bot.buttons.again'), 'human' => __('bot.buttons.sales')]),
             'company' => $text('company'),
             'name', 'send' => $text('name'),
-            default => $this->products(),
+            default => $text('product')->buttons(collect(ProductFamily::cases())->mapWithKeys(fn (ProductFamily $family): array => ["quote.family:{$family->value}" => $family->getLabel()])->all()),
         };
     }
 
@@ -198,9 +240,21 @@ final class Quote implements Flow
         return $this->ask($chat)->after(__("bot.quote.{$step}_wrong"));
     }
 
-    private function products(int $page = 0): Reply
+    private function bitumen(Chat $chat): Reply
     {
-        $all = Product::query()->published()->ordered()->get();
+        $language = Language::spoken();
+        $rows = collect(BitumenGrade::for(Countries::fromAlpha2($chat->conversation->country()), $language))->mapWithKeys(fn (BitumenGrade $grade): array => [
+            "quote.grade:{$grade->value}" => [$grade->title($language), implode(' · ', array_filter([$grade->standard(), Countries::name($grade->country(), $language)]))],
+        ]);
+
+        return Reply::text(__('bot.quote.standard'))->list(__('bot.buttons.choose'), $rows->put('quote.grade:any', [__('bot.quote.any_grade'), ''])->all());
+    }
+
+    /** @param array<string, mixed> $draft */
+    private function grades(array $draft, int $page = 0): Reply
+    {
+        $family = self::familyOf($draft) ?? ProductFamily::Sulfur;
+        $all = $family->products()->ordered()->get();
         $rows = $all->slice($page * self::PAGE, self::PAGE)->mapWithKeys(function (Product $product): array {
             $name = $product->localized('name')->text;
 
@@ -212,7 +266,7 @@ final class Quote implements Flow
             $rows->put('quote.products:'.($page + 1), [__('bot.quote.more'), '']);
         }
 
-        return Reply::text(__('bot.quote.product'))->list(__('bot.buttons.choose'), $rows->put('quote.product:other', [__('bot.quote.other'), ''])->all());
+        return Reply::text(__('bot.quote.grade', ['product' => $family->getLabel()]))->list(__('bot.buttons.choose'), $rows->put('quote.product:any', [__('bot.quote.any_grade'), ''])->all());
     }
 
     private function send(Chat $chat, string $name): Reply
@@ -225,7 +279,7 @@ final class Quote implements Flow
             return Help::person($chat);
         }
 
-        $product = $draft['product'] ? Product::query()->published()->find($draft['product']) : null;
+        $product = ($draft['product'] ?? 0) ? Product::query()->published()->find($draft['product']) : null;
         $company = $chat->merchants()->first();
         $quote = ($this->submit)([
             'customer_name' => $name,
@@ -235,7 +289,7 @@ final class Quote implements Flow
             'phone_e164' => $phone,
             'quantity_mt' => $draft['tons'],
             'packing_key' => $draft['packing'] ?? $this->packings($draft)->keys()->first(),
-        ], $product, $product?->cardImage(), null);
+        ], $product, $product?->cardImage(), null, self::chosen($draft, app()->getLocale()));
 
         $chat->put('quote', null);
         RateLimiter::hit(self::limit($chat), 86400);
@@ -249,7 +303,7 @@ final class Quote implements Flow
     /** @param array<string, mixed> $draft */
     private function summary(array $draft): string
     {
-        $product = $draft['product'] ? Product::query()->find($draft['product'])?->localized('name')->text : null;
+        $product = self::chosen($draft, Language::spoken())['name'] ?? (($draft['product'] ?? 0) ? Product::query()->find($draft['product'])?->localized('name')->text : null);
         $packing = $this->packings($draft);
         $packing = $packing->get($draft['packing'] ?? '') ?? ($packing->count() === 1 ? $packing->first() : null);
 
@@ -263,13 +317,49 @@ final class Quote implements Flow
 
     /**
      * @param  array<string, mixed>  $draft
-     * @return Collection<string, PackingType> what the product comes in, or every kind for a general request
+     * @return Collection<string, PackingType> what the grade comes in, or every kind that suits the family
      */
     private function packings(array $draft): Collection
     {
         $product = ($draft['product'] ?? 0) ? Product::query()->find($draft['product']) : null;
 
-        return collect($product?->packingTypes() ?? PackingType::byKey()->values())->keyBy('key')->take(Reply::MAX_ROWS);
+        $family = self::familyOf($draft);
+
+        return collect($product?->packingTypes() ?? PackingType::byKey()->filter(fn (PackingType $type): bool => $family === null || $family->comesIn($type->key))->values())
+            ->keyBy('key')->take(Reply::MAX_ROWS);
+    }
+
+    /**
+     * What they asked for in words, where the catalogue does not say it: a family, or our bitumen under the name of their market.
+     *
+     * @param  array<string, mixed>  $draft
+     * @return array{name?: string, standard?: string}
+     */
+    private static function chosen(array $draft, string $locale): array
+    {
+        $family = self::familyOf($draft);
+        $grade = BitumenGrade::tryFrom((string) ($draft['grade'] ?? ''));
+
+        if ($family === null || (! isset($draft['grade']) && $draft['product'])) {
+            return [];
+        }
+
+        if ($family !== ProductFamily::Bitumen) {
+            return ['name' => $family->label($locale)];
+        }
+
+        $name = $family->label($locale).' '.BitumenGrade::Astm->code();
+
+        return $grade === null ? ['name' => $name] : [
+            'name' => $grade->code() === BitumenGrade::Astm->code() ? $name : "{$name} ({$grade->title($locale)})",
+            'standard' => $grade->standard(),
+        ];
+    }
+
+    /** @param array<string, mixed> $draft */
+    private static function familyOf(array $draft): ?ProductFamily
+    {
+        return ProductFamily::tryFrom((string) ($draft['family'] ?? ''));
     }
 
     /** @return array<string, mixed>|null */
