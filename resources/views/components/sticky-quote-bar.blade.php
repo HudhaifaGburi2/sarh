@@ -6,9 +6,8 @@
 @props(['product', 'href'])
 <div x-data="stickyBar" x-on:scroll.window.passive="onScroll()" data-hidden="false" x-bind:data-hidden="hidden ? 'true' : 'false'" data-sticky-quote
     {{ $attributes->class([
-        'theme-dark fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-navy-700 bg-navy-900 text-ink lg:hidden',
-        'pb-[env(safe-area-inset-bottom)] transition-transform duration-(--dur-3) ease-out data-[hidden=true]:translate-y-full',
-        '[html:has(dialog[open])_&]:translate-y-full',
+        'bottom-bar theme-dark fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-navy-700 bg-navy-900 text-ink lg:hidden',
+        'pb-[env(safe-area-inset-bottom)]',
     ]) }}>
     <x-container class="flex h-18 items-center justify-between gap-s-4">
         <span class="flex min-w-0 flex-col items-start">

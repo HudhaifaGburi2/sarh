@@ -9,7 +9,7 @@
     // Two products fill the row as two large cards.
     $isPair = $categories->count() <= 2;
 @endphp
-<x-layouts.site :title="$text('seo_title', $title)" :description="$text('seo_description', $lead)"
+<x-layouts.site :bar="false" :title="$text('seo_title', $title)" :description="$text('seo_description', $lead)"
     :image="$categories->first()?->shareImage()?->getAvailableUrl(['og'])">
 
     <x-page-header :eyebrow="__('catalogue.index.eyebrow')" :title="$title" :lead="$lead" />
@@ -19,10 +19,10 @@
             @if ($categories->isEmpty())
                 <x-empty-state :title="__('catalogue.index.empty')" icon="package" />
             @else
-                <ul @class(['grid gap-s-6 md:grid-cols-2', 'lg:grid-cols-3' => ! $isPair]) data-category-grid>
+                <ul @class(['grid grid-cols-1 gap-s-6 tablet:grid-cols-2', 'lg:grid-cols-3' => ! $isPair]) data-category-grid>
                     @foreach ($categories as $category)
                         <li class="h-full" data-reveal="fade-up" data-reveal-delay="{{ min($loop->index, 3) * 60 }}">
-                            <x-product-card :category="$category" :priority="$loop->first" :sizes="$isPair ? '(min-width: 768px) 45vw, 92vw' : '(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw'" />
+                            <x-product-card :category="$category" :priority="$loop->first" :sizes="$isPair ? '(min-width: 720px) 45vw, 92vw' : '(min-width: 1024px) 30vw, (min-width: 720px) 45vw, 92vw'" />
                         </li>
                     @endforeach
                 </ul>

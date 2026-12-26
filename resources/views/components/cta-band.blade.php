@@ -9,6 +9,6 @@
                 <p class="text-lg text-ink-muted">{{ $text }}</p>
             @endif
         </div>
-        <div class="flex flex-wrap gap-s-3">{{ $slot }}</div>
+        <div class="actions" data-page-actions>{{ $slot }}</div>
     </x-container>
 </x-section>

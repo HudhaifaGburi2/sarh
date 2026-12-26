@@ -15,7 +15,7 @@
             </div>
         @endforeach
         @if ($specs->contains('is_typical', true))
-            <div class="py-s-2 text-2xs text-ink-muted" data-typical>
+            <div class="py-s-2 text-xs text-ink-muted" data-typical>
                 <dt class="sr-only">{{ __('catalogue.grade.note') }}</dt>
                 <dd>{{ __($specs->every('is_typical', true) ? 'catalogue.grade.all_typical' : 'catalogue.grade.some_typical') }}</dd>
             </div>
