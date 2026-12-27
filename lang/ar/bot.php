@@ -180,7 +180,7 @@ return [
         'check' => 'هذا طلبكم:', 'consent' => 'بإرسال الطلب توافقون أن نحفظ معلوماتكم ونفتح لكم حساباً بهذا الرقم.',
         'company' => 'ما اسم شركتكم؟', 'name' => 'وما اسمكم؟ اكتبوه ونرسل الطلب مباشرة.',
         'sent' => "وصل طلبكم ✅\nرقم عرض السعر:\n*:reference*\nفريق المبيعات يجهز العرض ويراسلكم.",
-        'rows' => ['product' => 'المنتج', 'tons' => 'الكمية', 'packing' => 'التعبئة', 'to' => 'التسليم'], 'comma' => '، ',
+        'rows' => ['product' => 'المنتج', 'tons' => 'الكمية', 'packing' => 'التعبئة', 'to' => 'التسليم إلى', 'country' => 'بلدكم'], 'comma' => '، ',
     ],
 
     // A factory registers in the chat (ADR 0031): only Iraqi numbers are told of it.

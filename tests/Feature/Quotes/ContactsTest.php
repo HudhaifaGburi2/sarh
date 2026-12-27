@@ -13,6 +13,7 @@ use App\Livewire\QuoteForm;
 use App\Models\Contact;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
+use App\Orders\ContractNumber;
 use App\Quotes\SubmitQuote;
 use App\Settings\BotSettings;
 use App\Settings\SalesSettings;
@@ -112,6 +113,36 @@ it('confirms the request in the chat to the phone that sent it', function (strin
         ->and($quote->organization_id)->not->toBeNull()
         ->and(Contact::sole()->whatsapp_confirmed_at)->not->toBeNull();
 })->with(['ar', 'en']);
+
+it('numbers requests of the website and the bot from one series, by the country of the phone', function () {
+    botIsLive();
+    $data = ['customer_name' => 'سام', 'company' => 'شركة', 'country_iso3' => 'JOR', 'phone_e164' => '+'.CARD_BUYER, 'quantity_mt' => 5];
+    $numbers = [
+        sendsRequest()->reference,
+        app(SubmitQuote::class)($data, null, null, null, [], ProductFamily::Sulfur)->reference,
+        sendsRequest()->reference,
+        // An Iraqi number that wants it in Jordan.
+        sendsRequest(['phoneCountry' => 'IRQ', 'phone' => '07700000033'])->reference,
+    ];
+    expect(array_map(fn (string $number): string => substr($number, 12), $numbers))->toBe(['JOR-000005-O', 'JOR-000006-O', 'JOR-000007-O', 'IRQ-000001-O'])
+        ->and(ContractNumber::fromOffer($numbers[0]))->toEndWith('-JOR-000005-C');
+});
+
+it('says where the goods go, without the country of the client behind it', function () {
+    botIsLive();
+    $quote = sendsRequest(['country' => 'IRQ', 'phoneCountry' => 'IRQ', 'phone' => '07700000033', 'destination' => 'العقبة']);
+    writes("رقم الطلب: {$quote->reference}", '9647700000033');
+    expect(botAnswer()['text'])->toContain("\nالتسليم إلى: العقبة\nبلدكم: العراق")->not->toContain('العقبة، ');
+
+    $quote = sendsRequest(['country' => 'IRQ', 'phoneCountry' => 'IRQ', 'phone' => '07700000033']);
+    writes("رقم الطلب: {$quote->reference}", '9647700000033');
+    expect(collect(botSaid())->last()['text'])->toContain("\nبلدكم: العراق")->not->toContain('التسليم إلى');
+
+    // A number from before the change.
+    $old = QuoteRequest::factory()->create(['reference' => 'QR-20261227-0001', 'phone_e164' => '+9647700000033']);
+    writes("رقم الطلب: {$old->reference}", '9647700000033');
+    expect(collect(botSaid())->last()['text'])->toContain('QR-20261227-0001');
+});
 
 it('tells someone else nothing about a request, and tells staff that they wrote', function () {
     botIsLive();

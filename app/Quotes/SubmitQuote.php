@@ -42,7 +42,7 @@ final class SubmitQuote
 
         $quote = QuoteRequest::query()->create([
             ...$data,
-            'reference' => $request ? References::next('QR') : $this->offerNumber($data),
+            'reference' => ($data['status'] ?? null) === QuoteStatus::Spam ? References::next('QR') : $this->offerNumber($data),
             'locale' => $locale,
             'product_id' => $product?->getKey(),
             'category_id' => $product->category_id ?? ($of instanceof ProductFamily ? ProductCategory::query()->where('family', $of)->ordered()->value('id') : $of?->getKey()),
@@ -69,8 +69,8 @@ final class SubmitQuote
     }
 
     /**
-     * A request from WhatsApp gets the number of its offer at once, under the country of the proven phone (ADR 0027).
-     * Shared prefixes (+1, +7) are told apart by the whole number; a number of no country counts for where they want the delivery.
+     * A request gets the number of its offer at once, under the country of the phone (ADR 0027). Spam takes no serial of the register.
+     * Shared prefixes (+1, +7) are told apart by the whole number; a number of no country counts for the country they chose.
      *
      * @param  array<string, mixed>  $data
      */

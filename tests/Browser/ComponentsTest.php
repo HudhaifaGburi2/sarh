@@ -68,7 +68,7 @@ it('announces toasts in a live region and dismisses them', function () {
     visit('/en/_components')->resize(1440, 900)
         ->click('[data-toast="success"]')
         ->wait(0.4)
-        ->assertSee('Request received. Your number is QR-20261220-0007.')
+        ->assertSee('Request received. Your number is SO-20261220-JOR-000007-O.')
         ->screenshot(false, 'toast-en')
         ->click('[aria-label="Notifications"] button')
         ->wait(0.4)

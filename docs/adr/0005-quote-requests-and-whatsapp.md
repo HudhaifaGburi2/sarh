@@ -113,6 +113,7 @@ because `navigator.sendBeacon` cannot send the token; the signature stands in fo
 
 ## 6. References: a daily counter with a row lock
 
+Changed by ADR 0027: requests now have the number of their offer, `SO-YYYYMMDD-CCC-NNNNNN-O`. Before that:
 References are `QR-YYYYMMDD-NNNN`. The date is the day in Baghdad, so a request at
 01:00 Baghdad time is numbered with that day, not the UTC one.
 

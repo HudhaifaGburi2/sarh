@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27 and 32 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27, 32 and 39 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -90,6 +90,7 @@ it('greets a client from another country with the price request only, and change
     $page->screenshot(true, "bot-client-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-client-{$locale}-mobile");
     $page->click('[data-button="lang.list"]')->wait(1)->click('#sim-chat summary');
+    $page->wait(2.5)->assertPresent('#sim-chat details[open]'); // The chat refreshes every two seconds.
     $page->screenshot(true, "bot-languages-{$locale}-mobile");
     $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-languages-{$locale}-desktop");
     $language = $locale === 'ar' ? 'hi' : 'zh';
@@ -149,6 +150,28 @@ it('leads a client abroad to a numbered quotation, with a way back at every ques
 
     $page = visit(ManageSalesSettings::getUrl())->resize(1440, 900)->wait(1)->assertNoJavaScriptErrors()->screenshot(false, "nav-serials-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(false, "nav-serials-{$locale}-mobile");
+})->with(['ar', 'en']);
+
+it('confirms a request of the website with the number of its offer and where it goes', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    config(['sarh.features.whatsapp_bot' => true, 'sarh.whatsapp.gateway' => 'simulator', 'sarh.features.client_portal' => true, 'sarh.phone_login.channel' => 'chat']);
+    botSettings(['bot_phone_e164' => '+9647800000008']);
+    $grade = demoCatalogue();
+    $page = visit("/{$locale}/quote?product={$grade->id}")->resize(390, 844)->wait(1)->fill('#f-name', 'Test Buyer')->fill('#f-company', 'Test Trading')
+        ->select('#f-country', 'IRQ')->fill('#f-destination', $locale === 'ar' ? 'العقبة' : 'Aqaba')->fill('#f-phone', '+9647700000001')->fill('#f-quantity', '1000')
+        ->click('[data-quote-form] label:has(input[name="packing"][value="drums_180kg"])')->check('#f-consent')->click('[data-quote-submit]')->wait(1.5)->assertPresent('[data-quote-success]');
+    $number = QuoteRequest::query()->sole()->reference;
+    expect($number)->toEndWith('-IRQ-000001-O');
+    $page->assertSeeIn('[data-quote-reference]', $number)->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)->screenshot(true, "website-number-{$locale}-mobile");
+    $page->resize(320, 640)->wait(0.5)->assertScript('(() => { const number = document.querySelector("[data-quote-reference]"); return document.documentElement.scrollWidth <= innerWidth && number.scrollWidth <= number.clientWidth + 1; })()', true)
+        ->screenshot(false, 'number-320');
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "website-number-{$locale}-desktop");
+
+    $this->actingAs(User::query()->where('name', 'Sarh Admin')->sole());
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-text', __('quote.bot_message_general', ['reference' => $number], $locale))->click('#sim-send')->wait(1.5)
+        ->assertSee(__('bot.quote.rows.to', [], $locale).': '.($locale === 'ar' ? 'العقبة' : 'Aqaba'))->assertNoJavaScriptErrors()->screenshot(true, "website-bot-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "website-bot-{$locale}-mobile");
 })->with(['ar', 'en']);
 
 it('opens the account page with a code from the chat', function (string $locale) {

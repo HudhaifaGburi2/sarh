@@ -163,7 +163,7 @@ class ManageSalesSettings extends SettingsPage
         $sample = (array) __('quote.settings.sample', [], $locale);
 
         return new QuoteRequest([
-            'reference' => References::format('QR', now(), 42),
+            'reference' => 'SO-'.References::day(now()).'-JOR-000042-O',
             'locale' => $locale,
             'product_snapshot' => $product ? SubmitQuote::snapshot($product, $product->cardImage(), $locale) : null,
             'customer_name' => $sample['name'] ?? '',
