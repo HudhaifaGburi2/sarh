@@ -54,7 +54,13 @@
                             <x-localized :text="$category->localized('name')" />
                         </a>
                         <x-localized :text="$name" as="h1" class="heading text-h2" />
-                        @if ($product->standard)
+                        @if ($product->marketNames()->isNotEmpty())
+                            <div class="flex flex-col gap-s-2">
+                                <p class="text-sm font-semibold">{{ __('catalogue.grade.names') }}</p>
+                                <x-market-names :product="$product" />
+                                <p class="text-xs text-ink-muted">{{ __('catalogue.grade.names_note') }}</p>
+                            </div>
+                        @elseif ($product->standard)
                             <p class="flex flex-wrap items-center gap-s-2 text-sm text-ink-muted">
                                 {{ __('catalogue.grade.standard') }}
                                 <x-tag ltr>{{ $product->standard }}</x-tag>

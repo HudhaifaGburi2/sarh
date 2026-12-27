@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Health\MissingFilesCheck;
+use App\Health\StorageVolumeCheck;
 use App\WhatsApp\BotHealthCheck;
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +90,9 @@ class OperationsServiceProvider extends ServiceProvider
                 ->locatedAt(config('backup.backup.name'))
                 ->youngestBackShouldHaveBeenMadeBefore(now()->subHours(26));
         }
+
+        $checks[] = StorageVolumeCheck::new();
+        $checks[] = MissingFilesCheck::new();
 
         return $checks;
     }

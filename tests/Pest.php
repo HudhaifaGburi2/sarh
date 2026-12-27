@@ -30,6 +30,7 @@ use App\Settings\LoyaltySettings;
 use App\Settings\SalesSettings;
 use App\Support\Origin;
 use App\Support\Refused;
+use App\Support\StorageVolume;
 use Database\Seeders\DemoCatalogueSeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Database\Seeders\RolesSeeder;
@@ -440,4 +441,23 @@ function botAnswer(): array
     expect($said)->toHaveCount(1);
 
     return $said[0];
+}
+
+/** Someone of the staff who may open every admin page of the role, with two-factor sign-in where it is asked. */
+function operator(string $role): User
+{
+    $user = staff($role);
+
+    if (in_array($role, config('sarh.mfa_required_roles'), true)) {
+        $user->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+    }
+
+    return $user;
+}
+
+/** The live site when storage/app is only the container's own disk (ADR 0008). Put StorageVolume::$mounts back afterwards. */
+function withoutVolume(): void
+{
+    file_put_contents(StorageVolume::$mounts = (string) tempnam(sys_get_temp_dir(), 'mounts'), "overlay / overlay rw 0 0\n");
+    app()->detectEnvironment(fn () => 'production');
 }

@@ -103,3 +103,5 @@ section for the delivery step you are on before changing code.
   a customs file or paper as `public_id`; pass the model to `route()`. The code is no key: `Partners::byCode()` asks who is signed in. New account pages go in `AddressesTest`.
 - البرقية (ADR 0030): only the actions in `app/Permits` write a `PermitList` or its names, and `Permits` alone says who may load where: `Eligibility`, `StartShipment` and `LoadBoard` ask it.
   One list is one trader, one `Axis`, one factory, for a month. When `Order::bringsTrucks()`, there is no fee and no points. New headings in traders' files go in `FormColumns`.
+- Uploaded files (ADR 0008): `storage/app` must be a volume, or production does not start (`StorageVolume`). A new place that stores files goes in `MissingFiles` too, by kind and number, never names.
+- A grade's standard on a page is `x-market-names` or `Product::standards()` (ADR 0025), from the choices of its card. Only the table of specifications names the one standard its values come from.

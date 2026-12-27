@@ -48,8 +48,8 @@
                             <div class="flex min-w-0 flex-1 flex-col gap-s-1">
                                 <x-localized :text="$product->category->localized('name')" class="text-xs text-ink-muted" />
                                 <x-localized as="p" :text="$product->localized('name')->keepUnits()" class="text-md leading-snug font-semibold" />
-                                @if ($product->standard)
-                                    <p class="text-xs text-ink-muted"><bdi dir="ltr">{{ $product->standard }}</bdi></p>
+                                @if ($product->standards())
+                                    <p class="text-xs text-ink-muted"><bdi dir="ltr">{{ implode(' · ', $product->standards()) }}</bdi></p>
                                 @endif
                             </div>
                             <button type="button" wire:click="chooseProduct" class="link -mt-s-1 inline-flex min-h-11 shrink-0 items-center text-sm font-semibold" data-quote-change>{{ __('quote.product.change') }}</button>

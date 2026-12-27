@@ -24,7 +24,7 @@
 
     <div class="flex flex-1 flex-col gap-s-4 p-s-5">
         <div class="flex flex-col gap-s-1">
-            @if ($product->standard)
+            @if ($product->marketNames()->isEmpty() && $product->standard)
                 <p class="text-xs font-medium tracking-wide text-ink-muted"><bdi dir="ltr">{{ $product->standard }}</bdi></p>
             @endif
             <h{{ $headingLevel }} class="flex flex-col items-start gap-s-1">
@@ -36,6 +36,8 @@
                 </a>
             </h{{ $headingLevel }}>
         </div>
+
+        <x-market-names :product="$product" />
 
         <x-key-specs :specs="$product->keySpecs()" aria-label="{{ __('catalogue.card.key_specs') }}" />
 

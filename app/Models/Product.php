@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Catalogue\Choice;
 use App\Models\Concerns\ClearsResponseCache;
 use App\Models\Concerns\FlushesCatalogueMenu;
 use App\Models\Concerns\HasResponsiveImages;
@@ -156,6 +157,27 @@ class Product extends Model implements HasMedia, HasShareImage, ReportsTranslati
                     ? $spec->localized('value_text', $locale)->text
                     : "\u{2066}".str_replace([' ', '–'], ["\u{00A0}", "–\u{2060}"], $spec->displayWithUnit($locale))."\u{2069}")))
             ->values()->all();
+    }
+
+    /**
+     * The names of this grade in its markets, each with its standard, as staff wrote them on the card of its category
+     * (ADR 0024 and 0025). Empty when the card has none for it. What a client may ask for, never a promise.
+     *
+     * @return \Illuminate\Support\Collection<string, Choice>
+     */
+    public function marketNames(?string $locale = null): \Illuminate\Support\Collection
+    {
+        return collect($this->category->choices ?: [])
+            ->filter(fn (array $row): bool => (int) ($row['product_id'] ?? 0) === $this->id)
+            ->map(fn (array $row): Choice => Choice::fromRow($row, $this, $locale ?? app()->getLocale()))
+            ->filter(fn (Choice $choice): bool => $choice->note !== null && ! $choice->name->isEmpty())
+            ->keyBy('key');
+    }
+
+    /** @return list<string> the standards of its names, else its own */
+    public function standards(): array
+    {
+        return $this->marketNames()->pluck('note')->unique()->values()->all() ?: array_filter([$this->standard]);
     }
 
     /** The photo for cards: the hero, else the first gallery photo. */

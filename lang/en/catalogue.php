@@ -49,6 +49,8 @@ return [
     ],
     'grade' => [
         'standard' => 'Standard',
+        'names' => 'Standards by market',
+        'names_note' => 'One grade under the names its markets use. The test certificate says which standards it covers.',
         'origin' => 'Origin',
         'loading_ports' => 'Loading ports',
         'min_order' => 'Minimum order',

@@ -158,6 +158,9 @@ return [
     // PLACEHOLDER until SARH_OPS_EMAIL is set.
     'ops_email' => env('SARH_OPS_EMAIL') ?: 'ops@'.env('SARH_DOMAIN', 'sarhalofuq.com'),
 
+    // Production stops at the start without a volume at storage/app (docker/entrypoint.sh). false: files go with every release.
+    'storage_volume' => (bool) env('SARH_STORAGE_VOLUME', true),
+
     // Staging: when set, every page asks for this password (user "sarh"), except /up.
     'staging_password' => env('SARH_STAGING_PASSWORD'),
 

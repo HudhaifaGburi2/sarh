@@ -2,7 +2,6 @@
 
 use App\Filament\Pages\Backups;
 use App\Filament\Widgets\ServerHealth;
-use App\Models\User;
 use App\Providers\OperationsServiceProvider;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -23,17 +22,6 @@ use Spatie\Health\ResultStores\ResultStore;
 */
 
 /** A staff member; owner and admin get two-factor sign-in set up, as the panel requires. */
-function operator(string $role): User
-{
-    $user = staff($role);
-
-    if (in_array($role, config('sarh.mfa_required_roles'), true)) {
-        $user->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
-    }
-
-    return $user;
-}
-
 function scheduled(string $description): Event
 {
     return collect(app(Schedule::class)->events())
@@ -63,7 +51,7 @@ it('checks the server, the queue, the scheduler and every backup destination', f
 
     expect($names->all())->toBe([
         'UsedDiskSpace', 'Database', 'Redis', 'Cache', 'Horizon', 'Schedule', 'DebugMode',
-        'Environment', 'OptimizedApp', 'Backups:backups-s3', 'Backups:backups-offsite',
+        'Environment', 'OptimizedApp', 'Backups:backups-s3', 'Backups:backups-offsite', 'StorageVolume', 'MissingFiles',
     ]);
 });
 

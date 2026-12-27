@@ -32,14 +32,14 @@ final class Showcase
                 $hero = $category->getFirstMedia('hero');
                 $image = $hero instanceof Media ? $hero : $grades->map(fn (Product $grade): ?Media => $grade->cardImage())->filter()->first();
 
-                $standards = $grades->flatMap(fn (Product $grade): array => array_map('trim', explode('/', (string) $grade->standard)))
-                    ->filter()->unique()->take(3)->values()->all();
+                $standards = $grades->flatMap(fn (Product $grade): array => $grade->setRelation('category', $category)->standards())
+                    ->flatMap(fn (string $standard): array => array_map('trim', explode('/', $standard)))->filter()->unique()->take(4)->values()->all();
                 $ports = $grades->flatMap(fn (Product $grade): array => (array) ($grade->getTranslation('loading_ports', $locale, false) ?: $grade->getTranslation('loading_ports', Locales::SOURCE, false)))
                     ->map(fn (mixed $port): string => trim((string) $port))->filter()->unique()->take(3)->values()->all();
 
                 $facts = [['label' => __('pages.showcase.grades'), 'value' => trans_choice('pages.showcase.grade_count', $grades->count(), ['count' => $grades->count()])]];
                 if ($standards !== []) {
-                    $facts[] = ['label' => __('pages.showcase.standards'), 'value' => implode(', ', $standards)];
+                    $facts[] = ['label' => __('pages.showcase.standards'), 'value' => implode(', ', str_replace(' ', "\u{00A0}", $standards))];
                 }
                 if ($ports !== []) {
                     $facts[] = ['label' => __('pages.showcase.ports'), 'value' => implode(Locales::listSeparator($locale), $ports)];

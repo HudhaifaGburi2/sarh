@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\SwitchAdminLanguageController;
 use App\Http\Middleware\EnsureStaffTwoFactor;
 use App\Http\Middleware\SetAdminLocale;
 use App\Support\BrandTokens;
+use App\Support\StorageVolume;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -31,6 +32,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
@@ -99,6 +101,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             // Arabic digits in number fields.
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn (): HtmlString => app(ViteTags::class)('resources/js/admin.js'))
+            // On every page, for those who can act on it: uploads are lost with the next release.
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn (): ?View => StorageVolume::isMissing() && auth()->user()?->can('operations.manage') ? view('filament.no-volume') : null)
             // Content is edited one language at a time, Arabic first; the choice is remembered.
             ->plugin(SpatieTranslatablePlugin::make()->defaultLocales(['ar', 'en'])->persist())
             // Interface language (Arabic by default), switched from the user menu.
