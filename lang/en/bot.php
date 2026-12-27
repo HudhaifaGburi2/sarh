@@ -179,7 +179,7 @@ return [
         'check' => 'Your request:', 'consent' => 'By sending it you agree that we keep your information and open an account for you with this number.',
         'company' => 'What is the name of your company?', 'name' => 'And your name? Write it and we send the request at once.',
         'sent' => "We have your request ✅\nQuotation number:\n*:reference*\nOur sales team is preparing the offer and will write to you.",
-        'rows' => ['product' => 'Product', 'tons' => 'Quantity', 'packing' => 'Packing', 'to' => 'Delivery'], 'comma' => ', ',
+        'rows' => ['product' => 'Product', 'tons' => 'Quantity', 'packing' => 'Packing', 'to' => 'Delivery to', 'country' => 'Your country'], 'comma' => ', ',
     ],
 
     // A factory registers in the chat (ADR 0031): only Iraqi numbers are told of it.

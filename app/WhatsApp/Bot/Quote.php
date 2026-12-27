@@ -168,12 +168,13 @@ final class Quote implements Flow
         }
 
         $chat->put('as', null);
+        $country = Countries::name($quote->country_iso3, Language::spoken());
 
         return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference])."\n\n".$this->rows([
             'product' => $quote->productName() ?: __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $quote->quantity_mt, 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => PackingType::byKey()->get((string) $quote->packing_key)?->localized('name')->text,
-            'to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, Countries::name($quote->country_iso3, Language::spoken())])),
+            ...$quote->namesDeliveryCountry() ? ['to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, $country]))] : ['to' => $quote->destination_port, 'country' => $country],
         ]))->branded()->buttons(self::afterwards()), asDriver: false);
     }
 

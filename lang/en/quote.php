@@ -249,7 +249,7 @@ return [
     'settings' => [
         'sold' => 'What we sell',
         'serials' => 'Last serial used in each country', 'serials_country' => 'Country code (JOR)', 'serials_last' => 'Last serial', 'serials_add' => 'Add a country',
-        'serials_hint' => 'The bot gives each request the number of an offer, such as SO-20261219-JOR-000005-O, and goes on after this serial. When you give a number by hand from the register, type its serial here so that it is never given twice.',
+        'serials_hint' => 'Each request from the website and the bot gets the number of an offer, such as SO-20261219-JOR-000005-O, and the numbering goes on after this serial. When you give a number by hand from the register, type its serial here so that it is never given twice.',
         'serials_wrong' => 'Type the three letters of the country, such as JOR, and a number from 0 to 999999.',
         'sold_hint' => 'Only the ticked products appear on the website and in the WhatsApp bot, for quotations and for drivers who register. Nothing is deleted: tick a product again and its card comes back as it was.',
         'quotes_to_bot' => 'Continue website requests with the bot',
