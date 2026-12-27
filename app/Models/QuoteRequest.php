@@ -20,7 +20,8 @@ use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A quotation request from the public site, with a snapshot of the grade as the customer
- * saw it. Reference: QR-YYYYMMDD-NNNN (App\Support\References).
+ * saw it. Reference: SO-YYYYMMDD-CCC-NNNNNN-O, the number of its offer; older ones and spam have
+ * QR-YYYYMMDD-NNNN (App\Support\References).
  *
  * @property QuoteStatus $status
  * @property Incoterm|null $incoterm
@@ -129,6 +130,12 @@ class QuoteRequest extends Model
     public function scopeOpen(Builder $query): void
     {
         $query->whereIn('status', [QuoteStatus::New, QuoteStatus::Contacted, QuoteStatus::OfferSent]);
+    }
+
+    /** The bot asks which country the goods go to. The website's form has the client's own country, beside a place that can be anywhere. */
+    public function namesDeliveryCountry(): bool
+    {
+        return $this->source_url === null;
     }
 
     public function countryName(?string $locale = null): string

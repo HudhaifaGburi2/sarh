@@ -13,8 +13,9 @@ it together. Between the offer and the order it hung on a number typed by hand, 
   the offer and refuses one that differs from it, that another client has, or that is no number of ours. It says which.
 - Several orders may be of one contract: of one client, and with the number written the same.
 - * An order may have no contract number, and orders from before keep what was typed.
-- A request from the website is numbered `QR-`, so there is no offer to compare with. The number is typed and checked for the rest.
-- The bot's next offer goes on after the highest of: its own count, the serial in the settings, the serials of contracts.
+- Requests from the website have the number of an offer too since 27 December 2026 (ADR 0027). Older ones are numbered `QR-`: there the number of the
+  contract is typed, and checked for the rest.
+- The next offer goes on after the highest of: its own count, the serial in the settings, the serials of contracts.
 
 ## An order's status
 

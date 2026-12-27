@@ -570,6 +570,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- Delivery step 39: requests from the website get the company's number too, such as `SO-20261227-JOR-000005-O`, from the same serials as the bot
+  (ADR 0027). The number of their contract is now proposed and checked against it. `QR-` numbers given before stay valid.
+- The bot's confirmation says where the goods go in a line of its own, and no longer puts the client's country behind a port of another country.
+- A list opened in the admin's test chat stays open when the chat refreshes.
 - Products in the header is a plain link to the catalogue (`/ar/products`,
   `/en/products`), like the other links: the mega-menu dropdown is removed, at the
   owner's request. The categories stay on the products page, the home page and the footer.

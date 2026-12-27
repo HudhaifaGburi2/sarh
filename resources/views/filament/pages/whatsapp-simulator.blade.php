@@ -31,7 +31,7 @@
                             <x-filament::button color="gray" size="sm" wire:click="choose({{ \Illuminate\Support\Js::from($id) }}, {{ \Illuminate\Support\Js::from($title) }})" data-button="{{ $id }}">{{ $title }}</x-filament::button>
                         @endforeach
                         @if ($rows = $meta['action']['sections'][0]['rows'] ?? [])
-                            <details>
+                            <details wire:ignore.self>
                                 <summary style="cursor: pointer; font-weight: 600">{{ $meta['action']['button'] }}</summary>
                                 <div style="display: grid; gap: .375rem; margin-top: .5rem">
                                     @foreach ($rows as $row)

@@ -92,13 +92,13 @@ it('tells analytics what was asked for, never who asked', function () {
         ->assertDispatched('quote-sent', fn (string $name, array $params): bool => $params === ['grade' => '60-70', 'form' => 'page', 'whatsapp' => false]);
 });
 
-it('stores the request with a snapshot, an E.164 phone and a daily reference', function () {
+it('stores the request with a snapshot, an E.164 phone and the number of its offer', function () {
     Event::fake([QuoteRequested::class]);
 
     filledQuote($this->grade, ['phone' => '٠٧٩١٢٣٤٥٦٧', 'quantity' => '٥٬٠٠٠', 'deliveryWindow' => now(config('sarh.display_timezone'))->addMonth()->format('Y-m'), 'payment' => 'lc'])
         ->call('submit')
         ->assertHasNoErrors()
-        ->assertSet('reference', fn (string $reference) => (bool) preg_match('/^QR-\d{8}-0001$/', $reference))
+        ->assertSet('reference', fn (string $reference) => (bool) preg_match('/^SO-\d{8}-JOR-000005-O$/', $reference))
         ->assertSee('وصلنا طلبك');
 
     $quote = QuoteRequest::sole();
@@ -142,8 +142,11 @@ it('keeps honeypot submissions as spam and tells no one', function () {
 
     filledQuote($this->grade, ['trap' => 'https://spam.example'])->call('submit')->assertHasNoErrors();
 
-    expect(QuoteRequest::sole()->status)->toBe(QuoteStatus::Spam);
-    Event::assertNotDispatched(QuoteRequested::class);
+    // It takes no serial of the register: the next request has the first one.
+    expect(QuoteRequest::sole())->status->toBe(QuoteStatus::Spam)->reference->toStartWith('QR-');
+    filledQuote($this->grade)->call('submit')->assertHasNoErrors();
+    expect(QuoteRequest::query()->genuine()->sole()->reference)->toEndWith('-JOR-000005-O');
+    Event::assertDispatchedTimes(QuoteRequested::class, 1);
 });
 
 it('allows five requests a minute from one address', function () {
