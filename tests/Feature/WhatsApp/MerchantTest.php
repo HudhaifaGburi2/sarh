@@ -7,7 +7,6 @@ use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
 use App\Enums\ShipmentPaperKind;
 use App\Enums\ShipmentStatus;
-use App\Events\ShipmentMoved;
 use App\Listeners\TellMerchantOfTrucks;
 use App\Models\Driver;
 use App\Models\Order;
@@ -23,7 +22,9 @@ use App\Shipments\Papers\SendPaper;
 use App\Support\Origin;
 use App\WhatsApp\ReceiptLink;
 use App\WhatsApp\Template;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
@@ -281,14 +282,12 @@ it('says nothing to someone who never wrote, stopped the news, or when staff swi
     expect(botSaid())->toBe([]);
 });
 
-it('waits until the morning', function () {
+it('tells a merchant at once, also at night in Baghdad', function () {
     $this->travelTo('2027-03-10 22:00:00');
     $trip = boughtTruck(buyer(), ShipmentStatus::InTransit);
+    Queue::fake();
     moves($trip, ShipmentStatus::Arrived);
-    $event = new ShipmentMoved($trip, $trip->events()->latest('id')->first());
-    expect(app(TellMerchantOfTrucks::class)->withDelay($event))->toBeGreaterThan(3600);
-    $this->travelTo('2027-03-11 09:00:00');
-    expect(app(TellMerchantOfTrucks::class)->withDelay($event))->toBe(0);
+    Queue::assertPushed(CallQueuedListener::class, fn (CallQueuedListener $job) => $job->class === TellMerchantOfTrucks::class && ! $job->delay);
 });
 
 // What a trial of the merchants' conversations showed ---------------------------------

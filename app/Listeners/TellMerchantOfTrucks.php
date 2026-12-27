@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\Partners\Partners;
 use App\Settings\BotSettings;
-use App\Support\QuietHours;
 use App\WhatsApp\Bot\Bot;
 use App\WhatsApp\Bot\MerchantCards;
 use App\WhatsApp\Messenger;
@@ -20,7 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 /**
  * Three pieces of news for each truck of a merchant: it left, it arrived, it is delivered. Only for
- * people who have written to the bot themselves and did not stop the news. Nothing at night.
+ * people who have written to the bot themselves and did not stop the news. At any hour: buyers live in other time zones.
  */
 class TellMerchantOfTrucks implements ShouldQueue
 {
@@ -28,14 +27,9 @@ class TellMerchantOfTrucks implements ShouldQueue
 
     public function __construct(private readonly Bot $bot, private readonly Messenger $messenger, private readonly BotSettings $settings) {}
 
-    public function withDelay(ShipmentMoved $event): int
-    {
-        return (int) now()->diffInSeconds(QuietHours::end(), true);
-    }
-
     public function handle(ShipmentMoved $event): void
     {
-        // As it stands now: a night may have passed, and one message about it is enough.
+        // As it stands now: the queue may have been late, and one message about it is enough.
         $trip = $event->shipment->refresh();
         $company = $trip->order?->merchant;
         $template = self::newsOf($trip->status);

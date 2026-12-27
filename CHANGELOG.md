@@ -570,6 +570,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The bot tells a buyer at any hour that a truck left, arrived or is delivered, no longer only from 7 to 22 in Baghdad (ADR 0011). Drivers' nights stay quiet.
 - Products in the header is a plain link to the catalogue (`/ar/products`,
   `/en/products`), like the other links: the mega-menu dropdown is removed, at the
   owner's request. The categories stay on the products page, the home page and the footer.

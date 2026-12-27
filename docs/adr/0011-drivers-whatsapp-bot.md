@@ -98,8 +98,8 @@ outbox as the real chat.
   of the بوجر. The chat only shows. What arrived is confirmed on the website, which needs a form.
 - Someone who is a driver and a merchant is asked once which they mean. During a trip the driver comes first.
 - News: left, arrived, delivered. Each is a utility message, at most three for each truck and person, only to
-  people who wrote to the bot first, and never at night. *Open: whether they are wanted at all; a switch
-  turns them off.*
+  people who wrote to the bot first, and a switch turns them off. They go at any hour (the owner, 27 December
+  2026): buyers live in other time zones. Drivers are still not woken at night.
 - Meta fetches the receipt from an address that is signed for that photo and works for one hour.
 - Merchants who ask for a person reach sales, not the number for drivers.
 
