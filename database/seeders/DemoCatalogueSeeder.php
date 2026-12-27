@@ -112,7 +112,7 @@ class DemoCatalogueSeeder extends Seeder
                 'slug' => 'bitumen', 'color' => ProductColor::Bitumen, 'image' => 'placeholder-horizon',
                 'name' => ['ar' => 'البيتومين', 'en' => 'Bitumen'],
                 'tagline' => ['ar' => 'درجات الاختراق والأداء والإسفلت السائل، بالبراميل أو سائباً.', 'en' => 'Penetration, performance and cutback grades, in drums or bulk.'],
-                'description' => ['ar' => 'بيتومين بمواصفات ASTM وEN وAASHTO للطرق والعزل، مع شهادة تحليل لكل شحنة.', 'en' => 'Bitumen to ASTM, EN and AASHTO specifications for roads and waterproofing, with a certificate of analysis for every shipment.'],
+                'description' => ['ar' => 'بيتومين بمواصفات ASTM وEN وAASHTO للطرق والعزل.', 'en' => 'Bitumen to ASTM, EN and AASHTO specifications for roads and waterproofing.'],
                 'grades' => [
                     $this->penetration('60-70', '60/70', [60, 70], [49, 56], 'ASTM D946 / EN 12591'),
                     $this->penetration('80-100', '80/100', [80, 100], [45, 52], 'ASTM D946 / EN 12591'),

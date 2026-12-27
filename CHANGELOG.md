@@ -17,6 +17,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 40: the website says when an inspection report is issued (ADR 0025). The home page, the quality page and both product pages promised
+  an inspection and a certificate for every shipment. They now say: for every new bitumen contract, or every two months with the same client, and
+  less often for sulfur. A migration corrects the texts in the admin, except those that staff changed.
 - Delivery step 38: the request form knows who is signed in (ADR 0025).
   - WhatsApp number, name, company and country come from the account, also a number typed after signing in with Google. A line says so, with
     "Use other details" to clear them. Every field can be changed.

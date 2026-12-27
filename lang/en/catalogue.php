@@ -95,7 +95,7 @@ return [
     // PLACEHOLDER: answers to confirm with the owner before launch.
     'faq' => [
         ['q' => 'How is it packed?', 'a' => 'It depends on the product: 180 kg drums, one-tonne jumbo bags, flexitanks, or in bulk by tanker or vessel. The packing is stated in the quotation, and you can ask for another.'],
-        ['q' => 'Is every shipment inspected?', 'a' => 'Yes. An independent inspection company agreed with you inspects every shipment before loading, and it arrives with a certificate of analysis.'],
+        ['q' => 'When is an inspection report issued?', 'a' => 'For bitumen, an independent inspection report is issued for every new contract, or every two months with the same client. Reports are issued for sulfur too, but less often.'],
         ['q' => 'What are the payment terms?', 'a' => 'Usually a documentary letter of credit or a bank transfer, agreed in the contract for each shipment.'],
         ['q' => 'How long does delivery take?', 'a' => 'It depends on the grade, the quantity and the destination. The loading date is confirmed in the quotation.'],
     ],
