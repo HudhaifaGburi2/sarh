@@ -48,7 +48,7 @@ jobs:
         run: vendor/bin/pest --exclude-group=browser
 
       # Debian 12's Python, as in the image.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
