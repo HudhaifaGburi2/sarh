@@ -60,6 +60,10 @@ no result, and nothing that names a report, a laboratory, a client or a cargo.
 A card can also have one line about inspection (`inspection`, written by staff). By the owner's decision it says that SGS reports are
 issued. It never says that a product is certified, and there is no logo.
 
+A report is issued for every new contract, or every two months with the same client, and less often for sulfur. No text of the site, the
+bot or an advertisement promises an inspection or a certificate for every shipment, cargo or batch (`InspectionClaimsTest`). The first texts of the home,
+quality and product pages did; a migration corrected those that staff had not changed.
+
 The sulfur has the rounded results of one tested sample that the owner sent, in lumps and powder. They are marked typical
 wherever they stand, because no limit or standard came with them. The company sells
 lumps and powder, not granular sulfur. Crude oil has none: it is hidden.

@@ -53,7 +53,6 @@ return [
         'title' => 'Toward a wider horizon in energy trade',
         'lead' => 'An Iraqi company trading and supplying bitumen, sulfur and petroleum products, with dependable partners and disciplined delivery from source to your site.',
         'divisions_title' => 'Our products',
-        'divisions_lead' => 'Certified specifications, independent inspection of every shipment, and packing that suits your project.',
     ],
 
     'pages' => [

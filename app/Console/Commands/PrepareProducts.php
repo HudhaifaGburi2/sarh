@@ -266,7 +266,7 @@ class PrepareProducts extends Command
                 'slug' => 'bitumen', 'product_color' => ProductColor::Bitumen,
                 'name' => ['ar' => 'بيتومين 60/70', 'en' => 'Bitumen 60/70'],
                 'tagline' => ['ar' => 'للطرق والمطارات. اختر الاسم المعتمد في بلدك.', 'en' => 'For roads and airfields. Choose the name your market uses.'],
-                'description' => ['ar' => 'درجة اختراق واحدة بأسمائها في الأسواق. شهادة الفحص تبيّن المعيار الذي تطابقه كل شحنة.', 'en' => 'One penetration grade under the names its markets use. The test certificate says which standard each cargo meets.'],
+                'description' => ['ar' => 'درجة اختراق واحدة بأسمائها في الأسواق. شهادة الفحص تبيّن المعايير التي تثبتها.', 'en' => 'One penetration grade under the names its markets use. The test certificate says which standards it covers.'],
                 'choices' => [
                     $choice('60/70', '60/70', 'ASTM D946'),
                     $choice('VG 30', 'VG 30', 'IS 73'),
@@ -280,7 +280,7 @@ class PrepareProducts extends Command
                 'slug' => 'sulfur', 'product_color' => ProductColor::Sulfur,
                 'name' => ['ar' => 'كبريت', 'en' => 'Sulfur'],
                 'tagline' => ['ar' => 'للأسمدة وحمض الكبريتيك والصناعات الكيميائية.', 'en' => 'For fertilizers, sulfuric acid and the chemical industry.'],
-                'description' => ['ar' => 'القيم نموذجية. شهادة الفحص تبيّن قيم كل شحنة.', 'en' => 'The values are typical. The test certificate gives those of each cargo.'],
+                'description' => ['ar' => 'القيم نموذجية. القيم الملزمة هي ما يُثبت في العقد.', 'en' => 'The values are typical. The binding ones are those in the contract.'],
                 'choices' => [$choice('كتل', 'Lumps'), $choice('مسحوق', 'Powder')],
                 'inspection' => ['ar' => 'تصدر تقارير فحص من SGS للكبريت أيضاً.', 'en' => 'SGS inspection reports are issued for sulfur too.'],
                 'packing_options' => self::SULFUR_PACKING,

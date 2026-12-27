@@ -73,12 +73,12 @@ class PagesSeeder extends Seeder
                     'text' => self::t('من أنهار بلاد الرافدين إلى أسواق العالم', 'From the rivers of Mesopotamia to the markets of the world'),
                     'lead' => self::t(
                         'نوفّر البيتومين والكبريت والمنتجات النفطية بمواصفات معتمدة، ونرافق كل شحنة من المصدر حتى موقعك.',
-                        'We supply bitumen, sulfur and petroleum products to certified specifications, and stay with every shipment from source to your site.',
+                        'We supply bitumen, sulfur and petroleum products to recognised specifications, and stay with every shipment from source to your site.',
                     ),
                 ]],
                 [BlockType::Showcase, [
                     'title' => self::t('منتجاتنا', 'Our products'),
-                    'lead' => self::t('مواصفات معتمدة، فحص مستقل لكل شحنة، وتعبئة تناسب مشروعك.', 'Certified specifications, independent inspection of every shipment, and packing that suits your project.'),
+                    'lead' => self::t('مواصفات معتمدة، وتقارير فحص مستقلة، وتعبئة تناسب مشروعك.', 'Recognised specifications, independent inspection reports, and packing that suits your project.'),
                 ]],
                 [BlockType::FeaturedGrades, [
                     'title' => self::t('درجات مختارة', 'Featured grades'),
@@ -88,12 +88,12 @@ class PagesSeeder extends Seeder
                     'title' => self::t('من المصدر إلى موقعك، خطوة بخطوة', 'From source to your site, step by step'),
                     'items' => [
                         ['title' => self::t('التوريد', 'Sourcing'), 'text' => self::t(
-                            'نشتري من مصافٍ ومنتجين نعرفهم، ونطابق كل شحنة مع المواصفة المطلوبة قبل التحميل.',
-                            'We buy from refineries and producers we know, and match every cargo to the required specification before loading.',
+                            'نشتري من مصافٍ ومنتجين نعرفهم، وفق المواصفة المتفق عليها في العقد.',
+                            'We buy from refineries and producers we know, to the specification agreed in the contract.',
                         )],
                         ['title' => self::t('الجودة والفحص', 'Quality and inspection'), 'text' => self::t(
-                            'فحص مستقل عند التحميل، وشهادة تحليل لكل شحنة وفق طرق ASTM وEN.',
-                            'Independent inspection at loading, and a certificate of analysis for every shipment to ASTM and EN methods.',
+                            'يصدر تقرير فحص مستقل مع كل عقد بيتومين جديد، وتصدر تقارير فحص للكبريت أيضاً.',
+                            'An independent inspection report is issued for every new bitumen contract, and reports are issued for sulfur too.',
                         )],
                         ['title' => self::t('الشحن والموانئ', 'Logistics and ports'), 'text' => self::t(
                             'تحميل من أم قصر والبصرة، بحراً أو براً، بالتعبئة التي يحتاجها موقعك.',
@@ -168,8 +168,8 @@ class PagesSeeder extends Seeder
             ]],
 
             ['quality', self::t('الجودة', 'Quality'), self::t(
-                'مواصفات معتمدة وفحص مستقل لكل شحنة.',
-                'Certified specifications and independent inspection of every shipment.',
+                'مواصفات معتمدة وتقارير فحص مستقلة.',
+                'Recognised specifications and independent inspection reports.',
             ), [
                 [BlockType::Split, [
                     'eyebrow' => self::t('المواصفات', 'Specifications'),
@@ -183,13 +183,13 @@ class PagesSeeder extends Seeder
                     'link_label' => self::t('مواصفات الدرجات', 'Grade specifications'),
                 ]],
                 [BlockType::FeatureList, [
-                    'eyebrow' => self::t('كيف نفحص', 'How we inspect'),
-                    'title' => self::t('أربع خطوات قبل أن تغادر الشحنة', 'Four steps before a shipment leaves'),
+                    'eyebrow' => self::t('الفحص', 'Inspection'),
+                    'title' => self::t('من العينة إلى التقرير', 'From the sample to the report'),
                     'items' => [
-                        ['title' => self::t('أخذ العينات', 'Sampling'), 'text' => self::t('عينات من كل دفعة عند التحميل، تُختم وتُحفظ.', 'Samples from every batch at loading, sealed and kept.')],
+                        ['title' => self::t('أخذ العينات', 'Sampling'), 'text' => self::t('تؤخذ عينات من المنتج للفحص.', 'Samples of the product are taken for testing.')],
                         ['title' => self::t('التحليل المخبري', 'Lab testing'), 'text' => self::t('الاختراق ونقطة التليّن والمطيلية وغيرها، وفق طرق ASTM.', 'Penetration, softening point, ductility and more, to ASTM methods.')],
-                        ['title' => self::t('الفحص المستقل', 'Independent inspection'), 'text' => self::t('جهة فحص يتفق عليها الطرفان تشهد التحميل وتحلل العينات.', 'An inspector agreed by both sides witnesses loading and tests the samples.')],
-                        ['title' => self::t('الشهادة', 'The certificate'), 'text' => self::t('شهادة تحليل مع مستندات الشحن، مقابل المواصفة المتفق عليها.', 'A certificate of analysis with the shipping documents, against the agreed specification.')],
+                        ['title' => self::t('الفحص المستقل', 'Independent inspection'), 'text' => self::t('تتولى الفحص جهة مستقلة يتفق عليها الطرفان.', 'An independent inspector agreed by both sides does the inspection.')],
+                        ['title' => self::t('تقرير الفحص', 'The inspection report'), 'text' => self::t('يبيّن النتائج مقابل المواصفة. ويصدر مع كل عقد بيتومين جديد.', 'It gives the results against the specification. One is issued for every new bitumen contract.')],
                     ],
                 ]],
                 $partners,
@@ -198,7 +198,7 @@ class PagesSeeder extends Seeder
                     'items' => [
                         ['question' => self::t('هل يمكن أن نختار جهة الفحص؟', 'Can we choose the inspection company?'), 'answer' => self::t('نعم. نتفق على جهة الفحص في العقد، ويمكن أن تكون من اختياركم.', 'Yes. The inspector is agreed in the contract, and it can be one you choose.')],
                         ['question' => self::t('هل القيم المنشورة مضمونة؟', 'Are the published values guaranteed?'), 'answer' => self::t('هي قيم نموذجية. القيم الملزمة هي ما يُثبت في العقد وفي شهادة الفحص.', 'They are typical values. The binding values are those in the contract and the inspection certificate.')],
-                        ['question' => self::t('هل تصلنا شهادة التحليل قبل الدفع؟', 'Do we receive the certificate before paying?'), 'answer' => self::t('نعم، ترافق شهادة التحليل مستندات الشحن، وهي من مستندات الاعتماد المستندي عادةً.', 'Yes. The certificate of analysis comes with the shipping documents, and is usually one of the documents of a letter of credit.')],
+                        ['question' => self::t('متى يصدر تقرير الفحص؟', 'When is an inspection report issued?'), 'answer' => self::t('للبيتومين يصدر تقرير فحص مستقل مع كل عقد جديد، أو كل شهرين مع العميل نفسه. وتصدر تقارير للكبريت أيضاً، لكن بوتيرة أقل.', 'For bitumen, an independent inspection report is issued for every new contract, or every two months with the same client. Reports are issued for sulfur too, but less often.')],
                     ],
                 ]],
                 $cta,
