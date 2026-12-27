@@ -573,6 +573,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- The bot tells a buyer at any hour that a truck left, arrived or is delivered, no longer only from 7 to 22 in Baghdad (ADR 0011). Drivers' nights stay quiet.
 - Delivery step 39: requests from the website get the company's number too, such as `SO-20261227-JOR-000005-O`, from the same serials as the bot
   (ADR 0027). The number of their contract is now proposed and checked against it. `QR-` numbers given before stay valid.
 - The bot's confirmation says where the goods go in a line of its own, and no longer puts the client's country behind a port of another country.
