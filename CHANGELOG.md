@@ -17,6 +17,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 38: the request form knows who is signed in (ADR 0025).
+  - WhatsApp number, name, company and country come from the account, also a number typed after signing in with Google. A line says so, with
+    "Use other details" to clear them. Every field can be changed.
+  - Fixed: when the site was updated while a page was open, the request form in it had an empty country button without a flag. The page now
+    loads again by itself, once, and comes back to the form.
 - Delivery step 37: the addresses of accounts have a random code instead of a number, such as `/account/k7m4q9tzw2c/requests`. See ADR 0032.
   - The last letter says the type of account: `c` merchant, `f` factory, `t` transport company, `b` customs broker. It only informs; nothing opens because of it.
   - Customs files and their papers have a random code as well. Links that were sent with a number still open for whoever may see them.
