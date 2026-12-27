@@ -52,6 +52,7 @@ return [
     ],
 
     'buttons' => [
+        'guide' => 'How to order',
         'back' => 'Back', 'home' => 'Main menu',
         'register' => 'Register as a driver', 'is_form' => 'Yes, register me', 'language' => '🌐 Language',
         'code' => 'Sign-in code', 'later' => 'Not decided yet', 'again' => 'Start again',
@@ -168,6 +169,12 @@ return [
     // The three the company sells (App\Enums\ProductFamily): buttons for a client, rows for a driver.
     'families' => ['bitumen' => 'Bitumen', 'sulfur' => 'Sulfur', 'crude_oil' => 'Crude oil'],
     // A quotation request in the chat (ADR 0021).
+    'guide' => [
+        'offer' => 'To see how to order, write: *how to order*',
+        'steps' => "*How to order*\n\n1. Tap \":button\".\n2. Choose the product, then give the quantity, the packing and the place of delivery.\n3. Check your request and send it. You get its number at once.\n4. Our sales team prepares the offer and writes to you.",
+        'website' => 'Or order on our website:',
+        'in_english' => 'The video is in English.',
+    ],
     'quote' => [
         'product' => 'Which product do you need? Choose one of these.', 'product_wrong' => 'Here we take requests for these products. For another one, write: help',
         'standard' => 'Our bitumen is penetration grade 60/70. Under which name or standard do you need it? The offer states which standards the test certificate covers.',
@@ -220,7 +227,7 @@ return [
         'wrong' => 'That is not right. Write the last 4 digits of your national ID.',
     ],
 
-    'words' => ['factory' => ['factory', 'supplier', 'register a factory', 'مصنع', 'معمل'], 'back' => ['back', 'go back', 'previous'], 'menu' => ['menu', 'main menu', 'home'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
+    'words' => ['guide' => ['how to order', 'video', 'guide'], 'factory' => ['factory', 'supplier', 'register a factory', 'مصنع', 'معمل'], 'back' => ['back', 'go back', 'previous'], 'menu' => ['menu', 'main menu', 'home'], 'code' => ['sign-in code', 'sign in code', 'code', 'login', 'رمز الدخول', 'رمز'], 'orders' => ['shipment', 'order', 'شحنة', 'طلبية'], 'stop' => ['stop', 'unsubscribe'], 'loads' => ['loads', 'load', 'work', 'any loads', 'any work'], 'human' => ['staff', 'person', 'help', 'موظف'], 'hello' => ['hi', 'hello', 'hey', 'good morning', 'هلا', 'مرحبا', 'السلام عليكم']],
 
     'rows' => [
         'full_name' => 'Full name', 'birth_date' => 'Date of birth', 'birth_place' => 'Place of birth', 'governorate' => 'Governorate',
@@ -251,6 +258,7 @@ return [
     ],
 
     'admin' => [
+        'guides' => '"How to order" videos', 'guides_hint' => 'A client sees the one in their language when they choose "How to order". MP4 with H.264, at most 15 MB each. A language without a video shows the English one; Arabic shows the written steps alone.', 'guide_codec' => 'WhatsApp does not play this video. Save it as MP4 with H.264 and upload it again.',
         'merchants' => 'Merchants', 'merchant_news' => 'News of trucks for the merchant', 'merchant_news_hint' => 'A message when the truck leaves, arrives and is delivered, only to people of the merchant who have written to the bot. Each one later than 24 hours after their last message costs about $:usd.',
         'title' => 'WhatsApp bot', 'support' => 'Talk to staff', 'support_phone' => 'Staff WhatsApp number',
         'support_phone_hint' => 'A driver who asks for a person gets a chat with this number. Empty uses the sales number.',

@@ -5,8 +5,11 @@ namespace App\Filament\Pages;
 use App\Filament\Support\PhoneInput;
 use App\Settings\BotSettings;
 use App\Support\Phone;
+use App\WhatsApp\Bot\Language;
+use App\WhatsApp\GuideVideos;
 use BackedEnum;
 use Closure;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
@@ -14,11 +17,15 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /** Settings › WhatsApp bot: where drivers who want a person are sent, and how new loads are told. */
 class ManageBotSettings extends SettingsPage
 {
     protected static string $settings = BotSettings::class;
+
+    /** @var array<string, string> the videos before this save */
+    private array $videosBefore = [];
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
@@ -69,6 +76,34 @@ class ManageBotSettings extends SettingsPage
             Section::make(__('bot.admin.merchants'))->columnSpanFull()->schema([
                 Toggle::make('merchant_news')->label(__('bot.admin.merchant_news'))->helperText(__('bot.admin.merchant_news_hint', ['usd' => config('sarh.whatsapp.prices.utility')])),
             ]),
+            Section::make(__('bot.admin.guides'))->description(__('bot.admin.guides_hint'))->columns(2)->columnSpanFull()->collapsible()
+                ->schema(collect(Language::ALL)->map(fn (array $names, string $language): FileUpload => self::video($language, $names))->values()->all()),
         ]);
+    }
+
+    /** @param array{0: string, 1: string} $names */
+    private static function video(string $language, array $names): FileUpload
+    {
+        return FileUpload::make("guide_videos.{$language}")
+            ->label($names[0] === $names[1] ? $names[0] : "{$names[0]} · {$names[1]}")
+            ->disk(GuideVideos::DISK)->directory(GuideVideos::FOLDER)->visibility('public')
+            ->acceptedFileTypes(['video/mp4'])->maxSize(GuideVideos::MAX_KB)
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                if ($value instanceof TemporaryUploadedFile && ! GuideVideos::isPlayable((string) $value->get())) {
+                    $fail(__('bot.admin.guide_codec'));
+                }
+            })
+            // Ten portrait videos would fill the page: their name opens them.
+            ->previewable(false)->downloadable()->openable();
+    }
+
+    protected function beforeSave(): void
+    {
+        $this->videosBefore = GuideVideos::paths();
+    }
+
+    protected function afterSave(): void
+    {
+        GuideVideos::forget($this->videosBefore);
     }
 }

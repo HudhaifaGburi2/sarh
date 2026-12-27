@@ -37,10 +37,10 @@ it('offers registration to Iraqi and Syrian numbers only, after the price reques
 })->with([
     'Iraq' => [IRAQ, 'ar', ['buy.quote', 'buy.driver', 'human']],
     'Syria' => [SYRIA, 'ar', ['buy.quote', 'buy.driver', 'human']],
-    'Jordan' => [JORDAN, 'ar', ['buy.quote', 'lang.list']],
-    'the Emirates' => ['971500000031', 'ar', ['buy.quote', 'lang.list']],
-    'Germany' => [GERMANY, 'en', ['buy.quote', 'lang.list']],
-    'Turkey' => ['905300000031', 'en', ['buy.quote', 'lang.list']],
+    'Jordan' => [JORDAN, 'ar', ['buy.quote', 'guide.order', 'lang.list']],
+    'the Emirates' => ['971500000031', 'ar', ['buy.quote', 'guide.order', 'lang.list']],
+    'Germany' => [GERMANY, 'en', ['buy.quote', 'guide.order', 'lang.list']],
+    'Turkey' => ['905300000031', 'en', ['buy.quote', 'guide.order', 'lang.list']],
 ]);
 
 it('names the choice as registering a new driver', function () {
@@ -113,7 +113,7 @@ it('learns nothing from words that both sides use', function (string $text) {
 
 it('changes the language when asked, with a word or a button', function () {
     writes('English', IRAQ);
-    expect(botAnswer()['text'])->toBe(__('bot.welcome', [], 'en')."\n\n".__('bot.factory.offer', [], 'en')."\n\n".__('bot.other_language', [], 'en'));
+    expect(botAnswer()['text'])->toBe(__('bot.welcome', [], 'en')."\n\n".__('bot.guide.offer', [], 'en')."\n\n".__('bot.factory.offer', [], 'en')."\n\n".__('bot.other_language', [], 'en'));
     writes('عربي', IRAQ);
     expect(botAnswer()['text'])->toBe(welcomeText());
     taps('lang.en', IRAQ);

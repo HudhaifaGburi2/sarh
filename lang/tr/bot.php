@@ -8,6 +8,7 @@ return [
     'sorry' => 'Bizden kaynaklanan bir sorun oluştu. "Devam et" düğmesine basın veya yetkilimizle görüşün.',
     'share_phone' => 'Size yardımcı olabilmemiz için Sarh Al-Ofuq şirketinin telefon numaranıza ihtiyacı var. Paylaşmak için düğmeye basın.',
     'buttons' => [
+        'guide' => 'Sipariş rehberi',
         'back' => 'Geri',
         'home' => 'Ana menü',
         'language' => '🌐 Dil · Language',
@@ -61,6 +62,11 @@ return [
         'sulfur' => 'Kükürt',
         'crude_oil' => 'Ham petrol',
     ],
+    'guide' => [
+        'steps' => "*Nasıl sipariş verilir*\n\n1. “:button” düğmesine dokunun.\n2. Ürünü seçin, ardından miktarı, ambalajı ve teslim yerini belirtin.\n3. Talebinizi kontrol edip gönderin. Numarası hemen size ulaşır.\n4. Satış ekibimiz teklifi hazırlar ve size yazar.",
+        'website' => 'Ya da web sitemizden talep gönderin:',
+        'in_english' => 'Video İngilizcedir.',
+    ],
     'quote' => [
         'product' => 'Hangi ürüne ihtiyacınız var? Aşağıdakilerden birini seçin.',
         'product_wrong' => 'Burada bu ürünler için talep alıyoruz. Başka bir ürün için şunu yazın: yetkili',
@@ -109,6 +115,7 @@ return [
         ],
     ],
     'words' => [
+        'guide' => ['nasıl sipariş verilir', 'sipariş rehberi', 'video'],
         'back' => ['geri', 'geri dön'],
         'menu' => ['menü', 'ana menü'],
         'code' => ['kod', 'giriş kodu', 'code'],

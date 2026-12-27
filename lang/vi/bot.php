@@ -8,6 +8,7 @@ return [
     'sorry' => 'Phía chúng tôi đã gặp sự cố. Hãy nhấn "Tiếp tục" hoặc trao đổi với nhân viên của chúng tôi.',
     'share_phone' => 'Để hỗ trợ quý khách, Sarh Al-Ofuq cần số điện thoại của quý khách. Hãy nhấn nút để chia sẻ với chúng tôi.',
     'buttons' => [
+        'guide' => 'Cách đặt hàng',
         'back' => 'Quay lại',
         'home' => 'Menu chính',
         'language' => '🌐 Ngôn ngữ·Language',
@@ -61,6 +62,11 @@ return [
         'sulfur' => 'Lưu huỳnh',
         'crude_oil' => 'Dầu thô',
     ],
+    'guide' => [
+        'steps' => "*Cách đặt hàng*\n\n1. Nhấn “:button”.\n2. Chọn sản phẩm, sau đó cho biết số lượng, quy cách đóng gói và nơi giao hàng.\n3. Kiểm tra yêu cầu rồi gửi. Quý khách nhận được mã số ngay.\n4. Đội ngũ bán hàng chuẩn bị báo giá và nhắn tin cho quý khách.",
+        'website' => 'Hoặc gửi yêu cầu trên trang web của chúng tôi:',
+        'in_english' => 'Video bằng tiếng Anh.',
+    ],
     'quote' => [
         'product' => 'Quý khách cần sản phẩm nào? Hãy chọn một sản phẩm bên dưới.',
         'product_wrong' => 'Tại đây chúng tôi nhận yêu cầu cho các sản phẩm này. Nếu cần sản phẩm khác, hãy viết: nhân viên',
@@ -109,6 +115,7 @@ return [
         ],
     ],
     'words' => [
+        'guide' => ['cách đặt hàng', 'video'],
         'back' => ['quay lại', 'trở lại'],
         'menu' => ['menu', 'menu chính'],
         'code' => ['mã', 'mã đăng nhập', 'code'],

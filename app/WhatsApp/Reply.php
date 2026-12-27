@@ -32,6 +32,7 @@ final readonly class Reply
         public array $rows = [],
         public string $open = '',
         public ?string $image = null,
+        public ?string $video = null,
         public ?string $url = null,
         public bool $private = false,
         public bool $asksPhone = false,
@@ -97,7 +98,13 @@ final readonly class Reply
 
     public function withImage(string $url): self
     {
-        return $this->with(['image' => $url]);
+        return $this->with(['image' => $url, 'video' => null]);
+    }
+
+    /** MP4 with H.264, at most 16 MB. */
+    public function withVideo(string $url): self
+    {
+        return $this->with(['video' => $url, 'image' => null]);
     }
 
     public function asPrivate(): self
@@ -125,6 +132,7 @@ final readonly class Reply
             $this->rows !== [] => 'list',
             $this->buttons !== [] => 'buttons',
             $this->image !== null => 'image',
+            $this->video !== null => 'video',
             default => 'text',
         };
     }
@@ -134,7 +142,11 @@ final readonly class Reply
     {
         $body = fn (int $max): array => ['text' => Str::limit($this->text, $max - 1, '…')];
 
-        $header = $this->image ? ['header' => ['type' => 'image', 'image' => ['link' => $this->image]]] : [];
+        $header = match (true) {
+            $this->image !== null => ['header' => ['type' => 'image', 'image' => ['link' => $this->image]]],
+            $this->video !== null => ['header' => ['type' => 'video', 'video' => ['link' => $this->video]]],
+            default => [],
+        };
 
         return [...$this->answers ? ['context' => ['message_id' => $this->answers]] : [], ...match ($this->kind()) {
             'ask_phone' => ['type' => 'interactive', 'interactive' => [
@@ -159,6 +171,7 @@ final readonly class Reply
                 'action' => ['buttons' => collect($this->buttons)->map(fn (string $title, string $id): array => ['type' => 'reply', 'reply' => ['id' => $id, 'title' => self::short($title, self::BUTTON)]])->values()->all()],
             ]],
             'image' => ['type' => 'image', 'image' => ['link' => $this->image, 'caption' => $body(self::TEXT)['text']]],
+            'video' => ['type' => 'video', 'video' => ['link' => $this->video, 'caption' => $body(self::TEXT)['text']]],
             default => ['type' => 'text', 'text' => ['body' => $body(4096)['text'], 'preview_url' => false]],
         }];
     }

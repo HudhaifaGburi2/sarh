@@ -17,6 +17,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 43: "How to order" in the bot (ADR 0033). A client sees a short video in their language, the same steps in words and the address of the
+  website, and can request a quotation from there.
+  - One video for each of the ten languages, uploaded and replaced in Settings › WhatsApp bot without a release. What WhatsApp cannot play is refused.
+  - A language without a video shows the English one; Arabic shows the written steps, and so does every language until the first video is there.
 - Delivery step 42: bitumen shows its four market names with their standards wherever it showed only ASTM D946 (ADR 0025): 60/70 (ASTM D946),
   VG 30 (IS 73), PG 64-22 (AASHTO M 320) and 50/70 (EN 12591).
   - On the page of the grade, its card, the home page and the request form, with the note that the test certificate says which standards are covered.

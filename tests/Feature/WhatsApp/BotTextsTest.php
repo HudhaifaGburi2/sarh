@@ -18,7 +18,7 @@ it('fits WhatsApp\'s limits', function (string $locale) {
     foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now'], $texts['factory']['done']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
-    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['factory']['offer']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
+    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['guide']['offer']}\n\n{$texts['factory']['offer']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['form']))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['is_form']))->toBeLessThanOrEqual(Reply::TEXT);
     // What ends a registration or a request, with the account and the code below it.

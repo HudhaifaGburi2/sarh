@@ -5,12 +5,13 @@ namespace App\Support;
 use App\Models\Media;
 use App\Models\SheetImport;
 use App\Settings\SiteSettings;
+use App\WhatsApp\GuideVideos;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * What the database says is stored but is not on the disk: photos, drivers' and trips' papers, customs papers, the Excel files
- * of factories and partners' logos. It names records by kind and number only, never people or file names.
+ * of factories, partners' logos and the bot's videos. It names records by kind and number only, never people or file names.
  */
 final class MissingFiles
 {
@@ -35,6 +36,10 @@ final class MissingFiles
             if (filled($partner['logo'] ?? null)) {
                 $files->push(['kind' => 'SiteSettings: partner logo', 'id' => $number + 1, 'missing' => ! Storage::disk('public')->exists($partner['logo'])]);
             }
+        }
+
+        foreach (GuideVideos::paths() as $language => $path) {
+            $files->push(['kind' => 'BotSettings: guide video', 'id' => $language, 'missing' => ! Storage::disk(GuideVideos::DISK)->exists($path)]);
         }
 
         return $files;
