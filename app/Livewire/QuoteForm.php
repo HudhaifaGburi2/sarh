@@ -6,12 +6,14 @@ use App\Catalogue\Choice;
 use App\Enums\Incoterm;
 use App\Enums\PaymentTerms;
 use App\Enums\QuoteStatus;
+use App\Http\Controllers\AccountController;
 use App\Livewire\Account\SignIn;
 use App\Models\Media;
 use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\QuoteRequest;
+use App\Quotes\KnownDetails;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
 use App\Support\Digits;
@@ -102,6 +104,10 @@ class QuoteForm extends Component
 
     public string $turnstileToken = '';
 
+    /** Who is signed in finds their details filled in, and can change them. */
+    #[Locked]
+    public bool $fromAccount = false;
+
     /** Set once the request is stored: the success view shows instead of the form. */
     #[Locked]
     public ?string $reference = null;
@@ -116,6 +122,11 @@ class QuoteForm extends Component
     {
         $this->sheet = $sheet;
         $this->select($product, $photo, $category, $choice, $packing);
+
+        if ($user = AccountController::user()) {
+            $this->fill(KnownDetails::of($user));
+            $this->fromAccount = $this->phone !== '';
+        }
     }
 
     /** Called by the sheet each time it opens from a "Request quotation" link or a product's card. */

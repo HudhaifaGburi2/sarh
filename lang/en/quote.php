@@ -55,6 +55,8 @@ return [
     'remember' => [
         'note' => 'We filled in your details from your last request.',
         'clear' => 'Not you? Clear them',
+        'account' => 'We filled in your details from your account.',
+        'other' => 'Use other details',
     ],
     'submit' => 'Send the request on WhatsApp',
     'submit_no_whatsapp' => 'Send the request',

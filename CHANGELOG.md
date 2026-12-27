@@ -17,6 +17,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 38: the request form knows who is signed in (ADR 0025).
+  - WhatsApp number, name, company and country come from the account, also a number typed after signing in with Google. A line says so, with
+    "Use other details" to clear them. Every field can be changed.
+  - Fixed: when the site was updated while a page was open, the request form in it had an empty country button without a flag. The page now
+    loads again by itself, once, and comes back to the form.
 - Delivery step 36: one phone field for the whole website (`x-phone-input`, ADR 0025).
   - The country code has the flag and opens a list to search in, by Arabic or English name, short name (UAE, UK) or code.
     On a phone it fills the screen. The countries used most come first.

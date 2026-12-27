@@ -4,7 +4,7 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import siteNav from './nav';
 import { gallery, stickyBar, thumbBar } from './catalogue';
-import { bootQuoteLinks, quoteForm, sheetSnap, turnstile } from './quote';
+import { bootQuoteLinks, quoteForm, reopenQuoteSheet, sheetSnap, turnstile } from './quote';
 import { phoneField } from './phone';
 import bootAnalytics from './analytics';
 import bootMotion from './motion';
@@ -49,4 +49,5 @@ Livewire.interceptRequest(({ onError }) => onError(({ response, preventDefault }
 bootAnalytics();
 bootQuoteLinks();
 Livewire.start();
+reopenQuoteSheet();
 bootMotion();

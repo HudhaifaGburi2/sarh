@@ -77,3 +77,15 @@ Staff replace them in the admin.
 
 - The limits we can promise for sulfur. Before crude oil is shown again: its specifications and which kinds can really be supplied.
 - The privacy page has a new part on contacts and offers, to be reviewed by the company's lawyer with the rest.
+
+## Who is signed in
+
+The request form starts with what is in their own account (`KnownDetails`): number, name, company and country, all of which they can change. A
+number typed after Google is proven by nobody (ADR 0031), so nothing is looked up by it, and a request sent with it opens no more than one a guest
+sends. What the browser remembers from the last request is used only for who is not signed in. The page cache keeps pages of guests only.
+
+## A page that was open during an update
+
+The form is loaded when the sheet opens, so an open page can get a new form with its old script. `x-fresh-page` compares the build of the
+form with that of the page (`<meta name="build">`), loads the page again once, and opens the sheet with what was chosen. Its script is in the form
+itself, because the page that needs it has the old files. It also works in pages opened before this step.

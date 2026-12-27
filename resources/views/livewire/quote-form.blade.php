@@ -8,8 +8,11 @@
     // In the sheet the sections sit under its h2 title; on /quote under the page's h1.
     $sectionHeading = $sheet ? 'h3' : 'h2';
 @endphp
-<div x-data="quoteForm({ sheet: @js($sheet), whatsapp: @js($whatsappConfigured) })"
+<div x-data="quoteForm({ sheet: @js($sheet), whatsapp: @js($whatsappConfigured), account: @js($fromAccount) })"
     data-popup-title="{{ __('quote.preparing_whatsapp') }}" data-quote-form class="@container">
+    @if ($sheet)
+        <x-fresh-page />
+    @endif
     @if ($reference)
         <x-quote-success :reference="$reference" :whatsapp-url="$whatsappUrl" :sheet="$sheet"
             :product="$asked" :to-bot="$toBot" :quantity="$quantity" :destination="$destination" :country="$country" />
@@ -91,8 +94,8 @@
                 <div class="flex flex-wrap items-baseline justify-between gap-s-2">
                     <{{ $sectionHeading }} id="quote-contact-heading" class="heading heading-sub text-h5">{{ __('quote.sections.contact') }}</{{ $sectionHeading }}>
                     <p x-cloak x-show="remembered" class="text-xs text-ink-muted" data-quote-remembered>
-                        {{ __('quote.remember.note') }}
-                        <button type="button" x-on:click="forget()" class="link font-semibold">{{ __('quote.remember.clear') }}</button>
+                        {{ __($fromAccount ? 'quote.remember.account' : 'quote.remember.note') }}
+                        <button type="button" x-on:click="forget()" class="link inline-flex min-h-11 items-center font-semibold">{{ __($fromAccount ? 'quote.remember.other' : 'quote.remember.clear') }}</button>
                     </p>
                 </div>
                 {{-- Country code and number; stored in E.164. --}}

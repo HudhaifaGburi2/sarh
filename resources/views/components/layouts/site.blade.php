@@ -27,6 +27,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $fullTitle }}</title>
+    {{-- Which build this page has: x-fresh-page. --}}
+    <meta name="build" content="{{ Vite::manifestHash() }}">
     @if ($description)
         <meta name="description" content="{{ $description }}">
     @endif

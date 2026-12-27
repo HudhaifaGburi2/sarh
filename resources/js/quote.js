@@ -5,6 +5,7 @@
 import { track } from './analytics';
 
 const STORAGE_KEY = 'sarh.quote.contact';
+const REOPEN_KEY = 'sarh.quote.open';
 const REMEMBERED = ['name', 'company', 'country', 'phoneCountry', 'phone'];
 const QUOTE_PATH = /^\/(ar|en)\/quote\/?$/;
 
@@ -54,8 +55,22 @@ export function openQuoteSheet(detail) {
   window.dispatchEvent(new CustomEvent('open-dialog', { detail: 'quote' }));
 }
 
+/** The page had to load again because the site was updated while it was open (x-fresh-page): back to the form. */
+export function reopenQuoteSheet() {
+  let detail = null;
+  try {
+    detail = JSON.parse(sessionStorage.getItem(REOPEN_KEY) ?? 'null');
+    sessionStorage.removeItem(REOPEN_KEY);
+  } catch {
+    // Storage is blocked: x-fresh-page did not load the page again either.
+  }
+  if (detail && document.getElementById('quote-sheet')) {
+    openQuoteSheet({ product: null, photo: null, ...detail });
+  }
+}
+
 /** Alpine data for the form's root element (resources/views/livewire/quote-form.blade.php). */
-export function quoteForm({ sheet, whatsapp }) {
+export function quoteForm({ sheet, whatsapp, account }) {
   // The component's element and $wire, kept from init(). Not $root or this.$wire in the
   // handlers: those are looked up from the element that ran the handler, and after a
   // submit Livewire has replaced it (the form becomes the success view).
@@ -64,7 +79,8 @@ export function quoteForm({ sheet, whatsapp }) {
 
   return {
     sending: false,
-    remembered: false,
+    // Details are filled in: from the account of who is signed in, or from the last request in this browser.
+    remembered: account,
 
     init() {
       root = this.$el;

@@ -30,6 +30,15 @@ final class DialCodes
         return $codes;
     }
 
+    /** @return array{0: string, 1: string} "+964770…" as its country and the rest, as the phone field keeps them; without a country the whole number */
+    public static function split(string $e164): array
+    {
+        $country = (string) Countries::fromAlpha2(Phone::country($e164));
+        $code = self::all()[$country] ?? null;
+
+        return $code !== null && str_starts_with($e164, $code) ? [$country, substr($e164, strlen($code))] : ['', $e164];
+    }
+
     /**
      * For resources/js/phone.js: code, flag, name, dial code, whether it is the main country of that code, and
      * its names in both languages as plain letters to search in.
