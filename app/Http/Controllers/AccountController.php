@@ -82,7 +82,7 @@ class AccountController extends Controller
         return $user && $user->phone_e164 === null ? view('pages.account.phone', ['user' => $user]) : $this->signInFirst();
     }
 
-    public function page(int $company, string $page): View|RedirectResponse
+    public function page(string $company, string $page): View|RedirectResponse
     {
         if (! self::user()) {
             return $this->signInFirst();
@@ -96,7 +96,7 @@ class AccountController extends Controller
     }
 
     /** One truck of a merchant's order. */
-    public function truck(int $company, string $tracking): View|RedirectResponse
+    public function truck(string $company, string $tracking): View|RedirectResponse
     {
         if (! self::user()) {
             return $this->signInFirst();
@@ -111,7 +111,7 @@ class AccountController extends Controller
     }
 
     /** The photo of the paper the merchant's own people signed. */
-    public function receipt(int $company, string $tracking): StreamedResponse
+    public function receipt(string $company, string $tracking): StreamedResponse
     {
         $trip = MerchantOrders::truck($this->company($company, OrganizationType::Merchant), $tracking) ?? abort(404);
         $photo = $trip->paper(ShipmentPaperKind::Receipt)?->photo() ?? abort(404);
@@ -120,14 +120,14 @@ class AccountController extends Controller
     }
 
     /** A truck's customs file, for the broker who clears it. */
-    public function clearance(int $company, int $clearance): View|RedirectResponse
+    public function clearance(string $company, string $clearance): View|RedirectResponse
     {
         if (! self::user()) {
             return $this->signInFirst();
         }
 
         $company = $this->company($company, OrganizationType::Broker);
-        $clearance = BrokerDesk::find($company, $clearance) ?? abort(404);
+        $clearance = BrokerDesk::byCode($company, $clearance) ?? abort(404);
 
         return view('pages.account.company', [
             'company' => $company, 'companies' => Partners::of(self::user()), 'page' => PartnerPage::Clearances, 'screen' => 'account.clearance', 'with' => ['clearance' => $clearance->id],
@@ -135,7 +135,7 @@ class AccountController extends Controller
     }
 
     /** One paper of it. The driver's own can be opened while the file is open, and each opening is logged. */
-    public function customsPaper(int $company, int $clearance, string $paper, int $side = 1): StreamedResponse
+    public function customsPaper(string $company, string $clearance, string $paper, int $side = 1): StreamedResponse
     {
         [$clearance, $pack] = $this->customsPack($company, $clearance);
         $item = $pack->find($paper) ?? abort(404);
@@ -148,7 +148,7 @@ class AccountController extends Controller
         return PrivateFile::show($file, "{$clearance->shipment->tracking_no}-{$file->file_name}");
     }
 
-    public function customsPackFile(int $company, int $clearance): BinaryFileResponse
+    public function customsPackFile(string $company, string $clearance): BinaryFileResponse
     {
         [$clearance, $pack] = $this->customsPack($company, $clearance);
         $withDriver = $clearance->status->isOpen();
@@ -159,11 +159,36 @@ class AccountController extends Controller
     }
 
     /** @return array{0: CustomsClearance, 1: Pack} */
-    private function customsPack(int $company, int $clearance): array
+    private function customsPack(string $company, string $clearance): array
     {
-        $clearance = BrokerDesk::find($this->company($company, OrganizationType::Broker), $clearance) ?? abort(404);
+        $clearance = BrokerDesk::byCode($this->company($company, OrganizationType::Broker), $clearance) ?? abort(404);
 
         return [$clearance, Pack::forBroker($clearance)];
+    }
+
+    /**
+     * Links from before the codes (ADR 0032), such as /account/12/trucks/SH-261226-7K4Q in a WhatsApp message: on to the address of today,
+     * for who may open it. To everybody else a number that exists looks like one that does not.
+     */
+    public function numbered(int $number, string $rest): RedirectResponse
+    {
+        if (! self::user()) {
+            return $this->signInFirst();
+        }
+
+        abort_unless(self::isOpen(), 404);
+        $company = Partners::find(self::user(), $number) ?? abort(404);
+
+        if (preg_match('~^clearances/(\d+)(/pack)?~', $rest, $file)) {
+            return redirect()->route(isset($file[2]) ? 'account.customs-pack' : 'account.clearance', [$company, BrokerDesk::find($company, (int) $file[1]) ?? abort(404)]);
+        }
+
+        [$page, $tracking, $receipt] = [...explode('/', $rest), null, null];
+
+        return match (true) {
+            $page === 'trucks' && $tracking !== null => redirect()->route($receipt === 'receipt' ? 'account.receipt' : 'account.truck', [$company, $tracking]),
+            default => redirect()->route('account.page', [$company, $page]),
+        };
     }
 
     public function signOut(): RedirectResponse
@@ -205,10 +230,10 @@ class AccountController extends Controller
     }
 
     /** Someone else's company looks like one that does not exist. */
-    private function company(int $id, ?OrganizationType $type = null): Organization
+    private function company(string $code, ?OrganizationType $type = null): Organization
     {
         abort_unless(self::isOpen(), 404);
-        $company = Partners::find(self::user(), $id);
+        $company = Partners::byCode(self::user(), $code);
 
         return $company && ($type === null || $company->type === $type) ? $company : abort(404);
     }

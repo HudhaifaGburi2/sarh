@@ -55,7 +55,7 @@ it('lets a factory read a برقية, mark who got no permit, and say it was giv
     openPhoneLogin();
     [$factory, $sent] = twoPermits();
     asPartner($factory);
-    $page = visit("/{$locale}/account/{$factory->id}/permits")->resize(390, 844)->wait(0.8)->assertCount('[data-permit]', 2);
+    $page = visit("/{$locale}/account/{$factory->code}/permits")->resize(390, 844)->wait(0.8)->assertCount('[data-permit]', 2);
     $page->click("[data-permit='{$sent->reference}'] [data-names]")->wait(0.8)->assertCount('[data-name]', 4);
     partnerScreen($page, "factory-permits-{$locale}");
     $page->click('[data-name]:last-child [data-mark]')->wait(0.8)->assertNoJavaScriptErrors();

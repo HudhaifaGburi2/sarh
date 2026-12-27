@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClearanceStatus;
 use App\Enums\CustomsDirection;
+use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
  * The customs file (التخليص الكمركي) of one truck at one border. Changed only by the actions
  * in App\Customs, which lock the shipment before it.
  *
+ * @property string $public_id its code in an address
  * @property ClearanceStatus $status
  * @property CustomsDirection $direction
  * @property numeric-string|null $usual_usd
@@ -26,6 +28,11 @@ use Illuminate\Support\Carbon;
 class CustomsClearance extends Model
 {
     protected $attributes = ['status' => 'collecting'];
+
+    protected static function booted(): void
+    {
+        self::creating(PublicId::give(...));
+    }
 
     protected function casts(): array
     {

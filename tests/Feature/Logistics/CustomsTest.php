@@ -349,9 +349,9 @@ it('gives a broker its own files, the truck at the border first', function () {
 
     $this->get(route('account'))->assertRedirect(route('account.page', [$broker, 'clearances']));
     $this->get(route('account.page', [$broker, 'clearances']))->assertOk()->assertSeeInOrder(['BORDER-1', 'ROAD-1', 'DONE-1'])->assertDontSee('OTHER-1');
-    $this->get(route('account.clearance', [$broker, $border->id]))->assertOk()->assertSee('BORDER-1');
+    $this->get(route('account.clearance', [$broker, $border]))->assertOk()->assertSee('BORDER-1');
     foreach (['account.clearance', 'account.customs-pack'] as $route) {
-        $this->get(route($route, [$broker, $theirs->id]))->assertNotFound();
+        $this->get(route($route, [$broker, $theirs]))->assertNotFound();
     }
     foreach (['orders', 'loads', 'trucks'] as $page) {
         $this->get(route('account.page', [$broker, $page]))->assertNotFound();
@@ -360,7 +360,7 @@ it('gives a broker its own files, the truck at the border first', function () {
     // Another kind of company has no customs pages.
     $merchant = Organization::factory()->create();
     asPartner($merchant);
-    $this->get(route('account.clearance', [$merchant, $road->id]))->assertNotFound();
+    $this->get(route('account.clearance', [$merchant, $road]))->assertNotFound();
     Livewire::test(Clearances::class, ['company' => $merchant])->assertForbidden();
 });
 
@@ -408,7 +408,7 @@ it('never tells the broker what clearing cost before', function () {
     asPartner($broker);
 
     expect($clearance->usual_usd)->toBe('7777.00');
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSeeText(['7777', '7,777'])->assertDontSee('7777.00');
+    $this->get(route('account.clearance', [$broker, $clearance]))->assertOk()->assertDontSeeText(['7777', '7,777'])->assertDontSee('7777.00');
     $this->get(route('account.page', [$broker, 'clearances']))->assertOk()->assertDontSeeText(['7777', '7,777'])->assertDontSee('7777.00');
 });
 
@@ -420,15 +420,15 @@ it('shows a broker the driver\'s papers only while the file is open, and logs ea
     $trip->vehicle->update(['registration_no' => 'REG-0042']);
     $clearance = customsFile($trip, $broker);
     $user = asPartner($broker);
-    $passport = route('account.customs-paper', [$broker, $clearance->id, 'passport']);
+    $passport = route('account.customs-paper', [$broker, $clearance, 'passport']);
 
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertSee(['T0000001', 'REG-0042'])->assertSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance]))->assertSee(['T0000001', 'REG-0042'])->assertSee($passport, false);
     $response = $this->get($passport)->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(Activity::query()->where('log_name', 'customs')->where('causer_id', $user->id)->sole()->properties['document'])->toBe('passport');
 
     app(MoveClearance::class)->clear($clearance, $this->office, 'D-1');
-    $this->get(route('account.clearance', [$broker, $clearance->id]))->assertOk()->assertDontSee(['T0000001', 'REG-0042'])->assertDontSee($passport, false);
+    $this->get(route('account.clearance', [$broker, $clearance]))->assertOk()->assertDontSee(['T0000001', 'REG-0042'])->assertDontSee($passport, false);
     $this->get($passport)->assertNotFound();
 });
 
@@ -447,7 +447,7 @@ it('lets a broker add papers, and delete only its own', function () {
     $page->set('kind', 'declaration')->set('number', 'D-7')->set('file', pdf('declaration.pdf'))->call('add')->assertHasNoErrors();
     $theirs = $clearance->papers()->where('source', Source::Company)->sole();
     expect($theirs->kind)->toBe(CustomsPaperKind::Declaration)->and($theirs->number)->toBe('D-7');
-    $this->get(route('account.customs-paper', [$broker, $clearance->id, "declaration-{$theirs->id}"]))->assertOk()->assertHeader('content-type', 'application/pdf');
+    $this->get(route('account.customs-paper', [$broker, $clearance, "declaration-{$theirs->public_id}"]))->assertOk()->assertHeader('content-type', 'application/pdf');
 
     foreach ([$ours, $shared] as $paper) {
         expect(fn () => app(RemovePaper::class)($clearance, $paper->id, new Origin(User::factory()->create(), Source::Company)))->toThrow(ModelNotFoundException::class);
@@ -486,7 +486,7 @@ it('packs everything into one file, with zeros and formulas kept as text', funct
         return [$names, collect($rows)];
     };
 
-    [$names, $rows] = $open(route('account.customs-pack', [$broker, $clearance->id]));
+    [$names, $rows] = $open(route('account.customs-pack', [$broker, $clearance]));
     expect($names)->toBe(['00-declaration.xlsx', '01-invoice.pdf', '02-passport.jpg'])
         ->and($rows->firstWhere(0, 'السيلات')[1])->toBe('00123')
         ->and($rows->firstWhere(0, 'الفاتورة التجارية')[1])->toBe('=1+1 · موجودة')
@@ -495,7 +495,7 @@ it('packs everything into one file, with zeros and formulas kept as text', funct
         ->and(Activity::query()->where('log_name', 'customs')->where('event', 'downloaded')->count())->toBe(1);
 
     app(MoveClearance::class)->clear($clearance, $this->office, 'D-1');
-    [$names, $rows] = $open(route('account.customs-pack', [$broker, $clearance->id]));
+    [$names, $rows] = $open(route('account.customs-pack', [$broker, $clearance]));
     expect($names)->toBe(['00-declaration.xlsx', '01-invoice.pdf'])->and($rows->pluck(0))->not->toContain('رقم الجواز');
 });
 

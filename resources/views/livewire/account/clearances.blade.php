@@ -14,7 +14,7 @@
                     <li wire:key="customs-{{ $clearance->id }}" class="relative flex flex-col gap-s-4 rounded-md border border-border bg-surface p-s-5 transition-colors hover:border-navy-700" data-clearance="{{ $clearance->id }}" data-status="{{ $clearance->status->value }}">
                         <div class="flex flex-wrap items-center justify-between gap-s-3">
                             <h4 class="text-md font-semibold">
-                                <a href="{{ route('account.clearance', [$company, $clearance->id]) }}" wire:navigate class="after:absolute after:inset-0"><bdi dir="ltr">{{ $trip->plate ?? $trip->tracking_no }}</bdi> · {{ $clearance->border->name }}</a>
+                                <a href="{{ route('account.clearance', [$company, $clearance]) }}" wire:navigate class="after:absolute after:inset-0"><bdi dir="ltr">{{ $trip->plate ?? $trip->tracking_no }}</bdi> · {{ $clearance->border->name }}</a>
                             </h4>
                             <x-account.customs-status :status="$clearance->status" />
                         </div>

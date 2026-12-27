@@ -12,6 +12,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\WhatsAppReceiptController;
 use App\Http\Middleware\DriverApp;
+use App\Support\PublicId;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Spatie\ResponseCache\Middlewares\DoNotCacheResponse;
@@ -53,12 +54,17 @@ Route::group([
         Route::get('phone', [AccountController::class, 'phone'])->name('account.phone');
         Route::get('with/{provider}', [SsoController::class, 'start'])->name('account.sso');
         Route::post('sign-out', [AccountController::class, 'signOut'])->name('account.sign-out');
-        Route::get('{company}/trucks/{tracking}', [AccountController::class, 'truck'])->whereNumber('company')->name('account.truck');
-        Route::get('{company}/trucks/{tracking}/receipt', [AccountController::class, 'receipt'])->whereNumber('company')->name('account.receipt');
-        Route::get('{company}/clearances/{clearance}', [AccountController::class, 'clearance'])->whereNumber(['company', 'clearance'])->name('account.clearance');
-        Route::get('{company}/clearances/{clearance}/pack', [AccountController::class, 'customsPackFile'])->whereNumber(['company', 'clearance'])->name('account.customs-pack');
-        Route::get('{company}/clearances/{clearance}/{paper}/{side?}', [AccountController::class, 'customsPaper'])->whereNumber(['company', 'clearance', 'side'])->name('account.customs-paper');
-        Route::get('{company}/{page}', [AccountController::class, 'page'])->whereNumber('company')->name('account.page');
+        // A company and a customs file stand here with a random code, never with their number (ADR 0032).
+        Route::where(['company' => PublicId::PATTERN.'[a-z]', 'clearance' => PublicId::PATTERN, 'side' => '[0-9]+'])->group(function (): void {
+            Route::get('{company:code}/trucks/{tracking}', [AccountController::class, 'truck'])->name('account.truck');
+            Route::get('{company:code}/trucks/{tracking}/receipt', [AccountController::class, 'receipt'])->name('account.receipt');
+            Route::get('{company:code}/clearances/{clearance:public_id}', [AccountController::class, 'clearance'])->name('account.clearance');
+            Route::get('{company:code}/clearances/{clearance:public_id}/pack', [AccountController::class, 'customsPackFile'])->name('account.customs-pack');
+            Route::get('{company:code}/clearances/{clearance:public_id}/{paper}/{side?}', [AccountController::class, 'customsPaper'])->name('account.customs-paper');
+            Route::get('{company:code}/{page}', [AccountController::class, 'page'])->name('account.page');
+        });
+        // Links sent before that, in WhatsApp messages.
+        Route::get('{number}/{rest}', [AccountController::class, 'numbered'])->where(['number' => '[0-9]{1,10}', 'rest' => '[A-Za-z0-9/-]+'])->name('account.numbered');
     });
 
     // Living design-system documentation: staff only, never indexed.
