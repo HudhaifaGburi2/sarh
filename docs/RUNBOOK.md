@@ -64,7 +64,10 @@ In Coolify, create a project "Sarh Al-Ofuq" with the environments `production` a
 - The `production` branch is created by the first release (section 2.2). Before that, run
   `git push origin main:production` once.
 - **Persistent Storage › + Add › Volume Mount**. Name `sarh-storage`, destination path
-  `/var/www/html/storage/app`. Staging gets its own volume.
+  `/var/www/html/storage/app`. Staging gets its own volume. **Before the first deploy**: without it every
+  release starts with an empty folder and the uploaded files are gone, as happened on 27 December 2026. In
+  production the container now refuses to start without it, so the running release stays, and the admin
+  shows a notice on every page.
 - **Advanced**: turn **Auto Deploy** off (GitHub Actions starts deploys once CI passes).
   Set the **Stop Grace Period** to 60 seconds, so a running job can finish.
 - **Healthcheck**: leave Coolify's own check off. The image checks `/up` every 15
@@ -581,11 +584,18 @@ Leave the `production` branch where it is; the next tag moves it on.
   - disk space (warning at 75 %, failure at 90 %);
   - database, Redis, cache, the job queue and the scheduler;
   - debug mode off, the production environment and cached configuration;
-  - the newest backup on each destination (no older than 26 hours).
+  - the newest backup on each destination (no older than 26 hours);
+  - `storage/app` is a volume, and no stored file is missing (a warning on the dashboard only, not mailed).
 
   A failure is mailed to `SARH_OPS_EMAIL` (at most once an hour per check).
 - **Admin › Settings › Job queue** opens Horizon (`/admin/horizon`): failed jobs, with
   retry. It is open to owner and admin with two-factor sign-in.
+- **Missing files**: `su -s /bin/sh -c "php artisan sarh:files --list" www-data` counts, by kind, the files that the
+  database knows and the disk has not, and gives the numbers of their records, never names. It changes nothing.
+  Restore them from a backup (4.3). Without one:
+  - the pictures of the product cards: `sarh:products --only --replace` as the web user. It also writes the texts,
+    choices and packing of the cards anew;
+  - everything else has to be uploaded again in the admin.
 - **Logs**: Coolify › app › **Logs** (nginx errors, PHP and Laravel at `warning` and
   above). Errors with their context go to Sentry, tagged with the deployed commit.
 - **Terminal**: Coolify › app › **Terminal**. Run artisan as the web user:

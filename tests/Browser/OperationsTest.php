@@ -2,6 +2,7 @@
 
 use App\Filament\Pages\Backups;
 use App\Providers\OperationsServiceProvider;
+use App\Support\StorageVolume;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Health\Checks\Check;
 use Spatie\Health\Checks\Result;
@@ -71,4 +72,28 @@ it('shows the server health and the backups to the owner', function (string $loc
         ->wait(0.8)
         ->assertSee(__('admin.backups.run_confirm', [], $locale));
     $page->screenshot(false, "admin-backups-{$locale}-confirm");
+})->with(['ar', 'en']);
+
+it('warns on every admin page while uploads would be lost', function (string $locale) {
+    $owner = staff('owner');
+    $owner->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+    test()->actingAs($owner);
+    if ($locale === 'en') {
+        visit(route('filament.admin.language', 'en'))->assertScript('document.documentElement.lang', 'en');
+    }
+
+    $mounts = StorageVolume::$mounts;
+    file_put_contents(StorageVolume::$mounts = (string) tempnam(sys_get_temp_dir(), 'mounts'), "overlay / overlay rw 0 0\n");
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        foreach (['desktop' => [1440, 900], 'mobile' => [390, 844]] as $device => [$width, $height]) {
+            visit('/admin/product-categories')->resize($width, $height)->wait(1)
+                ->assertPresent('#no-volume')->assertSee(__('admin.no_volume.title', [], $locale))
+                ->screenshot(false, "admin-no-volume-{$locale}-{$device}");
+        }
+    } finally {
+        StorageVolume::$mounts = $mounts;
+        app()->detectEnvironment(fn () => 'testing');
+    }
 })->with(['ar', 'en']);

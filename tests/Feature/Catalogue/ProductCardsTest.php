@@ -207,5 +207,5 @@ it('says on the card that inspection reports are issued, in the words of staff',
 
     cardOf(ProductFamily::Bitumen)->update(['inspection' => ['ar' => '', 'en' => '']]);
     cardOf(ProductFamily::Sulfur)->update(['inspection' => ['ar' => 'فحص عند الطلب.', 'en' => 'Inspection on request.']]);
-    $this->get("/{$locale}/products")->assertDontSee('SGS')->assertSee($locale === 'ar' ? 'فحص عند الطلب.' : 'Inspection on request.');
+    $this->get("/{$locale}/products")->assertDontSee(['من SGS', 'SGS inspection'])->assertSee($locale === 'ar' ? 'فحص عند الطلب.' : 'Inspection on request.');
 })->with(['ar', 'en']);

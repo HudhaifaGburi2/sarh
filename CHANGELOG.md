@@ -17,6 +17,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 42: bitumen shows its four market names with their standards wherever it showed only ASTM D946 (ADR 0025): 60/70 (ASTM D946),
+  VG 30 (IS 73), PG 64-22 (AASHTO M 320) and 50/70 (EN 12591).
+  - On the page of the grade, its card, the home page and the request form, with the note that the test certificate says which standards are covered.
+  - They come from the choices of the card in the admin: a change there changes all of them. The table of full specifications keeps ASTM D946,
+    because its values are the limits of that standard.
+- Delivery step 41: uploaded files cannot be lost silently again (ADR 0008). The live site had no storage volume, so a release deleted its photos.
+  - In production the container does not start without a volume at `storage/app`; the running release stays.
+  - A notice on every admin page for owner and admin, and a failed health check that is mailed, while the volume is missing.
+  - `php artisan sarh:files` counts the stored files that are missing, by kind, without names. The dashboard shows their number.
 - Delivery step 40: the website says when an inspection report is issued (ADR 0025). The home page, the quality page and both product pages promised
   an inspection and a certificate for every shipment. They now say: for every new bitumen contract, or every two months with the same client, and
   less often for sulfur. A migration corrects the texts in the admin, except those that staff changed.

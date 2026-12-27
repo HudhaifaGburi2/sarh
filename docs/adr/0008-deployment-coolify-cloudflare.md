@@ -44,6 +44,9 @@ repository. This record covers that change and the choices around it. The steps 
   - the latest health results;
   - the local copy of each backup.
 
+  In production the container stops at the start when it is not a volume (added on 27 December 2026, after the
+  live site lost its photos with a release): the previous release then keeps serving, with its files.
+
   Compiled views and the page cache stay inside each container, so two releases running
   side by side never share compiled templates.
 - **Migrations run while the previous release still serves**, so they must keep the

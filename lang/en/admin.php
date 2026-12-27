@@ -172,7 +172,14 @@ return [
             'Environment' => 'Production environment',
             'OptimizedApp' => 'Cached configuration',
             'Backups' => 'Backups: :disk',
+            'StorageVolume' => 'Files are on a volume',
+            'MissingFiles' => 'Missing files',
         ],
+    ],
+
+    'no_volume' => [
+        'title' => 'Uploaded files will be deleted with the next release',
+        'text' => 'The files folder is not kept on the server. Upload nothing and release nothing until the storage volume is added in Coolify (runbook, 1.3).',
     ],
 
     'backups' => [

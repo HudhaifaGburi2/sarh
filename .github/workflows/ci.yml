@@ -144,9 +144,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Without a volume it does not start as production
+        run: |
+          ! docker run --rm -e APP_KEY=ci -e APP_ENV=production sarh-app:ci true 2> refused.txt
+          grep 'storage/app is not a volume' refused.txt
+
       - name: Start it as production
         run: |
           docker run -d --name sarh --network host \
+            -v sarh-storage:/var/www/html/storage/app \
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
             -e APP_ENV=production -e APP_DEBUG=false -e APP_URL=http://127.0.0.1:8080 \
             -e LOG_CHANNEL=stderr -e LOG_LEVEL=warning \

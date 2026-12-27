@@ -9,6 +9,17 @@ if [ -z "${APP_KEY:-}" ]; then
     exit 1
 fi
 
+# Without a volume every release starts with an empty storage/app: photos, documents and local
+# backups are gone with the old container. In production, stop here instead: Coolify keeps the
+# release that runs, with its files. SARH_STORAGE_VOLUME=false says that it is meant so.
+if [ "$(df --output=target storage/app | tail -n 1)" = "/" ]; then
+    echo "storage/app is not a volume: every uploaded file is lost with the next release." >&2
+    echo "Add it in Coolify, Persistent Storage, destination path $(pwd)/storage/app (docs/RUNBOOK.md, 1.3)." >&2
+    if [ "${APP_ENV:-production}" = "production" ] && [ "${SARH_STORAGE_VOLUME:-true}" != "false" ]; then
+        exit 1
+    fi
+fi
+
 # storage/app is the persistent volume (photos, documents, health results). On a fresh
 # volume, create its folders and give them to the web user.
 if [ "$(stat -c %U storage/app)" != "www-data" ]; then
