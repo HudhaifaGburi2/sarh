@@ -17,6 +17,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 37: the addresses of accounts have a random code instead of a number, such as `/account/k7m4q9tzw2c/requests`. See ADR 0032.
+  - The last letter says the type of account: `c` merchant, `f` factory, `t` transport company, `b` customs broker. It only informs; nothing opens because of it.
+  - Customs files and their papers have a random code as well. Links that were sent with a number still open for whoever may see them.
+  - New tests try every address of the accounts from every type of company, and get nothing of another company.
 - Delivery step 36: one phone field for the whole website (`x-phone-input`, ADR 0025).
   - The country code has the flag and opens a list to search in, by Arabic or English name, short name (UAE, UK) or code.
     On a phone it fills the screen. The countries used most come first.

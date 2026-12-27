@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CustomsPaperKind;
 use App\Enums\Source;
+use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 /**
  * A paper given to us for customs: for one truck's file, or for every truck of an order.
  *
+ * @property string $public_id its code in an address
  * @property CustomsPaperKind $kind
  * @property Source $source
  */
@@ -25,6 +27,11 @@ class CustomsPaper extends Model implements HasMedia
     public const DISK = 'local';
 
     private const FILE = 'file';
+
+    protected static function booted(): void
+    {
+        self::creating(PublicId::give(...));
+    }
 
     protected function casts(): array
     {

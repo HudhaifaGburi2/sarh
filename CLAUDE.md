@@ -98,5 +98,7 @@ section for the delivery step you are on before changing code.
   what `Yard::coming()` says: its own sites, not loaded yet. A new row of the paper form goes in `DriverSheet::FORM` too.
 - Registration and Google (ADR 0031): only `RegisterCompany` and `ApproveCompany` make and open a company that registers itself; a new kind of account is a case of `AccountKind`.
   A number typed after Google is `given_phone_e164`, never `phone_e164`, and opens nothing until `KeepPhone` had it confirmed. Find a company by its number with `Organization::withContact()`.
+- Addresses of accounts (ADR 0032): no database id in an address that clients open. A company stands there as `Organization::$code` (random, then `OrganizationType::letter()`),
+  a customs file or paper as `public_id`; pass the model to `route()`. The code is no key: `Partners::byCode()` asks who is signed in. New account pages go in `AddressesTest`.
 - البرقية (ADR 0030): only the actions in `app/Permits` write a `PermitList` or its names, and `Permits` alone says who may load where: `Eligibility`, `StartShipment` and `LoadBoard` ask it.
   One list is one trader, one `Axis`, one factory, for a month. When `Order::bringsTrucks()`, there is no fee and no points. New headings in traders' files go in `FormColumns`.

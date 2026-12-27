@@ -57,7 +57,7 @@ it('shows a factory its orders with the company and the drivers', function (stri
     }
 
     asPartner($factory);
-    $page = visit("/{$locale}/account/{$factory->id}/groups")->resize(390, 844)->wait(0.8)->assertCount('[data-group]', 2)->assertCount('[data-coming]', 5);
+    $page = visit("/{$locale}/account/{$factory->code}/groups")->resize(390, 844)->wait(0.8)->assertCount('[data-group]', 2)->assertCount('[data-coming]', 5);
     partnerScreen($page, "factory-groups-{$locale}");
     $page->click('[data-group]:first-child [data-download]')->wait(1.5)->assertNoJavaScriptErrors();
 })->with(['ar', 'en']);

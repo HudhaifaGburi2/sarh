@@ -80,7 +80,7 @@ it('shows a merchant their orders and each truck, without the driver, the suppli
     taps("buy.truck:{$trip->tracking_no}", BUYER);
     $card = botAnswer();
     expect($card['text'])->toContain($trip->tracking_no)->toContain(ShipmentStatus::Loaded->label('ar'))->toContain('B-77')->toContain((string) $trip->plate)
-        ->toContain("/ar/account/{$company->id}/trucks/{$trip->tracking_no}")
+        ->toContain("/ar/account/{$company->code}/trucks/{$trip->tracking_no}")
         ->not->toContain($trip->driver->full_name)->not->toContain($trip->loadingSite->name)->not->toContain('1,250')
         ->and($card['buttons'])->toBe(['buy.orders', 'human']);
 

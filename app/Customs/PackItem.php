@@ -34,9 +34,9 @@ final readonly class PackItem
         return $this->isWanted && ! $this->isThere();
     }
 
-    /** Its name in an address: the kind, and the id of a paper we were given. */
+    /** Its name in an address: the kind, and the code of a paper we were given. */
     public function key(): string
     {
-        return $this->kind->value.($this->paper ? "-{$this->paper->id}" : '');
+        return $this->kind->value.($this->paper ? "-{$this->paper->public_id}" : '');
     }
 }
