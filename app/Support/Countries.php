@@ -14,7 +14,7 @@ use ResourceBundle;
 final class Countries
 {
     /** What people write and ICU does not know. */
-    private const ALSO = ['turkey' => 'TUR', 'uae' => 'ARE', 'emirates' => 'ARE', 'ksa' => 'SAU', 'uk' => 'GBR', 'america' => 'USA', 'سورية' => 'SYR', 'سلطنة عمان' => 'OMN', 'أمريكا' => 'USA', 'بريطانيا' => 'GBR', 'كردستان' => 'IRQ'];
+    private const ALSO = ['turkey' => 'TUR', 'uae' => 'ARE', 'emirates' => 'ARE', 'ksa' => 'SAU', 'uk' => 'GBR', 'america' => 'USA', 'سورية' => 'SYR', 'سلطنة عمان' => 'OMN', 'أمريكا' => 'USA', 'بريطانيا' => 'GBR', 'كردستان' => 'IRQ', 'کوردستان' => 'IRQ'];
 
     /** @var array<string, array<string, string>> */
     private static array $names = [];

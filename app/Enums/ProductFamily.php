@@ -21,7 +21,7 @@ enum ProductFamily: string implements HasLabel
 
     /** Other words people write for them. */
     private const WORDS = [
-        'bitumen' => ['بتومين', 'بيتومن', 'البتومين', 'قير', 'اسفلت', 'أسفلت', 'إسفلت', 'asphalt', 'bitumin'],
+        'bitumen' => ['بتومين', 'بيتومن', 'البتومين', 'قير', 'قیری', 'بیتومین', 'اسفلت', 'أسفلت', 'إسفلت', 'asphalt', 'bitumin'],
         'sulfur' => ['sulphur', 'गंधक', 'सल्फर', 'গন্ধক', '硫黄'],
         'crude_oil' => ['النفط الخام', 'crude', 'petrole brut'],
     ];

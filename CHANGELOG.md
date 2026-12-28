@@ -17,6 +17,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 44: Kurdish (Sorani) in the WhatsApp bot, for clients in Iraq who do not read Arabic. See ADR 0034.
+  - The welcome in Iraq and Syria names English, Kurdish and the word *Language* for the other languages. Its three buttons stay.
+  - The whole quotation request, the account and the shipments are in Kurdish. Drivers and factories go on in Arabic.
 - Delivery step 42: bitumen shows its four market names with their standards wherever it showed only ASTM D946 (ADR 0025): 60/70 (ASTM D946),
   VG 30 (IS 73), PG 64-22 (AASHTO M 320) and 50/70 (EN 12591).
   - On the page of the grade, its card, the home page and the request form, with the note that the test certificate says which standards are covered.
