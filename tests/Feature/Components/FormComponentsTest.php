@@ -39,7 +39,7 @@ it('offers every country with its code, its flag and the names that find it', fu
     $options = collect(DialCodes::options())->keyBy(0);
 
     expect($options->count())->toBeGreaterThan(230)
-        ->and($options['IRQ'])->toBe(['IRQ', 'iq', 'العراق', '+964', 1, 'العراق iraq كردستان کوردستان iq irq'])
+        ->and($options['IRQ'])->toBe(['IRQ', 'iq', 'العراق', '+964', 1, 'العراق iraq كردستان كوردستان iq irq'])
         ->and($options['JOR'][3])->toBe('+962')
         // Several countries share +1: a whole number is the main one's, unless another was chosen.
         ->and([$options['USA'][3], $options['USA'][4], $options['CAN'][3], $options['CAN'][4]])->toBe(['+1', 1, '+1', 0])
