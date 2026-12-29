@@ -137,7 +137,7 @@ final class Bot
         if (Language::isAsked($chat->conversation, $incoming)) {
             $chat->put('languages', true);
 
-            return Language::list();
+            return Language::list($chat->conversation);
         }
 
         if ($incoming->type === 'button') {

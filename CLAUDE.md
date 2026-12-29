@@ -52,12 +52,13 @@ section for the delivery step you are on before changing code.
   `Language::of()`, never the account's alone. Bot texts are professional Arabic, not dialect. Tests use `welcomeText()`.
 - Languages of buyers (ADR 0023): `Language::ALL`. Only `lang/ar` and `lang/en` are complete; the others hold what a buyer reads in the bot, all with
   the same keys as `lang/zh`. A new text for buyers goes in all of them. `app()->getLocale()` is English meanwhile; `Language::spoken()` is what they read.
+- Kurdish in the bot (ADR 0034): `lang/ckb` also holds the welcome of Iraq; what it lacks is said in Arabic, and drivers get `Language::ofDrivers()`. Which ten languages a list shows is `Language::offered()`.
 - Products in the bot (ADR 0024): what of `ProductFamily` is offered is `ProductFamily::sold()` (Settings › Sales), whatever the catalogue has; ask it, never `cases()`, for anything a client or driver sees. Bitumen is only 60/70, under
   the names in `BitumenGrade`: what a client asks for, never a promise. Whether a driver carries a product is `Driver::canCarry()`.
 - Numbers and ways back in the bot (ADR 0027): every request, from the bot or the website, is numbered by `References::offer()` in the format of the company's register; only spam and requests of before have `QR-`. A new question
   in the bot has `Navigation::back()` and `Navigation::home()`, a new step of a request goes in `Quote::STEPS`, and sales is offered by `Chat::isOfferedSales()`.
 - "How to order" in the bot (ADR 0033): the videos are in `BotSettings::$guide_videos`, asked for only through `GuideVideos::for()`. The steps in `bot.guide` of all
-  ten languages follow the questions in `Quote::STEPS`.
+  languages follow the questions in `Quote::STEPS`.
 - Product cards and contacts (ADR 0025): a card is a published `ProductCategory`; what is chosen on it is a `Catalogue\Choice`, never a promise. Only `KeepContact`
   writes a contact. Where a request goes on is `WhatsAppChannel::quotesGoToBot()`. Except for the line `inspection` on a card, nothing that names a laboratory report, its client or cargo goes on the site
   or in the repository. Reports are issued for every new contract, never promise one for every shipment.

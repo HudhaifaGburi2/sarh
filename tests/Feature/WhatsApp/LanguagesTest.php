@@ -10,10 +10,12 @@ use App\Models\Shipment;
 use App\Models\User;
 use App\Models\WhatsAppConversation;
 use App\WhatsApp\Bot\Language;
+use App\WhatsApp\Reply;
 
 // The languages that only buyers in the bot have (ADR 0023).
 
 const ABROAD = '8613800000031';
+const KURDISTAN = '9647500000031';
 
 beforeEach(function () {
     openWhatsAppBot();
@@ -25,7 +27,7 @@ it('greets in English and shows the other languages when asked', function (Closu
     writes('hi', ABROAD);
     expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'guide.order', 'lang.list']);
     $ask();
-    expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en')."\n\n".__('bot.write_back', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_keys(Language::ALL)))
+    expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en')."\n\n".__('bot.write_back', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_values(array_diff(array_keys(Language::ALL), ['ckb']))))
         ->and($list['raw']['interactive']['action']['sections'][0]['rows'][4])->toBe(['id' => 'lang.zh', 'title' => '中文', 'description' => 'Chinese']);
 })->with(['the button' => [fn () => taps('lang.list', ABROAD)], 'the word' => [fn () => writes('Language', ABROAD)]]);
 
@@ -75,9 +77,9 @@ it('follows what the client writes', function (string $text, ?string $language) 
 })->with([
     ['你好，我们需要沥青报价', 'zh'], ['नमस्ते, हमें बिटुमेन चाहिए', 'hi'], ['Merhaba, bitüm fiyatı alabilir miyim?', 'tr'], ['Xin chào, tôi cần báo giá nhựa đường', 'vi'],
     ['আমাদের বিটুমিন দরকার', 'bn'], ['Здравствуйте, нужна цена на битум', 'ru'], ['Bonjour, nous cherchons du bitume', 'fr'], ['สวัสดีครับ ต้องการราคายางมะตอย', 'th'],
-    ['Hello, can you send the price?', 'en'], ['السلام عليكم', 'ar'], ['ビチューメンの価格', null], ['ok', null], ['bitumen 60/70', null],
+    ['Hello, can you send the price?', 'en'], ['السلام عليكم', 'ar'], ['سڵاو، پێویستمان بە قیرە', 'ckb'], ['سلاو', 'ckb'], ['نحتاج إلى سعر القير، والسلام', 'ar'], ['ビチューメンの価格', null], ['ok', null], ['bitumen 60/70', null],
     // By the name of the language alone.
-    ['中文', 'zh'], ['Türkçe', 'tr'], ['french', 'fr'], ['русский', 'ru'],
+    ['中文', 'zh'], ['Türkçe', 'tr'], ['french', 'fr'], ['русский', 'ru'], ['کوردی', 'ckb'], ['كردي', 'ckb'], ['Kurdish', 'ckb'],
     // The accents sent apart.
     [Normalizer::normalize('Xin chào', Normalizer::FORM_D), 'vi'],
 ]);
@@ -92,7 +94,7 @@ it('reads numbers and countries as they write them', function (string $language,
     writes($country, ABROAD);
     expect(WhatsAppConversation::query()->sole()->state['quote'])->tons->toBe('500')->step->toBe('place');
 })->with([
-    ['zh', '５００吨', '中国'], ['hi', '५०० टन', 'भारत'], ['tr', '500 ton', 'türkiye'], ['vi', '500 tấn', 'trung quoc'], ['bn', '৫০০ টন', 'বাংলাদেশ'], ['ru', '500 тонн', 'грузия'], ['fr', '500 tonnes', 'maroc'], ['th', '๕๐๐ ตัน', 'ไทย'],
+    ['zh', '５００吨', '中国'], ['hi', '५०० टन', 'भारत'], ['tr', '500 ton', 'türkiye'], ['vi', '500 tấn', 'trung quoc'], ['bn', '৫০০ টন', 'বাংলাদেশ'], ['ru', '500 тонн', 'грузия'], ['fr', '500 tonnes', 'maroc'], ['th', '๕๐๐ ตัน', 'ไทย'], ['ckb', '٥٠٠ تەن', 'عێراق'], ['ckb', '500 تۆن', 'کوردستان'],
     // English works in all of them.
     ['zh', '500 tons', 'China'],
 ]);
@@ -110,7 +112,7 @@ it('shows a merchant their truck in their language', function (string $language,
     taps("buy.truck:{$trip->tracking_no}", ABROAD);
     expect(botAnswer()['text'])->toContain(__('partners.truck.number', [], $language))->toContain(__('shipments.status.in_transit', [], $language))
         ->toContain($day)->toContain('/en/account/');
-})->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December']]);
+})->with([['zh', '12月25日'], ['ru', '25 декабря'], ['fr', '25 décembre'], ['en', '25 December'], ['ckb', '25 کانونی یەکەم']]);
 
 it('saves a product without a grade in English, whatever they read', function () {
     sellCrudeOil();
@@ -126,4 +128,36 @@ it('saves a product without a grade in English, whatever they read', function ()
     writes('Test Trading', ABROAD);
     writes('Test Buyer', ABROAD);
     expect(QuoteRequest::query()->sole()->productName())->toBe('Crude oil');
+});
+
+// Kurdish, for clients in Iraq (ADR 0034) --------------------------------------------
+
+it('offers Kurdish to Iraqi numbers, in a list that is still full', function () {
+    writes('Language', KURDISTAN);
+    $rows = botAnswer()['raw']['interactive']['action']['sections'][0]['rows'];
+    expect($rows)->toHaveCount(Reply::MAX_ROWS)->and(array_column($rows, 'id'))->not->toContain('lang.th')->and($rows[2])->toBe(['id' => 'lang.ckb', 'title' => 'کوردی', 'description' => 'Kurdish']);
+    writes('ไทย', KURDISTAN);
+    expect(botAnswer()['text'])->toStartWith(__('bot.welcome', [], 'th'));
+});
+
+it('says in the Iraqi welcome how to get English, Kurdish and the others, with the same three buttons', function (string $asks, string $language, array $words) {
+    writes($asks, KURDISTAN);
+    $answer = botAnswer();
+    expect($answer['text'])->toBe(implode("\n\n", array_map(fn (string $key) => __($key, [], $language), ['bot.welcome', 'bot.guide.offer', 'bot.factory.offer', 'bot.other_language'])))->toContain(...$words)
+        ->and($answer['buttons'])->toBe(['buy.quote', 'buy.driver', 'human'])
+        ->and(array_column(array_column($answer['raw']['interactive']['action']['buttons'], 'reply'), 'title'))->toBe(array_map(fn (string $key) => __("bot.buttons.{$key}", [], $language), ['quote', 'register', 'sales']));
+})->with([['hi', 'ar', ['*English*', '*کوردی*', '*Language*']], ['English', 'en', ['*عربي*', '*کوردی*', '*Language*']], ['کوردی', 'ckb', ['*عربي*', '*English*', '*Language*']]]);
+
+it('takes a Kurdish driver and a factory on in Arabic, not in English', function () {
+    config(['sarh.features.driver_app' => true]);
+    writes('کوردی', KURDISTAN);
+    taps('buy.driver', KURDISTAN);
+    expect(botSaid()[1]['text'])->toBe(__('bot.form', [], 'ar'));
+    sendsPhoto(KURDISTAN);
+    expect(User::query()->where('phone_e164', '+'.KURDISTAN)->sole()->locale)->toBe('ar');
+    botSaid();
+
+    writes('کوردی', '9647500000032');
+    writes('کارگە', '9647500000032');
+    expect(botSaid()[1]['text'])->toBe(__('bot.factory.name', [], 'ar'))->and(app('translator')->getFallback())->toBe(config('app.fallback_locale'));
 });

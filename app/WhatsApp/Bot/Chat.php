@@ -132,7 +132,7 @@ final class Chat
             return $this->driver;
         }
 
-        $user = $this->conversation->phone_e164 ? PhoneAccount::open($this->conversation->phone_e164) : null;
+        $user = $this->conversation->phone_e164 ? PhoneAccount::open($this->conversation->phone_e164, Language::ofDrivers()) : null;
 
         if (! $user) {
             return null;

@@ -93,7 +93,7 @@ class ManageBotSettings extends SettingsPage
                     $fail(__('bot.admin.guide_codec'));
                 }
             })
-            // Ten portrait videos would fill the page: their name opens them.
+            // So many portrait videos would fill the page: their name opens them.
             ->previewable(false)->downloadable()->openable();
     }
 

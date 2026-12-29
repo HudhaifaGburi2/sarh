@@ -65,7 +65,7 @@ final class SignInCode implements Flow
 
     private function page(bool $asDriver): ?string
     {
-        $locale = app()->getLocale();
+        $locale = $asDriver ? Language::ofDrivers() : app()->getLocale();
 
         return match (true) {
             $asDriver => config('sarh.features.driver_app') ? url($locale === 'ar' ? '/driver' : "/driver/{$locale}") : null,

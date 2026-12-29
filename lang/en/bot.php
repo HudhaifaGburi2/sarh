@@ -5,7 +5,7 @@
 return [
     // To someone we do not know. Selling comes first; the name of the other language stands in that language (ADR 0022).
     'welcome' => "Welcome to *Sarh Al-Ofuq*\n\nAn Iraqi company trading and supplying bitumen, sulfur and oil products, from the source to your site.\n\nTo request a quotation, tap the button and answer a few short questions. Our sales team will follow up with you.",
-    'other_language' => 'للعربية اكتبوا: *عربي*',
+    'other_language' => "للعربية اكتبوا: *عربي*\nبۆ کوردی، بنووسن: *کوردی*\nOther languages: *Language*",
     'choose_language' => 'Choose your language.',
     'write_back' => 'To go back, write: *back*',
     'form' => "*New driver registration*\n\n1. Fill in the driver information form. If you do not have one, tap \"Empty form\".\n2. Take a photo of the whole page, clear and without shadow.\n3. Send the photo here. We read it and show you the information to check.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",
@@ -258,7 +258,7 @@ return [
     ],
 
     'admin' => [
-        'guides' => '"How to order" videos', 'guides_hint' => 'A client sees the one in their language when they choose "How to order". MP4 with H.264, at most 15 MB each. A language without a video shows the English one; Arabic shows the written steps alone.', 'guide_codec' => 'WhatsApp does not play this video. Save it as MP4 with H.264 and upload it again.',
+        'guides' => '"How to order" videos', 'guides_hint' => 'A client sees the one in their language when they choose "How to order". MP4 with H.264, at most 15 MB each. A language without a video shows the English one; Arabic and Kurdish show the written steps alone.', 'guide_codec' => 'WhatsApp does not play this video. Save it as MP4 with H.264 and upload it again.',
         'merchants' => 'Merchants', 'merchant_news' => 'News of trucks for the merchant', 'merchant_news_hint' => 'A message when the truck leaves, arrives and is delivered, only to people of the merchant who have written to the bot. Each one later than 24 hours after their last message costs about $:usd.',
         'title' => 'WhatsApp bot', 'support' => 'Talk to staff', 'support_phone' => 'Staff WhatsApp number',
         'support_phone_hint' => 'A driver who asks for a person gets a chat with this number. Empty uses the sales number.',

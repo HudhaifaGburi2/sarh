@@ -72,7 +72,7 @@ it('has the written steps when there is no video to show', function (array $vide
     $said = guideIn($language);
     expect($said['raw']['interactive']['header']['type'])->toBe('image')->and($said['text'])->toContain(__('bot.guide.website', [], $language))
         ->not->toContain(__('bot.guide.in_english', [], $language));
-})->with(['none at all' => [[], 'zh'], 'Arabic has none' => [['en'], 'ar'], 'only Arabic' => [['ar'], 'en']]);
+})->with(['none at all' => [[], 'zh'], 'Arabic has none' => [['en'], 'ar'], 'Kurdish has none' => [['en', 'ar'], 'ckb'], 'only Arabic' => [['ar'], 'en']]);
 
 it('does not send a video whose file is gone, and counts it as missing', function () {
     guideVideos(['en']);
@@ -84,6 +84,8 @@ it('does not send a video whose file is gone, and counts it as missing', functio
 it('opens from a word too, but not in the middle of a question', function () {
     writes('طريقة الطلب', '9647700000033');
     expect(botAnswer()['text'])->toStartWith('*طريقة الطلب*');
+    writes('چۆن داوا بکەم', '9647500000033');
+    expect(collect(botSaid())->last()['text'])->toStartWith('*چۆنیەتی داواکردن*');
     writes('How to order', READER);
     expect(collect(botSaid())->last()['text'])->toStartWith('*How to order*');
 

@@ -22,8 +22,8 @@ final class GuideVideos
     /** @return array{url: string, language: string}|null the video for someone who reads this language, or the English one */
     public static function for(string $language): ?array
     {
-        // English helps a buyer who chose Hindi or Chinese. In Arabic the written steps are better than a foreign film.
-        foreach ($language === 'ar' ? ['ar'] : array_unique([$language, 'en']) as $try) {
+        // English helps a buyer who chose Hindi or Chinese. In Arabic and Kurdish the written steps are better than a foreign film.
+        foreach (in_array($language, ['ar', 'ckb'], true) ? [$language] : array_unique([$language, 'en']) as $try) {
             $path = self::paths()[$try] ?? null;
 
             // WhatsApp refuses the whole message when it cannot fetch the video.

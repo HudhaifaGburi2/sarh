@@ -13,7 +13,7 @@
 - * Clients abroad have it as the second button of the welcome. Iraqi and Syrian numbers already have three buttons, so there it is a word to
   write, like the other language. The words work for every client, but not in the middle of a request.
 - There is one video for each of `Language::ALL`, uploaded in Settings › WhatsApp bot. Replacing one needs no release, and deletes the old file.
-- * A language without a video shows the English one and says that it is in English. Arabic shows the written steps alone, and so does
+- * A language without a video shows the English one and says that it is in English. Arabic and Kurdish show the written steps alone, and so does
   everyone while there is no video at all. The button therefore works before the first upload.
 - WhatsApp plays MP4 with H.264 and AAC up to 16 MB
   ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media)). A larger file, another
