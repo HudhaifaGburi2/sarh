@@ -5,7 +5,7 @@
 return [
     // To someone we do not know. Selling comes first; the name of the other language stands in that language (ADR 0022).
     'welcome' => "Welcome to *Sarh Al-Ofuq*\n\nAn Iraqi company trading and supplying bitumen, sulfur and oil products, from the source to your site.\n\nTo request a quotation, tap the button and answer a few short questions. Our sales team will follow up with you.",
-    'other_language' => 'للعربية اكتبوا: *عربي*',
+    'other_language' => "للعربية اكتبوا: *عربي*\nبۆ کوردی، بنووسن: *کوردی*\nOther languages: *Language*",
     'choose_language' => 'Choose your language.',
     'write_back' => 'To go back, write: *back*',
     'form' => "*New driver registration*\n\n1. Fill in the driver information form. If you do not have one, tap \"Empty form\".\n2. Take a photo of the whole page, clear and without shadow.\n3. Send the photo here. We read it and show you the information to check.\n\nBy sending the photo you agree that we keep your information and the photos of your papers only to organise loads and customs clearance, and that an AI service outside Iraq reads the photos of the form and of the licence.",

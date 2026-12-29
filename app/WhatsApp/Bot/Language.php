@@ -10,15 +10,15 @@ use Closure;
 use Normalizer;
 
 /**
- * The language of a chat (ADR 0022, ADR 0023). WhatsApp does not tell us the language of the phone, so it is, in this
+ * The language of a chat (ADR 0022, ADR 0023, ADR 0034). WhatsApp does not tell us the language of the phone, so it is, in this
  * order: what they chose or wrote in here, the language of their account, and the country of their number.
  *
  * Arabic and English are the languages of the whole system. The others are only for what a buyer reads in the bot: their
- * texts are in lang/{code}, and what is missing there is said in English.
+ * texts are in lang/{code}, and what is missing there is said in English, or for Kurdish in Arabic.
  */
 final class Language
 {
-    /** In the order of the list, by what Iraq sells to those who read them (ADR 0023). It holds ten, so it is full: how each calls itself, and its name in English. */
+    /** In the order of the list, by what Iraq sells to those who read them (ADR 0023): how each calls itself, and its name in English. A list holds ten: see offered(). */
     public const ALL = [
         'en' => ['English', 'English'],
         'ar' => ['العربية', 'Arabic'],
@@ -30,7 +30,11 @@ final class Language
         'ru' => ['Русский', 'Russian'],
         'fr' => ['Français', 'French'],
         'th' => ['ไทย', 'Thai'],
+        'ckb' => ['کوردی', 'Kurdish'],
     ];
+
+    /** What is said where a language has no text of its own: drivers and factories of Kurdistan have their papers in Arabic, not in English. */
+    private const INSTEAD = ['ckb' => 'ar'];
 
     /** Countries where the first message is in Arabic. Everyone else is greeted in English and can choose. */
     private const ARABIC = ['IQ', 'SY', 'JO', 'LB', 'PS', 'KW', 'SA', 'AE', 'QA', 'BH', 'OM', 'YE', 'EG', 'SD', 'LY', 'TN', 'DZ', 'MA', 'MR', 'SO', 'DJ', 'KM'];
@@ -40,6 +44,8 @@ final class Language
      * of products say nothing: people who write Arabic type them too. English is last, because "can" is also a Turkish name.
      */
     private const SIGNS = [
+        // Before Arabic, whose alphabet it shares: letters that only Kurdish has here, and its greeting without them.
+        'ckb' => '/[ەێۆڕڵ]|(?<!\p{L})سلاو(?!\p{L})/u',
         'ar' => '/(?:(?=\p{L})\p{Arabic}){2}/u',
         // Japanese also uses Chinese signs, but never without its own.
         'zh' => '/^(?!.*[\p{Hiragana}\p{Katakana}]).*\p{Han}{2}/us',
@@ -70,13 +76,16 @@ final class Language
     public static function speak(string $language, Closure $then): void
     {
         $before = app()->getLocale();
+        $instead = app('translator')->getFallback();
 
         try {
             app()->setLocale(Locales::supports($language) ? $language : 'en');
             app('translator')->setLocale($language);
+            app('translator')->setFallback(self::INSTEAD[$language] ?? $instead);
             $then();
         } finally {
             app()->setLocale($before);
+            app('translator')->setFallback($instead);
         }
     }
 
@@ -84,6 +93,12 @@ final class Language
     public static function spoken(): string
     {
         return app('translator')->getLocale();
+    }
+
+    /** The language of the driver app and of a driver's account: Arabic or English. */
+    public static function ofDrivers(): string
+    {
+        return self::INSTEAD[self::spoken()] ?? app()->getLocale();
     }
 
     /** Keeps the language of what they have just sent, when it says one. */
@@ -118,10 +133,18 @@ final class Language
             || ($incoming->type === 'text' && ! Quote::asksName($conversation) && ! Factory::asksName($conversation) && in_array($incoming->plain(), (array) __('bot.words.languages.list', [], 'ar'), true));
     }
 
-    public static function list(): Reply
+    /** @return list<string> the ten of the list. In Iraq Kurdish stands after Arabic, in place of Thai; its name can be written anywhere. */
+    private static function offered(WhatsAppConversation $conversation): array
+    {
+        return $conversation->country() === 'IQ'
+            ? ['en', 'ar', 'ckb', ...array_values(array_diff(array_keys(self::ALL), ['en', 'ar', 'ckb', 'th']))]
+            : array_values(array_diff(array_keys(self::ALL), ['ckb']));
+    }
+
+    public static function list(WhatsAppConversation $conversation): Reply
     {
         return Reply::text(__('bot.choose_language')."\n\n".__('bot.write_back'))->list(__('bot.buttons.language'),
-            collect(self::ALL)->mapWithKeys(fn (array $names, string $code): array => ["lang.{$code}" => [$names[0], $names[0] === $names[1] ? '' : $names[1]]])->all());
+            collect(self::offered($conversation))->mapWithKeys(fn (string $code): array => ["lang.{$code}" => [self::ALL[$code][0], self::ALL[$code][0] === self::ALL[$code][1] ? '' : self::ALL[$code][1]]])->all());
     }
 
     /** @return array<string, string> the button that opens the list */

@@ -5,7 +5,7 @@
 return [
     // To someone we do not know. Selling comes first; the name of the other language stands in that language (ADR 0022).
     'welcome' => "أهلاً بكم في *شركة صرح الأفق*\n\nشركة عراقية لتجارة وتوريد البيتومين والكبريت والمنتجات النفطية، من المصدر إلى موقعكم.\n\nلطلب عرض سعر، اضغطوا الزر وأجيبوا عن أسئلة قصيرة، ويتابع معكم فريق المبيعات.",
-    'other_language' => 'For English, write: *English*',
+    'other_language' => "For English, write: *English*\nبۆ کوردی، بنووسن: *کوردی*\nOther languages: *Language*",
     'choose_language' => 'اختاروا اللغة.',
     // Under a message whose buttons are all taken (ADR 0027).
     'write_back' => 'للرجوع، اكتبوا: *رجوع*',
@@ -224,8 +224,10 @@ return [
     // A message that contains one of these goes to a person.
     // Read in every language: other names of each language, and the words that open the list.
     'words' => ['languages' => [
-        'list' => ['language', 'languages', 'لغة', 'اللغة', 'اللغات', 'تغيير اللغة', '语言', 'भाषा', 'dil', 'ngôn ngữ', 'ভাষা', 'ภาษา', 'язык', 'langue'],
+        'list' => ['language', 'languages', 'lang', 'زمان', 'زمانەکان', 'لغات', 'لغات أخرى', 'other languages', 'لغة', 'اللغة', 'اللغات', 'تغيير اللغة', '语言', 'भाषा', 'dil', 'ngôn ngữ', 'ভাষা', 'ภาษา', 'язык', 'langue'],
         'ar' => ['عربي', 'بالعربي', 'عربى'], 'en' => ['انكليزي', 'إنكليزي', 'انجليزي', 'إنجليزي', 'الانكليزية', 'الإنجليزية'],
+        // As Kurds write it, and as an Arabic keyboard has it.
+        'ckb' => ['کوردی', 'كوردي', 'كوردى', 'کوردى', 'كردي', 'کردی', 'الكردية', 'سۆرانی', 'kurdi', 'kurdî', 'sorani'],
         'zh' => ['汉语', '漢語', '普通话', '简体中文', 'صيني'], 'hi' => ['हिंदी', 'هندي'], 'tr' => ['turkce', 'تركي'], 'vi' => ['tieng viet', 'فيتنامي'], 'bn' => ['bangla', 'بنغالي'], 'th' => ['ภาษาไทย', 'تايلندي'], 'ru' => ['по-русски', 'روسي'], 'fr' => ['francais', 'فرنسي'],
     ], 'back' => ['رجوع', 'الرجوع', 'ارجع', 'السابق'], 'factory' => ['مصنع', 'المصنع', 'تسجيل مصنع', 'معمل', 'المعمل', 'تسجيل معمل', 'مورد', 'مورّد', 'factory', 'supplier'], 'menu' => ['القائمة', 'قائمة', 'القائمة الرئيسية', 'الرئيسية'], 'code' => ['رمز الدخول', 'رمز', 'الرمز', 'كود', 'الكود', 'code', 'sign-in code'], 'orders' => ['شحنة', 'شحنتي', 'شحناتي', 'طلبية', 'طلبيات', 'طلبيتي', 'shipment', 'order'], 'stop' => ['وقف', 'اوقف', 'وقف الاعلانات', 'وقف الإعلانات', 'stop'], 'loads' => ['نقلات', 'النقلات', 'اكو نقلات', 'أكو نقلات', 'نقلة', 'نقله', 'اكو نقلة', 'أكو نقلة', 'اكو نقله', 'أكو نقله', 'عندكم نقلات', 'شغل', 'اكو شغل', 'أكو شغل', 'عندكم شغل', 'حمل', 'اكو حمل', 'أكو حمل', 'loads'], 'human' => ['موظف', 'مساعدة', 'اتصال', 'help'],
         'hello' => ['هلا', 'هلو', 'الو', 'مرحبا', 'السلام عليكم', 'سلام عليكم', 'صباح الخير', 'مساء الخير', 'شلونكم', 'hi', 'hello']],

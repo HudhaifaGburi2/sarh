@@ -7,6 +7,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- egulias/email-validator 4.0.7 and nette/php-generator 4.2.6, for high advisories of 28 December 2026 (command injection in mail addresses, slow checks of long domains,
+  untrusted input printed as code), league/commonmark 2.12.0 (medium) and nette/utils 4.1.7 (low).
 - Carbon 3.17.0, for a medium and a low advisory of 26 December 2026 (slow parsing of very long dates and intervals).
 - eloquent-power-joins 4.4.1, for a high advisory of 24 December 2026 (SQL injection through sort and operator arguments).
 - spomky-labs/pki-framework 1.6.5, for a medium advisory of 23 December 2026 (slow check of a crafted certificate chain).
@@ -17,6 +19,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 44: Kurdish (Sorani) in the WhatsApp bot, for clients in Iraq who do not read Arabic. See ADR 0034.
+  - The welcome in Iraq and Syria names English, Kurdish and the word *Language* for the other languages. Its three buttons stay.
+  - The whole quotation request, the account and the shipments are in Kurdish. Drivers and factories go on in Arabic.
 - Delivery step 42: bitumen shows its four market names with their standards wherever it showed only ASTM D946 (ADR 0025): 60/70 (ASTM D946),
   VG 30 (IS 73), PG 64-22 (AASHTO M 320) and 50/70 (EN 12591).
   - On the page of the grade, its card, the home page and the request form, with the note that the test certificate says which standards are covered.

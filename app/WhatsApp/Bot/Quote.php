@@ -477,7 +477,7 @@ final class Quote implements Flow
     /** "500", "٥٠٠ طن" or "1,000 tons"; null for anything else. */
     private static function tons(string $text): ?string
     {
-        $number = Digits::number(trim((string) preg_replace('/\s*(أ?طنا?|اطنان|أطنان|tons?|tonnes?|mt|t|公?吨|टन|টন|ตัน|tấn|тонн?а?ы?|т)\.?$/iu', '', $text)));
+        $number = Digits::number(trim((string) preg_replace('/\s*(أ?طنا?|اطنان|أطنان|تەن|تۆن|tons?|tonnes?|mt|t|公?吨|टन|টন|ตัน|tấn|тонн?а?ы?|т)\.?$/iu', '', $text)));
 
         return preg_match('/^\d{1,8}(\.\d{1,2})?$/', $number) && $number > 0 && $number <= self::MAX_TONS ? $number : null;
     }

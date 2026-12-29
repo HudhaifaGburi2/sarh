@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27, 32 and 39 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27, 32, 39 and 44 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -99,6 +99,21 @@ it('greets a client from another country with the price request only, and change
     $page->click('[data-button="quote.family:bitumen"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary')->assertSee(__('bot.quote.standard', [], $language));
     $page->screenshot(true, "bot-{$language}-mobile");
     $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-{$language}-desktop");
+})->with(['ar', 'en']);
+
+it('greets Iraq with a hint to the other languages, and takes a request in Kurdish', function (string $locale) {
+    demoCatalogue();
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+    $page = visit(WhatsAppSimulator::getUrl())->resize(390, 844)->wait(1)->fill('#sim-text', $locale === 'ar' ? 'مرحبا' : 'hello')->click('#sim-send')->wait(1)
+        ->assertSeeIn('#sim-chat', 'کوردی')->assertPresent('[data-button="buy.driver"]');
+    $page->screenshot(true, "bot-hint-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-hint-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->fill('#sim-text', 'Language')->click('#sim-send')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type summary');
+    $page->screenshot(true, "bot-iraq-languages-{$locale}-mobile");
+    $page->click('[data-button="lang.ckb"]')->wait(1)->click('#sim-chat [data-from="bot"]:last-of-type [data-button="buy.quote"]')->wait(1)
+        ->click('[data-button="quote.family:bitumen"]')->wait(1)->assertSee(__('bot.quote.standard', [], 'ckb'))->assertNoJavaScriptErrors();
+    $page->screenshot(true, "bot-kurdish-{$locale}-mobile");
+    $page->resize(1440, 900)->wait(0.5)->screenshot(true, "bot-kurdish-{$locale}-desktop");
 })->with(['ar', 'en']);
 
 it('takes a price request in the test chat', function (string $locale) {
