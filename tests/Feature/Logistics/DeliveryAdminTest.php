@@ -207,7 +207,7 @@ it('keeps the shortage that is allowed as a setting', function () {
 it('saves the fee of a new shipment as it was typed, and refuses what can be read in two ways', function (string $typed, ?string $saved) {
     $trip = Shipment::factory()->make();
     $page = Livewire::test(CreateShipment::class)->fillForm([
-        ...$trip->only('product_id', 'loading_site_id', 'destination_site_id'), 'planned_kg' => '34', 'planned_loading_on' => now()->addDays(3)->toDateString(), 'driver_fee' => $typed,
+        ...$trip->only('product_id', 'loading_site_id', 'destination_site_id'), 'planned_kg' => '34', 'planned_loading_on' => now()->addDays(3)->toDateString(), 'pay_by' => 'trip', 'driver_fee' => $typed,
     ])->call('create');
 
     $saved === null ? $page->assertHasFormErrors(['driver_fee']) : $page->assertHasNoFormErrors();

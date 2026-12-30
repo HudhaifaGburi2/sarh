@@ -75,12 +75,17 @@ it('rolls the tables back', function () {
     $expected = require database_path('migrations/2026_12_27_100000_add_expected_arrival.php');
     $loyalty = require database_path('migrations/2026_12_28_100000_create_loyalty_tables.php');
     $customs = require database_path('migrations/2026_12_29_100000_create_customs_tables.php');
+    $ton = require database_path('migrations/2027_01_01_100000_pay_by_the_ton.php');
+    $factory = require database_path('migrations/2027_01_01_100100_pay_the_factory.php');
     $slips = require database_path('migrations/2026_12_31_100000_create_weigh_slips_table.php');
     $factories = require database_path('migrations/2027_01_09_100100_link_each_contract_to_one_factory.php');
     $permits = require database_path('migrations/2027_01_10_100000_create_permit_lists_tables.php');
     $permits->down();
     expect(Schema::hasTable('permit_lists'))->toBeFalse()->and(Schema::hasColumn('sites', 'needs_permit'))->toBeFalse();
     $factories->down();
+    $factory->down();
+    $ton->down();
+    expect(Schema::hasTable('factory_payments'))->toBeFalse()->and(Schema::hasColumn('shipments', 'driver_rate'))->toBeFalse();
     $slips->down();
     expect(Schema::hasTable('weigh_slips'))->toBeFalse();
     $customs->down();
@@ -109,6 +114,8 @@ it('rolls the tables back', function () {
     $loyalty->up();
     $customs->up();
     $slips->up();
+    $ton->up();
+    $factory->up();
     $factories->up();
     $permits->up();
     expect(Schema::hasTable('driver_payments'))->toBeTrue()->and(Schema::hasTable('driver_readings'))->toBeTrue()->and(Schema::hasTable('load_places'))->toBeTrue()->and(Schema::hasTable('certificate_seals'))->toBeTrue();

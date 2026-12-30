@@ -11,6 +11,12 @@ final class Money
         return $amount === null ? '' : self::number($amount).' '.$currency;
     }
 
+    /** The same for a line that may be Arabic: kept left to right there (U+2066 … U+2069), so "30 USD" is not torn apart. */
+    public static function isolated(string|float|null $amount, string $currency): string
+    {
+        return $amount === null ? '' : "\u{2066}".self::text($amount, $currency)."\u{2069}";
+    }
+
     public static function number(string|float $amount): string
     {
         $text = number_format((float) $amount, 2);

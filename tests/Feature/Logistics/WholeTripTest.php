@@ -59,7 +59,7 @@ it('takes one truck from the announcement to closed', function () {
     // Our staff announce the load.
     $this->actingAs($office);
     Livewire::test(CreateLoad::class)->fillForm(['order_id' => $order->id])->fillForm([
-        'loading_site_id' => $from->id, 'border_site_id' => $border->id, 'trucks_needed' => 1, 'planned_kg_per_truck' => '34', 'driver_fee' => 1250,
+        'loading_site_id' => $from->id, 'border_site_id' => $border->id, 'trucks_needed' => 1, 'planned_kg_per_truck' => '34', 'driver_rate' => '36.50',
         'loading_from' => $loading, 'loading_to' => $lastLoading,
     ])->call('create')->assertHasNoFormErrors();
     $load = Load::sole();
@@ -111,16 +111,17 @@ it('takes one truck from the announcement to closed', function () {
     $this->postJson("/api/v1/me/trips/{$no}/papers/receipt", ['file' => $photo()], ['Idempotency-Key' => 'receipt'])->assertOk();
     expect($trip->refresh()->status)->toBe(ShipmentStatus::Delivered);
     $this->actingAs($atMerchant);
-    $this->get(route('account.truck', [$merchant, $no]))->assertOk()->assertDontSee($driver->full_name)->assertDontSee($from->name)->assertDontSee('1,250');
+    $this->get(route('account.truck', [$merchant, $no]))->assertOk()->assertDontSee($driver->full_name)->assertDontSee($from->name)->assertDontSee('1,241');
     Livewire::test(Truck::class, ['company' => $merchant, 'tracking' => $no])->set('received', '33.95')->set('seals', '1')->call('confirm')->assertHasNoErrors();
     expect($trip->refresh()->received_kg)->toBe(33950)->and($heard('33.95'))->toBeTrue();
 
-    // Our staff pay and close.
+    // Our staff confirm the weight of the factory's scale, pay by it and close.
     $this->actingAs($office);
     Livewire::test(ViewShipment::class, ['record' => $no])
-        ->callAction(TestAction::make('pay_pay')->schemaComponent('pay-section', 'infolist'), ['amount' => '1250', 'method' => PaymentMethod::Cash->value, 'paid_on' => $arrival])->assertHasNoFormErrors()
+        ->callAction(TestAction::make('weigh_slip_confirm')->schemaComponent('weigh-slip-section', 'infolist'), ['net_kg' => '34000'])->assertHasNoFormErrors()
+        ->callAction(TestAction::make('pay_pay')->schemaComponent('pay-section', 'infolist'), ['amount' => '1241', 'method' => PaymentMethod::Cash->value, 'paid_on' => $arrival])->assertHasNoFormErrors()
         ->callAction('move', ['status' => ShipmentStatus::Closed->value])->assertHasNoFormErrors();
-    expect($trip->refresh()->status)->toBe(ShipmentStatus::Closed)->and($trip->driver_paid)->toBe('1250.00');
+    expect($trip->refresh()->status)->toBe(ShipmentStatus::Closed)->and($trip->driver_paid)->toBe('1241.00');
 
     // The driver has the money and the points, and we know what clearing saved.
     $news = collect($this->actingAs($driver->user)->getJson('/api/v1/me/news')->json('data'))->pluck('kind');

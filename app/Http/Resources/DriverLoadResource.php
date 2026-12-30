@@ -72,20 +72,26 @@ class DriverLoadResource extends JsonResource
             'weight' => Weight::label($load->planned_kg_per_truck),
             'total' => $load->show_total_quantity ? Weight::label($load->total_quantity_kg) ?: null : null,
             // A cargo company's pay goes to the company, and we do not tell its driver how much.
-            'pay' => $this->driver->organization_id !== null ? null : self::pay($load->driver_fee, $load->driver_fee_currency),
+            'pay' => $this->driver->organization_id !== null ? null : self::pay($load->driver_fee, $load->driver_fee_currency, $load->driver_rate),
             'note' => $load->note,
             'place' => $place ? $this->place($place) : null,
             'refusal' => $this->when($this->withRefusal, $refused ? ['reason' => $refused->reason->value, 'message' => $refused->text()] : null),
         ];
     }
 
-    /** @return array{amount: float, currency: string, text: string}|null "1,250 دولار" */
-    public static function pay(string|float|null $amount, string $currency): ?array
+    /**
+     * "1,250 دولار", or by the ton "30 دولار للطن (نحو 1,020 دولار)" until the truck was weighed.
+     *
+     * @return array{amount: float, currency: string, text: string}|null
+     */
+    public static function pay(string|float|null $amount, string $currency, string|float|null $rate = null, bool $isEstimate = true): ?array
     {
+        $text = fn (string|float $of): string => __("driver.load.currency.{$currency}", ['amount' => Money::number($of)]);
+
         return $amount === null ? null : [
             'amount' => (float) $amount,
             'currency' => $currency,
-            'text' => __("driver.load.currency.{$currency}", ['amount' => Money::number($amount)]),
+            'text' => $rate === null ? $text($amount) : __('driver.load.by_ton.'.($isEstimate ? 'estimate' : 'weighed'), ['rate' => $text($rate), 'amount' => $text($amount)]),
         ];
     }
 

@@ -31,10 +31,14 @@ class ListShipments extends ListRecords
             'all' => Tab::make(__('shipments.tabs.all')),
             'live' => self::tab('live', fn (Builder $query) => $query->scopes(['live'])),
             'late' => self::tab('late', app(LateTrips::class)->only(...), 'danger'),
-            'to_weigh' => self::tab('to_weigh', fn (Builder $query) => $query->whereNotIn('status', [ShipmentStatus::Cancelled, ShipmentStatus::Closed])->whereHas('weighSlip', fn (Builder $slip) => $slip->whereNull('confirmed_at')), 'warning'),
+            'to_weigh' => self::tab('to_weigh', fn (Builder $query) => $query->whereNotIn('status', [ShipmentStatus::Cancelled, ShipmentStatus::Closed])->where(fn (Builder $any) => $any
+                ->whereHas('weighSlip', fn (Builder $slip) => $slip->whereNull('confirmed_at'))
+                // Paid by the ton and delivered: somebody has to type the weight, even without a photo.
+                ->orWhere(fn (Builder $trip) => $trip->where('status', ShipmentStatus::Delivered)->whereNotNull('driver_rate')->whereDoesntHave('weighSlip'))), 'warning'),
             'to_confirm' => self::tab('to_confirm', fn (Builder $query) => $query->where('status', ShipmentStatus::Delivered)->whereNull('delivery_confirmed_at'), 'warning'),
             'pay_due' => self::tab('pay_due', fn (Builder $query) => $query->scopes(['payDue']), 'warning'),
             'to_close' => self::tab('to_close', fn (Builder $query) => $query->where('status', ShipmentStatus::Delivered)->whereNotNull('delivery_confirmed_at')
+                ->where(fn (Builder $pay) => $pay->whereNull('driver_rate')->orWhereHas('weighSlip', fn (Builder $slip) => $slip->whereNotNull('confirmed_at')))
                 ->where(fn (Builder $papers) => $papers
                     ->whereHas('certificate', fn (Builder $certificate) => $certificate->where('status', CertificateStatus::Confirmed))
                     ->orWhereDoesntHave('loadingSite', fn (Builder $site) => $site->where('type', SiteType::Manufacturer)))),

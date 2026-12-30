@@ -21,6 +21,8 @@ return [
     'certificate_done' => 'Certificate :number is confirmed for this trip.',
     'certificate_blocked' => 'The certificate cannot be confirmed: :problem',
     'slip_blocked' => 'The weighbridge slip cannot be confirmed: :problem',
+    'less_too_heavy' => 'The iron and packing weigh more than the load itself.',
+    'needs_weight' => 'Confirm the weighbridge weight first: the driver\'s pay is worked out from it.',
     'needs_delivery' => 'Confirm what arrived at the customer first.',
     'delivery_done' => 'The delivery of this trip is confirmed. No other photo is needed.',
     'no_fee' => 'This shipment has no fee. Set it first.',

@@ -54,6 +54,7 @@ return [
     ],
     'file' => ['title' => 'My file', 'papers' => 'Document photos', 'truck' => 'Truck', 'company' => 'Cargo company', 'expiries' => 'Expiry dates', 'work' => 'Products and countries', 'edit_work' => 'Change products and countries', 'help' => 'Help on WhatsApp', 'change' => 'To change anything else, message us on WhatsApp.', 'sign_out' => 'Sign out'],
     'load' => [
+        'by_ton' => ['estimate' => ':rate per ton (about :amount)', 'weighed' => ':amount (:rate per ton)'],
         'currency' => ['USD' => ':amount USD', 'IQD' => ':amount IQD'],
         'number' => 'Load :number', 'from' => 'Loading from', 'to' => 'To', 'dates' => 'Loading days', 'weight' => 'Your truck carries', 'total' => 'Total quantity', 'pay' => 'Your pay', 'note' => 'Note',
         'free' => ':free of :needed left', 'last' => 'One place left', 'full' => 'Full', 'closed' => 'This load is no longer open', 'cancelled' => 'This load was cancelled',

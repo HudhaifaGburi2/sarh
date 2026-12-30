@@ -34,7 +34,7 @@
                             </div>
                             <div class="flex flex-wrap items-end justify-between gap-s-4 border-t border-border pt-s-4">
                                 <dl class="flex flex-wrap gap-x-s-6 gap-y-s-3">
-                                    <x-account.fact :label="__('partners.trips.fee')">{{ $trip->driver_fee === null ? __('partners.trips.pay.none') : $money($trip->driver_fee, $trip->driver_fee_currency) }}</x-account.fact>
+                                    <x-account.fact :label="__('partners.trips.fee')">{{ $trip->driver_fee === null ? __('partners.trips.pay.none') : DriverLoadResource::pay($trip->driver_fee, $trip->driver_fee_currency, $trip->driver_rate, $trip->isFeeEstimated())['text'] }}</x-account.fact>
                                     @if (bccomp($trip->driver_paid, '0', 2) > 0)<x-account.fact :label="__('partners.trips.paid')">{{ $money($trip->driver_paid, $trip->driver_fee_currency) }}</x-account.fact>@endif
                                     @if (in_array($state, [PayState::Due, PayState::Part], true))<x-account.fact :label="__('partners.trips.left')">{{ $money($trip->unpaid(), $trip->driver_fee_currency) }}</x-account.fact>@endif
                                 </dl>

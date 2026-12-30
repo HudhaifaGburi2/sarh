@@ -7,6 +7,7 @@ use App\Enums\LoadStatus;
 use App\Enums\PlaceStatus;
 use App\Enums\TruckBody;
 use App\Enums\TrucksBy;
+use App\Shipments\Pay\TonPay;
 use Database\Factories\LoadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,10 +34,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $public_at
  * @property Carbon|null $closes_at
  * @property Carbon|null $filled_at
+ * @property string|null $driver_fee
+ * @property numeric-string|null $driver_rate for one ton; null when the whole trip has one amount
  */
 #[Fillable([
     'order_id', 'product_id', 'truck_body', 'loading_site_id', 'destination_site_id', 'border_site_id', 'total_quantity_kg', 'show_total_quantity',
-    'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_fee_currency', 'loading_from', 'loading_to',
+    'trucks_needed', 'planned_kg_per_truck', 'driver_fee', 'driver_rate', 'driver_fee_currency', 'factory_rate', 'loading_from', 'loading_to',
     'audience', 'early_access', 'publish_at', 'closes_at', 'show_full_hours', 'note', 'created_by',
 ])]
 class Load extends Model
@@ -50,8 +53,13 @@ class Load extends Model
     {
         // A trader who brings the trucks pays the drivers too.
         static::saving(function (Load $its): void {
-            if ($its->driver_fee !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
-                $its->driver_fee = null;
+            if (($its->driver_fee ?? $its->driver_rate) !== null && $its->order_id !== null && $its->order()->where('trucks_by', TrucksBy::Trader)->exists()) {
+                $its->driver_fee = $its->driver_rate = null;
+            }
+
+            // By the ton, the fee is what the planned weight would bring: an estimate for lists and totals.
+            if ($its->driver_rate !== null) {
+                $its->driver_fee = TonPay::amount($its->driver_rate, (int) $its->planned_kg_per_truck);
             }
         });
     }
@@ -68,6 +76,8 @@ class Load extends Model
             'trucks_taken' => 'integer',
             'planned_kg_per_truck' => 'integer',
             'driver_fee' => 'decimal:2',
+            'driver_rate' => 'decimal:2',
+            'factory_rate' => 'decimal:2',
             'show_full_hours' => 'integer',
             'loading_from' => 'date',
             'loading_to' => 'date',
@@ -82,7 +92,7 @@ class Load extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['status', 'trucks_needed', 'driver_fee', 'loading_from', 'loading_to', 'closes_at', 'audience', 'show_full_hours'])
+        return LogOptions::defaults()->logOnly(['status', 'trucks_needed', 'driver_fee', 'driver_rate', 'factory_rate', 'loading_from', 'loading_to', 'closes_at', 'audience', 'show_full_hours'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('loads');
     }
 
