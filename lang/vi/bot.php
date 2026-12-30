@@ -75,6 +75,7 @@ return [
         'tons' => 'Bao nhiêu tấn? Chỉ viết con số, ví dụ 500.',
         'tons_wrong' => 'Chúng tôi chưa hiểu số lượng.',
         'packing' => 'Quý khách muốn loại bao bì nào?',
+        'packing_wrong' => 'Chúng tôi chưa nhận ra loại bao bì này. Vui lòng mở danh sách và chọn một loại.',
         'country' => 'Giao hàng đến quốc gia nào? Hãy chọn trong danh sách hoặc viết tên quốc gia.',
         'country_wrong' => 'Chúng tôi không tìm thấy quốc gia này.',
         'place' => 'Thành phố hoặc cảng nào? Hãy viết tên tại đây.',

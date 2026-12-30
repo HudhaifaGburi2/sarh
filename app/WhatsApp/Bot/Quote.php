@@ -13,6 +13,7 @@ use App\Quotes\ConfirmOnWhatsApp;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
 use App\Support\Digits;
+use App\Support\Tons;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
 use Illuminate\Support\Collection;
@@ -39,8 +40,6 @@ final class Quote implements Flow
 
     /** The number of a request (ADR 0027), as people type it: small letters, any dash or none. */
     private const REFERENCE = '/\b(?:(QR)[\s\p{Pd}_]*(\d{8})[\s\p{Pd}_]*(\d{4,})|(SO)[\s\p{Pd}_]*(\d{8})[\s\p{Pd}_]*([A-Z]{3})[\s\p{Pd}_]*(\d{6,})[\s\p{Pd}_]*(O))\b/u';
-
-    private const MAX_TONS = 10_000_000;
 
     public function __construct(private readonly SubmitQuote $submit, private readonly ConfirmOnWhatsApp $confirm, private readonly SignInCode $code) {}
 
@@ -204,7 +203,8 @@ final class Quote implements Flow
                 $step === 'product' => $this->again($chat, 'product'),
                 default => $this->ask($chat),
             },
-            'tons' => ($tons = self::tons($text)) === null ? $this->again($chat, 'tons') : $this->next($chat, ['tons' => $tons]),
+            'tons' => ($tons = Tons::read($text)) === null ? $this->again($chat, 'tons') : $this->next($chat, ['tons' => $tons]),
+            'packing' => ($packing = PackingWords::find($text, $this->packings($this->draft($chat) ?? []))) === null ? $this->again($chat, 'packing') : $this->next($chat, ['packing' => $packing]),
             'country' => ($country = Countries::find($text, Language::spoken())) === null ? $this->again($chat, 'country') : $this->next($chat, ['country' => $country]),
             'place' => $this->next($chat, ['place' => mb_substr($text, 0, 120)]),
             'company' => $this->next($chat, ['company' => mb_substr($text, 0, 160)]),
@@ -489,14 +489,6 @@ final class Quote implements Flow
     private function draft(Chat $chat): ?array
     {
         return self::isOpen($chat->conversation) ? $chat->get('quote') : null;
-    }
-
-    /** "500", "٥٠٠ طن" or "1,000 tons"; null for anything else. */
-    private static function tons(string $text): ?string
-    {
-        $number = Digits::number(trim((string) preg_replace('/\s*(أ?طنا?|اطنان|أطنان|تەن|تۆن|tons?|tonnes?|mt|t|公?吨|टन|টন|ตัน|tấn|тонн?а?ы?|т)\.?$/iu', '', $text)));
-
-        return preg_match('/^\d{1,8}(\.\d{1,2})?$/', $number) && $number > 0 && $number <= self::MAX_TONS ? $number : null;
     }
 
     private static function limit(Chat $chat): string

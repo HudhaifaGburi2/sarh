@@ -75,6 +75,7 @@ return [
         'tons' => 'Combien de tonnes ? Écrivez seulement le nombre, par exemple 500.',
         'tons_wrong' => 'Nous n’avons pas compris la quantité.',
         'packing' => 'Quel emballage souhaitez-vous ?',
+        'packing_wrong' => 'Nous n’avons pas reconnu cet emballage. Ouvrez la liste et choisissez-en un.',
         'country' => 'Dans quel pays livrer ? Choisissez dans la liste ou écrivez son nom.',
         'country_wrong' => 'Nous n’avons pas trouvé ce pays.',
         'place' => 'Quelle ville ou quel port ? Écrivez son nom ici.',
