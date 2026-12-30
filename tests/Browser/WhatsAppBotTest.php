@@ -2,7 +2,7 @@
 
 /*
  * The drivers' bot in the admin's test chat: registration with one photo and a few taps, the
- * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27, 32, 39 and 44 land in
+ * list of chats and the settings. Screenshots for docs/screenshots/step-10, 12, 15, 21, 25, 26, 27, 32, 39, 43 and 44 land in
  * tests/Browser/Screenshots. Every name, plate and number here is invented.
  */
 
@@ -32,6 +32,7 @@ use App\Shipments\MoveShipment;
 use App\Shipments\Papers\SendPaper;
 use App\Shipments\Pay\PayDriver;
 use App\Support\Origin;
+use App\WhatsApp\GuideVideos;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -187,6 +188,33 @@ it('confirms a request of the website with the number of its offer and where it 
     $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-text', __('quote.bot_message_general', ['reference' => $number], $locale))->click('#sim-send')->wait(1.5)
         ->assertSee(__('bot.quote.rows.to', [], $locale).': '.($locale === 'ar' ? 'العقبة' : 'Aqaba'))->assertNoJavaScriptErrors()->screenshot(true, "website-bot-{$locale}-desktop");
     $page->resize(390, 844)->wait(0.5)->screenshot(true, "website-bot-{$locale}-mobile");
+})->with(['ar', 'en']);
+
+it('shows how to order, with a video that staff upload', function (string $locale) {
+    $this->refreshApplicationWithLocale($locale);
+    $this->artisan('storage:link');
+    config(['sarh.features.whatsapp_bot' => true, 'sarh.whatsapp.gateway' => 'simulator']);
+    demoCatalogue();
+    // Where the message leads.
+    visit("/{$locale}/products")->assertPresent('main');
+    $this->actingAs(User::query()->where('name', 'Sarh Admin')->sole());
+    visit(route('filament.admin.language', $locale))->assertScript('document.documentElement.lang', $locale);
+
+    $upload = $locale === 'ar' ? 'ar' : 'en';
+    $page = visit(ManageBotSettings::getUrl())->resize(1440, 900)->wait(1)
+        ->attach("[id=\"form.guide_videos.{$upload}\"] input[type=file], [wire\\:key*=\"guide_videos.{$upload}\"] input[type=file]", base_path('tests/Support/videos/h264.mp4'))->wait(3)
+        ->click('.fi-page button[type=submit]')->wait(2)->assertNoJavaScriptErrors();
+    expect(GuideVideos::paths())->toHaveKey($upload);
+    $page->screenshot(true, "bot-guides-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "bot-guides-{$locale}-mobile");
+
+    $page = visit(WhatsAppSimulator::getUrl())->resize(1440, 900)->wait(1)->fill('#sim-phone', $locale === 'ar' ? '+962790000001' : '+919800000001')->wait(0.8)
+        ->fill('#sim-text', 'hi')->click('#sim-send')->wait(1)->click('[data-button="guide.order"]')->wait(2)
+        ->assertPresent('#sim-chat video')->assertSee("/{$locale}/products")
+        ->assertScript('document.querySelector("#sim-chat video").readyState > 0', true)->assertNoJavaScriptErrors();
+    $page->screenshot(true, "guide-{$locale}-desktop");
+    $page->resize(390, 844)->wait(0.5)->screenshot(true, "guide-{$locale}-mobile");
+    Storage::disk(GuideVideos::DISK)->delete(GuideVideos::paths());
 })->with(['ar', 'en']);
 
 it('opens the account page with a code from the chat', function (string $locale) {

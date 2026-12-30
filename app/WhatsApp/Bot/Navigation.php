@@ -45,7 +45,7 @@ final class Navigation
     }
 
     /** In the language of the chat, and always in Arabic and English. */
-    private static function says(Incoming $incoming, string $word): bool
+    public static function says(Incoming $incoming, string $word): bool
     {
         return $incoming->type === 'text' && in_array($incoming->plain(), [
             ...(array) __("bot.words.{$word}"), ...(array) __("bot.words.{$word}", [], 'ar'), ...(array) __("bot.words.{$word}", [], 'en'),

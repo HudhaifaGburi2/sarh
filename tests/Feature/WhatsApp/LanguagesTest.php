@@ -25,7 +25,7 @@ beforeEach(function () {
 
 it('greets in English and shows the other languages when asked', function (Closure $ask) {
     writes('hi', ABROAD);
-    expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'lang.list']);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], 'en'))->buttons->toBe(['buy.quote', 'guide.order', 'lang.list']);
     $ask();
     expect($list = botAnswer())->text->toBe(__('bot.choose_language', [], 'en')."\n\n".__('bot.write_back', [], 'en'))->buttons->toBe(array_map(fn (string $code): string => "lang.{$code}", array_values(array_diff(array_keys(Language::ALL), ['ckb']))))
         ->and($list['raw']['interactive']['action']['sections'][0]['rows'][4])->toBe(['id' => 'lang.zh', 'title' => '中文', 'description' => 'Chinese']);
@@ -33,7 +33,7 @@ it('greets in English and shows the other languages when asked', function (Closu
 
 it('takes a request to its end in every language, and saves English', function (string $language) {
     taps("lang.{$language}", ABROAD);
-    expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'lang.list']);
+    expect(botAnswer())->text->toBe(__('bot.welcome', [], $language))->buttons->toBe(['buy.quote', 'guide.order', 'lang.list']);
 
     taps('buy.quote', ABROAD);
     taps('quote.family:bitumen', ABROAD);
@@ -143,7 +143,7 @@ it('offers Kurdish to Iraqi numbers, in a list that is still full', function () 
 it('says in the Iraqi welcome how to get English, Kurdish and the others, with the same three buttons', function (string $asks, string $language, array $words) {
     writes($asks, KURDISTAN);
     $answer = botAnswer();
-    expect($answer['text'])->toBe(implode("\n\n", array_map(fn (string $key) => __($key, [], $language), ['bot.welcome', 'bot.factory.offer', 'bot.other_language'])))->toContain(...$words)
+    expect($answer['text'])->toBe(implode("\n\n", array_map(fn (string $key) => __($key, [], $language), ['bot.welcome', 'bot.guide.offer', 'bot.factory.offer', 'bot.other_language'])))->toContain(...$words)
         ->and($answer['buttons'])->toBe(['buy.quote', 'buy.driver', 'human'])
         ->and(array_column(array_column($answer['raw']['interactive']['action']['buttons'], 'reply'), 'title'))->toBe(array_map(fn (string $key) => __("bot.buttons.{$key}", [], $language), ['quote', 'register', 'sales']));
 })->with([['hi', 'ar', ['*English*', '*کوردی*', '*Language*']], ['English', 'en', ['*عربي*', '*کوردی*', '*Language*']], ['کوردی', 'ckb', ['*عربي*', '*English*', '*Language*']]]);

@@ -18,7 +18,7 @@ it('fits WhatsApp\'s limits', function (string $locale) {
     foreach ([...$texts['rows'], ...$texts['papers'], $texts['more_rows'], $texts['all_products'], $texts['buttons']['not_now'], $texts['factory']['done']] as $title) {
         expect(mb_strlen($title))->toBeLessThanOrEqual(Reply::ROW, $title);
     }
-    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['factory']['offer']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
+    expect(mb_strlen("{$texts['welcome']}\n\n{$texts['guide']['offer']}\n\n{$texts['factory']['offer']}\n\n{$texts['other_language']}"))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['form']))->toBeLessThanOrEqual(Reply::TEXT);
     expect(mb_strlen($texts['is_form']))->toBeLessThanOrEqual(Reply::TEXT);
     // What ends a registration or a request, with the account and the code below it.
@@ -55,7 +55,7 @@ it('says the same in every language of the buyers', function (string $language) 
         $ours = Arr::dot(Arr::except(require lang_path("{$language}/{$file}"), 'words'));
         $english = Arr::dot(require lang_path("en/{$file}"));
         // The welcome of Iraq has more in it, and Kurdish is spoken there (ADR 0034).
-        $iraq = $language === 'ckb' && $file === 'bot.php' ? ['other_language', 'buttons.register', 'factory.offer'] : [];
+        $iraq = $language === 'ckb' && $file === 'bot.php' ? ['other_language', 'buttons.register', 'factory.offer', 'guide.offer'] : [];
         expect(array_values(array_diff(array_keys($ours), $iraq)))->toEqualCanonicalizing(array_keys(Arr::dot(Arr::except(require lang_path("zh/{$file}"), 'words'))));
 
         foreach ($ours as $key => $text) {

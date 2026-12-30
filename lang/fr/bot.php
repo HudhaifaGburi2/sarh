@@ -8,6 +8,7 @@ return [
     'sorry' => 'Un problème est survenu de notre côté. Appuyez sur « Continuer » ou contactez notre équipe.',
     'share_phone' => 'Pour vous aider, Sarh Al-Ofuq a besoin de votre numéro de téléphone. Appuyez sur le bouton pour le partager avec nous.',
     'buttons' => [
+        'guide' => 'Comment commander',
         'back' => 'Retour',
         'home' => 'Menu principal',
         'language' => '🌐 Langue · Language',
@@ -61,6 +62,11 @@ return [
         'sulfur' => 'Soufre',
         'crude_oil' => 'Pétrole brut',
     ],
+    'guide' => [
+        'steps' => "*Comment commander*\n\n1. Appuyez sur « :button ».\n2. Choisissez le produit, puis indiquez la quantité, l'emballage et le lieu de livraison.\n3. Vérifiez votre demande et envoyez-la. Vous recevez son numéro aussitôt.\n4. Notre équipe commerciale prépare l'offre et vous écrit.",
+        'website' => 'Ou faites votre demande sur notre site :',
+        'in_english' => 'La vidéo est en anglais.',
+    ],
     'quote' => [
         'product' => 'De quel produit avez-vous besoin ? Choisissez ci-dessous.',
         'product_wrong' => 'Ici, nous prenons les demandes pour ces produits. Pour un autre produit, écrivez : agent',
@@ -110,6 +116,7 @@ return [
         ],
     ],
     'words' => [
+        'guide' => ['comment commander', 'vidéo', 'video'],
         'back' => ['retour'],
         'menu' => ['menu', 'menu principal'],
         'code' => ['code', 'code de connexion'],

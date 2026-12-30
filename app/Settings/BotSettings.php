@@ -31,6 +31,9 @@ class BotSettings extends Settings
     /** Tell a merchant when a truck left, arrived and is delivered. */
     public bool $merchant_news;
 
+    /** @var array<string, string> the "how to order" video of each language, a path on the disk of App\WhatsApp\GuideVideos */
+    public array $guide_videos;
+
     public static function group(): string
     {
         return 'bot';

@@ -197,7 +197,7 @@ final class Bot
 
         // They went on to something else: the next text is no answer to a half-written request.
         foreach (['quote' => 'quote', 'fac' => 'factory'] as $its => $note) {
-            if (! in_array($prefix, [$its, 'code', 'menu', 'lang'], true) && $chat->get($note) !== null) {
+            if (! in_array($prefix, [$its, 'code', 'menu', 'lang', 'guide'], true) && $chat->get($note) !== null) {
                 $chat->put($note, null);
             }
         }

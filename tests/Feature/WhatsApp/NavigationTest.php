@@ -41,7 +41,7 @@ function requestsInChat(string $phone): QuoteRequest
 
 it('offers sales abroad only once there is a request', function () {
     writes('hi', BUYER_ABROAD);
-    expect(botAnswer()['buttons'])->toBe(['buy.quote', 'lang.list']);
+    expect(botAnswer()['buttons'])->toBe(['buy.quote', 'guide.order', 'lang.list']);
     requestsInChat(BUYER_ABROAD);
 
     foreach (botSaid() as $i => $said) {
