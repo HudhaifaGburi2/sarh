@@ -15,6 +15,9 @@
                         <p class="text-md font-semibold">{{ $request->productName() ?: __('account.general_request') }}</p>
                         <p class="text-sm text-ink-muted">{{ $request->quantityLabel(app()->getLocale()) }} · {{ $request->countryName() }}</p>
                         <p class="text-xs text-ink-muted"><bdi dir="ltr">{{ $request->reference }}</bdi> · {{ __('account.sent_on', ['date' => $request->created_at?->timezone(config('sarh.display_timezone'))->locale(app()->getLocale())->translatedFormat('j F Y')]) }}</p>
+                        @if ($offer = $request->latestOffer)
+                            <p class="text-sm" data-offer>{{ __('account.offer', ['price' => \App\Support\Money::text($offer->price_per_ton, $offer->currency), 'total' => \App\Support\Money::text($offer->total(), $offer->currency), 'day' => \App\Quotes\OfferMessage::day($offer->valid_until, app()->getLocale())]) }}</p>
+                        @endif
                     </div>
                     <x-badge :variant="['won' => 'success', 'lost' => 'neutral'][$request->status->value] ?? 'info'">{{ __('account.status.'.$request->status->value) }}</x-badge>
                 </li>

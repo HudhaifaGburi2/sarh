@@ -9,6 +9,7 @@ return [
     'share_phone' => 'Pour vous aider, Sarh Al-Ofuq a besoin de votre numéro de téléphone. Appuyez sur le bouton pour le partager avec nous.',
     'buttons' => [
         'back' => 'Retour',
+        'follow' => 'Suivre la demande',
         'home' => 'Menu principal',
         'language' => '🌐 Langue · Language',
         'code' => 'Code de connexion',
@@ -41,6 +42,9 @@ return [
         'no_trucks' => 'Aucun camion pour le moment. Nous vous préviendrons ici dès que le premier sera chargé.',
         'requests' => 'Vos demandes de devis :',
         'nothing' => 'Aucune demande depuis ce numéro pour le moment. Vous pouvez demander un devis maintenant.',
+        'which_request' => 'Choisissez une demande pour voir son état et son prix.',
+        'preparing' => 'Nous préparons votre offre et vous l’enverrons ici.',
+        'expired' => 'Ce prix n’est plus valable. Contactez notre équipe commerciale pour en obtenir un nouveau.',
         'plate' => 'Camion : :plate',
         'confirm' => 'Confirmez ici ce qui est arrivé :',
         'more' => 'Toutes les étapes et tous les documents :',

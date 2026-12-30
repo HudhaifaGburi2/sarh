@@ -83,7 +83,7 @@ it('takes a request in the chat, and opens the account with a code', function ()
     // One message: the request, the account and the code, under the logo.
     expect($sent['text'])->toContain($quote->reference)->toContain(chatCode($sent['text']))
         // WhatsApp has no other button beside a link button, so the page stands in the text and sales keeps its button.
-        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])
+        ->and($sent['buttons'])->toBe(["buy.request:{$quote->reference}", 'human', 'home'])
         ->and($sent['raw']['interactive']['header']['image']['link'])->toEndWith('/bot/logo.png')
         ->and($sent['text'])->toEndWith('/ar/account');
 
@@ -123,7 +123,7 @@ it('asks a client it knows for neither the company nor the name', function () {
     expect(QuoteRequest::query()->sole())->company->toBe('شركة معروفة')->customer_name->toBe('زبون معروف')->organization_id->toBe($company->id)
         // They have signed in before: no code they did not ask for.
         ->and($sent['text'])->toBe(__('bot.quote.sent', ['reference' => QuoteRequest::query()->sole()->reference]))
-        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])
+        ->and($sent['buttons'])->toBe(['buy.request:'.QuoteRequest::query()->sole()->reference, 'human', 'home'])
         ->and(Organization::query()->count())->toBe(1);
 });
 

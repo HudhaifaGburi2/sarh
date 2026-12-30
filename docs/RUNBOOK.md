@@ -280,6 +280,9 @@ What to know:
 - Each phone gets 40 answers in ten minutes, five price requests a day and five codes an hour. All chats together get
   3,000 answers an hour (`SARH_WHATSAPP_PER_HOUR`). Above that the bot is silent for everyone until the hour is
   over, and the error log says so once.
+- Prices (ADR 0035): Admin › Sales › Quotation requests › a request › "Send the price". The bot sends it while the client's chat is open. After
+  24 hours of silence it needs the approved template `client_offer_ready`: run `php artisan whatsapp:templates` once after the update that
+  brought it. Until Meta approves, such a price shows "Not delivered" on the request: send it with "Open WhatsApp" beside it.
 - Merchants use the same number. They are told when a truck leaves, arrives and is delivered, which can be
   switched off in Admin › Settings › WhatsApp bot.
 - A changed or new template needs an approval: run `php artisan whatsapp:templates` after an update. To stop, set the switch to `false`: Meta's

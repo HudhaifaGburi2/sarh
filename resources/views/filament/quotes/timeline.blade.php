@@ -36,6 +36,10 @@
         $events->push(['at' => $note->created_at, 'text' => $note->body, 'by' => $note->author?->name, 'tone' => 'gray', 'note' => true]);
     }
 
+    foreach ($record->offers()->with(['quoteRequest', 'sender'])->get() as $offer) {
+        $events->push(['at' => $offer->created_at, 'text' => __('quote.admin.timeline.offer', ['price' => \App\Support\Money::text($offer->price_per_ton, $offer->currency), 'number' => $offer->number()]), 'by' => $offer->sender?->name, 'tone' => 'success']);
+    }
+
     $events = $events->sortByDesc('at')->values();
 @endphp
 <ol data-quote-timeline style="display: grid; gap: .875rem; margin: 0; padding: 0; list-style: none;">

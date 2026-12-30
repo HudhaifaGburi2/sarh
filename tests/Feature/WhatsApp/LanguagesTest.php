@@ -60,7 +60,7 @@ it('takes a request to its end in every language, and saves English', function (
     $sent = collect(botSaid())->last();
     expect($sent['text'])->toStartWith(__('bot.quote.sent', ['reference' => $quote->reference], $language))
         ->toEndWith(__('bot.buttons.account', [], $language).":\n".url('/en/account'))
-        ->and($sent['buttons'])->toBe(['human', 'buy.requests', 'home'])->and($quote->reference)->toMatch('/^SO-\d{8}-CHN-000001-O$/')
+        ->and($sent['buttons'])->toBe(["buy.request:{$quote->reference}", 'human', 'home'])->and($quote->reference)->toMatch('/^SO-\d{8}-CHN-000001-O$/')
         ->and($quote->locale)->toBe('en')->and($quote->product_snapshot['name'])->toBe('Bitumen 60/70')
         ->and(User::query()->where('phone_e164', '+'.ABROAD)->sole()->locale)->toBe('en')
         ->and(app()->getLocale())->toBe('ar')->and(app('translator')->getLocale())->toBe('ar');

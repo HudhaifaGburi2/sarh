@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\QuoteRequests\Pages;
 
 use App\Filament\Resources\QuoteRequests\QuoteRequestResource;
+use App\Filament\Support\OfferAction;
 use App\Filament\Support\QuoteActions;
 use App\Models\QuoteRequest;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,7 @@ class ViewQuoteRequest extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            OfferAction::make()->after(fn () => $this->dispatch('offer-sent')),
             QuoteActions::reply(),
             QuoteActions::status(),
             QuoteActions::assign(),

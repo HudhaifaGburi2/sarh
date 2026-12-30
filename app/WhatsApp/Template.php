@@ -18,6 +18,7 @@ enum Template: string
     case TripCancelled = 'trip_cancelled';
     case TripWaiting = 'trip_paper_missing';
     case DriverPaid = 'driver_paid';
+    case OfferReady = 'client_offer_ready';
     case TruckLeft = 'merchant_truck_left';
     case TruckArrived = 'merchant_truck_arrived';
     case TruckDelivered = 'merchant_truck_delivered';
@@ -32,7 +33,7 @@ enum Template: string
      * The buttons under the text: our id => title. The id travels with each message, so the
      * same button works in a template and in a reply.
      *
-     * @param  string  $about  a load's number or the trip's tracking number
+     * @param  string  $about  a load's number, the trip's tracking number or the number of a request
      * @return array<string, string>
      */
     public function buttons(string $locale, string $about = ''): array
@@ -44,6 +45,7 @@ enum Template: string
             self::NewLoad => ["load.show:{$about}" => $title('show_load'), 'load.quiet' => $title('quiet')],
             self::PlaceOffered => ["load.take:{$about}" => $title('take'), "load.leave:{$about}" => $title('decline')],
             self::TruckLeft, self::TruckArrived, self::TruckDelivered => ["buy.truck:{$about}" => $title('truck'), 'buy.quiet' => $title('updates_off')],
+            self::OfferReady => ["buy.request:{$about}" => $title('show_offer'), 'human' => $title('sales')],
             self::DriverPaid => ['human' => $title('human')],
             self::TripGiven, self::TripLoaded, self::TripWaiting => ["trip.show:{$about}" => $title('my_trip'), 'human' => $title('human')],
             self::TripTomorrow => ["trip.show:{$about}" => $title('my_trip'), "trip.leave:{$about}" => $title('leave_trip')],

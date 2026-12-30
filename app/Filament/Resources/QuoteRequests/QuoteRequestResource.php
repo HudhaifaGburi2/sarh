@@ -8,6 +8,7 @@ use App\Filament\Resources\QuoteRequests\Pages\ListQuoteRequests;
 use App\Filament\Resources\QuoteRequests\Pages\QuoteBoard;
 use App\Filament\Resources\QuoteRequests\Pages\ViewQuoteRequest;
 use App\Filament\Resources\QuoteRequests\RelationManagers\NotesRelationManager;
+use App\Filament\Resources\QuoteRequests\RelationManagers\OffersRelationManager;
 use App\Filament\Support\QuoteActions;
 use App\Models\PackingType;
 use App\Models\Product;
@@ -251,6 +252,7 @@ class QuoteRequestResource extends Resource
     public static function getRelations(): array
     {
         return [
+            OffersRelationManager::class,
             NotesRelationManager::class,
         ];
     }

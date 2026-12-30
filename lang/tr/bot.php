@@ -9,6 +9,7 @@ return [
     'share_phone' => 'Size yardımcı olabilmemiz için Sarh Al-Ofuq şirketinin telefon numaranıza ihtiyacı var. Paylaşmak için düğmeye basın.',
     'buttons' => [
         'back' => 'Geri',
+        'follow' => 'Talebi takip et',
         'home' => 'Ana menü',
         'language' => '🌐 Dil · Language',
         'code' => 'Giriş kodu',
@@ -41,6 +42,9 @@ return [
         'no_trucks' => 'Henüz kamyon yok. İlk kamyon yüklendiğinde size buradan haber vereceğiz.',
         'requests' => 'Fiyat teklifi talepleriniz:',
         'nothing' => 'Bu numaradan henüz talep yok. Şimdi fiyat teklifi isteyebilirsiniz.',
+        'which_request' => 'Durumunu ve fiyatını görmek için bir talep seçin.',
+        'preparing' => 'Fiyat teklifinizi hazırlıyoruz, buradan göndereceğiz.',
+        'expired' => 'Bu fiyatın süresi doldu. Yeni fiyat için satış ekibimizle görüşün.',
         'plate' => 'Kamyon: :plate',
         'confirm' => 'Ulaşan malı buradan onaylayın:',
         'more' => 'Tüm aşamalar ve belgeler:',

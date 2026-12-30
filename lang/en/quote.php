@@ -131,6 +131,8 @@ return [
             'product_url' => 'Product page',
         ],
     ],
+    // The message with a price, until it is changed in Settings › Sales (ADR 0035). A line whose fields are all empty is left out.
+    'offer' => "*Price offer*\nNumber: {offer}\n\nHello {name},\nthank you for your request. This is our offer:\n\nProduct: {product}\nQuantity: {quantity}\nPacking: {packing}\n*Price per ton: {price}*\nTotal: {total}\nDelivery terms: {incoterm} {place}\nPayment: {payment}\nValid until: {valid_until}\n\n{note}\n\nTo accept, or to ask a question, tap the button below.",
     'share' => [
         'title' => ':name | Sarh Al-Ofuq',
     ],
@@ -195,9 +197,24 @@ return [
             'view_product' => 'Product page',
             'delete_ordered' => 'It became an order, so it stays.',
         ],
+        // A price for a request (ADR 0035).
+        'offer' => [
+            'send' => 'Send the price', 'again' => 'Send a new price', 'title' => 'A price for request :number', 'submit' => 'Send to the customer', 'save' => 'Save and open WhatsApp',
+            'price' => 'Price per ton', 'currency' => 'Currency', 'quantity' => 'Quantity (tons)', 'valid_until' => 'Valid until', 'place' => 'Delivery place', 'note' => 'Note to the customer', 'note_hint' => 'Stands in the message as you write it, in the customer’s language.',
+            'preview' => 'The message as the customer reads it (:language)', 'as_read' => 'The message as it was sent',
+            'how' => [
+                'now' => 'The bot sends the price to :name now.',
+                'notice' => 'The last message from :name is more than 24 hours old, so the bot sends a notice that the price is ready. Its button shows the price.',
+                'person' => ':name has not written to the bot yet, so the price is saved here and you send it from WhatsApp with the text ready.',
+            ],
+            'done' => ['now' => 'Price :number was sent to the customer', 'notice' => 'The notice of price :number was sent to the customer', 'person' => 'Price :number is saved. Send it from WhatsApp now.'],
+            'open' => 'Open WhatsApp', 'show' => 'See the message', 'close' => 'Close', 'many' => 'Prices sent', 'empty' => 'No price sent yet.', 'number' => 'Offer number', 'total' => 'Total: :total', 'delivery' => 'Delivery',
+            'states' => ['by_hand' => 'Sent by hand', 'queued' => 'Being sent', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Not delivered'],
+        ],
         'other_phone' => 'Someone wrote the number of this request on WhatsApp from another phone: :phone. The customer may have mistyped their number.',
         'notes' => ['title' => 'Team notes', 'one' => 'note', 'empty' => 'No notes yet.'],
         'timeline' => [
+            'offer' => 'Price sent: :price per ton (:number)',
             'created' => 'Request received from the website',
             'status' => 'Status from “:from” to “:to”',
             'assigned' => 'Assigned to :name',
@@ -265,6 +282,8 @@ return [
         'templates_hint' => 'The website fills in this message and opens it in the customer’s WhatsApp. A line whose fields are all empty is left out. Fields: :placeholders',
         'replies' => 'First reply from sales',
         'replies_hint' => 'A request’s “Reply on WhatsApp” button opens a chat with the customer with this text.',
+        'offers' => 'Message with the price',
+        'offers_hint' => 'The bot sends it when you press “Send the price” on a request. A line whose fields are all empty is left out. Fields: :placeholders',
         'template_ar' => 'Arabic',
         'template_en' => 'English',
         'preview' => 'Preview with a sample request',

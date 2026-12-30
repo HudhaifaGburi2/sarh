@@ -87,6 +87,12 @@ class WhatsAppConversation extends Model
         return config('sarh.features.whatsapp_bot') ? self::query()->where('user_id', $driver->user_id)->first() : null;
     }
 
+    /** The chat of a client who has written to the bot themselves; null while the bot is off. */
+    public static function withClient(string $phoneE164): ?self
+    {
+        return config('sarh.features.whatsapp_bot') ? self::query()->where('phone_e164', $phoneE164)->whereNotNull('last_inbound_at')->first() : null;
+    }
+
     /** Where the number is from (ISO alpha-2). Someone who hides it has the country in WhatsApp's id: "IQ.100". */
     public function country(): ?string
     {

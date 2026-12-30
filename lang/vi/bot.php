@@ -9,6 +9,7 @@ return [
     'share_phone' => 'Để hỗ trợ quý khách, Sarh Al-Ofuq cần số điện thoại của quý khách. Hãy nhấn nút để chia sẻ với chúng tôi.',
     'buttons' => [
         'back' => 'Quay lại',
+        'follow' => 'Theo dõi yêu cầu',
         'home' => 'Menu chính',
         'language' => '🌐 Ngôn ngữ·Language',
         'code' => 'Mã đăng nhập',
@@ -41,6 +42,9 @@ return [
         'no_trucks' => 'Chưa có xe tải nào. Chúng tôi sẽ báo tại đây khi xe đầu tiên đã xếp hàng.',
         'requests' => 'Các yêu cầu báo giá của quý khách:',
         'nothing' => 'Số này chưa có yêu cầu nào. Quý khách có thể yêu cầu báo giá ngay bây giờ.',
+        'which_request' => 'Chọn một yêu cầu để xem tình trạng và giá.',
+        'preparing' => 'Chúng tôi đang chuẩn bị báo giá và sẽ gửi tại đây.',
+        'expired' => 'Giá này đã hết hiệu lực. Vui lòng liên hệ đội ngũ bán hàng để nhận giá mới.',
         'plate' => 'Xe tải: :plate',
         'confirm' => 'Xác nhận hàng đã đến tại đây:',
         'more' => 'Tất cả các giai đoạn và giấy tờ:',

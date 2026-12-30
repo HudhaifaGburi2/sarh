@@ -4,8 +4,10 @@ namespace App\WhatsApp\Bot;
 
 use App\Enums\DriverStatus;
 use App\Enums\ShipmentPaperKind;
+use App\Merchants\MerchantAccount;
 use App\Merchants\MerchantOrders;
 use App\Models\Organization;
+use App\Models\QuoteRequest;
 use App\Models\Shipment;
 use App\Support\Digits;
 use App\WhatsApp\Incoming;
@@ -85,19 +87,31 @@ final class Merchant implements Flow
         }
 
         // Whoever looks at their shipments is here as a merchant again.
-        if (in_array($action, ['orders', 'requests', 'truck'], true)) {
+        if (in_array($action, ['orders', 'requests', 'request', 'truck'], true)) {
             $chat->put('as', null);
         }
 
         return match ($action) {
             'orders' => MerchantCards::orders($chat->merchants(), self::driverButton($chat)),
-            'requests' => MerchantCards::requests($chat->merchants(), self::driverButton($chat), $chat->merchants()->contains(fn (Organization $company): bool => MerchantOrders::of($company)->isNotEmpty())),
+            'requests' => $this->requests($chat),
+            'request' => ($quote = self::quote($chat, $value)) ? MerchantCards::request($quote) : $this->requests($chat),
             'truck' => $this->truck($chat, $value),
             'receipt' => $this->receipt($chat, $value),
             'quiet' => $this->quiet($chat),
             'news' => $this->news($chat),
             default => false,
         };
+    }
+
+    private function requests(Chat $chat): Reply
+    {
+        return MerchantCards::requests($chat->merchants(), self::driverButton($chat), $chat->merchants()->contains(fn (Organization $company): bool => MerchantOrders::of($company)->isNotEmpty()));
+    }
+
+    /** A request of their own companies, by its number. */
+    public static function quote(Chat $chat, string $reference): ?QuoteRequest
+    {
+        return $chat->merchants()->map(fn (Organization $company): ?QuoteRequest => MerchantAccount::request($company, $reference))->filter()->first();
     }
 
     private function truck(Chat $chat, string $tracking): Reply

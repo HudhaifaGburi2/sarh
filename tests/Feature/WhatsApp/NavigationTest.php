@@ -49,7 +49,7 @@ it('offers sales abroad only once there is a request', function () {
     }
 
     taps('home', BUYER_ABROAD);
-    expect(botAnswer()['buttons'])->toBe(['buy.quote', 'human', 'lang.list']);
+    expect(botAnswer()['buttons'])->toBe(['buy.request:'.QuoteRequest::query()->sole()->reference, 'buy.quote', 'human', 'lang.list']);
 });
 
 it('still brings whoever writes for help to a person, with the way back', function () {

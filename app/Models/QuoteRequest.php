@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -108,6 +109,18 @@ class QuoteRequest extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** @return HasMany<QuoteOffer, $this> the prices we sent, the newest first */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(QuoteOffer::class)->latest('revision');
+    }
+
+    /** @return HasOne<QuoteOffer, $this> the price that counts */
+    public function latestOffer(): HasOne
+    {
+        return $this->hasOne(QuoteOffer::class)->ofMany('revision', 'max');
     }
 
     /** @return HasMany<QuoteNote, $this> */

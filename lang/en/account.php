@@ -19,6 +19,7 @@ return [
     'general_request' => 'General request',
     'follow' => 'Follow this request',
     'sent_on' => 'Sent on :date',
+    'offer' => 'Price: :price per ton · Total: :total · Valid until :day',
     'status' => [
         'new' => 'Received',
         'contacted' => 'In contact',
