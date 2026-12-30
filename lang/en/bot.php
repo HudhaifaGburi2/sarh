@@ -180,7 +180,7 @@ return [
         'standard' => 'Our bitumen is penetration grade 60/70. Under which name or standard do you need it? The offer states which standards the test certificate covers.',
         'grade' => 'Which grade of :product? Choose from the list.', 'more' => 'More grades', 'any_grade' => 'Not sure',
         'tons' => 'How many tons? Write only the number, such as 500.', 'tons_wrong' => 'We did not understand the quantity.',
-        'packing' => 'Which packing do you want?',
+        'packing' => 'Which packing do you want?', 'packing_wrong' => 'We did not recognise this packing. Open the list and choose one.',
         'country' => 'Which country do we deliver to? Choose from the list, or write its name.', 'country_wrong' => 'We do not know this country.',
         'place' => 'Which city or port? Write its name here.',
         'check' => 'Your request:', 'consent' => 'By sending it you agree that we keep your information and open an account for you with this number.',

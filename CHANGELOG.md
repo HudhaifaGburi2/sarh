@@ -7,6 +7,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Security
 
+- Livewire 4.4.14, for a critical advisory of 29 December 2026 (code could be run on the server through components with pages), nette/php-generator 4.2.7 (high,
+  the earlier fix was incomplete) and OpenSpout 5.20.2 (two medium ones: memory exhaustion from crafted spreadsheets).
 - egulias/email-validator 4.0.7 and nette/php-generator 4.2.6, for high advisories of 28 December 2026 (command injection in mail addresses, slow checks of long domains,
   untrusted input printed as code), league/commonmark 2.12.0 (medium) and nette/utils 4.1.7 (low).
 - Carbon 3.17.0, for a medium and a low advisory of 26 December 2026 (slow parsing of very long dates and intervals).
@@ -652,6 +654,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- In the bot, a client is no longer stuck after the amount of a quotation request. "500 طن متري", "حوالي 500 طن", "ألف طن" and the like are read; ranges and
+  other measures are asked again. A packing that is written ("براميل", "drums") is taken, and an unknown one is said to be unknown.
 - Review of the staff admin before the owner's own trial:
   - Main photos, PDFs and films uploaded in a form appear on the site. They had been saved where visitors cannot open
     them: files uploaded this way before must be uploaded again.
