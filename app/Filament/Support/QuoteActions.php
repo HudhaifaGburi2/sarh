@@ -93,7 +93,7 @@ final class QuoteActions
             ->visible(fn (QuoteRequest $record): bool => $record->orders->isEmpty() ? OrderResource::canCreate() : OrderResource::canViewAny())
             ->url(fn (QuoteRequest $record): ?string => ($order = $record->orders->first()) ? OrderResource::getUrl('view', ['record' => $order]) : null)
             ->fillForm(fn (QuoteRequest $record): array => [
-                'merchant_id' => OrderFromQuote::knownMerchant($record)?->id, 'product_id' => $record->product_id, 'quantity_kg' => (int) round((float) $record->quantity_mt * 1000), 'incoterm' => $record->incoterm,
+                'merchant_id' => OrderFromQuote::knownMerchant($record)?->id, 'product_id' => $record->product_id, 'quantity_kg' => (int) round((float) ($record->latestOffer->quantity_mt ?? $record->quantity_mt) * 1000), 'incoterm' => $record->latestOffer->incoterm ?? $record->incoterm,
                 // The offer becomes the contract: the same country and serial, today's date and the letter C.
                 'contract_reference' => ContractNumber::fromOffer($record->reference),
             ])

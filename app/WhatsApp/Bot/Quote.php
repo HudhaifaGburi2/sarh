@@ -6,11 +6,13 @@ use App\Enums\BitumenGrade;
 use App\Enums\ProductFamily;
 use App\Models\PackingType;
 use App\Models\Product;
+use App\Models\QuoteRequest;
 use App\Models\WhatsAppConversation;
 use App\PhoneLogin\PhoneAccount;
 use App\Quotes\ConfirmOnWhatsApp;
 use App\Quotes\SubmitQuote;
 use App\Support\Countries;
+use App\Support\Digits;
 use App\Support\Tons;
 use App\WhatsApp\Incoming;
 use App\WhatsApp\Reply;
@@ -36,8 +38,8 @@ final class Quote implements Flow
         'country' => ['country'], 'place' => ['place'], 'check' => ['check'], 'company' => ['company'], 'name' => [], 'send' => [],
     ];
 
-    /** A request sent on the website, and the number of an offer (ADR 0027). */
-    private const REFERENCE = '/\b(?:QR-\d{8}-\d{4,}|SO-\d{8}-[A-Z]{3}-\d{6,}-O)\b/';
+    /** The number of a request (ADR 0027), as people type it: small letters, any dash or none. */
+    private const REFERENCE = '/\b(?:(QR)[\s\p{Pd}_]*(\d{8})[\s\p{Pd}_]*(\d{4,})|(SO)[\s\p{Pd}_]*(\d{8})[\s\p{Pd}_]*([A-Z]{3})[\s\p{Pd}_]*(\d{6,})[\s\p{Pd}_]*(O))\b/u';
 
     public function __construct(private readonly SubmitQuote $submit, private readonly ConfirmOnWhatsApp $confirm, private readonly SignInCode $code) {}
 
@@ -88,8 +90,8 @@ final class Quote implements Flow
     public function input(Chat $chat, Incoming $incoming): Reply|false
     {
         // They come from the website with the number of the request they sent there, or ask about one from here.
-        if ($incoming->type === 'text' && preg_match(self::REFERENCE, $incoming->text, $found)) {
-            return $this->fromWebsite($chat, $found[0]);
+        if ($incoming->type === 'text' && preg_match(self::REFERENCE, mb_strtoupper(Digits::latin($incoming->text)), $found)) {
+            return $this->byNumber($chat, implode('-', array_filter(array_slice($found, 1), filled(...))));
         }
 
         $draft = $this->draft($chat);
@@ -155,25 +157,41 @@ final class Quote implements Flow
         };
     }
 
-    /** What the request says is shown only to the phone it was sent with; anyone else gets a person. */
-    private function fromWebsite(Chat $chat, string $reference): Reply
+    /** What the request says is shown only to the phone it was sent with, and to their company; anyone else gets a person. */
+    private function byNumber(Chat $chat, string $reference): Reply
     {
         $chat->put('quote', null);
-        $quote = ($this->confirm)($reference, (string) $chat->conversation->phone_e164);
+        $theirs = Merchant::quote($chat, $reference);
+        $phone = (string) $chat->conversation->phone_e164;
+        // A colleague's request is shown, but only the phone that sent it proves its number.
+        $quote = $theirs && $theirs->phone_e164 !== $phone ? $theirs : ($this->confirm)($reference, $phone);
 
         if (! $quote) {
             return Help::person($chat);
         }
 
         $chat->put('as', null);
+
+        // Their first message after sending it on the website; everyone else asks how it stands.
+        if ($quote->namesDeliveryCountry() || ! $quote->wasChanged('whatsapp_opened_at')) {
+            return MerchantCards::request($quote);
+        }
+
+        return $this->code->with($chat, $quote->latestOffer ? MerchantCards::request($quote)
+            : Reply::text(__('bot.quote.sent', ['reference' => $quote->reference])."\n\n".self::about($quote))->branded()->buttons(self::afterwards($quote)), asDriver: false);
+    }
+
+    /** What was asked for, a line for each answer. */
+    public static function about(QuoteRequest $quote): string
+    {
         $country = Countries::name($quote->country_iso3, Language::spoken());
 
-        return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference])."\n\n".$this->rows([
+        return self::rows([
             'product' => $quote->productName() ?: __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $quote->quantity_mt, 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => PackingType::byKey()->get((string) $quote->packing_key)?->localized('name')->text,
             ...$quote->namesDeliveryCountry() ? ['to' => implode(__('bot.quote.comma'), array_filter([$quote->destination_port, $country]))] : ['to' => $quote->destination_port, 'country' => $country],
-        ]))->branded()->buttons(self::afterwards()), asDriver: false);
+        ]);
     }
 
     private function typed(Chat $chat, string $step, string $text): Reply
@@ -390,13 +408,13 @@ final class Quote implements Flow
         $chat->refresh()->merchants();
 
         return $this->code->with($chat, Reply::text(__('bot.quote.sent', ['reference' => $quote->reference]))->branded()
-            ->buttons(self::afterwards()), asDriver: false);
+            ->buttons(self::afterwards($quote)), asDriver: false);
     }
 
-    /** @return array<string, string> talking to sales comes with the number: there is a request to talk about now */
-    private static function afterwards(): array
+    /** @return array<string, string> with the number come its status and talking to sales: there is a request to talk about now */
+    private static function afterwards(QuoteRequest $quote): array
     {
-        return ['human' => __('bot.buttons.sales'), 'buy.requests' => __('bot.buttons.requests'), ...Navigation::home()];
+        return ["buy.request:{$quote->reference}" => __('bot.buttons.follow'), 'human' => __('bot.buttons.sales'), ...Navigation::home()];
     }
 
     /** @param array<string, mixed> $draft */
@@ -406,7 +424,7 @@ final class Quote implements Flow
         $packing = $this->packings($draft);
         $packing = $packing->get($draft['packing'] ?? '') ?? ($packing->count() === 1 ? $packing->first() : null);
 
-        return $this->rows([
+        return self::rows([
             'product' => $product ?? __('account.general_request'),
             'tons' => rtrim(rtrim(number_format((float) $draft['tons'], 2), '0'), '.').' '.__('ui.units.mt'),
             'packing' => $packing?->localized('name')->text,
@@ -415,7 +433,7 @@ final class Quote implements Flow
     }
 
     /** @param array<string, string|null> $rows */
-    private function rows(array $rows): string
+    private static function rows(array $rows): string
     {
         return collect($rows)->filter()->map(fn (string $value, string $key): string => __("bot.quote.rows.{$key}").': '.$value)->implode("\n");
     }

@@ -9,6 +9,7 @@ return [
     'share_phone' => '为了帮助您，Sarh Al-Ofuq 需要您的电话号码。请点击按钮与我们分享。',
     'buttons' => [
         'back' => '返回',
+        'follow' => '跟踪询价',
         'home' => '主菜单',
         'language' => '🌐 语言 · Language',
         'code' => '登录验证码',
@@ -41,6 +42,9 @@ return [
         'no_trucks' => '暂无卡车。第一辆装车后，我们会在这里通知您。',
         'requests' => '您的询价：',
         'nothing' => '此号码暂无询价。您现在可以索取报价。',
+        'which_request' => '请选择一个询价，查看其状态和价格。',
+        'preparing' => '我们正在准备报价，完成后会发送到这里。',
+        'expired' => '此价格已过期。请联系我们的销售团队获取新报价。',
         'plate' => '卡车：:plate',
         'confirm' => '请在此确认到货情况：',
         'more' => '全部阶段和文件：',

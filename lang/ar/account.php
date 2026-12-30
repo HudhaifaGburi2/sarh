@@ -20,6 +20,7 @@ return [
     'general_request' => 'طلب عام',
     'follow' => 'تابع هذا الطلب',
     'sent_on' => 'أُرسل في :date',
+    'offer' => 'السعر: :price للطن · المجموع: :total · سارٍ حتى :day',
     'status' => [
         'new' => 'وصلنا',
         'contacted' => 'نتواصل معك',

@@ -149,7 +149,7 @@ it('leads from the requests back to the shipments', function () {
 it('knows a merchant by the request sent from the same phone', function () {
     $request = QuoteRequest::factory()->create(['phone_e164' => '+'.BUYER, 'company' => 'شركة تجريبية']);
     writes('مرحبا', BUYER);
-    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(['buy.quote', 'human', 'lang.list']);
+    expect(botAnswer())->text->toContain($request->reference)->toContain(__('account.status.new'))->buttons->toBe(["buy.request:{$request->reference}", 'buy.quote', 'human', 'lang.list']);
     expect($request->refresh()->organization->name)->toBe('شركة تجريبية')->and(User::query()->where('phone_e164', '+'.BUYER)->sole()->phone_verified_at)->not->toBeNull();
 });
 

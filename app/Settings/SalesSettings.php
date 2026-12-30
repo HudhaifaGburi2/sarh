@@ -23,6 +23,11 @@ class SalesSettings extends Settings
 
     public string $reply_template_en;
 
+    /** The message with a price, per locale; see App\Quotes\OfferMessage for the placeholders. */
+    public string $offer_template_ar;
+
+    public string $offer_template_en;
+
     /** Where new quotation requests are emailed; null sends none. */
     public ?string $sales_email;
 

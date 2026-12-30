@@ -64,7 +64,7 @@ final class QuoteMessage
         $lines = [];
         foreach (preg_split('/\R/u', trim($template)) ?: [] as $line) {
             preg_match_all('/\{(\w+)\}/', $line, $found);
-            $keys = array_values(array_intersect($found[1], self::PLACEHOLDERS));
+            $keys = array_values(array_intersect($found[1], [...self::PLACEHOLDERS, ...OfferMessage::PLACEHOLDERS]));
 
             // Drop the line when it has placeholders and every one of them is empty.
             if ($keys !== [] && array_filter($keys, fn (string $key): bool => ($values[$key] ?? '') !== '') === []) {

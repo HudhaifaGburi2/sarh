@@ -8,7 +8,9 @@ use App\Enums\ProductFamily;
 use App\Filament\Support\PhoneInput;
 use App\Models\PackingType;
 use App\Models\Product;
+use App\Models\QuoteOffer;
 use App\Models\QuoteRequest;
+use App\Quotes\OfferMessage;
 use App\Quotes\QuoteMessage;
 use App\Quotes\SubmitQuote;
 use App\Quotes\Templates;
@@ -100,6 +102,9 @@ class ManageSalesSettings extends SettingsPage
                 Templates::QUOTE, fn (string $template, string $locale): string => QuoteMessage::forSales(self::sample($locale), $template)),
             self::templates('reply_template', __('quote.settings.replies'), __('quote.settings.replies_hint'),
                 Templates::REPLY, fn (string $template, string $locale): string => QuoteMessage::reply(self::sample($locale), $template), rows: 3),
+            self::templates('offer_template', __('quote.settings.offers'),
+                __('quote.settings.offers_hint', ['placeholders' => implode(' ', array_map(fn (string $key): string => '{'.$key.'}', ['name', 'company', 'product', 'packing', 'quantity', 'incoterm', 'payment', ...OfferMessage::PLACEHOLDERS]))]),
+                ['ar' => __('quote.offer', [], 'ar'), 'en' => __('quote.offer', [], 'en')], fn (string $template, string $locale): string => OfferMessage::text(self::sampleOffer($locale), $template)),
         ]);
     }
 
@@ -154,6 +159,17 @@ class ManageSalesSettings extends SettingsPage
                 Grid::make(1)->schema($column('en')),
             ]),
         ]);
+    }
+
+    /** A price that is never saved. */
+    private static function sampleOffer(string $locale): QuoteOffer
+    {
+        $quote = self::sample($locale);
+
+        return (new QuoteOffer([
+            'price_per_ton' => '100', 'quantity_mt' => (string) $quote->quantity_mt, 'incoterm' => $quote->incoterm, 'place' => $quote->destination_port,
+            'payment_terms' => $quote->payment_terms, 'valid_until' => now()->addDays(7), 'language' => $locale,
+        ]))->setRelation('quoteRequest', $quote);
     }
 
     /** A request that is never saved, to fill the previews. */

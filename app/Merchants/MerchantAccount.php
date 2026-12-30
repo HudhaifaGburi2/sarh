@@ -79,9 +79,15 @@ final class MerchantAccount
         return $company;
     }
 
+    /** One of the company's own requests, whoever types its number. */
+    public static function request(Organization $company, string $reference): ?QuoteRequest
+    {
+        return $company->quoteRequests()->where('status', '!=', QuoteStatus::Spam)->where('reference', $reference)->first();
+    }
+
     /** @return Collection<int, QuoteRequest> the company's requests, newest first */
     public static function requests(Organization $company): Collection
     {
-        return $company->quoteRequests()->where('status', '!=', QuoteStatus::Spam)->with('product')->latest('id')->limit(50)->get();
+        return $company->quoteRequests()->where('status', '!=', QuoteStatus::Spam)->with(['product', 'latestOffer'])->latest('id')->limit(50)->get();
     }
 }

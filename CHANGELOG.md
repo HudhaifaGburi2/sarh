@@ -21,6 +21,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Delivery step 45: a client follows a request by its number in the WhatsApp bot, and gets the price there. See ADR 0035.
+  - The message with the number has a button "Track request". Writing the number, in any way people type it, shows the request, its status and its price.
+  - "Send the price" on a request in the admin: price per ton, quantity, terms and last day, with the message as the client will read it.
+    The bot sends it in the client's language; the text is edited in Settings › Sales.
+  - A new price is numbered `-R1`, `-R2`. The request's page shows whether each one was delivered and read, and can send it by hand.
+  - One new message template for Meta, `client_offer_ready`, for chats that are older than 24 hours.
 - Delivery step 44: Kurdish (Sorani) in the WhatsApp bot, for clients in Iraq who do not read Arabic. See ADR 0034.
   - The welcome in Iraq and Syria names English, Kurdish and the word *Language* for the other languages. Its three buttons stay.
   - The whole quotation request, the account and the shipments are in Kurdish. Drivers and factories go on in Arabic.
