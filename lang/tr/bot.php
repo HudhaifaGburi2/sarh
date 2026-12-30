@@ -71,6 +71,7 @@ return [
         'tons' => 'Kaç ton? Yalnızca sayıyı yazın, örneğin 500.',
         'tons_wrong' => 'Miktarı anlayamadık.',
         'packing' => 'Hangi ambalajı istiyorsunuz?',
+        'packing_wrong' => 'Bu ambalajı tanıyamadık. Listeyi açıp birini seçin.',
         'country' => 'Hangi ülkeye teslim edelim? Listeden seçin veya ülkenin adını yazın.',
         'country_wrong' => 'Bu ülkeyi bulamadık.',
         'place' => 'Hangi şehir veya liman? Adını buraya yazın.',

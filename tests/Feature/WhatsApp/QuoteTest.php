@@ -11,6 +11,7 @@ use App\Enums\ProductFamily;
 use App\Livewire\Account\SignIn;
 use App\Models\Driver;
 use App\Models\Organization;
+use App\Models\PackingType;
 use App\Models\Product;
 use App\Models\QuoteRequest;
 use App\Models\User;
@@ -19,6 +20,8 @@ use App\Models\WhatsAppMessage;
 use App\Quotes\QuoteMessage;
 use App\Settings\SalesSettings;
 use App\Support\Countries;
+use App\Support\Tons;
+use App\WhatsApp\Bot\PackingWords;
 use Livewire\Livewire;
 
 const CLIENT = '9647700000021';
@@ -332,4 +335,42 @@ it('knows a grade by its name', function (string $text, ?BitumenGrade $grade) {
 })->with([
     ['VG-30', BitumenGrade::Viscosity], ['pg 64-22', BitumenGrade::Performance], ['بيتومين ٦٠/٧٠', BitumenGrade::Astm], ['60-70', BitumenGrade::Astm], ['50/70', BitumenGrade::European],
     ['70号', BitumenGrade::Chinese], ['БНД 50/70', BitumenGrade::Russian], ['AC 60/70', BitumenGrade::Thai], ['PG 68-22', null], ['80/100', null], ['VG 300', null], ['500', null],
+]);
+
+it('takes the amount the way merchants write it', function (string $written, string $tons) {
+    taps('buy.quote', CLIENT);
+    taps('quote.family:bitumen', CLIENT);
+    taps('quote.grade:any', CLIENT);
+    botSaid();
+    writes($written, CLIENT);
+    expect(botAnswer()['text'])->toBe(__('bot.quote.packing'))
+        ->and(WhatsAppConversation::query()->sole()->state['quote']['tons'])->toBe($tons);
+})->with([
+    ['500 طن متري', '500'], ['٥٠٠ طنّ', '500'], ['500طن', '500'], ['طن 500', '500'], ['حوالي 500 طن', '500'], ['تقريباً ٥٠٠', '500'], ['نحتاج 500 طن بيتومين', '500'], ['500.', '500'],
+    ['ألف طن', '1000'], ['الف', '1000'], ['5 آلاف طن', '5000'], ['ألفين طن', '2000'], ['خمسمية طن', '500'], ['خمسمائة طن', '500'], ['طنين', '2'], ['1,000', '1000'], ['1 000 tons', '1000'],
+    ['about 500 metric tons', '500'], ['1k', '1000'], ['500 tonnes', '500'], ['500 تەن', '500'], ['500公吨', '500'], ['500.5 mt', '500.5'],
+]);
+
+it('never guesses an amount from another measure or from two numbers', function (string $written) {
+    expect(Tons::read($written))->toBeNull();
+})->with(['500-1000', 'من 500 الى 1000', '500 1000', '500 طن 100', '10 صهاريج', '20 برميل', '2000 كيلو', '2000 kg', '500 متر', '500 طن شهرياً', '12,50', '1.000', '0', '-5', '99999999', 'طن', '?']);
+
+it('takes a packing that is written, and says so when it does not know it', function () {
+    taps('buy.quote', CLIENT);
+    taps('quote.family:bitumen', CLIENT);
+    taps('quote.grade:any', CLIENT);
+    writes('500', CLIENT);
+    botSaid();
+    writes('صندوق', CLIENT);
+    expect(botAnswer()['text'])->toBe(__('bot.quote.packing_wrong')."\n\n".__('bot.quote.packing'));
+    writes('بالبراميل', CLIENT);
+    expect(botAnswer()['text'])->toBe(__('bot.quote.country'))
+        ->and(WhatsAppConversation::query()->sole()->state['quote']['packing'])->toBe('drums_180kg');
+});
+
+it('knows a packing by its words, only among those that are offered', function (string $written, array $offered, ?string $key) {
+    expect(PackingWords::find($written, PackingType::byKey()->toBase()->only($offered)))->toBe($key);
+})->with([
+    ['Drums', ['drums_180kg', 'bitubag'], 'drums_180kg'], ['تنكر', ['drums_180kg', 'bulk_truck'], 'bulk_truck'], ['اكياس', ['bitubag', 'bulk_truck'], 'bitubag'],
+    ['اكياس', ['bitubag', 'jumbo_bag_1mt'], null], ['bulk', ['bulk_truck', 'bulk_vessel'], null], ['براميل', ['bitubag', 'flexitank'], null], ['براميل 180 كغم', ['drums_180kg', 'bitubag'], 'drums_180kg'],
 ]);

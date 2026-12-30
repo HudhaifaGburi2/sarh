@@ -648,6 +648,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- In the bot, a client is no longer stuck after the amount of a quotation request. "500 طن متري", "حوالي 500 طن", "ألف طن" and the like are read; ranges and
+  other measures are asked again. A packing that is written ("براميل", "drums") is taken, and an unknown one is said to be unknown.
 - Review of the staff admin before the owner's own trial:
   - Main photos, PDFs and films uploaded in a form appear on the site. They had been saved where visitors cannot open
     them: files uploaded this way before must be uploaded again.
